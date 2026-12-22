@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -140,10 +140,11 @@
         <select id="viewerChapterSelect" class="viewer-select hidden" aria-label="회차 선택"></select>
       </div>
       <div class="viewer-toolbar-right">
+        <button id="viewerModeToggle" class="pill-btn active-ai" type="button" title="책 펼침 / 스크롤 전환">📖 책 모드</button>
         <button id="viewerFontDown" class="pill-btn" type="button" title="글자 작게">A-</button>
         <button id="viewerFontUp" class="pill-btn" type="button" title="글자 크게">A+</button>
+        <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">종이책</button>
         <button class="pill-btn viewer-theme-btn" data-vtheme="dark" type="button">다크</button>
-        <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">세피아</button>
         <button class="pill-btn viewer-theme-btn" data-vtheme="light" type="button">화이트</button>
       </div>
     </div>
@@ -166,25 +167,44 @@
       </label>
     </section>
 
-    <!-- Reading Canvas -->
-    <article id="viewerArticle" class="viewer-paper hidden" data-vtheme="dark">
+    <!-- Reading Canvas (Book Spread + Scroll Mode) -->
+    <article id="viewerArticle" class="viewer-paper hidden" data-vtheme="sepia">
       <header class="viewer-book-head">
         <div>
           <div id="viewerBookMeta" class="viewer-book-meta">ZIP · 1 / 1</div>
           <h2 id="viewerChapterTitle">챕터 제목</h2>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="viewerNanipNowBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:9px 16px; font-size:0.84rem;">⚡ 이 장면에 난입하기</button>
+          <button id="viewerNanipNowBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:9px 16px; font-size:0.84rem;">⚡ 이 페이지로 난입하기</button>
           <button id="viewerToStudioBtn" class="btn btn-secondary" type="button" style="padding:9px 14px; font-size:0.84rem;">📚 서재로 보내기</button>
         </div>
       </header>
 
-      <div id="viewerContent" class="viewer-content"></div>
+      <!-- Real Hardcover Book Spread View -->
+      <div id="viewerBookSpread" class="book-spread-wrap">
+        <div id="bookSpreadFrame" class="book-spread">
+          <div id="bookLeftPage" class="book-page book-page-left" title="클릭하여 이전 페이지">
+            <div id="bookLeftHeader" class="book-running-head"></div>
+            <div id="bookLeftBody" class="book-page-body"></div>
+            <div id="bookLeftFooter" class="book-page-num"></div>
+          </div>
+          <div class="book-spine" aria-hidden="true"></div>
+          <div id="bookRightPage" class="book-page book-page-right" title="클릭하여 다음 페이지">
+            <div id="bookRightHeader" class="book-running-head"></div>
+            <div id="bookRightBody" class="book-page-body"></div>
+            <div id="bookRightFooter" class="book-page-num"></div>
+          </div>
+        </div>
+        <div class="book-hint-bar">좌·우 페이지 클릭 또는 키보드 ← / → 로 책장을 넘기세요</div>
+      </div>
+
+      <!-- Classic Scroll View -->
+      <div id="viewerContent" class="viewer-content hidden"></div>
 
       <footer class="viewer-nav-footer">
-        <button id="viewerPrevChapter" class="btn btn-secondary" type="button">← 이전 화</button>
-        <button id="viewerNanipBottomBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">⚡ 지금 이 장면으로 난입하기</button>
-        <button id="viewerNextChapter" class="btn btn-secondary" type="button">다음 화 →</button>
+        <button id="viewerPrevChapter" class="btn btn-secondary" type="button">← 이전 쪽</button>
+        <button id="viewerNanipBottomBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">⚡ 지금 펼친 장면에 난입하기</button>
+        <button id="viewerNextChapter" class="btn btn-secondary" type="button">다음 쪽 →</button>
       </footer>
     </article>
   </main>
@@ -656,6 +676,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.0.2"></script>
+  <script type="module" src="./js/app.js?v=1.1.0"></script>
 </body>
 </html>

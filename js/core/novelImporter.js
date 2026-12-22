@@ -123,6 +123,54 @@ export async function extractTextEntriesFromZip(arrayBuffer) {
   return filtered.length > 0 ? filtered : entries;
 }
 
+export function paginateChapterText(text, charsPerPage = 520) {
+  const cleaned = String(text || '').replace(/\r\n/g, '\n').trim();
+  if (!cleaned) return [''];
+
+  const paragraphs = cleaned
+    .split(/\n+/)
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  const pages = [];
+  let current = [];
+  let currentLen = 0;
+
+  for (const para of paragraphs) {
+    // If a single paragraph is longer than a page, split cleanly by sentences
+    if (para.length > charsPerPage) {
+      if (current.length) {
+        pages.push(current.join('\n\n'));
+        current = [];
+        currentLen = 0;
+      }
+      let cursor = 0;
+      while (cursor < para.length) {
+        let cut = Math.min(para.length, cursor + charsPerPage);
+        if (cut < para.length) {
+          const period = Math.max(para.lastIndexOf('.', cut), para.lastIndexOf('다 ', cut), para.lastIndexOf(' ', cut));
+          if (period > cursor + Math.floor(charsPerPage * 0.55)) cut = period + 1;
+        }
+        pages.push(para.slice(cursor, cut).trim());
+        cursor = cut;
+      }
+      continue;
+    }
+
+    if (currentLen + para.length + 2 > charsPerPage && current.length > 0) {
+      pages.push(current.join('\n\n'));
+      current = [para];
+      currentLen = para.length;
+    } else {
+      current.push(para);
+      currentLen += para.length + 2;
+    }
+  }
+
+  if (current.length) pages.push(current.join('\n\n'));
+  return pages.length ? pages : [''];
+}
+
 export function splitTextIntoChapters(text, fallbackTitle = '본문') {
   const cleaned = (text || '').replace(/\r\n/g, '\n').trim();
   if (!cleaned) return [{ title: fallbackTitle, content: '' }];

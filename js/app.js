@@ -60,7 +60,7 @@ import {
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js';
-import { importNovelFile } from './core/novelImporter.js';
+import { importNovelFile, paginateChapterText } from './core/novelImporter.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -76,8 +76,9 @@ let studioExtractedPersona = extractPersonaFromNovel('');
 let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
 let viewerBook = null;
-let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 18);
-let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'dark';
+let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 17);
+let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'sepia';
+let viewerMode = localStorage.getItem('nanip_viewer_mode') || 'book'; // 'book' | 'scroll'
 
 const $ = (id) => document.getElementById(id);
 
@@ -585,10 +586,99 @@ function openViewer() {
   renderViewer();
 }
 
+function isBookDoubleSpread() {
+  return typeof window !== 'undefined' && window.innerWidth > 860;
+}
+
+function getCharsPerBookPage() {
+  return Math.max(260, Math.round(520 * (17 / Math.max(13, viewerFontSize))));
+}
+
+function getCurrentChapterPages() {
+  if (!viewerBook || !viewerBook.chapters.length) return [''];
+  const ch = viewerBook.chapters[viewerBook.currentIndex];
+  return paginateChapterText(ch.content, getCharsPerBookPage());
+}
+
+function renderParagraphsHtml(pageText) {
+  if (!pageText || !pageText.trim()) return '';
+  return pageText
+    .split(/\n+/)
+    .map(p => p.trim())
+    .filter(Boolean)
+    .map(p => `<p>${escapeHtml(p)}</p>`)
+    .join('');
+}
+
+function saveViewerBookmark() {
+  if (!viewerBook) return;
+  try {
+    localStorage.setItem(
+      `nanip_bm_${viewerBook.title}`,
+      JSON.stringify({ chapterIndex: viewerBook.currentIndex, pageIndex: viewerBook.pageIndex || 0 })
+    );
+  } catch {}
+}
+
+function triggerBookFlipAnim(dir) {
+  const frame = $('bookSpreadFrame');
+  if (!frame) return;
+  frame.classList.remove('flip-next', 'flip-prev');
+  void frame.offsetWidth;
+  frame.classList.add(dir === 'prev' ? 'flip-prev' : 'flip-next');
+}
+
+function stepViewerPage(delta) {
+  if (!viewerBook || !viewerBook.chapters.length) return;
+  if (viewerMode === 'scroll') {
+    const nextCh = viewerBook.currentIndex + delta;
+    if (nextCh >= 0 && nextCh < viewerBook.chapters.length) {
+      viewerBook.currentIndex = nextCh;
+      viewerBook.pageIndex = 0;
+      renderViewer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    return;
+  }
+
+  const pages = getCurrentChapterPages();
+  const step = isBookDoubleSpread() ? 2 : 1;
+  let nextPage = (viewerBook.pageIndex || 0) + delta * step;
+
+  if (nextPage < 0) {
+    if (viewerBook.currentIndex > 0) {
+      viewerBook.currentIndex -= 1;
+      const prevPages = getCurrentChapterPages();
+      viewerBook.pageIndex = Math.max(0, prevPages.length - step);
+      triggerBookFlipAnim('prev');
+      renderViewer();
+    }
+    return;
+  }
+
+  if (nextPage >= pages.length) {
+    if (viewerBook.currentIndex < viewerBook.chapters.length - 1) {
+      viewerBook.currentIndex += 1;
+      viewerBook.pageIndex = 0;
+      triggerBookFlipAnim('next');
+      renderViewer();
+    }
+    return;
+  }
+
+  viewerBook.pageIndex = nextPage;
+  triggerBookFlipAnim(delta > 0 ? 'next' : 'prev');
+  renderViewer();
+}
+
 function renderViewer() {
   const paper = $('viewerArticle');
   paper.setAttribute('data-vtheme', viewerTheme);
   $('viewerContent').style.fontSize = `${viewerFontSize}px`;
+  $('bookLeftBody').style.fontSize = `${viewerFontSize}px`;
+  $('bookRightBody').style.fontSize = `${viewerFontSize}px`;
+  $('viewerModeToggle').textContent = viewerMode === 'book' ? '📖 책 모드' : '📜 스크롤';
+
   document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
     btn.classList.toggle('active-ai', btn.dataset.vtheme === viewerTheme);
   });
@@ -611,15 +701,52 @@ function renderViewer() {
     .join('');
 
   const ch = viewerBook.chapters[viewerBook.currentIndex];
-  const total = viewerBook.chapters.length;
-  $('viewerBookMeta').textContent = `${viewerBook.title} · ${viewerBook.format} · ${viewerBook.currentIndex + 1} / ${total}`;
-  $('viewerChapterTitle').textContent = ch.title;
-  $('viewerContent').textContent = ch.content;
-  $('viewerProgressBar').style.width = `${Math.round(((viewerBook.currentIndex + 1) / total) * 100)}%`;
+  const totalCh = viewerBook.chapters.length;
+  const pages = getCurrentChapterPages();
+  const doubleSpread = isBookDoubleSpread();
+  const pageIdx = Math.min(Math.max(0, viewerBook.pageIndex || 0), pages.length - 1);
+  viewerBook.pageIndex = pageIdx;
 
-  $('viewerPrevChapter').disabled = viewerBook.currentIndex <= 0;
-  $('viewerNextChapter').disabled = viewerBook.currentIndex >= total - 1;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('viewerBookMeta').textContent = `${viewerBook.title} · ${viewerBook.format} · ${viewerBook.currentIndex + 1}/${totalCh}화 (${pageIdx + 1}/${pages.length}쪽)`;
+  $('viewerChapterTitle').textContent = ch.title;
+
+  if (viewerMode === 'book') {
+    $('viewerBookSpread').classList.remove('hidden');
+    $('viewerContent').classList.add('hidden');
+
+    $('bookLeftHeader').textContent = viewerBook.title;
+    $('bookRightHeader').textContent = ch.title;
+    $('bookLeftBody').innerHTML = renderParagraphsHtml(pages[pageIdx]);
+    $('bookLeftFooter').textContent = `${pageIdx + 1} / ${pages.length}`;
+
+    if (doubleSpread && pageIdx + 1 < pages.length) {
+      $('bookRightBody').innerHTML = renderParagraphsHtml(pages[pageIdx + 1]);
+      $('bookRightFooter').textContent = `${pageIdx + 2} / ${pages.length}`;
+    } else if (doubleSpread) {
+      $('bookRightBody').innerHTML = `<div style="height:100%; display:flex; align-items:center; justify-content:center; opacity:0.45; font-size:0.9rem;">✦ ${viewerBook.currentIndex < totalCh - 1 ? '다음 화로 넘기세요' : '이 작품의 마지막 페이지입니다'} ✦</div>`;
+      $('bookRightFooter').textContent = '✦';
+    }
+
+    $('viewerPrevChapter').textContent = '← 이전 쪽';
+    $('viewerNextChapter').textContent = '다음 쪽 →';
+    $('viewerPrevChapter').disabled = viewerBook.currentIndex === 0 && pageIdx === 0;
+    $('viewerNextChapter').disabled =
+      viewerBook.currentIndex >= totalCh - 1 && pageIdx + (doubleSpread ? 2 : 1) >= pages.length;
+
+    const pct = Math.round((((viewerBook.currentIndex + (pageIdx + 1) / pages.length) / totalCh)) * 100);
+    $('viewerProgressBar').style.width = `${Math.min(100, pct)}%`;
+  } else {
+    $('viewerBookSpread').classList.add('hidden');
+    $('viewerContent').classList.remove('hidden');
+    $('viewerContent').textContent = ch.content;
+    $('viewerPrevChapter').textContent = '← 이전 화';
+    $('viewerNextChapter').textContent = '다음 화 →';
+    $('viewerPrevChapter').disabled = viewerBook.currentIndex <= 0;
+    $('viewerNextChapter').disabled = viewerBook.currentIndex >= totalCh - 1;
+    $('viewerProgressBar').style.width = `${Math.round(((viewerBook.currentIndex + 1) / totalCh) * 100)}%`;
+  }
+
+  saveViewerBookmark();
 }
 
 async function handleViewerFileUpload(file) {
@@ -627,14 +754,26 @@ async function handleViewerFileUpload(file) {
   try {
     showToast(`📦 "${file.name}" 압축 해제 및 챕터 분석 중...`);
     const imported = await importNovelFile(file);
+    let savedCh = 0;
+    let savedPg = 0;
+    try {
+      const bm = JSON.parse(localStorage.getItem(`nanip_bm_${imported.titleSuggestion}`) || 'null');
+      if (bm && bm.chapterIndex < imported.chapters.length) {
+        savedCh = bm.chapterIndex || 0;
+        savedPg = bm.pageIndex || 0;
+      }
+    } catch {}
+
     viewerBook = {
       title: imported.titleSuggestion,
       format: imported.format,
       chapters: imported.chapters,
-      currentIndex: 0
+      currentIndex: savedCh,
+      pageIndex: savedPg
     };
     openViewer();
-    showToast(`📖 "${viewerBook.title}" 열기 완료! (총 ${viewerBook.chapters.length}화)`);
+    const bmNote = savedCh > 0 || savedPg > 0 ? ' (읽던 위치로 자동 이동)' : '';
+    showToast(`📖 "${viewerBook.title}" 열기 완료! (총 ${viewerBook.chapters.length}화)${bmNote}`);
   } catch (err) {
     showToast(err.message || '소설 파일을 여는 중 오류가 발생했습니다.');
   }
@@ -643,8 +782,15 @@ async function handleViewerFileUpload(file) {
 function nanipFromCurrentViewerScene() {
   if (!viewerBook || !viewerBook.chapters.length) return;
   const ch = viewerBook.chapters[viewerBook.currentIndex];
-  const sampleText = ch.content.slice(0, 2500);
-  const persona = extractPersonaFromNovel(sampleText);
+  const pages = getCurrentChapterPages();
+  const pageIdx = viewerBook.pageIndex || 0;
+  const spreadText =
+    viewerMode === 'book'
+      ? [pages[pageIdx], isBookDoubleSpread() ? pages[pageIdx + 1] : ''].filter(Boolean).join('\n\n')
+      : ch.content.slice(0, 1400);
+
+  const sampleText = (spreadText || ch.content).slice(0, 2500);
+  const persona = extractPersonaFromNovel(ch.content.slice(0, 3000));
   const dna = analyzeNovelText(sampleText);
   const world = hydrateWorld(
     buildPublishedWorld({
@@ -656,7 +802,7 @@ function nanipFromCurrentViewerScene() {
       genreLabel: dna.genreLabel,
       premise: dna.premise || `${viewerBook.title}의 ${ch.title} 장면에 직접 난입합니다.`,
       originalFate: dna.originalFate,
-      prologue: ch.content.slice(0, 1200),
+      prologue: spreadText.slice(0, 1200),
       regions: dna.regions,
       npcs: dna.npcs,
       initialChoices: dna.initialChoices,
@@ -665,7 +811,7 @@ function nanipFromCurrentViewerScene() {
   );
   savePublishedWorld(world);
   openEntryModal(world);
-  showToast(`⚡ "${ch.title}" 장면이 TRPG 세계관으로 변환되었습니다! 캐릭터를 선택해 난입하세요.`);
+  showToast(`⚡ 현재 펼친 "${ch.title}" 장면이 TRPG 세계관으로 변환되었습니다!`);
 }
 
 function sendViewerBookToStudio() {
@@ -1113,20 +1259,41 @@ function initEvents() {
   $('viewerChapterSelect').addEventListener('change', (e) => {
     if (!viewerBook) return;
     viewerBook.currentIndex = Number(e.target.value) || 0;
+    viewerBook.pageIndex = 0;
     renderViewer();
   });
-  $('viewerPrevChapter').addEventListener('click', () => {
-    if (viewerBook && viewerBook.currentIndex > 0) {
-      viewerBook.currentIndex -= 1;
-      renderViewer();
-    }
+  $('viewerModeToggle').addEventListener('click', () => {
+    viewerMode = viewerMode === 'book' ? 'scroll' : 'book';
+    localStorage.setItem('nanip_viewer_mode', viewerMode);
+    renderViewer();
   });
-  $('viewerNextChapter').addEventListener('click', () => {
-    if (viewerBook && viewerBook.currentIndex < viewerBook.chapters.length - 1) {
-      viewerBook.currentIndex += 1;
-      renderViewer();
-    }
+  $('viewerPrevChapter').addEventListener('click', () => stepViewerPage(-1));
+  $('viewerNextChapter').addEventListener('click', () => stepViewerPage(1));
+  $('bookLeftPage').addEventListener('click', () => {
+    if (window.getSelection()?.toString()) return;
+    stepViewerPage(-1);
   });
+  $('bookRightPage').addEventListener('click', () => {
+    if (window.getSelection()?.toString()) return;
+    stepViewerPage(1);
+  });
+
+  // Keyboard arrow page turning & touch swipe when Viewer is open
+  window.addEventListener('keydown', (e) => {
+    if ($('viewerView').classList.contains('hidden')) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepViewerPage(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepViewerPage(-1); }
+  });
+
+  let touchStartX = 0;
+  $('bookSpreadFrame').addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches?.[0]?.clientX || 0;
+  }, { passive: true });
+  $('bookSpreadFrame').addEventListener('touchend', (e) => {
+    const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+    if (Math.abs(dx) > 48) stepViewerPage(dx < 0 ? 1 : -1);
+  }, { passive: true });
   $('viewerFontDown').addEventListener('click', () => {
     viewerFontSize = Math.max(13, viewerFontSize - 2);
     localStorage.setItem('nanip_viewer_font', String(viewerFontSize));

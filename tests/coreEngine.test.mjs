@@ -305,7 +305,8 @@ import {
   extractTextEntriesFromZip,
   stripHtmlToText,
   decodeKoreanBytes,
-  splitTextIntoChapters
+  splitTextIntoChapters,
+  paginateChapterText
 } from '../js/core/novelImporter.js';
 
 function makeTestZip(files) {
@@ -379,4 +380,12 @@ test('Viewer chapter splitter parses Korean chapter headings cleanly', () => {
   assert.equal(chapters.length, 3);
   assert.equal(chapters[0].title, '제1화 붉은 달의 밤');
   assert.equal(chapters[2].title, '제3화 난입자의 등장');
+});
+
+test('Book pagination splits long novel chapter into balanced pages without losing text', () => {
+  const longText = Array.from({ length: 12 }, (_, i) => `${i + 1}번째 문단입니다. 붉은 달빛 아래 검객이 객잔 문을 열고 들어섰다.`).join('\n\n');
+  const pages = paginateChapterText(longText, 120);
+  assert.ok(pages.length >= 3);
+  assert.ok(pages[0].includes('1번째 문단'));
+  assert.ok(pages[pages.length - 1].includes('12번째 문단'));
 });
