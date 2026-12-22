@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.7] - 2026-12-23 (ZIP & EPUB Auto-Decompression + EUC-KR Detection)
+- **외부 소설 압축 해제 엔진 (`js/core/novelImporter.js`)**: 브라우저 내장 `DecompressionStream`으로 `.zip` 및 `.epub` 전자책 자동 압축 해제 (외부 라이브러리·서버 업로드 없음)
+- 압축 내부 `.txt`/`.md`/`.xhtml` 챕터를 자연 숫자 순(`1화 → 2화 → 10화`) 정렬 병합 + HTML 태그 제거 + **UTF-8 / EUC-KR(CP949) 한글 인코딩 자동 복구**
+- 파일 선택 즉시 압축 해제 → 페르소나 DNA 추출 → 2단계 기획 & 3단계 프롤로그 원클릭 자동 연동
+- 자동 테스트 10/10 통과 및 PWA `sw.js` v11 배포
+
 ## [0.9.5] - 2026-12-23 (External Novel Persona DNA Extraction)
 - `📚 서재` 1단계의 고정 문체 프리셋 삭제 → **외부 소설책(`.txt`/`.md`) 업로드 및 본문 붙여넣기 기반 문체 DNA 자동 추출(`extractPersonaFromNovel`)**로 전면 개편
 - 시점(1인칭/3인칭), 문장 호흡(평균 길이), 대사 비중(%), 분위기 키워드, 대표 문장 샘플 자동 추출 → 2단계 기획 & 3단계 프롤로그 원클릭 자동 채우기 및 AI 집필·인게임 DM 프롬프트 자동 주입

@@ -60,6 +60,7 @@ import {
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js';
+import { importNovelFile } from './core/novelImporter.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -1002,19 +1003,23 @@ function initEvents() {
   $('studioNextBtn').addEventListener('click', () => updateStudioStepUI(studioStep + 1));
   $('studioSubtitle').addEventListener('input', () => renderCoverControlsAndPreview());
 
-  // External Novel File Upload & Persona Extraction
+  // External Novel File (.txt / .md / .zip / .epub) Upload & Auto Persona Extraction
   $('studioNovelFile').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const content = await file.text();
-      $('studioSourceNovel').value = content.slice(0, 30000);
+      showToast(`📦 "${file.name}" 분석 및 압축 해제 중...`);
+      const imported = await importNovelFile(file);
+      $('studioSourceNovel').value = imported.text.slice(0, 40000);
       if (!$('studioTitle').value.trim()) {
-        $('studioTitle').value = file.name.replace(/\.[^.]+$/, '');
+        $('studioTitle').value = imported.titleSuggestion;
       }
-      showToast(`📂 "${file.name}" 불러오기 완료! [🔍 소설에서 페르소나 추출]을 눌러주세요.`);
-    } catch {
-      showToast('소설 파일을 읽는 중 오류가 발생했습니다.');
+      // Immediately extract persona DNA after loading
+      $('extractPersonaBtn').click();
+      const extra = imported.format === 'TEXT' ? '' : ` (${imported.format} · ${imported.fileCount}개 챕터 병합)`;
+      showToast(`📂 "${file.name}" 불러오기 & 페르소나 추출 완료!${extra}`);
+    } catch (err) {
+      showToast(err.message || '소설 파일을 읽는 중 오류가 발생했습니다.');
     }
     e.target.value = '';
   });

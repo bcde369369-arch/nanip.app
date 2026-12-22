@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.9.6" />
+  <link rel="stylesheet" href="./styles.css?v=0.9.7" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -364,10 +364,10 @@
 
           <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px;">
-              <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md 파일 또는 본문 붙여넣기)</label>
+              <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md / .zip / .epub 자동 해제)</label>
               <label class="hero-roll-btn" style="cursor:pointer; margin:0;">
-                📂 파일 불러오기
-                <input id="studioNovelFile" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden" />
+                📂 파일 / 압축 불러오기
+                <input id="studioNovelFile" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
               </label>
             </div>
             <textarea
@@ -375,7 +375,7 @@
               rows="5"
               class="free-input"
               style="width:100%; resize:vertical; line-height:1.65;"
-              placeholder="외부 소설책 파일(.txt, .md)을 불러오거나 본문을 붙여넣고 아래 [🔍 소설에서 페르소나 추출]을 누르면 문체 호흡·대사 비중·시점·분위기 DNA를 자동 추출합니다."
+              placeholder="외부 소설책(.txt, .md, .zip 압축파일, .epub 전자책)을 불러오거나 본문을 붙여넣으세요. ZIP/EPUB 압축과 한글 인코딩(EUC-KR/UTF-8)을 자동으로 해제·복구합니다."
             ></textarea>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
               <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-soft); margin:0; cursor:pointer;">
@@ -570,6 +570,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/app.js?v=0.9.6"></script>
+  <script type="module" src="./js/app.js?v=0.9.7"></script>
 </body>
 </html>

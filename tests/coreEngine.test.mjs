@@ -299,3 +299,75 @@ test('5-Step Library Studio extracts persona DNA from external novel, renders co
   assert.equal(decoded.cover.emblemId, 'sword');
   assert.equal(decoded.extractedPersona.pov, '1인칭');
 });
+
+import { deflateRawSync } from 'node:zlib';
+import {
+  extractTextEntriesFromZip,
+  stripHtmlToText,
+  decodeKoreanBytes
+} from '../js/core/novelImporter.js';
+
+function makeTestZip(files) {
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBytes = Buffer.from(f.name, 'utf8');
+    const rawBytes = Buffer.from(f.content, 'utf8');
+    const compBytes = deflateRawSync(rawBytes);
+
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(8, 8); // deflate
+    lh.writeUInt32LE(compBytes.length, 18);
+    lh.writeUInt32LE(rawBytes.length, 22);
+    lh.writeUInt16LE(nameBytes.length, 26);
+
+    const localRec = Buffer.concat([lh, nameBytes, compBytes]);
+    localParts.push(localRec);
+
+    const cd = Buffer.alloc(46);
+    cd.writeUInt32LE(0x02014b50, 0);
+    cd.writeUInt16LE(20, 4);
+    cd.writeUInt16LE(20, 6);
+    cd.writeUInt16LE(8, 10); // deflate
+    cd.writeUInt32LE(compBytes.length, 20);
+    cd.writeUInt32LE(rawBytes.length, 24);
+    cd.writeUInt16LE(nameBytes.length, 28);
+    cd.writeUInt32LE(offset, 42);
+
+    cdParts.push(Buffer.concat([cd, nameBytes]));
+    offset += localRec.length;
+  }
+
+  const cdBuf = Buffer.concat(cdParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+
+  const full = Buffer.concat([...localParts, cdBuf, eocd]);
+  return full.buffer.slice(full.byteOffset, full.byteOffset + full.byteLength);
+}
+
+test('ZIP & EPUB importer decompresses deflated archives, strips XHTML, and sorts chapters naturally', async () => {
+  const zipAb = makeTestZip([
+    { name: '10화.txt', content: '열 번째 챕터 본문입니다.' },
+    { name: '2화.xhtml', content: '<html><body><h1>2화</h1><p>두 번째 챕터입니다.</p></body></html>' },
+    { name: '1화.txt', content: '첫 번째 챕터 본문입니다.' }
+  ]);
+
+  const entries = await extractTextEntriesFromZip(zipAb);
+  assert.equal(entries.length, 3);
+  assert.equal(entries[0].name, '1화.txt');
+  assert.equal(entries[1].name, '2화.xhtml');
+  assert.equal(entries[2].name, '10화.txt');
+  assert.ok(entries[1].content.includes('두 번째 챕터입니다.'));
+  assert.ok(!entries[1].content.includes('<p>'));
+  assert.equal(stripHtmlToText('<p>안녕&nbsp;세계</p>'), '안녕 세계');
+  assert.equal(decodeKoreanBytes(new Uint8Array([0xef, 0xbb, 0xbf, 0x41, 0x42])), 'AB');
+});
