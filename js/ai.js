@@ -160,16 +160,41 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   return null;
 }
 
+export function buildWholeBookExcerpt(rawText, maxChars = 32000) {
+  const text = (rawText || '').trim();
+  if (!text) return { excerpt: '', coverageLabel: '원고 없음', isFull: true };
+  if (text.length <= maxChars) {
+    return {
+      excerpt: text,
+      coverageLabel: `전권 100% 정독 분석 (${text.length.toLocaleString()}자)`,
+      isFull: true
+    };
+  }
+
+  const segments = 8;
+  const segLen = Math.floor(maxChars / segments); // 4,000 chars x 8 = 32,000 chars
+  const parts = [];
+  for (let i = 0; i < segments; i++) {
+    const ratio = i / (segments - 1);
+    const maxStart = Math.max(0, text.length - segLen);
+    const start = Math.floor(maxStart * ratio);
+    const label = i === 0 ? '초반(0%)' : i === segments - 1 ? '후반(100%)' : `${Math.round(ratio * 100)}% 구간`;
+    parts.push(`[${label}]\n${text.slice(start, start + segLen)}`);
+  }
+
+  return {
+    excerpt: parts.join('\n\n...\n\n'),
+    coverageLabel: `전권 8구간 균등 분석 (${maxChars.toLocaleString()}자 / 전체 ${text.length.toLocaleString()}자)`,
+    isFull: false
+  };
+}
+
 export async function requestAIStoryDnaExtraction(rawText, settings) {
   if (!settings || settings.mode === 'demo') return null;
   const text = (rawText || '').trim();
   if (!text) return null;
 
-  // Sample beginning + middle so long novels fit cleanly inside prompt budget
-  const excerpt =
-    text.length > 4200
-      ? `${text.slice(0, 2600)}\n...\n${text.slice(Math.floor(text.length / 2), Math.floor(text.length / 2) + 1400)}`
-      : text;
+  const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 32000);
 
   const systemPrompt = `당신은 웹소설 Story DNA 정밀 분석기입니다. 제공된 소설 원고를 읽고 실제 고유명사(등장인물, 세력, 지역)와 문체 특징만 정확히 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
 반드시 아래 JSON 형식으로만 응답하세요:
@@ -201,11 +226,12 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
     });
     if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
     const data = await res.json();
-    return parseAIJson(data.text);
+    const parsed = parseAIJson(data.text);
+    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: data.modelUsed || 'gemini-3.1-pro-preview' };
   }
 
   if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
-    const model = settings.model || 'gemini-2.5-flash';
+    const model = settings.model || 'gemini-3.1-pro-preview';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
     const res = await fetch(url, {
       method: 'POST',
@@ -218,7 +244,8 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
     });
     if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
     const data = await res.json();
-    return parseAIJson(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
+    const parsed = parseAIJson(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
+    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: model };
   }
 
   if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
@@ -240,7 +267,8 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
     });
     if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
     const data = await res.json();
-    return parseAIJson(data?.choices?.[0]?.message?.content || '');
+    const parsed = parseAIJson(data?.choices?.[0]?.message?.content || '');
+    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: model };
   }
 
   return null;

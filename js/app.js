@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.4';
+import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.5';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -86,6 +86,8 @@ let aiSettings = loadAISettings();
 let isBusy = false;
 let studioStep = 1;
 let studioExtractedPersona = extractPersonaFromNovel('');
+let studioFullNovelText = '';
+let studioFullNovelMeta = '';
 let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
 let viewerBook = null;
@@ -468,8 +470,12 @@ function renderExtractedPersonaCard() {
   const npcHtml = p.npcs?.length
     ? `<div style="margin-top:6px;"><strong>👤 주요 등장인물:</strong> ${p.npcs.map(n => `<span class="item-chip" style="padding:2px 8px; margin-right:4px;">${escapeHtml(n.name)} <small>(${escapeHtml(n.role)} · ${escapeHtml(n.faction || '중립')})</small></span>`).join('')}</div>`
     : '';
+  const coverageHtml = p.coverageLabel
+    ? `<div style="margin-top:4px; color:var(--gold-bright);">• 📊 분석 범위: ${escapeHtml(p.coverageLabel)}</div>`
+    : '';
   card.innerHTML = `
     <strong>🧬 추출된 문체 페르소나 DNA · ${escapeHtml(p.label)}</strong>
+    ${coverageHtml}
     <div style="margin-top:4px;">• 서술 시점: ${escapeHtml(p.pov)} &nbsp;|&nbsp; • 문장 호흡: ${escapeHtml(p.pacing)}</div>
     <div>• 대사 비중: ${escapeHtml(p.dialogueStyle)} &nbsp;|&nbsp; • 분위기: ${escapeHtml(p.mood)}</div>
     ${sampleHtml}
@@ -563,6 +569,8 @@ function openStudioModal(editingWorld = null) {
   $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
   $('studioPov').value = editingWorld?.pov || '3인칭';
   studioExtractedPersona = editingWorld?.extractedPersona || extractPersonaFromNovel(editingWorld?.prologue || '');
+  studioFullNovelText = editingWorld?.prologue || '';
+  studioFullNovelMeta = '';
   studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
   studioEmblemId = editingWorld?.cover?.emblemId || COVER_EMBLEMS[0].id;
 
@@ -1763,29 +1771,37 @@ function initEvents() {
   $('studioNextBtn').addEventListener('click', () => updateStudioStepUI(studioStep + 1));
   $('studioSubtitle').addEventListener('input', () => renderCoverControlsAndPreview());
 
-  // External Novel File (.txt / .md / .zip / .epub) Upload & Auto Persona Extraction
+  // External Novel File (.txt / .md / .zip / .rar / .epub) Upload & Full-Book Auto Persona Extraction
   $('studioNovelFile').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      showToast(`📦 "${file.name}" 분석 및 압축 해제 중...`);
+      showToast(`📦 "${file.name}" 전권 압축 해제 및 분석 중...`);
       const imported = await importNovelFile(file);
-      $('studioSourceNovel').value = imported.text.slice(0, 40000);
+      studioFullNovelText = imported.text;
+      studioFullNovelMeta = `${imported.format} · 총 ${imported.fileCount}화 (${imported.text.length.toLocaleString()}자)`;
+      $('studioSourceNovel').value = imported.text.slice(0, 25000);
       if (!$('studioTitle').value.trim()) {
         $('studioTitle').value = imported.titleSuggestion;
       }
-      // Immediately extract persona DNA after loading
+      // Immediately extract persona DNA using the FULL uncompressed novel
       $('extractPersonaBtn').click();
-      const extra = imported.format === 'TEXT' ? '' : ` (${imported.format} · ${imported.fileCount}개 챕터 병합)`;
-      showToast(`📂 "${file.name}" 불러오기 & 페르소나 추출 완료!${extra}`);
+      const extra = imported.format === 'TEXT' ? '' : ` (${imported.format} · ${imported.fileCount}화 전체 로드)`;
+      showToast(`📂 "${file.name}" 불러오기 완료!${extra}`);
     } catch (err) {
       showToast(err.message || '소설 파일을 읽는 중 오류가 발생했습니다.');
     }
     e.target.value = '';
   });
 
+  $('studioSourceNovel').addEventListener('input', () => {
+    // If user manually edits/pastes into textarea, use textarea as full source
+    studioFullNovelText = $('studioSourceNovel').value;
+    studioFullNovelMeta = '';
+  });
+
   $('extractPersonaBtn').addEventListener('click', async () => {
-    const raw = $('studioSourceNovel').value.trim();
+    const raw = (studioFullNovelText || $('studioSourceNovel').value || '').trim();
     if (!raw) {
       showToast('먼저 외부 소설 파일을 불러오거나 본문을 붙여넣어 주세요.');
       return;
@@ -1798,7 +1814,7 @@ function initEvents() {
 
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       btn.disabled = true;
-      btn.textContent = '✨ AI 정밀 추출 중...';
+      btn.textContent = '✨ 전권 AI 정밀 추출 중...';
       try {
         aiDna = await requestAIStoryDnaExtraction(raw, aiSettings);
       } catch (err) {
@@ -1811,12 +1827,16 @@ function initEvents() {
 
     const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;
     const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : localPersona.npcs;
+    const covLabel = aiDna?._coverageLabel
+      ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}`
+      : `로컬 전권 분석 (${raw.length.toLocaleString()}자)`;
 
     studioExtractedPersona = {
       ...localPersona,
       pov: aiDna?.pov || localPersona.pov,
       mood: aiDna?.mood || localPersona.mood,
       styleGuide: aiDna?.styleGuide || localPersona.styleGuide,
+      coverageLabel: covLabel,
       label: `${aiDna?.mood || localPersona.mood} · ${aiDna?.pov || localPersona.pov}${aiDna ? ' (AI 정밀)' : ''}`,
       factions: mergedFactions,
       npcs: mergedNpcs

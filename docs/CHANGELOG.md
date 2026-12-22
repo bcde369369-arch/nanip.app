@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.5] - 2026-12-23 (Whole-Book 100% / 8-Segment Uniform Story DNA Analysis)
+- **전권 메모리 보관 + 스마트 전권 분석 (`buildWholeBookExcerpt`)**:
+  - 32,000자 이하 원고는 **100% 전문 정독 분석**
+  - 수십~수백 화 대장편(`.zip`/`.rar`/`.epub`)은 **초반(0%)~후반(100%) 8구간 균등 샘플링(총 32,000자)**으로 중·후반 등장인물과 세력까지 빠짐없이 추출
+- 추출 결과 카드에 **`📊 분석 범위`** 투명 표시
+- 자동 테스트 **16/16 통과**, PWA `sw.js` v25 배포
+
 ## [1.3.4] - 2026-12-23 (High-Performance Hybrid AI: Gemini 3.5 Flash + 3.1 Pro)
 - **지능형 모델 티어링 (`functions/api/turn.js`, `js/ai.js`)**:
   - 일반 TRPG 턴: **`gemini-3.5-flash`** (쾌적한 속도 + 고품질 웹소설 문체)

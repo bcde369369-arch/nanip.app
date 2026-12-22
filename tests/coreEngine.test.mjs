@@ -470,3 +470,20 @@ test('Korean NLP extractor rejects false positives (아파, 이끌어줄, 보이
   assert.ok(!names.includes('본능'), '본능 must be rejected');
   assert.ok(names.includes('우솔'), 'Real character name 우솔 should be extracted');
 });
+
+import { buildWholeBookExcerpt } from '../js/ai.js';
+
+test('Whole-book Story DNA sampler reads 100% of medium novels and samples 8 uniform segments of huge novels', () => {
+  const shortBook = '가'.repeat(12000);
+  const full = buildWholeBookExcerpt(shortBook, 32000);
+  assert.equal(full.isFull, true);
+  assert.equal(full.excerpt.length, 12000);
+
+  const hugeBook = '초반내용'.repeat(5000) + '중반내용'.repeat(5000) + '결말내용'.repeat(5000);
+  const sampled = buildWholeBookExcerpt(hugeBook, 32000);
+  assert.equal(sampled.isFull, false);
+  assert.ok(sampled.excerpt.includes('초반(0%)'));
+  assert.ok(sampled.excerpt.includes('후반(100%)'));
+  assert.ok(sampled.excerpt.includes('초반내용'));
+  assert.ok(sampled.excerpt.includes('결말내용'));
+});
