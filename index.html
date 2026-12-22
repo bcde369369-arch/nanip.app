@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.1.1" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -140,7 +140,9 @@
         <select id="viewerChapterSelect" class="viewer-select hidden" aria-label="회차 선택"></select>
       </div>
       <div class="viewer-toolbar-right">
-        <button id="viewerModeToggle" class="pill-btn active-ai" type="button" title="책 펼침 / 스크롤 전환">📖 책 모드</button>
+        <button class="pill-btn viewer-mode-btn" data-vmode="single" type="button" title="1쪽 보기">📄 1쪽</button>
+        <button class="pill-btn viewer-mode-btn" data-vmode="double" type="button" title="2쪽 펼침 보기">📖 2쪽</button>
+        <button class="pill-btn viewer-mode-btn" data-vmode="scroll" type="button" title="스크롤 보기">📜 스크롤</button>
         <button id="viewerFontDown" class="pill-btn" type="button" title="글자 작게">A-</button>
         <button id="viewerFontUp" class="pill-btn" type="button" title="글자 크게">A+</button>
         <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">종이책</button>
@@ -676,6 +678,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.1.0"></script>
+  <script type="module" src="./js/app.js?v=1.1.1"></script>
 </body>
 </html>

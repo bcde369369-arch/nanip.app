@@ -78,7 +78,8 @@ let studioEmblemId = COVER_EMBLEMS[0].id;
 let viewerBook = null;
 let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 17);
 let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'sepia';
-let viewerMode = localStorage.getItem('nanip_viewer_mode') || 'book'; // 'book' | 'scroll'
+let viewerMode = localStorage.getItem('nanip_viewer_mode') || (window.innerWidth > 860 ? 'double' : 'single'); // 'single' | 'double' | 'scroll'
+if (viewerMode === 'book') viewerMode = 'double';
 
 const $ = (id) => document.getElementById(id);
 
@@ -587,7 +588,7 @@ function openViewer() {
 }
 
 function isBookDoubleSpread() {
-  return typeof window !== 'undefined' && window.innerWidth > 860;
+  return viewerMode === 'double' && typeof window !== 'undefined' && window.innerWidth > 860;
 }
 
 function getCharsPerBookPage() {
@@ -677,8 +678,10 @@ function renderViewer() {
   $('viewerContent').style.fontSize = `${viewerFontSize}px`;
   $('bookLeftBody').style.fontSize = `${viewerFontSize}px`;
   $('bookRightBody').style.fontSize = `${viewerFontSize}px`;
-  $('viewerModeToggle').textContent = viewerMode === 'book' ? '📖 책 모드' : '📜 스크롤';
 
+  document.querySelectorAll('.viewer-mode-btn').forEach(btn => {
+    btn.classList.toggle('active-ai', btn.dataset.vmode === viewerMode);
+  });
   document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
     btn.classList.toggle('active-ai', btn.dataset.vtheme === viewerTheme);
   });
@@ -710,11 +713,12 @@ function renderViewer() {
   $('viewerBookMeta').textContent = `${viewerBook.title} · ${viewerBook.format} · ${viewerBook.currentIndex + 1}/${totalCh}화 (${pageIdx + 1}/${pages.length}쪽)`;
   $('viewerChapterTitle').textContent = ch.title;
 
-  if (viewerMode === 'book') {
+  if (viewerMode !== 'scroll') {
     $('viewerBookSpread').classList.remove('hidden');
     $('viewerContent').classList.add('hidden');
+    $('bookSpreadFrame').classList.toggle('single-page', !doubleSpread);
 
-    $('bookLeftHeader').textContent = viewerBook.title;
+    $('bookLeftHeader').textContent = doubleSpread ? viewerBook.title : `${viewerBook.title} · ${ch.title}`;
     $('bookRightHeader').textContent = ch.title;
     $('bookLeftBody').innerHTML = renderParagraphsHtml(pages[pageIdx]);
     $('bookLeftFooter').textContent = `${pageIdx + 1} / ${pages.length}`;
@@ -785,7 +789,7 @@ function nanipFromCurrentViewerScene() {
   const pages = getCurrentChapterPages();
   const pageIdx = viewerBook.pageIndex || 0;
   const spreadText =
-    viewerMode === 'book'
+    viewerMode !== 'scroll'
       ? [pages[pageIdx], isBookDoubleSpread() ? pages[pageIdx + 1] : ''].filter(Boolean).join('\n\n')
       : ch.content.slice(0, 1400);
 
@@ -1262,15 +1266,23 @@ function initEvents() {
     viewerBook.pageIndex = 0;
     renderViewer();
   });
-  $('viewerModeToggle').addEventListener('click', () => {
-    viewerMode = viewerMode === 'book' ? 'scroll' : 'book';
-    localStorage.setItem('nanip_viewer_mode', viewerMode);
-    renderViewer();
+  document.querySelectorAll('.viewer-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewerMode = btn.dataset.vmode || 'double';
+      localStorage.setItem('nanip_viewer_mode', viewerMode);
+      renderViewer();
+    });
   });
   $('viewerPrevChapter').addEventListener('click', () => stepViewerPage(-1));
   $('viewerNextChapter').addEventListener('click', () => stepViewerPage(1));
-  $('bookLeftPage').addEventListener('click', () => {
+  $('bookLeftPage').addEventListener('click', (e) => {
     if (window.getSelection()?.toString()) return;
+    if (!isBookDoubleSpread()) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const clickedRightHalf = e.clientX - rect.left > rect.width * 0.5;
+      stepViewerPage(clickedRightHalf ? 1 : -1);
+      return;
+    }
     stepViewerPage(-1);
   });
   $('bookRightPage').addEventListener('click', () => {

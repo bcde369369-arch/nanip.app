@@ -1954,3 +1954,19 @@ footer strong {
     padding: 22px 20px 18px;
   }
 }
+
+/* Single-page book mode override */
+.book-spread.single-page {
+  grid-template-columns: 1fr;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.book-spread.single-page .book-spine,
+.book-spread.single-page .book-page-right {
+  display: none;
+}
+
+.book-spread.single-page .book-page-left {
+  background: none;
+}
