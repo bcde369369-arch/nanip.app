@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.0] - 2026-12-23 (Animated D20 Dice Throw & Web Audio SFX)
+- **실시간 20면체 D20 투척 애니메이션 (`js/diceFx.js`)**: 포물선 투척·3D 회전·바운스·숫자 셔플·결과별 파티클 폭발(NAT 20)/미세 진동(NAT 1)·클릭 즉시 스킵 지원
+- **Web Audio API 주사위 효과음 + ON/OFF 토글**: 별도 음원 없이 주사위 굴림 딸깍음 & 대성공/성공/실패/대실패 사운드 합성, 상단 **`🔊 효과음 / 🔇 음소거`** 버튼 연동
+- 메인 히어로 **`🎲 D20 굴리기`** 및 모든 인게임 판정(선택지·자유입력·액티브 스킬)에 동시 적용 (PWA `sw.js` v7)
+
 ## [0.7.0] - 2026-12-23 (NANIP STUDIO & Novel Publishing)
 - **Story DNA Engine (`js/core/storyDna.js`)**: 소설 본문/프롤로그 자동 분석(장르·등장인물·지역·원작 타임라인·초기 선택지 추출)
 - **NANIP STUDIO (`js/studio.js`)**: 나만의 세계관 집필·수정·삭제·로비 즉시 출판, `NANIP1:...` 공유 코드 내보내기/가져오기, Firestore `publishedWorlds` 연동

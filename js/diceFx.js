@@ -1,0 +1,203 @@
+// Interactive D20 Throw Animation Overlay + Web Audio API Dice Sound Synthesizer
+
+const SFX_STORAGE_KEY = 'nanip_sfx_enabled_v1';
+let audioCtx = null;
+
+export function isSfxEnabled() {
+  try {
+    const raw = localStorage.getItem(SFX_STORAGE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setSfxEnabled(enabled) {
+  try {
+    localStorage.setItem(SFX_STORAGE_KEY, String(Boolean(enabled)));
+  } catch {}
+}
+
+function getAudioCtx() {
+  if (typeof window === 'undefined') return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playClickSound(ctx, timeOffset, freq = 520, gainPeak = 0.14) {
+  const now = ctx.currentTime + timeOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.42, now + 0.055);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.07);
+}
+
+export function playDiceClatter() {
+  if (!isSfxEnabled()) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  // Synced clatter hits mimicking a heavy polyhedral die tumbling on a tabletop
+  const hits = [
+    [0.04, 640, 0.14],
+    [0.14, 480, 0.12],
+    [0.25, 590, 0.11],
+    [0.37, 430, 0.10],
+    [0.49, 520, 0.08],
+    [0.61, 390, 0.07]
+  ];
+  for (const [t, f, g] of hits) {
+    playClickSound(ctx, t, f, g);
+  }
+}
+
+export function playOutcomeChime(outcome) {
+  if (!isSfxEnabled()) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const playNote = (freq, delay, dur, type = 'sine', peak = 0.12) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now + delay);
+    gain.gain.setValueAtTime(0.001, now + delay);
+    gain.gain.linearRampToValueAtTime(peak, now + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + dur + 0.02);
+  };
+
+  if (outcome === 'crit_success') {
+    // Shimmering golden arpeggio
+    playNote(523.25, 0.0, 0.35, 'triangle', 0.14);
+    playNote(659.25, 0.07, 0.35, 'triangle', 0.14);
+    playNote(783.99, 0.14, 0.42, 'sine', 0.15);
+    playNote(1046.5, 0.22, 0.55, 'sine', 0.16);
+  } else if (outcome === 'success') {
+    playNote(523.25, 0.0, 0.22, 'sine', 0.11);
+    playNote(659.25, 0.08, 0.32, 'sine', 0.12);
+  } else if (outcome === 'crit_fail') {
+    playNote(220, 0.0, 0.25, 'sawtooth', 0.08);
+    playNote(164.81, 0.1, 0.42, 'sawtooth', 0.09);
+  } else {
+    playNote(293.66, 0.0, 0.2, 'triangle', 0.09);
+    playNote(246.94, 0.09, 0.28, 'triangle', 0.08);
+  }
+}
+
+function spawnParticles(container, outcome) {
+  const count = outcome === 'crit_success' ? 24 : outcome === 'success' ? 12 : outcome === 'crit_fail' ? 14 : 6;
+  const colors =
+    outcome === 'crit_success'
+      ? ['#f3dfb6', '#dfc08a', '#c4a0ff', '#ffffff']
+      : outcome === 'success'
+      ? ['#6ee7b7', '#dfc08a', '#ffffff']
+      : outcome === 'crit_fail'
+      ? ['#f43f5e', '#fb7185', '#fb923c']
+      : ['#fcd34d', '#9d6bff'];
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('span');
+    p.className = 'dice-spark';
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const dist = 62 + Math.random() * 72;
+    p.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+    p.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+    p.style.background = colors[i % colors.length];
+    container.appendChild(p);
+  }
+}
+
+export function playD20RollAnimation(roll, { title = '' } = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('diceOverlay');
+    const stage = document.getElementById('diceStage');
+    const numberEl = document.getElementById('diceNumber');
+    const labelEl = document.getElementById('diceRollTitle');
+    const formulaEl = document.getElementById('diceRollFormula');
+    const badgeEl = document.getElementById('diceRollOutcome');
+    const sparksEl = document.getElementById('diceSparks');
+
+    if (!overlay || !stage || !numberEl) {
+      resolve();
+      return;
+    }
+
+    let finished = false;
+    let shuffleTimer = null;
+    let settleTimer = null;
+    let closeTimer = null;
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(shuffleTimer);
+      clearTimeout(settleTimer);
+      clearTimeout(closeTimer);
+      overlay.removeEventListener('click', cleanup);
+      overlay.classList.add('hidden');
+      overlay.classList.remove('outcome-crit_success', 'outcome-success', 'outcome-fail', 'outcome-crit_fail');
+      stage.classList.remove('rolling', 'landed');
+      sparksEl.innerHTML = '';
+      resolve();
+    };
+
+    // Reset state
+    sparksEl.innerHTML = '';
+    overlay.classList.remove('hidden', 'outcome-crit_success', 'outcome-success', 'outcome-fail', 'outcome-crit_fail');
+    stage.classList.remove('landed');
+    void stage.offsetWidth; // trigger reflow for fresh animation
+    stage.classList.add('rolling');
+
+    labelEl.textContent = title || `${roll.statName}(${roll.statKey}) D20 판정`;
+    formulaEl.textContent = '주사위를 굴리는 중... (클릭 시 즉시 확인)';
+    badgeEl.textContent = 'ROLLING';
+    badgeEl.className = 'dice-overlay-badge';
+
+    overlay.addEventListener('click', cleanup);
+    playDiceClatter();
+
+    // Rapid number shuffle while tumbling
+    shuffleTimer = setInterval(() => {
+      numberEl.textContent = String(Math.floor(Math.random() * 20) + 1);
+    }, 55);
+
+    // Land on exact authoritative engine roll
+    settleTimer = setTimeout(() => {
+      clearInterval(shuffleTimer);
+      stage.classList.remove('rolling');
+      stage.classList.add('landed');
+      numberEl.textContent = String(roll.d20);
+
+      const outcome = roll.outcome || 'success';
+      overlay.classList.add(`outcome-${outcome}`);
+      const modStr = roll.mod >= 0 ? `+${roll.mod}` : `${roll.mod}`;
+      formulaEl.textContent =
+        roll.dc !== undefined
+          ? `D20(${roll.d20}) ${modStr} = ${roll.total} · 목표 DC ${roll.dc}`
+          : `오늘의 운명 주사위: ${roll.d20}`;
+      badgeEl.textContent = roll.outcomeLabel || `D20 · ${roll.d20}`;
+
+      spawnParticles(sparksEl, outcome);
+      playOutcomeChime(outcome);
+
+      closeTimer = setTimeout(cleanup, 820);
+    }, 680);
+  });
+}

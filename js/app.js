@@ -50,6 +50,11 @@ import {
   savePublishedWorld,
   deletePublishedWorld
 } from './studio.js';
+import {
+  isSfxEnabled,
+  setSfxEnabled,
+  playD20RollAnimation
+} from './diceFx.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -703,6 +708,9 @@ async function handleAction(actionText, choiceMeta = null) {
   const extraBonus = choiceMeta?.skillBonus || 0;
   const roll = rollD20Check(currentState.stats, statKey, dc, Math.random, extraBonus);
 
+  // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing
+  const animPromise = playD20RollAnimation(roll);
+
   try {
     let result = null;
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
@@ -712,8 +720,8 @@ async function handleAction(actionText, choiceMeta = null) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
       }
     }
+    await animPromise;
     if (!result) {
-      await new Promise(r => setTimeout(r, 260));
       result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
     currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId, choiceMeta?.skillId || null);
@@ -745,10 +753,32 @@ function initEvents() {
     heroAiBtn.addEventListener('click', () => $('aiSettingsBtn').click());
   }
 
+  const sfxBtn = $('sfxToggleBtn');
+  const updateSfxUI = () => {
+    const on = isSfxEnabled();
+    if (sfxBtn) sfxBtn.textContent = on ? '🔊 효과음' : '🔇 음소거';
+  };
+  updateSfxUI();
+  if (sfxBtn) {
+    sfxBtn.addEventListener('click', () => {
+      const next = !isSfxEnabled();
+      setSfxEnabled(next);
+      updateSfxUI();
+      showToast(next ? '주사위 효과음이 켜졌습니다.' : '주사위 효과음이 음소거되었습니다.');
+    });
+  }
+
   const heroRollBtn = $('heroRollBtn');
   if (heroRollBtn) {
-    heroRollBtn.addEventListener('click', () => {
+    heroRollBtn.addEventListener('click', async () => {
       const n = Math.floor(Math.random() * 20) + 1;
+      const outcome = n === 20 ? 'crit_success' : n === 1 ? 'crit_fail' : n >= 12 ? 'success' : 'fail';
+      const outcomeLabel =
+        n === 20 ? '크리티컬 대성공!' : n === 1 ? '크리티컬 대실패!' : n >= 12 ? '상승 기류!' : '변수의 조짐';
+      await playD20RollAnimation(
+        { d20: n, mod: 0, total: n, outcome, outcomeLabel },
+        { title: '오늘의 난입 운명 주사위' }
+      );
       const msg =
         n === 20
           ? '크리티컬 대성공! 오늘 어떤 세계관도 지배할 운명입니다.'

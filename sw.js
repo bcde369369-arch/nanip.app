@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v6';
+const CACHE_NAME = 'nanip-pwa-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -18,6 +18,7 @@ const STATIC_ASSETS = [
   '/js/core/turnPipeline.js',
   '/js/studio.js',
   '/js/cloud.js',
+  '/js/diceFx.js',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
