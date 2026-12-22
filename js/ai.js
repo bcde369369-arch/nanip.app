@@ -155,3 +155,66 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
 
   return null;
 }
+
+export async function requestAIDraftPrologue(draftInput, settings) {
+  const systemPrompt = `당신은 한국어 웹소설 전문 작가입니다. 주어진 페르소나, 시점, 세계관 기획을 바탕으로 독자를 단숨에 몰입시키는 소설 1화 프롤로그(공백 포함 350~550자, 3~4문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
+  const userPrompt = `제목: ${draftInput.title}
+작가 페르소나: ${draftInput.personaName} (${draftInput.personaTone})
+시점: ${draftInput.pov}
+장르: ${draftInput.genreLabel}
+소개: ${draftInput.premise}
+주요 지역: ${(draftInput.regions || []).join(', ')}
+주요 등장인물: ${(draftInput.npcs || []).map(n => `${n.name}(${n.role})`).join(', ')}
+원작 타임라인 경고: ${draftInput.originalFate}`;
+
+  if (settings.mode === 'server') {
+    const res = await fetch('/api/turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemPrompt, userPrompt })
+    });
+    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
+    const data = await res.json();
+    return (data.text || '').trim();
+  }
+
+  if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
+    const model = settings.model || 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.92 }
+      })
+    });
+    if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
+    const data = await res.json();
+    return (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+  }
+
+  if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
+    const model = settings.model || 'gpt-4o-mini';
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${settings.apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
+    const data = await res.json();
+    return (data?.choices?.[0]?.message?.content || '').trim();
+  }
+
+  return null;
+}

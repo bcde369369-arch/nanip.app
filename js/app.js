@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js';
-import { loadAISettings, saveAISettings, requestAITurn } from './ai.js';
+import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue } from './ai.js';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -38,6 +38,11 @@ import {
   getCloudUser
 } from './cloud.js';
 import {
+  PERSONA_PRESETS,
+  COVER_PALETTES,
+  COVER_EMBLEMS,
+  renderCoverSvg,
+  generateDraftPrologue,
   analyzeNovelText,
   buildPublishedWorld,
   hydrateWorld,
@@ -65,6 +70,10 @@ let allocatedStats = { ...ORIGINS[0].classes[0].stats };
 let bonusPoints = 5;
 let aiSettings = loadAISettings();
 let isBusy = false;
+let studioStep = 1;
+let studioPersonaId = PERSONA_PRESETS[0].id;
+let studioPaletteId = COVER_PALETTES[0].id;
+let studioEmblemId = COVER_EMBLEMS[0].id;
 
 const $ = (id) => document.getElementById(id);
 
@@ -187,20 +196,29 @@ function renderPublishedWorldsSection() {
 
   for (const world of customWorlds) {
     const saved = loadWorldSave(world.id);
+    const coverSvg = renderCoverSvg({
+      title: world.title,
+      subtitle: world.cover?.subtitle || 'ENTER THE STORY',
+      author: world.author || '작가',
+      genreLabel: world.genreLabel || 'ORIGINAL',
+      paletteId: world.cover?.paletteId || 'obsidian-gold',
+      emblemId: world.cover?.emblemId || 'd20'
+    });
     const card = document.createElement('article');
     card.className = 'world-card';
     card.innerHTML = `
       <div>
-        <div class="world-top">
-          <span class="genre-tag ${world.theme}">${escapeHtml(world.genreLabel || 'ORIGINAL')}</span>
-          <span class="save-badge">✍️ ${escapeHtml(world.author || '작가')}${saved ? ` · Turn ${saved.turn}` : ''}</span>
-        </div>
-        <h3>${escapeHtml(world.title)}</h3>
-        <p class="world-premise">${escapeHtml(world.premise)}</p>
-        <div class="world-meta">
-          <span class="meta-chip">지역 ${(world.locations || []).length}곳</span>
-          <span class="meta-chip">NPC ${(world.npcs || []).length}명</span>
-          <span class="meta-chip">출판됨</span>
+        <div class="pub-card-cover-row">
+          <div class="pub-card-cover">${coverSvg}</div>
+          <div>
+            <div class="world-top" style="margin-bottom:8px;">
+              <span class="genre-tag ${world.theme}">${escapeHtml(world.genreLabel || 'ORIGINAL')}</span>
+              ${saved ? `<span class="save-badge">Turn ${saved.turn}</span>` : ''}
+            </div>
+            <h3 style="margin-bottom:6px;">${escapeHtml(world.title)}</h3>
+            <div class="npc-role" style="margin-bottom:8px;">✍️ ${escapeHtml(world.author || '작가')} · 지역 ${(world.locations || []).length}곳 · NPC ${(world.npcs || []).length}명</div>
+            <p class="world-premise" style="margin-bottom:0;">${escapeHtml(world.premise)}</p>
+          </div>
         </div>
       </div>
       <div class="world-actions" style="flex-wrap:wrap;">
@@ -263,18 +281,156 @@ function renderPublishedWorldsSection() {
   });
 }
 
+function getStudioDraftData() {
+  const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|OMNIVERSE').split('|');
+  const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
+  const npcs = $('studioNpcs').value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(entry => {
+      const [name, role] = entry.split(':').map(x => x.trim());
+      return { name, role: role || '주요 등장인물' };
+    });
+  const persona = PERSONA_PRESETS.find(p => p.id === studioPersonaId) || PERSONA_PRESETS[0];
+  return {
+    id: $('studioWorldId').value || undefined,
+    title: $('studioTitle').value.trim() || '이름 없는 세계관',
+    author: $('studioAuthor').value.trim() || '익명 작가',
+    personaId: studioPersonaId,
+    personaName: persona.name,
+    personaTone: persona.tone,
+    pov: $('studioPov').value || '3인칭',
+    theme,
+    genreLabel,
+    premise: $('studioPremise').value.trim(),
+    originalFate: $('studioFate').value.trim(),
+    prologue: $('studioPrologue').value.trim(),
+    regions,
+    npcs,
+    cover: {
+      paletteId: studioPaletteId,
+      emblemId: studioEmblemId,
+      subtitle: $('studioSubtitle').value.trim() || 'ENTER THE STORY'
+    }
+  };
+}
+
+function renderPersonaOptions() {
+  const box = $('personaOptions');
+  box.innerHTML = '';
+  for (const p of PERSONA_PRESETS) {
+    const div = document.createElement('div');
+    div.className = `role-option ${p.id === studioPersonaId ? 'selected' : ''}`;
+    div.innerHTML = `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.tone)}</span>`;
+    div.addEventListener('click', () => {
+      studioPersonaId = p.id;
+      renderPersonaOptions();
+    });
+    box.appendChild(div);
+  }
+}
+
+function renderCoverControlsAndPreview() {
+  const palBox = $('coverPaletteGrid');
+  palBox.innerHTML = '';
+  for (const pal of COVER_PALETTES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `origin-tab ${pal.id === studioPaletteId ? 'active' : ''}`;
+    btn.textContent = pal.name;
+    btn.addEventListener('click', () => {
+      studioPaletteId = pal.id;
+      renderCoverControlsAndPreview();
+    });
+    palBox.appendChild(btn);
+  }
+
+  const embBox = $('coverEmblemGrid');
+  embBox.innerHTML = '';
+  for (const emb of COVER_EMBLEMS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `origin-tab ${emb.id === studioEmblemId ? 'active' : ''}`;
+    btn.textContent = emb.name;
+    btn.addEventListener('click', () => {
+      studioEmblemId = emb.id;
+      renderCoverControlsAndPreview();
+    });
+    embBox.appendChild(btn);
+  }
+
+  const data = getStudioDraftData();
+  const svg = renderCoverSvg({
+    title: data.title,
+    subtitle: data.cover.subtitle,
+    author: data.author,
+    genreLabel: data.genreLabel,
+    paletteId: data.cover.paletteId,
+    emblemId: data.cover.emblemId
+  });
+  $('studioCoverPreview').innerHTML = svg;
+  $('publishCoverPreview').innerHTML = svg;
+}
+
+function updateStudioStepUI(step) {
+  studioStep = Math.max(1, Math.min(5, step));
+  document.querySelectorAll('.studio-pane').forEach(pane => {
+    pane.classList.toggle('hidden', Number(pane.dataset.pane) !== studioStep);
+  });
+  document.querySelectorAll('#studioStepper .step-tab').forEach(tab => {
+    const n = Number(tab.dataset.step);
+    tab.classList.toggle('active', n === studioStep);
+    tab.classList.toggle('done', n < studioStep);
+  });
+
+  $('studioPrevBtn').classList.toggle('hidden', studioStep === 1);
+  $('studioNextBtn').classList.toggle('hidden', studioStep === 5);
+  $('studioPublishBtn').classList.toggle('hidden', studioStep !== 5);
+
+  if (studioStep === 3) {
+    const d = getStudioDraftData();
+    $('rpgPreviewBox').textContent = `세계관 RPG 상태: 지역 ${d.regions.length || 2}곳 · NPC ${d.npcs.length || 1}명 · 통합 6대 능력치 & D20 판정 자동 연결`;
+  }
+  if (studioStep === 4) {
+    renderCoverControlsAndPreview();
+  }
+  if (studioStep === 5) {
+    renderCoverControlsAndPreview();
+    const d = getStudioDraftData();
+    $('publishSummaryBox').innerHTML = `
+      <h4>${escapeHtml(d.title)}</h4>
+      <div><strong>작가 페르소나:</strong> ${escapeHtml(d.author)} · ${escapeHtml(d.personaName)} (${escapeHtml(d.pov)})</div>
+      <div><strong>장르:</strong> ${escapeHtml(d.genreLabel)}</div>
+      <div><strong>소개:</strong> ${escapeHtml(d.premise || '입력 필요')}</div>
+      <div><strong>탐험 지역:</strong> ${escapeHtml(d.regions.join(', ') || '자동 생성')}</div>
+      <div><strong>등장인물:</strong> ${escapeHtml(d.npcs.map(n => n.name).join(', ') || '자동 생성')}</div>
+      <div class="omen-box" style="margin-top:4px;">출판 즉시 로비의 <strong>📚 서재</strong>에 표지와 함께 등록되며, 통합 6대 능력치 + 5대 기원 + D20 주사위로 바로 플레이할 수 있습니다.</div>
+    `;
+  }
+}
+
 function openStudioModal(editingWorld = null) {
   $('studioWorldId').value = editingWorld?.id || '';
-  $('studioPrologue').value = editingWorld?.prologue || '';
-  $('studioTitle').value = editingWorld?.title || '';
   $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
+  $('studioPov').value = editingWorld?.pov || '3인칭';
+  studioPersonaId = editingWorld?.personaId || PERSONA_PRESETS[0].id;
+  studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
+  studioEmblemId = editingWorld?.cover?.emblemId || COVER_EMBLEMS[0].id;
+
+  $('studioTitle').value = editingWorld?.title || '';
   $('studioGenre').value = editingWorld ? `${editingWorld.theme || 'fantasy'}|${editingWorld.genreLabel || 'ORIGINAL'}` : 'fantasy|OMNIVERSE';
   $('studioRegions').value = editingWorld?.locations ? editingWorld.locations.map(l => l.name).join(', ') : '';
   $('studioPremise').value = editingWorld?.premise || '';
   $('studioFate').value = editingWorld?.originalFate || '';
   $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}`).join(', ') : '';
+  $('studioPrologue').value = editingWorld?.prologue || '';
+  $('studioSubtitle').value = editingWorld?.cover?.subtitle || 'ENTER THE STORY';
+
+  renderPersonaOptions();
+  renderCoverControlsAndPreview();
+  updateStudioStepUI(1);
   $('studioModal').classList.remove('hidden');
-  $('studioPrologue').focus();
 }
 
 function downloadPublishedNovelBook() {
@@ -829,58 +985,122 @@ function initEvents() {
   $('publishBookBtn').addEventListener('click', downloadPublishedNovelBook);
   $('endingPublishBookBtn').addEventListener('click', downloadPublishedNovelBook);
 
-  // Studio Modal Events
+  // 5-Step Library Studio Modal Events
   $('studioBtn').addEventListener('click', () => openStudioModal());
   $('heroStudioBtn').addEventListener('click', () => openStudioModal());
   $('openStudioBtn').addEventListener('click', () => openStudioModal());
   $('closeStudioModal').addEventListener('click', () => $('studioModal').classList.add('hidden'));
 
+  document.querySelectorAll('#studioStepper .step-tab').forEach(tab => {
+    tab.addEventListener('click', () => updateStudioStepUI(Number(tab.dataset.step)));
+  });
+  $('studioPrevBtn').addEventListener('click', () => updateStudioStepUI(studioStep - 1));
+  $('studioNextBtn').addEventListener('click', () => updateStudioStepUI(studioStep + 1));
+  $('studioSubtitle').addEventListener('input', () => renderCoverControlsAndPreview());
+
+  const STARTER_PLANS = [
+    {
+      title: '붉은 달의 마도 제국',
+      genre: 'fantasy|FANTASY',
+      premise: '멸망 예언이 떨어진 제국 황궁, 저주받은 황녀를 살리기 위해 이방인이 난입한다.',
+      regions: '황궁 광장, 마탑 지하, 검은 숲, 성당 회랑',
+      npcs: '아리아:저주받은 황녀, 레온:근위대장, 카시우스:마탑주',
+      fate: '원작 타임라인: 자정이 되면 반란군이 황궁 성문을 돌파한다.'
+    },
+    {
+      title: '천마객잔의 마지막 밤',
+      genre: 'murim|MARTIAL ARTS',
+      premise: '정파와 사파의 밀사가 한 객잔에 모인 밤, 천하를 뒤집을 비급이 모습을 드러낸다.',
+      regions: '천마객잔, 대나무 숲, 암시장 골목, 화산 절벽',
+      npcs: '연화:혈교 소교주, 청운:화산 장문인, 백면:정보상',
+      fate: '원작 타임라인: 두 시진 뒤 객잔이 불길에 휩싸이며 정사대전이 터진다.'
+    },
+    {
+      title: '네오-서울 2099 : 강철과 성좌',
+      genre: 'fantasy|OMNIVERSE',
+      premise: '외계 성좌의 축복을 받은 무림인과 폭주 AI가 공존하는 사이버 도시 생존기.',
+      regions: '강남 공중 광장, 지하 코어 시장, 궤도 엘리베이터, 구 서울역',
+      npcs: '제로:각성 안드로이드, 서진:차원 검객, 베가:외계 통신관',
+      fate: '원작 타임라인: 30분 뒤 도시 방어막이 해제되며 궤도 폭격이 시작된다.'
+    }
+  ];
+  let planIdx = 0;
+  $('autoPlanBtn').addEventListener('click', () => {
+    const p = STARTER_PLANS[planIdx % STARTER_PLANS.length];
+    planIdx += 1;
+    $('studioTitle').value = p.title;
+    $('studioGenre').value = p.genre;
+    $('studioPremise').value = p.premise;
+    $('studioRegions').value = p.regions;
+    $('studioNpcs').value = p.npcs;
+    $('studioFate').value = p.fate;
+    showToast(`🎲 기획 초안 《${p.title}》이 채워졌습니다!`);
+  });
+
+  $('aiDraftWriteBtn').addEventListener('click', async () => {
+    const d = getStudioDraftData();
+    const btn = $('aiDraftWriteBtn');
+    btn.disabled = true;
+    btn.textContent = '✨ 집필 중...';
+    try {
+      let text = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          text = await requestAIDraftPrologue(d, aiSettings);
+        } catch (err) {
+          showToast(`실시간 AI 집필 실패 → 페르소나 초안으로 생성 (${err.message})`);
+        }
+      }
+      if (!text) {
+        text = generateDraftPrologue(d);
+      }
+      $('studioPrologue').value = text;
+      showToast('✨ 프롤로그 초안이 집필되었습니다! 자유롭게 다듬어 보세요.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ AI 집필 (초안 생성)';
+    }
+  });
+
   $('analyzeStoryDnaBtn').addEventListener('click', () => {
     const raw = $('studioPrologue').value.trim();
     if (!raw) {
-      showToast('먼저 소설 본문이나 프롤로그를 입력해 주세요.');
+      showToast('먼저 프롤로그 본문을 입력하거나 [✨ AI 집필]을 눌러주세요.');
       return;
     }
     const dna = analyzeNovelText(raw);
     if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise;
     if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate;
-    $('studioRegions').value = dna.regions.join(', ');
-    $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}`).join(', ');
-    const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
-    const selectEl = $('studioGenre');
-    if ([...selectEl.options].some(o => o.value === genreOption)) {
-      selectEl.value = genreOption;
-    }
-    showToast('✨ Story DNA 분석 완료! 추출된 설정을 검토한 뒤 출판하세요.');
+    if (!$('studioRegions').value.trim()) $('studioRegions').value = dna.regions.join(', ');
+    if (!$('studioNpcs').value.trim()) $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}`).join(', ');
+    $('rpgPreviewBox').textContent = `🧬 RPG 변환 완료! 장르 ${dna.genreLabel} · 지역 ${dna.regions.join(', ')} · NPC ${dna.npcs.map(n => n.name).join(', ')}`;
+    showToast('🧬 세계관 RPG 데이터 변환 완료! 다음 단계에서 표지를 디자인하세요.');
   });
 
   $('studioForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|ORIGINAL').split('|');
-    const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
-    const npcs = $('studioNpcs').value
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean)
-      .map(entry => {
-        const [name, role] = entry.split(':').map(x => x.trim());
-        return { name, role: role || '주요 등장인물' };
-      });
-    const prologue = $('studioPrologue').value.trim();
-    const dna = analyzeNovelText(prologue);
-
+    const d = getStudioDraftData();
+    if (!d.title || !d.prologue) {
+      showToast('제목과 프롤로그 본문을 입력해 주세요.');
+      updateStudioStepUI(!d.title ? 2 : 3);
+      return;
+    }
+    const dna = analyzeNovelText(d.prologue);
     const worldObj = hydrateWorld(
       buildPublishedWorld({
-        id: $('studioWorldId').value || undefined,
-        title: $('studioTitle').value.trim(),
-        author: $('studioAuthor').value.trim(),
-        theme,
-        genreLabel,
-        premise: $('studioPremise').value.trim(),
-        originalFate: $('studioFate').value.trim() || dna.originalFate,
-        prologue,
-        regions: regions.length ? regions : dna.regions,
-        npcs: npcs.length ? npcs : dna.npcs,
+        id: d.id,
+        title: d.title,
+        author: d.author,
+        personaId: d.personaId,
+        pov: d.pov,
+        cover: d.cover,
+        theme: d.theme,
+        genreLabel: d.genreLabel,
+        premise: d.premise || dna.premise,
+        originalFate: d.originalFate || dna.originalFate,
+        prologue: d.prologue,
+        regions: d.regions.length ? d.regions : dna.regions,
+        npcs: d.npcs.length ? d.npcs : dna.npcs,
         initialChoices: dna.initialChoices
       })
     );
@@ -891,7 +1111,7 @@ function initEvents() {
     }
     $('studioModal').classList.add('hidden');
     renderLobby();
-    showToast(`🚀 《${worldObj.title}》 세계관이 출판되었습니다! 지금 바로 난입해 보세요.`);
+    showToast(`🚀 《${worldObj.title}》 작품이 NANIP 서재에 출판되었습니다!`);
   });
 
   $('importCodeBtn').addEventListener('click', () => {

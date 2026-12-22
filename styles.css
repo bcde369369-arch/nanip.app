@@ -1541,3 +1541,110 @@ footer strong {
   60% { transform: translateX(-5px); }
   80% { transform: translateX(5px); }
 }
+
+/* 5-Step Library Studio Wizard & Book Covers */
+.studio-modal {
+  max-width: 720px;
+}
+
+.studio-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.step-tab {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-tab.active {
+  border-color: var(--gold);
+  background: rgba(223, 192, 138, 0.16);
+  color: var(--gold-bright);
+}
+
+.step-tab.done {
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.studio-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.cover-designer-grid,
+.publish-review-grid {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 20px;
+  align-items: start;
+}
+
+.publish-review-grid {
+  grid-template-columns: 200px 1fr;
+}
+
+.cover-preview-frame {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+}
+
+.publish-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.publish-summary h4 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: #fff;
+}
+
+.pub-card-cover-row {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.pub-card-cover {
+  width: 92px;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 680px) {
+  .studio-stepper {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cover-designer-grid,
+  .publish-review-grid {
+    grid-template-columns: 1fr;
+  }
+}

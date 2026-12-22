@@ -243,3 +243,52 @@ test('Story DNA parses novel text, builds playable custom world, round-trips sha
   assert.ok(html.includes('붉은 달의 강호'));
   assert.ok(html.includes('PDF로 인쇄'));
 });
+
+import {
+  PERSONA_PRESETS,
+  COVER_PALETTES,
+  COVER_EMBLEMS,
+  renderCoverSvg,
+  generateDraftPrologue
+} from '../js/core/storyDna.js';
+
+test('5-Step Library Studio generates persona draft, renders book cover SVG, and preserves cover in share code', () => {
+  assert.equal(PERSONA_PRESETS.length, 5);
+  assert.equal(COVER_PALETTES.length, 6);
+  assert.equal(COVER_EMBLEMS.length, 5);
+
+  const draft = generateDraftPrologue({
+    personaId: 'classic-murim',
+    pov: '1인칭',
+    title: '천마객잔',
+    premise: '정사대전 전야의 객잔',
+    regions: ['천마객잔'],
+    npcs: [{ name: '연화', role: '소교주' }],
+    originalFate: '자정에 객잔이 불탄다.'
+  });
+  assert.ok(draft.includes('나는'));
+  assert.ok(draft.includes('연화'));
+
+  const svg = renderCoverSvg({
+    title: '천마객잔',
+    subtitle: 'BLOOD MOON',
+    author: '은하작가',
+    genreLabel: 'MARTIAL ARTS',
+    paletteId: 'crimson-blood',
+    emblemId: 'sword'
+  });
+  assert.ok(svg.includes('<svg'));
+  assert.ok(svg.includes('천마객잔'));
+
+  const world = hydrateWorld(buildPublishedWorld({
+    title: '천마객잔',
+    author: '은하작가',
+    personaId: 'classic-murim',
+    pov: '1인칭',
+    cover: { paletteId: 'crimson-blood', emblemId: 'sword', subtitle: 'BLOOD MOON' },
+    prologue: draft
+  }));
+  const decoded = decodeWorldShareCode(encodeWorldShareCode(world));
+  assert.equal(decoded.cover.paletteId, 'crimson-blood');
+  assert.equal(decoded.cover.emblemId, 'sword');
+});

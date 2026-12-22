@@ -1,4 +1,29 @@
-// Story DNA Engine: Novel Text Parser -> Structured Playable NANIP World & E-Book Publisher
+// Story DNA, Author Persona, Draft Writer & Book Cover Engine (NANIP 서재)
+
+export const PERSONA_PRESETS = [
+  { id: 'dark-fantasy', name: '다크 판타지 서사', tone: '웅장하고 서늘한 비극미, 치밀한 세계관 묘사' },
+  { id: 'classic-murim', name: '정통 무협 비장미', tone: '강호의 의협과 살기, 날카로운 초식 묘사' },
+  { id: 'cyber-noir', name: '사이버펑크 하드보일드', tone: '건조하고 속도감 있는 네온 도시 느와르' },
+  { id: 'romance-court', name: '로맨스 섬세한 감성', tone: '인물 간 미묘한 감정선과 화려한 궁정 분위기' },
+  { id: 'multiverse-twist', name: '멀티버스·회귀 사이다', tone: '시원한 전개와 원작을 비트는 통쾌한 반전' }
+];
+
+export const COVER_PALETTES = [
+  { id: 'obsidian-gold', name: '옵시디언 골드', bg1: '#1a1528', bg2: '#09080f', accent: '#dfc08a', glow: '#9d6bff' },
+  { id: 'crimson-blood', name: '크림슨 블러드', bg1: '#2d0f18', bg2: '#0c070a', accent: '#f43f5e', glow: '#fb923c' },
+  { id: 'emerald-jade', name: '에메랄드 비취', bg1: '#0d2622', bg2: '#070f0e', accent: '#34d399', glow: '#dfc08a' },
+  { id: 'neon-cyber', name: '네온 사이버', bg1: '#0e1d36', bg2: '#070b14', accent: '#38bdf8', glow: '#c084fc' },
+  { id: 'rose-velvet', name: '로즈 벨벳', bg1: '#2e1226', bg2: '#0f080e', accent: '#f472b6', glow: '#f3dfb6' },
+  { id: 'deep-cosmos', name: '딥 스페이스', bg1: '#141136', bg2: '#060612', accent: '#a78bfa', glow: '#38bdf8' }
+];
+
+export const COVER_EMBLEMS = [
+  { id: 'd20', name: 'D20 차원문' },
+  { id: 'sword', name: '검과 달' },
+  { id: 'core', name: '사이버 코어' },
+  { id: 'crown', name: '고대 왕관' },
+  { id: 'compass', name: '성좌 나침반' }
+];
 
 const GENRE_RULES = [
   { id: 'murim', label: 'MARTIAL ARTS', regex: /무림|강호|검기|내공|혈교|화산|객잔|장문인|마교|문파/ },
@@ -7,6 +32,100 @@ const GENRE_RULES = [
   { id: 'fantasy', label: 'SCI-FI', regex: /우주|로봇|안드로이드|외계|함선|사이버|인공지능|궤도|행성/ },
   { id: 'fantasy', label: 'ROMANCE', regex: /공작|황태자|약혼|파혼|영애|무도회|로맨스|사랑|궁정/ }
 ];
+
+function escXml(str) {
+  return String(str || '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function getEmblemSvgPath(emblemId, accent, glow) {
+  switch (emblemId) {
+    case 'sword':
+      return `
+        <circle cx="150" cy="175" r="46" fill="none" stroke="${accent}" stroke-width="1.5" opacity="0.55" />
+        <path d="M168 136 A36 36 0 1 0 168 214 A28 28 0 1 1 168 136 Z" fill="${glow}" opacity="0.45" />
+        <line x1="150" y1="112" x2="150" y2="236" stroke="${accent}" stroke-width="3.2" stroke-linecap="round" />
+        <line x1="130" y1="202" x2="170" y2="202" stroke="${accent}" stroke-width="3" stroke-linecap="round" />
+      `;
+    case 'core':
+      return `
+        <polygon points="150,122 196,148 196,202 150,228 104,202 104,148" fill="none" stroke="${accent}" stroke-width="2" />
+        <circle cx="150" cy="175" r="24" fill="${glow}" opacity="0.35" stroke="${accent}" stroke-width="2" />
+        <circle cx="150" cy="175" r="8" fill="#ffffff" opacity="0.9" />
+      `;
+    case 'crown':
+      return `
+        <path d="M106 202 L116 146 L138 172 L150 134 L162 172 L184 146 L194 202 Z" fill="${glow}" fill-opacity="0.28" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round" />
+        <line x1="106" y1="212" x2="194" y2="212" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" />
+      `;
+    case 'compass':
+      return `
+        <circle cx="150" cy="175" r="48" fill="none" stroke="${accent}" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7" />
+        <polygon points="150,118 162,163 207,175 162,187 150,232 138,187 93,175 138,163" fill="${glow}" fill-opacity="0.3" stroke="${accent}" stroke-width="2" />
+        <circle cx="150" cy="175" r="6" fill="#ffffff" />
+      `;
+    case 'd20':
+    default:
+      return `
+        <ellipse cx="150" cy="175" rx="64" ry="26" fill="none" stroke="${accent}" stroke-width="1.2" opacity="0.5" transform="rotate(-24 150 175)" />
+        <ellipse cx="150" cy="175" rx="64" ry="26" fill="none" stroke="${accent}" stroke-width="1.2" opacity="0.5" transform="rotate(24 150 175)" />
+        <polygon points="150,124 192,149 192,201 150,226 108,201 108,149" fill="${glow}" fill-opacity="0.22" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round" />
+        <polygon points="150,142 176,192 124,192" fill="none" stroke="${accent}" stroke-width="1.8" />
+        <circle cx="150" cy="175" r="7" fill="#ffffff" opacity="0.9" />
+      `;
+  }
+}
+
+export function renderCoverSvg({
+  title = '이름 없는 세계관',
+  subtitle = 'ENTER THE STORY',
+  author = '익명 작가',
+  genreLabel = 'ORIGINAL',
+  paletteId = 'obsidian-gold',
+  emblemId = 'd20'
+}) {
+  const p = COVER_PALETTES.find(c => c.id === paletteId) || COVER_PALETTES[0];
+  const uid = `cov_${paletteId}_${emblemId}`;
+  const displayTitle = title.length > 18 ? title.slice(0, 18) + '…' : title;
+  const displaySub = (subtitle || 'NANIP ORIGINAL EDITION').slice(0, 28);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="100%" height="100%" role="img" aria-label="${escXml(title)} 표지">
+    <defs>
+      <radialGradient id="${uid}_bg" cx="50%" cy="42%" r="68%">
+        <stop offset="0%" stop-color="${p.bg1}" />
+        <stop offset="100%" stop-color="${p.bg2}" />
+      </radialGradient>
+      <radialGradient id="${uid}_glow" cx="50%" cy="44%" r="36%">
+        <stop offset="0%" stop-color="${p.glow}" stop-opacity="0.42" />
+        <stop offset="100%" stop-color="${p.glow}" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="300" height="400" rx="14" fill="url(#${uid}_bg)" />
+    <circle cx="150" cy="175" r="110" fill="url(#${uid}_glow)" />
+    <rect x="14" y="14" width="272" height="372" rx="10" fill="none" stroke="${p.accent}" stroke-opacity="0.42" stroke-width="1.2" />
+    <text x="150" y="46" text-anchor="middle" fill="${p.accent}" font-family="sans-serif" font-size="10" font-weight="700" letter-spacing="3">${escXml(genreLabel)}</text>
+    ${getEmblemSvgPath(emblemId, p.accent, p.glow)}
+    <line x1="70" y1="264" x2="230" y2="264" stroke="${p.accent}" stroke-opacity="0.4" stroke-width="1" />
+    <text x="150" y="296" text-anchor="middle" fill="#f7f4ee" font-family="Georgia, serif" font-size="18" font-weight="700">${escXml(displayTitle)}</text>
+    <text x="150" y="320" text-anchor="middle" fill="${p.accent}" font-family="sans-serif" font-size="10" opacity="0.88">${escXml(displaySub)}</text>
+    <text x="150" y="364" text-anchor="middle" fill="#b7b2c2" font-family="sans-serif" font-size="11" letter-spacing="1">WRITTEN BY ${escXml(author)}</text>
+  </svg>`;
+}
+
+export function generateDraftPrologue({ personaId, pov = '3인칭', title, premise, regions = [], npcs = [], originalFate }) {
+  const persona = PERSONA_PRESETS.find(p => p.id === personaId) || PERSONA_PRESETS[0];
+  const loc = regions[0] || '운명의 중심지';
+  const npc0 = npcs[0]?.name || '주인공';
+  const npc0Role = npcs[0]?.role || '핵심 인물';
+  const npc1 = npcs[1]?.name || '수수께끼의 감시자';
+  const subject = pov === '1인칭' ? '나는' : '당신은';
+
+  return `어둠이 짙게 내려앉은 ${loc}. ${premise || `${title}의 세계는 이미 돌이킬 수 없는 균열 앞에 서 있었다.`}\n\n${subject} 차가운 공기를 들이마시며 눈앞의 광경을 마주했다. ${npc0Role} ${npc0}이(가) 결연한 눈빛으로 돌아서고, 그 너머 그림자 속에서 ${npc1}의 기척이 느껴진다.\n\n"이대로라면 원작의 비극은 피할 수 없어."\n\n[${persona.name}] ${originalFate || `${loc}에서 곧 거대한 사건이 시작된다.`} 이제 정해진 결말을 깨뜨릴 단 하나의 변수—바로 난입의 순간이 열렸다.`;
+}
 
 export function analyzeNovelText(rawText) {
   const text = (rawText || '').trim();
@@ -29,7 +148,6 @@ export function analyzeNovelText(rawText) {
     };
   }
 
-  // 1. Genre detection
   let matched = { id: 'fantasy', label: 'ORIGINAL' };
   for (const rule of GENRE_RULES) {
     if (rule.regex.test(text)) {
@@ -38,11 +156,9 @@ export function analyzeNovelText(rawText) {
     }
   }
 
-  // 2. Premise extraction (first 1~2 sentences)
   const sentences = text.split(/(?<=[.!?。\n])\s*/).filter(Boolean);
   const premise = sentences.slice(0, 2).join(' ').slice(0, 170);
 
-  // 3. Character extraction (heuristic from Korean honorifics / role suffixes / quotes)
   const foundNames = new Set();
   const rolePatterns = text.matchAll(/([가-힣]{2,4})(?:이|가|은|는|의|에게)?\s*(?:공작|성녀|기사|장문인|교주|대장|박사|기관사|마법사|황자|소녀|청년|선배|팀장)/g);
   for (const m of rolePatterns) {
@@ -64,7 +180,6 @@ export function analyzeNovelText(rawText) {
     );
   }
 
-  // 4. Region extraction
   const regionSet = new Set();
   const locMatches = text.matchAll(/([가-힣A-Za-z0-9\-]{2,8}(?:성|탑|객잔|광장|시장|역|숲|마을|궁|연구소|정거장|도시|회랑|성소))/g);
   for (const m of locMatches) {
@@ -96,11 +211,18 @@ export function buildPublishedWorld(input) {
   const id = input.id || `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = (input.title || '이름 없는 세계관').trim();
   const author = (input.author || '익명 작가').trim();
+  const personaId = input.personaId || 'dark-fantasy';
+  const pov = input.pov || '3인칭';
   const theme = input.theme || 'fantasy';
   const genreLabel = (input.genreLabel || 'ORIGINAL').toUpperCase();
   const premise = (input.premise || '직접 집필한 오리지널 세계관입니다.').trim();
   const originalFate = (input.originalFate || '원작 타임라인: 머지않아 세계의 운명을 바꿀 사건이 터집니다.').trim();
   const prologue = (input.prologue || premise).trim();
+  const cover = {
+    paletteId: input.cover?.paletteId || 'obsidian-gold',
+    emblemId: input.cover?.emblemId || 'd20',
+    subtitle: (input.cover?.subtitle || 'ENTER THE STORY').trim()
+  };
 
   const regionNames = (input.regions || [])
     .map(r => r.trim())
@@ -147,6 +269,9 @@ export function buildPublishedWorld(input) {
     isCustom: true,
     publishedAt: input.publishedAt || new Date().toISOString(),
     author,
+    personaId,
+    pov,
+    cover,
     theme,
     genreLabel,
     title,
@@ -185,10 +310,13 @@ export function hydrateWorld(worldObj) {
 
 export function encodeWorldShareCode(worldObj) {
   const payload = {
-    v: 1,
+    v: 2,
     id: worldObj.id,
     title: worldObj.title,
     author: worldObj.author,
+    personaId: worldObj.personaId,
+    pov: worldObj.pov,
+    cover: worldObj.cover,
     theme: worldObj.theme,
     genreLabel: worldObj.genreLabel,
     premise: worldObj.premise,
@@ -225,6 +353,16 @@ export function exportPublishedNovelHtml(world, state) {
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;');
   const dateStr = new Date().toLocaleDateString('ko-KR');
+  const coverSvg = world.cover
+    ? `<div style="max-width:240px; margin:0 auto 24px;">${renderCoverSvg({
+        title: world.title,
+        subtitle: world.cover.subtitle,
+        author: world.author || state.playerName,
+        genreLabel: world.genreLabel,
+        paletteId: world.cover.paletteId,
+        emblemId: world.cover.emblemId
+      })}</div>`
+    : '';
   const chapters = [];
   let sceneNum = 0;
 
@@ -248,9 +386,9 @@ export function exportPublishedNovelHtml(world, state) {
   <style>
     body { margin: 0; background: #0e0d12; color: #f3efe8; font-family: 'Noto Serif KR', Georgia, serif; line-height: 1.9; }
     .book { max-width: 760px; margin: 0 auto; padding: 48px 28px 80px; }
-    .cover { text-align: center; padding: 56px 28px; border: 1px solid rgba(223,192,138,0.35); border-radius: 18px; background: radial-gradient(circle at top, rgba(157,107,255,0.16), rgba(14,13,18,0.96)); margin-bottom: 48px; }
+    .cover { text-align: center; padding: 44px 28px; border: 1px solid rgba(223,192,138,0.35); border-radius: 18px; background: radial-gradient(circle at top, rgba(157,107,255,0.16), rgba(14,13,18,0.96)); margin-bottom: 48px; }
     .eyebrow { font-family: sans-serif; font-size: 12px; letter-spacing: 0.22em; color: #dfc08a; margin-bottom: 14px; }
-    h1 { font-size: 28px; margin: 0 0 12px; color: #fff; }
+    h1 { font-size: 26px; margin: 0 0 12px; color: #fff; }
     .meta { font-family: sans-serif; font-size: 14px; color: #b8b2c4; margin-bottom: 24px; }
     .print-btn { font-family: sans-serif; padding: 10px 20px; border-radius: 999px; border: 1px solid #dfc08a; background: rgba(223,192,138,0.15); color: #f3dfb6; font-weight: 700; cursor: pointer; }
     .scene { margin-bottom: 26px; font-size: 17px; }
@@ -265,6 +403,7 @@ export function exportPublishedNovelHtml(world, state) {
   <article class="book">
     <header class="cover">
       <div class="eyebrow">NANIP.APP · PUBLISHED EDITION</div>
+      ${coverSvg}
       <h1>${esc(world.title)}</h1>
       <div class="meta">
         주인공: ${esc(state.playerName)} (${esc(state.originName)} · ${esc(state.roleName)})<br />
