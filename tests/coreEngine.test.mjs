@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { WORLDS, getAllClasses } from '../js/worlds.js';
+import { getWorldLocations, canTravel } from '../js/core/worldBrain.js';
+import { getNpcsAtLocation } from '../js/core/characterBrain.js';
+import { rollD20Check, useInventoryItem, buyShopItem } from '../js/core/gameBrain.js';
+import { retrieveRelevantMemories } from '../js/core/memoryBrain.js';
+import {
+  createCampaignState,
+  generateOfflineOutcome,
+  executeTurnCommit,
+  travelToRegion,
+  restAtLocation,
+  preValidateAction
+} from '../js/core/turnPipeline.js';
+
+const neoKangho = WORLDS.find(w => w.id === 'neo-kangho-rift');
+const firstClass = getAllClasses()[0];
+
+test('Neo-Kangho flagship world has 5 regions and 10 living NPCs', () => {
+  const locations = getWorldLocations(neoKangho);
+  const state = createCampaignState(neoKangho, '테스터', firstClass, firstClass.stats);
+  assert.equal(locations.length, 5);
+  assert.equal(state.npcs.length, 10);
+  assert.ok(state.npcs.every(n => n.isAlive === true));
+});
+
+test('D20 roll handles NAT 20, NAT 1, and modifier math accurately', () => {
+  const stats = { PWR: 16, AGI: 10, VIT: 12, ARC: 14, SNS: 10, INF: 8 };
+  const nat20 = rollD20Check(stats, 'PWR', 30, () => 0.999);
+  assert.equal(nat20.d20, 20);
+  assert.equal(nat20.mod, 3);
+  assert.equal(nat20.outcome, 'crit_success');
+
+  const nat1 = rollD20Check(stats, 'PWR', 5, () => 0.0);
+  assert.equal(nat1.d20, 1);
+  assert.equal(nat1.outcome, 'crit_fail');
+});
+
+test('Turn Idempotency blocks duplicate rewards for identical turnId', () => {
+  const state = createCampaignState(neoKangho, '테스터', firstClass, firstClass.stats);
+  const roll = rollD20Check(state.stats, 'PWR', 13, () => 0.8);
+  const outcome = generateOfflineOutcome(neoKangho, state, '정면 돌파', null, roll);
+
+  const first = executeTurnCommit(state, neoKangho, {
+    turnId: 'turn-unique-001',
+    actionText: '정면 돌파',
+    roll,
+    outcome
+  });
+  assert.equal(first.duplicate, false);
+
+  const second = executeTurnCommit(first.state, neoKangho, {
+    turnId: 'turn-unique-001',
+    actionText: '정면 돌파',
+    roll,
+    outcome
+  });
+  assert.equal(second.duplicate, true);
+  assert.equal(second.state.turn, first.state.turn);
+  assert.equal(second.state.gold, first.state.gold);
+  assert.equal(second.state.xp, first.state.xp);
+});
+
+test('Constraint validation blocks dead NPC interactions and reappearance', () => {
+  const state = createCampaignState(neoKangho, '테스터', firstClass, firstClass.stats);
+  state.npcs[0].isAlive = false; // 검선 소련 사망 처리
+
+  const check = preValidateAction(state, '검선 소련에게 말을 건다');
+  assert.equal(check.ok, false);
+
+  const present = getNpcsAtLocation(state.npcs, state.locationId);
+  assert.ok(!present.some(n => n.id === state.npcs[0].id));
+});
+
+test('Usable inventory and shop enforce non-negative gold and healing caps', () => {
+  const state = createCampaignState(neoKangho, '테스터', firstClass, firstClass.stats);
+  state.hp = 50;
+  const used = useInventoryItem(state, '금창약');
+  assert.equal(used.ok, true);
+  assert.equal(used.state.hp, 80);
+  assert.ok(!used.state.inventory.includes('금창약'));
+
+  used.state.gold = 10;
+  const brokeBuy = buyShopItem(used.state, '금창약', 1.0);
+  assert.equal(brokeBuy.ok, false);
+  assert.equal(used.state.gold, 10);
+});
+
+test('100-Turn Continuous Simulation maintains zero errors, valid memory, and zero dead NPC reappearances', () => {
+  let state = createCampaignState(neoKangho, '백턴테스터', firstClass, firstClass.stats);
+  const locations = getWorldLocations(neoKangho);
+  // Mark one NPC dead from turn 1 to ensure 0 reappearances over 100 turns
+  state.npcs[7].isAlive = false;
+  const deadId = state.npcs[7].id;
+
+  let seed = 42;
+  const seededRng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let i = 1; i <= 100; i++) {
+    // Keep player alive via rest/travel when HP gets low so we can stress-test 100 full turns
+    if (state.hp < 40) {
+      const loc = locations.find(l => l.id === state.locationId);
+      if (loc.safeRest) {
+        const rested = restAtLocation(state, neoKangho);
+        if (rested.ok) state = rested.state;
+      } else {
+        const safeNeighbor = loc.neighbors.find(id => locations.find(x => x.id === id)?.safeRest);
+        if (safeNeighbor) {
+          const moved = travelToRegion(state, neoKangho, safeNeighbor);
+          if (moved.ok) state = moved.state;
+        }
+      }
+    } else if (i % 7 === 0) {
+      const loc = locations.find(l => l.id === state.locationId);
+      const nextId = loc.neighbors[i % loc.neighbors.length];
+      if (canTravel(locations, state.locationId, nextId).ok) {
+        const moved = travelToRegion(state, neoKangho, nextId);
+        if (moved.ok) state = moved.state;
+      }
+    }
+
+    const choice = state.choices.find(c => c.tag !== 'true_end' && c.tag !== 'wild_end' && c.tag !== 'escape_end')
+      || { text: '주변 단서를 조사한다', stat: 'SNS', dc: 13, tag: 'investigate' };
+    const roll = rollD20Check(state.stats, choice.stat || 'SNS', choice.dc || 13, seededRng);
+    const outcome = generateOfflineOutcome(neoKangho, state, choice.text, choice, roll);
+    const committed = executeTurnCommit(state, neoKangho, {
+      turnId: `sim-turn-${i}`,
+      actionText: choice.text,
+      roll,
+      outcome
+    });
+    assert.equal(committed.duplicate, false);
+    state = committed.state;
+
+    // Verify invariants every turn
+    assert.ok(state.gold >= 0, 'Gold must never be negative');
+    assert.ok(state.hp >= 0 && state.hp <= state.maxHp, 'HP out of bounds');
+    assert.ok(state.mp >= 0 && state.mp <= state.maxMp, 'MP out of bounds');
+    const local = getNpcsAtLocation(state.npcs, state.locationId);
+    assert.ok(!local.some(n => n.id === deadId), 'Dead NPC must never reappear');
+  }
+
+  assert.ok(state.turn >= 100);
+  assert.ok(state.level >= 2, 'Player should level up across 100 turns');
+  const mems = retrieveRelevantMemories(state.memories, {
+    queryText: '균열 단서',
+    locationId: state.locationId,
+    currentTurn: state.turn,
+    topK: 5
+  });
+  assert.equal(mems.length, 5);
+});

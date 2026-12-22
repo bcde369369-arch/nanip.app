@@ -2,13 +2,26 @@ import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js';
 import {
   getStatMod,
   formatMod,
+  getXpToNextLevel,
   loadWorldSave,
+  saveWorldState,
   clearWorldSave,
   createInitialState,
   inferStatFromText,
   rollD20Check,
   runDemoTurn,
   applyTurnResult,
+  useInventoryItem,
+  buyShopItem,
+  ITEM_EFFECTS,
+  SHOP_CATALOG,
+  formatWorldTime,
+  getWorldLocations,
+  getLocationById,
+  getNpcsAtLocation,
+  travelToRegion,
+  restAtLocation,
+  preValidateAction,
   exportNovelSummary
 } from './engine.js';
 import { loadAISettings, saveAISettings, requestAITurn } from './ai.js';
@@ -251,14 +264,91 @@ function renderGame() {
   $('divergenceStatus').textContent =
     s.divergence >= 75 ? '원작 붕괴 임박' : s.divergence >= 40 ? '세계선 변동 중' : '원작 유지 중';
 
-  // HP / MP
+  // World Time & 5-Region Travel
+  const locations = getWorldLocations(w);
+  const currentLoc = getLocationById(locations, s.locationId);
+  $('worldTimeLabel').textContent = s.worldTime ? formatWorldTime(s.worldTime) : '1일차 · 심야';
+  $('currentLocationBox').innerHTML = `${escapeHtml(currentLoc.name)} <small>위험도 ★${currentLoc.danger} · ${currentLoc.safeRest ? '안전 휴식 가능' : '위험 구역'}</small>`;
+
+  const travelBox = $('travelButtons');
+  travelBox.innerHTML = '';
+  for (const neighborId of currentLoc.neighbors || []) {
+    const target = locations.find(l => l.id === neighborId);
+    if (!target) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'travel-btn';
+    btn.disabled = isBusy || s.isEnding;
+    btn.textContent = `→ ${target.name}`;
+    btn.addEventListener('click', () => {
+      const res = travelToRegion(currentState, currentWorld, target.id);
+      if (!res.ok) {
+        showToast(res.reason);
+        return;
+      }
+      currentState = res.state;
+      saveWorldState(currentState);
+      renderGame();
+    });
+    travelBox.appendChild(btn);
+  }
+
+  const locActions = $('locActionRow');
+  locActions.innerHTML = '';
+  if (currentLoc.safeRest && !s.isEnding) {
+    const restBtn = document.createElement('button');
+    restBtn.type = 'button';
+    restBtn.className = 'travel-btn';
+    restBtn.textContent = '⛺ 휴식 (+체력/에너지)';
+    restBtn.addEventListener('click', () => {
+      const res = restAtLocation(currentState, currentWorld);
+      if (!res.ok) {
+        showToast(res.reason);
+        return;
+      }
+      currentState = res.state;
+      saveWorldState(currentState);
+      renderGame();
+      showToast('안전 지역에서 휴식하여 체력과 에너지를 회복했습니다.');
+    });
+    locActions.appendChild(restBtn);
+  }
+  if (currentLoc.id === 'cyber-scrap-market' && !s.isEnding) {
+    for (const item of SHOP_CATALOG) {
+      const cost = Math.round(item.price * (currentLoc.priceMultiplier || 1));
+      const buyBtn = document.createElement('button');
+      buyBtn.type = 'button';
+      buyBtn.className = 'travel-btn';
+      buyBtn.textContent = `🛒 ${item.name} (${cost}G)`;
+      buyBtn.addEventListener('click', () => {
+        const res = buyShopItem(currentState, item.name, currentLoc.priceMultiplier || 1);
+        if (!res.ok) {
+          showToast(res.reason);
+          return;
+        }
+        currentState = res.state;
+        saveWorldState(currentState);
+        renderGame();
+        showToast(`${item.name}을(를) ${res.cost}G에 구매했습니다.`);
+      });
+      locActions.appendChild(buyBtn);
+    }
+  }
+
+  // HP / MP / Level / XP / Gold
   const maxHp = s.maxHp || 100;
   const maxMp = s.maxMp || 100;
+  const level = s.level || 1;
+  const xp = s.xp || 0;
+  const xpNeed = getXpToNextLevel(level);
+  $('levelGoldLabel').textContent = `Lv.${level} · ${s.gold ?? 120}G`;
   $('hpVal').textContent = `${s.hp} / ${maxHp}`;
   $('hpBar').style.width = `${Math.round((s.hp / maxHp) * 100)}%`;
   $('mpName').textContent = w.mpLabel;
   $('mpVal').textContent = `${s.mp} / ${maxMp}`;
   $('mpBar').style.width = `${Math.round((s.mp / maxMp) * 100)}%`;
+  $('xpVal').textContent = `${xp} / ${xpNeed}`;
+  $('xpBar').style.width = `${Math.min(100, Math.round((xp / xpNeed) * 100))}%`;
 
   // Omni 6 Stats
   $('originBadge').textContent = s.originName || '통합';
@@ -274,27 +364,59 @@ function renderGame() {
     `;
   }).join('');
 
-  // NPCs
+  // NPCs (Location-aware)
+  const localNpcs = getNpcsAtLocation(s.npcs || [], s.locationId);
+  const aliveTotal = (s.npcs || []).filter(n => n.isAlive !== false).length;
+  $('npcCountLabel').textContent = `현장 ${localNpcs.length}명 / 전체 ${aliveTotal}명`;
   const npcBox = $('npcList');
   npcBox.innerHTML = '';
-  for (const npc of s.npcs) {
+  const displayNpcs = localNpcs.length > 0 ? localNpcs : (s.npcs || []).filter(n => n.isAlive !== false).slice(0, 2);
+  for (const npc of displayNpcs) {
     const div = document.createElement('div');
     div.className = 'npc-item';
     div.innerHTML = `
       <div class="npc-head">
-        <span class="npc-name">${npc.name}</span>
+        <span class="npc-name">${escapeHtml(npc.name)}</span>
         <span class="npc-role">신뢰 ${npc.trust}%</span>
       </div>
+      <div class="npc-role" style="margin-bottom:5px;">${escapeHtml(npc.faction || npc.role)}</div>
       <div class="bar-track"><div class="bar-fill npc" style="width:${npc.trust}%"></div></div>
     `;
     npcBox.appendChild(div);
   }
 
-  // Inventory
+  // Inventory (Usable items are clickable)
   const inv = $('inventoryList');
-  inv.innerHTML = s.inventory.length
-    ? s.inventory.map(item => `<span class="item-chip">${escapeHtml(item)}</span>`).join('')
-    : '<span class="npc-role">소지품 없음</span>';
+  inv.innerHTML = '';
+  if (!s.inventory || s.inventory.length === 0) {
+    inv.innerHTML = '<span class="npc-role">소지품 없음</span>';
+  } else {
+    for (const item of s.inventory) {
+      const effect = ITEM_EFFECTS[item];
+      const chip = document.createElement(effect ? 'button' : 'span');
+      chip.className = `item-chip ${effect ? 'usable' : ''}`;
+      if (effect) {
+        chip.type = 'button';
+        chip.title = `클릭하여 사용 (${effect.desc})`;
+        chip.textContent = `✨ ${item}`;
+        chip.addEventListener('click', () => {
+          if (currentState.isEnding) return;
+          const res = useInventoryItem(currentState, item);
+          if (!res.ok) {
+            showToast(res.reason);
+            return;
+          }
+          currentState = res.state;
+          saveWorldState(currentState);
+          renderGame();
+          showToast(`${item} 사용 완료! (${effect.desc})`);
+        });
+      } else {
+        chip.textContent = item;
+      }
+      inv.appendChild(chip);
+    }
+  }
 
   // Omen
   $('omenText').textContent = s.currentOmen;
@@ -366,9 +488,18 @@ function renderGame() {
 
 async function handleAction(actionText, choiceMeta = null) {
   if (isBusy || !actionText.trim()) return;
+
+  // Constraint validation (e.g. dead NPC protection)
+  const check = preValidateAction(currentState, actionText);
+  if (!check.ok) {
+    showToast(check.reason);
+    return;
+  }
+
   isBusy = true;
   renderGame();
 
+  const turnId = `t-${currentState.turn}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const inferred = inferStatFromText(actionText);
   const statKey = choiceMeta?.stat || inferred.stat;
   const dc = choiceMeta?.dc || inferred.dc;
@@ -384,10 +515,10 @@ async function handleAction(actionText, choiceMeta = null) {
       }
     }
     if (!result) {
-      await new Promise(r => setTimeout(r, 340));
+      await new Promise(r => setTimeout(r, 280));
       result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
-    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll);
+    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId);
   } finally {
     isBusy = false;
     $('freeInput').value = '';

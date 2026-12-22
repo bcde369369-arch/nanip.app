@@ -1,3 +1,7 @@
+import { retrieveRelevantMemories } from './core/memoryBrain.js';
+import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
+import { getNpcsAtLocation } from './core/characterBrain.js';
+
 const STORAGE_KEY = 'nanip_ai_settings_v1';
 
 export function loadAISettings() {
@@ -14,35 +18,52 @@ export function saveAISettings(settings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-function buildSystemPrompt(world, state, roll) {
-  const npcText = state.npcs.map(n => `${n.name}(${n.role}, 신뢰도 ${n.trust}/100)`).join(', ');
+function buildSystemPrompt(world, state, roll, userAction = '') {
+  const locations = getWorldLocations(world);
+  const loc = getLocationById(locations, state.locationId);
+  const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId);
+  const deadNpcs = (state.npcs || []).filter(n => !n.isAlive).map(n => n.name);
+  const npcText = localNpcs.map(n => `${n.name}(${n.faction || n.role}, 신뢰도 ${n.trust}/100, 목표:${n.goal})`).join(', ') || '현재 현장 NPC 없음';
   const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
+  const topMems = retrieveRelevantMemories(state.memories || [], {
+    queryText: userAction,
+    locationId: state.locationId,
+    currentTurn: state.turn,
+    topK: 5
+  });
+  const memoryText = topMems.map(m => `- ${m.summary}`).join('\n') || '- 아직 기록된 장기 기억 없음';
   const diceText = roll
     ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
     : '판정 없음';
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}
-배경: ${world.premise}
+현재 지역: ${loc.name} (${loc.desc})
+현재 시간: ${state.worldTime ? formatWorldTime(state.worldTime) : '1일차 · 심야'}
 원작 예고: ${state.currentOmen}
-플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName})
+플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 골드 ${state.gold || 0}G)
 통합 6대 능력치: ${statText}
-현재 상태: 턴 ${state.turn}/${world.maxTurns}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
-주요 인물: ${npcText}
+현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
+현장 NPC: ${npcText}
+절대 재등장 금지(사망 NPC): ${deadNpcs.join(', ') || '없음'}
+관련 장기 기억(Memory Brain):
+${memoryText}
 소지품: ${state.inventory.join(', ') || '없음'}
-이번 턴 D20 주사위 판정 결과 (반드시 이 결과를 서사에 충실히 반영할 것):
+이번 턴 D20 주사위 판정 결과 (절대 변경 불가):
 ${diceText}
 
 규칙:
 1. 몰입감 있는 한국어 웹소설 문체로 2~4문단(공백 포함 250~450자) 작성하세요.
 2. 주사위가 '대성공'이면 기적적인 성과와 보상을, '실패/대실패'면 실질적인 위기나 역풍을 생생히 묘사하세요.
-3. 플레이어의 기원(무림인/판타지/로봇/외계인/현대인) 특성을 살려 서사에 녹여내세요.
+3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
 4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
 {
   "narrative": "서사 텍스트",
   "hpDelta": -20에서 10 사이 정수,
   "mpDelta": -15에서 10 사이 정수,
-  "divergenceDelta": 5에서 30 사이 정수,
-  "npcTrustDelta": [{"id": "${state.npcs[0].id}", "delta": -10에서 20 사이 정수}],
+  "xpGain": 15에서 60 사이 정수,
+  "goldDelta": 0에서 50 사이 정수,
+  "divergenceDelta": 3에서 20 사이 정수,
+  "npcTrustDelta": [{"id": "${localNpcs[0]?.id || state.npcs[0]?.id || ''}", "delta": -10에서 15 사이 정수}],
   "newItem": "새로 얻은 아이템명 또는 빈 문자열",
   "omen": "다음 원작 타임라인 예고 한 줄",
   "choices": [
@@ -50,8 +71,8 @@ ${diceText}
     {"text": "선택지 2", "hint": "이능(ARC) DC 14", "stat": "ARC", "dc": 14},
     {"text": "선택지 3", "hint": "영향력(INF) DC 13", "stat": "INF", "dc": 13}
   ],
-  "isEnding": ${state.turn >= world.maxTurns ? 'true' : 'false'},
-  "endingTitle": "엔딩일 때만 칭호 (아니면 빈 문자열)"
+  "isEnding": false,
+  "endingTitle": ""
 }`;
 }
 
@@ -69,7 +90,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     .map(entry => `${entry.type === 'player' ? '플레이어' : '서사'}: ${entry.text}`)
     .join('\n');
 
-  const systemPrompt = buildSystemPrompt(world, state, roll);
+  const systemPrompt = buildSystemPrompt(world, state, roll, userAction);
   const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 JSON으로 생성하세요.`;
 
   // 1) Server proxy mode (Cloudflare Pages Function /api/turn)

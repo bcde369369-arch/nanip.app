@@ -125,14 +125,31 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>캐릭터 상태</span></div>
+        <div class="panel-title">
+          <span>세계 현황 · 지역 이동</span>
+          <span id="worldTimeLabel" style="color:var(--text-soft);">1일차 · 심야</span>
+        </div>
+        <div id="currentLocationBox" class="loc-current"></div>
+        <div id="travelButtons" class="travel-grid"></div>
+        <div id="locActionRow" class="loc-actions"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>캐릭터 상태</span>
+          <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
+        </div>
         <div class="stat-row">
           <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
           <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
         </div>
         <div class="stat-row">
-          <div class="stat-head"><span id="mpName">마력</span><span id="mpVal">100 / 100</span></div>
+          <div class="stat-head"><span id="mpName">에너지</span><span id="mpVal">100 / 100</span></div>
           <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span>경험치 (XP)</span><span id="xpVal">0 / 100</span></div>
+          <div class="bar-track"><div id="xpBar" class="bar-fill" style="width: 0%"></div></div>
         </div>
       </div>
 
@@ -145,7 +162,10 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>등장인물 관계</span></div>
+        <div class="panel-title">
+          <span>현장 등장인물</span>
+          <span id="npcCountLabel" style="color:var(--muted);">0명</span>
+        </div>
         <div id="npcList"></div>
       </div>
 

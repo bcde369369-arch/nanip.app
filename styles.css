@@ -1220,3 +1220,60 @@ footer strong {
     padding: 20px;
   }
 }
+
+/* Phase 1 World Travel, Shop & Usable Inventory */
+.loc-current {
+  font-size: 0.86rem;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.loc-current small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.travel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.travel-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.75rem;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.travel-btn:hover {
+  border-color: var(--border-gold);
+  color: var(--gold-bright);
+  background: rgba(223, 192, 138, 0.09);
+}
+
+.loc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-chip.usable {
+  cursor: pointer;
+  border-color: var(--border-gold);
+  background: rgba(223, 192, 138, 0.14);
+  color: var(--gold-bright);
+}
+
+.item-chip.usable:hover {
+  background: rgba(223, 192, 138, 0.24);
+}

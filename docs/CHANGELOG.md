@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0] - 2026-12-23 (Phase 1 Core Engine & Neo-Kangho Expansion)
+- `js/core/` 모듈 구축: `worldBrain`, `characterBrain`, `gameBrain`, `memoryBrain`, `turnPipeline`
+- 대표 세계관 `균열 도시 네오-강호` 확장: **5개 연결 지역 이동 + 시간 경과 + 10명 NPC(지식 격리·자율 이동·사망자 차단)**
+- RPG 성장/경제 도입: 레벨·경험치(XP)·골드·사이버 고철 시장 상점·클릭 사용 회복 아이템·안전 지역 휴식
+- 턴 멱등성(`turnId` 중복 보상 차단) 및 Memory Brain Top-5 검색 연동
+- 자동 테스트(`tests/coreEngine.test.mjs`) 6종 작성 및 **100턴 연속 시뮬레이션 통과** (PWA `sw.js` v4)
+
 ## [0.4.0] - 2026-12-23 (Phase 0 Master Plan & Architecture)
 - `NANIP PROJECT MASTER PLAN v1.0` 기반 전체 프로젝트 분석 및 아키텍처 설계 완료
 - `AGENTS.md`, `README.md`, 및 `docs/` 설계 문서 12종 신규 작성

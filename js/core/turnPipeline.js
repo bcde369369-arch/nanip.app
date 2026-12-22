@@ -1,0 +1,394 @@
+// Unified Turn Pipeline (Phase 1 Core Engine Orchestrator)
+import {
+  createInitialWorldTime,
+  advanceWorldTime,
+  getWorldLocations,
+  getLocationById,
+  canTravel
+} from './worldBrain.js';
+import {
+  createInitialNpcs,
+  getNpcsAtLocation,
+  validateNpcConstraints,
+  recordNpcFact,
+  runAutonomousNpcTick
+} from './characterBrain.js';
+import {
+  clamp,
+  inferStatFromText,
+  rollD20Check,
+  applyXpAndLevel
+} from './gameBrain.js';
+import { createMemoryEntry } from './memoryBrain.js';
+
+export function createCampaignState(world, playerName, cls, customStats) {
+  const stats = customStats ? { ...customStats } : { ...cls.stats };
+  const maxHp = clamp(75 + (stats.VIT - 10) * 5, 70, 130);
+  const maxMp = clamp(70 + (stats.ARC - 10) * 5, 60, 130);
+  const locations = getWorldLocations(world);
+  const npcs = createInitialNpcs(world);
+
+  return {
+    schemaVersion: 2,
+    worldId: world.id,
+    playerName: playerName.trim() || '이방인',
+    originName: cls.origin,
+    classId: cls.id,
+    roleName: cls.name,
+    stats,
+    level: 1,
+    xp: 0,
+    gold: 120,
+    turn: 1,
+    hp: maxHp,
+    maxHp,
+    mp: maxMp,
+    maxMp,
+    divergence: 8,
+    worldTime: createInitialWorldTime(),
+    locationId: locations[0].id,
+    npcs,
+    inventory: [...cls.items],
+    memories: [
+      createMemoryEntry({
+        turn: 1,
+        kind: 'fate',
+        locationId: locations[0].id,
+        summary: `${playerName.trim() || '이방인'}(${cls.origin} · ${cls.name})이(가) ${locations[0].name}에 난입했다.`,
+        importance: 0.9,
+        tags: [cls.origin, locations[0].name]
+      })
+    ],
+    processedTurnIds: [],
+    currentOmen: world.originalFate,
+    choices: world.initialChoices,
+    isEnding: false,
+    endingTitle: '',
+    log: [
+      {
+        type: 'narrator',
+        turn: 1,
+        text: world.opening(playerName.trim() || '이방인', cls)
+      }
+    ]
+  };
+}
+
+function buildDynamicChoices(world, state, locations) {
+  const loc = getLocationById(locations, state.locationId);
+  const localNpcs = getNpcsAtLocation(state.npcs, state.locationId);
+  const npcA = localNpcs[0];
+  const baseDc = clamp(11 + loc.danger, 12, 16);
+
+  const choices = [];
+  if (npcA) {
+    choices.push({
+      text: `${npcA.name}과(와) 현재 위기와 목표(${npcA.goal})에 대해 협력을 제안한다.`,
+      hint: `영향력(INF) DC ${baseDc}`,
+      tag: 'trust',
+      stat: 'INF',
+      dc: baseDc
+    });
+  }
+  choices.push({
+    text: `${loc.name} 주변을 정밀 탐색해 숨겨진 단서와 자원을 확보한다.`,
+    hint: `감각(SNS) DC ${baseDc}`,
+    tag: 'investigate',
+    stat: 'SNS',
+    dc: baseDc
+  });
+  choices.push({
+    text: `${loc.name}의 적대 세력 및 균열 파동에 정면으로 맞서 전선을 연다.`,
+    hint: `무력(PWR) DC ${baseDc + 1}`,
+    tag: 'fight',
+    stat: 'PWR',
+    dc: baseDc + 1
+  });
+
+  if (state.divergence >= 80 && world.id === 'neo-kangho-rift') {
+    choices[2] = {
+      text: '충분히 뒤틀린 세계선을 기반으로 차원 핵의 최종 결단을 내린다.',
+      hint: '이능(ARC) DC 15 · 최종 결말',
+      tag: 'true_end',
+      stat: 'ARC',
+      dc: 15
+    };
+  }
+  return choices;
+}
+
+export function generateOfflineOutcome(world, state, actionText, choiceMeta, roll) {
+  const locations = getWorldLocations(world);
+  const loc = getLocationById(locations, state.locationId);
+  const localNpcs = getNpcsAtLocation(state.npcs, state.locationId);
+  const primaryNpc = localNpcs[0] || state.npcs.find(n => n.isAlive);
+
+  const inferred = inferStatFromText(actionText);
+  const tag = choiceMeta?.tag || inferred.tag;
+
+  const isSuccess = roll.outcome === 'success' || roll.outcome === 'crit_success';
+  const isCritSuccess = roll.outcome === 'crit_success';
+  const isCritFail = roll.outcome === 'crit_fail';
+
+  const isExplicitEnding = tag === 'true_end' || tag === 'wild_end' || tag === 'escape_end';
+  const isLegacyShortWorldEnd = world.id !== 'neo-kangho-rift' && state.turn >= (world.beats?.length || 2) + 1;
+
+  if (isExplicitEnding || isLegacyShortWorldEnd) {
+    const endingTitle = isCritSuccess
+      ? '신화적 원작 파괴자 · 기적의 진엔딩'
+      : isSuccess
+      ? '원작 파괴자 · 새로운 세계선 엔딩'
+      : '미완의 난입 · 고전 엔딩';
+    const narrative = isSuccess
+      ? `${state.originName} 출신 ${state.playerName}의 마지막 결단이 ${loc.name}의 운명을 완전히 재작성했다.\n\n"${actionText}"\n\n${primaryNpc ? primaryNpc.name + '이(가) 경이로운 눈빛으로 당신을 바라본다. ' : ''}원작의 파멸은 끝났고, 이제 이 세계는 당신이 쓴 새로운 역사로 나아간다.`
+      : `마지막 순간 주사위 판정이 빗나가며 거센 역풍이 몰아쳤다!\n\n"${actionText}"\n\n간신히 위기는 넘겼으나 원작의 그림자가 남아 있다. 다시 도전해 세계선을 완벽히 뒤집어 보자.`;
+
+    return {
+      narrative,
+      hpDelta: isSuccess ? 0 : isCritFail ? -24 : -12,
+      mpDelta: -10,
+      xpGain: isSuccess ? 80 : 35,
+      goldDelta: isSuccess ? 100 : 20,
+      divergenceDelta: isSuccess ? Math.max(12, 100 - state.divergence) : 6,
+      npcTrustDelta: primaryNpc ? [{ id: primaryNpc.id, delta: isSuccess ? 18 : -5 }] : [],
+      newItem: isCritSuccess ? '차원의 성유물' : isSuccess ? '세계선 변동의 증표' : '',
+      omen: '원작의 운명이 결말에 도달했습니다.',
+      choices: [],
+      isEnding: true,
+      endingTitle
+    };
+  }
+
+  // Open-ended regional narrative (supports 100+ continuous turns)
+  const beat = world.beats?.[Math.min(state.turn - 1, (world.beats?.length || 1) - 1)];
+  let baseText = '';
+
+  if (world.id === 'neo-kangho-rift' && state.turn > 2) {
+    const npcLine = primaryNpc
+      ? `${primaryNpc.name}(${primaryNpc.faction})이(가) 당신의 움직임에 즉각 반응한다. "${isSuccess ? '훌륭한 판단이군. 이 기세를 이어가자!' : '조심해! 균열 에너지가 불안정해지고 있어!'}"`
+      : `${loc.name}의 적막 속에 차원 균열의 공명음이 낮게 울려 퍼진다.`;
+    baseText = `[${loc.name}] ${npcLine}\n\n${loc.desc}`;
+  } else if (beat?.events) {
+    baseText = beat.events[tag] || beat.events.custom;
+  } else {
+    baseText = `[${loc.name}] 당신의 난입 행동이 현장의 흐름을 바꾼다.`;
+  }
+
+  let narrative = baseText;
+  if (isCritSuccess) {
+    narrative = `[대성공 · ${roll.statName} 극한 발휘!] 완벽을 넘어선 기적이 일어났다!\n\n${baseText}`;
+  } else if (isCritFail) {
+    narrative = `[대실패 · 예상치 못한 역풍!] "${actionText}" — 결정적인 순간에 변수가 터지며 발이 꼬였다!\n\n적대 세력의 반격이 밀려오며 현장이 혼란에 빠진다.`;
+  } else if (!isSuccess) {
+    narrative = `[판정 실패 · 고전] "${actionText}" 시도가 목표 난이도(DC ${roll.dc})에 미치지 못했다.\n\n절반의 성과에 그쳤지만, 원작의 흐름에는 분명한 균열이 남았다.`;
+  }
+
+  const hpDelta = isSuccess ? 0 : isCritFail ? -20 : -10;
+  const mpDelta = tag === 'magic' ? -14 : -5;
+  const xpGain = isCritSuccess ? 55 : isSuccess ? 35 : 15;
+  const goldDelta = isCritSuccess ? 45 : isSuccess ? 20 : 5;
+  const divergenceDelta = isCritSuccess ? 14 : isSuccess ? 8 : 3;
+  const npcTrustDelta = localNpcs.slice(0, 2).map(n => ({
+    id: n.id,
+    delta: isCritSuccess ? 14 : isSuccess ? 7 : -3
+  }));
+
+  const lootPool = ['금창약', '마나 결정', '전술 보급팩'];
+  const newItem = isCritSuccess ? lootPool[state.turn % lootPool.length] : '';
+
+  const nextChoices =
+    world.id === 'neo-kangho-rift' && state.turn >= 2
+      ? buildDynamicChoices(world, state, locations)
+      : beat?.choices || buildDynamicChoices(world, state, locations);
+
+  return {
+    narrative,
+    hpDelta,
+    mpDelta,
+    xpGain,
+    goldDelta,
+    divergenceDelta,
+    npcTrustDelta,
+    newItem,
+    omen: beat?.omen || `원작 타임라인: ${loc.name}의 균열 압력이 점차 높아지고 있습니다.`,
+    choices: nextChoices,
+    isEnding: false,
+    endingTitle: ''
+  };
+}
+
+export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome }) {
+  // Idempotency check: prevent duplicate rewards if same turnId is re-submitted
+  if (turnId && Array.isArray(state.processedTurnIds) && state.processedTurnIds.includes(turnId)) {
+    return { state, duplicate: true };
+  }
+
+  const next = structuredClone(state);
+  if (!Array.isArray(next.processedTurnIds)) next.processedTurnIds = [];
+  if (turnId) {
+    next.processedTurnIds.push(turnId);
+    if (next.processedTurnIds.length > 200) next.processedTurnIds.shift();
+  }
+
+  const locations = getWorldLocations(world);
+  next.log.push({ type: 'player', text: actionText });
+  if (roll) next.log.push({ type: 'dice', roll });
+
+  const deltas = [];
+  if (outcome.hpDelta) {
+    next.hp = clamp(next.hp + outcome.hpDelta, 0, next.maxHp || 100);
+    deltas.push({ label: `체력 ${outcome.hpDelta > 0 ? '+' : ''}${outcome.hpDelta}`, kind: outcome.hpDelta > 0 ? 'pos' : 'neg' });
+  }
+  if (outcome.mpDelta) {
+    next.mp = clamp(next.mp + outcome.mpDelta, 0, next.maxMp || 100);
+    deltas.push({ label: `${world.mpLabel} ${outcome.mpDelta > 0 ? '+' : ''}${outcome.mpDelta}`, kind: outcome.mpDelta > 0 ? 'pos' : 'neg' });
+  }
+  if (outcome.goldDelta) {
+    next.gold = Math.max(0, (next.gold || 0) + outcome.goldDelta);
+    deltas.push({ label: `골드 ${outcome.goldDelta > 0 ? '+' : ''}${outcome.goldDelta}G`, kind: outcome.goldDelta > 0 ? 'pos' : 'neg' });
+  }
+  if (outcome.xpGain) {
+    const levelNotices = applyXpAndLevel(next, outcome.xpGain);
+    deltas.push({ label: `XP +${outcome.xpGain}`, kind: 'pos' });
+    for (const notice of levelNotices) {
+      deltas.push({ label: notice, kind: 'div' });
+    }
+  }
+  if (outcome.divergenceDelta) {
+    next.divergence = clamp(next.divergence + outcome.divergenceDelta, 0, 100);
+    deltas.push({ label: `원작 이탈 +${outcome.divergenceDelta}%`, kind: 'div' });
+  }
+
+  if (Array.isArray(outcome.npcTrustDelta)) {
+    for (const change of outcome.npcTrustDelta) {
+      const npc = next.npcs.find(n => n.id === change.id && n.isAlive);
+      if (npc && change.delta) {
+        npc.trust = clamp(npc.trust + change.delta, 0, 100);
+        deltas.push({
+          label: `${npc.name} 신뢰 ${change.delta > 0 ? '+' : ''}${change.delta}`,
+          kind: change.delta > 0 ? 'pos' : 'neg'
+        });
+      }
+    }
+  }
+
+  if (outcome.newItem) {
+    next.inventory.push(outcome.newItem);
+    deltas.push({ label: `아이템 획득: ${outcome.newItem}`, kind: 'pos' });
+  }
+
+  // Advance World Time & Autonomous NPC Tick
+  next.worldTime = advanceWorldTime(next.worldTime || createInitialWorldTime(), 1);
+  const npcMoves = runAutonomousNpcTick(next.npcs, locations, next.locationId, next.turn);
+
+  // Record Knowledge Isolation fact for NPCs currently in the same location
+  recordNpcFact(next.npcs, next.locationId, `Turn ${next.turn}: ${actionText.slice(0, 60)}`);
+
+  // Record Memory Brain causal event
+  if (!Array.isArray(next.memories)) next.memories = [];
+  const lastMemId = next.memories.length ? next.memories[next.memories.length - 1].id : null;
+  next.memories.push(
+    createMemoryEntry({
+      turn: next.turn,
+      kind: outcome.divergenceDelta >= 10 ? 'fate' : 'event',
+      locationId: next.locationId,
+      summary: `[T${next.turn}] ${actionText.slice(0, 50)} → ${roll ? roll.outcomeLabel : '진행'}`,
+      importance: roll?.outcome === 'crit_success' || roll?.outcome === 'crit_fail' ? 0.9 : 0.6,
+      tags: [next.locationId, roll?.statKey || 'ACTION'],
+      causeEventId: lastMemId
+    })
+  );
+  if (next.memories.length > 200) {
+    // Preserve high-importance fate memories while pruning oldest routine ones
+    const idx = next.memories.findIndex(m => m.kind !== 'fate');
+    if (idx !== -1) next.memories.splice(idx, 1);
+  }
+
+  if (deltas.length > 0) {
+    next.log.push({ type: 'system', deltas });
+  }
+
+  next.turn += 1;
+  next.currentOmen = outcome.omen || next.currentOmen;
+  const worldPulse = npcMoves.length ? `\n\n[세계 동향] ${npcMoves[0]}` : '';
+  next.log.push({
+    type: 'narrator',
+    turn: next.turn,
+    text: `${outcome.narrative}${worldPulse}`
+  });
+
+  // Cap visible log length safely for 100+ turn performance while preserving full memories[]
+  if (next.log.length > 160) {
+    next.log = next.log.slice(-160);
+  }
+
+  if (next.hp <= 0) {
+    next.isEnding = true;
+    next.endingTitle = '쓰러진 난입자 · 배드 엔딩';
+    next.choices = [];
+  } else if (outcome.isEnding) {
+    next.isEnding = true;
+    next.endingTitle = outcome.endingTitle || '새로운 운명의 주인공';
+    next.choices = [];
+  } else {
+    next.choices = Array.isArray(outcome.choices) && outcome.choices.length > 0
+      ? outcome.choices
+      : buildDynamicChoices(world, next, locations);
+  }
+
+  return { state: next, duplicate: false };
+}
+
+export function travelToRegion(state, world, targetLocId) {
+  const locations = getWorldLocations(world);
+  const check = canTravel(locations, state.locationId, targetLocId);
+  if (!check.ok) return { ok: false, reason: check.reason };
+
+  const next = structuredClone(state);
+  next.locationId = check.target.id;
+  next.worldTime = advanceWorldTime(next.worldTime || createInitialWorldTime(), 1);
+  const localNpcs = getNpcsAtLocation(next.npcs, check.target.id);
+  const npcNames = localNpcs.map(n => n.name).join(', ') || '인기척 없음';
+
+  next.log.push({
+    type: 'system',
+    deltas: [
+      { label: `이동: ${check.target.name}`, kind: 'div' },
+      { label: `현장 인물: ${npcNames}`, kind: 'pos' }
+    ]
+  });
+  next.log.push({
+    type: 'narrator',
+    turn: next.turn,
+    text: `[지역 이동 · ${check.target.name}]\n${check.target.desc}\n\n이곳에서 마주친 인물: ${npcNames}`
+  });
+  next.choices = buildDynamicChoices(world, next, locations);
+  return { ok: true, state: next };
+}
+
+export function restAtLocation(state, world) {
+  const locations = getWorldLocations(world);
+  const loc = getLocationById(locations, state.locationId);
+  if (!loc.safeRest) {
+    return { ok: false, reason: `${loc.name}은(는) 위험 구역이라 휴식할 수 없습니다. 안전 지역으로 이동하세요.` };
+  }
+  const next = structuredClone(state);
+  const hpHeal = Math.min(next.maxHp - next.hp, 30);
+  const mpHeal = Math.min(next.maxMp - next.mp, 35);
+  next.hp += hpHeal;
+  next.mp += mpHeal;
+  next.worldTime = advanceWorldTime(next.worldTime || createInitialWorldTime(), 1);
+  next.log.push({
+    type: 'system',
+    deltas: [
+      { label: `${loc.name} 휴식`, kind: 'div' },
+      { label: `체력 +${hpHeal}`, kind: 'pos' },
+      { label: `에너지 +${mpHeal}`, kind: 'pos' }
+    ]
+  });
+  return { ok: true, state: next };
+}
+
+export function preValidateAction(state, actionText) {
+  return validateNpcConstraints(state.npcs || [], actionText);
+}
