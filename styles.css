@@ -2129,3 +2129,207 @@ footer strong {
     padding: 20px 16px;
   }
 }
+
+/* Admin & Clairvoyance (천리안) Dashboard Styling */
+.admin-shell {
+  padding-top: 28px;
+  padding-bottom: 64px;
+}
+
+.admin-login-card {
+  max-width: 440px;
+  margin: 56px auto;
+  padding: 32px 26px;
+  border-radius: 20px;
+  border: 1px solid var(--border-gold);
+  background: rgba(20, 19, 26, 0.94);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.admin-login-card h2 {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin-bottom: 8px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.admin-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+}
+
+.admin-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-kpi-card {
+  background: rgba(20, 19, 26, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.admin-kpi-label {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.admin-kpi-val {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.admin-trend-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 150px;
+  padding: 12px 4px 4px;
+  overflow-x: auto;
+}
+
+.trend-col {
+  flex: 1 0 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  border-radius: 8px;
+  transition: background 0.16s ease;
+}
+
+.trend-col:hover,
+.trend-col.selected {
+  background: rgba(223, 192, 138, 0.12);
+}
+
+.trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 105px;
+}
+
+.trend-bar-uv {
+  width: 9px;
+  border-radius: 4px 4px 0 0;
+  background: var(--gold);
+  min-height: 3px;
+}
+
+.trend-bar-pv {
+  width: 9px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  min-height: 3px;
+}
+
+.trend-date {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.admin-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-bar-row {
+  font-size: 0.83rem;
+}
+
+.admin-bar-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--text-soft);
+}
+
+.admin-heatmap {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+}
+
+.heat-cell {
+  border-radius: 8px;
+  padding: 8px 4px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+}
+
+.heat-cell strong {
+  display: block;
+  font-size: 0.82rem;
+  color: #fff;
+}
+
+.admin-pulse-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.pulse-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.pulse-time {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  .admin-two-col {
+    grid-template-columns: 1fr;
+  }
+  .admin-heatmap {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}

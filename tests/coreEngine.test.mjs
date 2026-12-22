@@ -389,3 +389,43 @@ test('Book pagination splits long novel chapter into balanced pages without losi
   assert.ok(pages[0].includes('1번째 문단'));
   assert.ok(pages[pages.length - 1].includes('12번째 문단'));
 });
+
+import {
+  summarizeClairvoyance,
+  exportClairvoyanceCsv
+} from '../js/clairvoyance.js';
+
+test('Clairvoyance analytics aggregates multi-day UV/PV/tools and exports UTF-8 CSV', () => {
+  const sampleDays = [
+    {
+      date: '2026-12-22',
+      visitors: 12,
+      pageviews: 34,
+      devices: { mobile: 8, desktop: 4 },
+      sources: { direct: 10, search: 2, social: 0, referral: 0 },
+      hourly: { '21': 15 },
+      tools: { play: 9, dice: 28, skill: 6, viewer: 4, studio: 2, publish: 1 },
+      worlds: { '네오-강호': 9 }
+    },
+    {
+      date: '2026-12-23',
+      visitors: 18,
+      pageviews: 50,
+      devices: { mobile: 11, desktop: 7 },
+      sources: { direct: 12, search: 4, social: 2, referral: 0 },
+      hourly: { '06': 10 },
+      tools: { play: 14, dice: 42, skill: 11, viewer: 7, studio: 3, publish: 2 },
+      worlds: { '네오-강호': 11, '성녀의 탑': 3 }
+    }
+  ];
+
+  const sum = summarizeClairvoyance(sampleDays);
+  assert.equal(sum.totalUv, 30);
+  assert.equal(sum.totalPv, 84);
+  assert.equal(sum.tools.dice, 70);
+  assert.equal(sum.worlds['네오-강호'], 20);
+
+  const csv = exportClairvoyanceCsv(sampleDays);
+  assert.ok(csv.startsWith('\uFEFF날짜,방문자(UV)'));
+  assert.ok(csv.includes('2026-12-23,18,50'));
+});

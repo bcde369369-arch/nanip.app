@@ -61,6 +61,19 @@ import {
   playD20RollAnimation
 } from './diceFx.js';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js';
+import {
+  TOOL_DEFS,
+  trackPageView,
+  trackToolActivity,
+  getClairvoyanceRange,
+  getLivePulseEvents,
+  summarizeClairvoyance,
+  exportClairvoyanceCsv,
+  clearClairvoyanceData,
+  isAdminAuthenticated,
+  logoutAdminSession,
+  verifyAdminPassword
+} from './clairvoyance.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -80,6 +93,8 @@ let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 17);
 let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'sepia';
 let viewerMode = localStorage.getItem('nanip_viewer_mode') || (window.innerWidth > 860 ? 'double' : 'single'); // 'single' | 'double' | 'scroll'
 if (viewerMode === 'book') viewerMode = 'double';
+let adminRangeDays = 7;
+let adminSelectedDate = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -111,6 +126,7 @@ function renderLobby() {
   $('lobbyView').classList.remove('hidden');
   $('gameView').classList.add('hidden');
   $('viewerView').classList.add('hidden');
+  $('adminView').classList.add('hidden');
   $('backToLobbyBtn').classList.add('hidden');
 
   const grid = $('worldGrid');
@@ -573,8 +589,10 @@ function enterGame(world, state) {
   document.body.setAttribute('data-theme', world.theme);
   $('lobbyView').classList.add('hidden');
   $('viewerView').classList.add('hidden');
+  $('adminView').classList.add('hidden');
   $('gameView').classList.remove('hidden');
   $('backToLobbyBtn').classList.remove('hidden');
+  trackToolActivity('play', world.title, world.title);
   renderGame();
 }
 
@@ -582,9 +600,156 @@ function openViewer() {
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.add('hidden');
   $('gameView').classList.add('hidden');
+  $('adminView').classList.add('hidden');
   $('viewerView').classList.remove('hidden');
   $('backToLobbyBtn').classList.remove('hidden');
   renderViewer();
+}
+
+function openAdminPage() {
+  document.body.removeAttribute('data-theme');
+  $('lobbyView').classList.add('hidden');
+  $('gameView').classList.add('hidden');
+  $('viewerView').classList.add('hidden');
+  $('adminView').classList.remove('hidden');
+  $('backToLobbyBtn').classList.remove('hidden');
+
+  if (isAdminAuthenticated()) {
+    $('adminLoginGate').classList.add('hidden');
+    $('adminDashboard').classList.remove('hidden');
+    renderAdminDashboard();
+  } else {
+    $('adminLoginGate').classList.remove('hidden');
+    $('adminDashboard').classList.add('hidden');
+    $('adminPasswordInput').value = '';
+    $('adminLoginError').textContent = '';
+    $('adminPasswordInput').focus();
+  }
+}
+
+function renderAdminDashboard() {
+  const days = getClairvoyanceRange(adminRangeDays);
+  const summary = summarizeClairvoyance(days);
+  const publishedCount = loadPublishedWorlds().length;
+
+  document.querySelectorAll('.admin-range-btn').forEach(btn => {
+    btn.classList.toggle('active-ai', Number(btn.dataset.days) === adminRangeDays);
+  });
+
+  // 1. KPI Cards
+  const kpis = [
+    { label: `방문자 (${adminRangeDays}일 UV)`, val: summary.totalUv },
+    { label: `페이지뷰 (${adminRangeDays}일 PV)`, val: summary.totalPv },
+    { label: '총 D20 주사위 판정', val: summary.tools.dice || 0 },
+    { label: '세계관 난입 세션', val: summary.tools.play || 0 },
+    { label: '소설 뷰어 열람', val: summary.tools.viewer || 0 },
+    { label: '출판된 내 세계관', val: publishedCount }
+  ];
+  $('adminKpiGrid').innerHTML = kpis
+    .map(k => `<div class="admin-kpi-card"><div class="admin-kpi-label">${k.label}</div><div class="admin-kpi-val">${k.val.toLocaleString()}</div></div>`)
+    .join('');
+
+  // 2. Daily UV/PV Trend Chart with clickable drilldown
+  const maxVal = Math.max(1, ...days.map(d => Math.max(d.visitors || 0, d.pageviews || 0)));
+  const chart = $('adminTrendChart');
+  chart.innerHTML = '';
+  for (const d of days) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `trend-col ${adminSelectedDate === d.date ? 'selected' : ''}`;
+    const uvH = Math.max(3, Math.round(((d.visitors || 0) / maxVal) * 98));
+    const pvH = Math.max(3, Math.round(((d.pageviews || 0) / maxVal) * 98));
+    btn.innerHTML = `
+      <div class="trend-bars">
+        <span class="trend-bar-uv" style="height:${uvH}px" title="UV ${d.visitors || 0}"></span>
+        <span class="trend-bar-pv" style="height:${pvH}px" title="PV ${d.pageviews || 0}"></span>
+      </div>
+      <span class="trend-date">${d.date.slice(5)}</span>
+    `;
+    btn.addEventListener('click', () => {
+      adminSelectedDate = adminSelectedDate === d.date ? null : d.date;
+      renderAdminDashboard();
+    });
+    chart.appendChild(btn);
+  }
+
+  const drill = adminSelectedDate ? days.find(d => d.date === adminSelectedDate) : days[days.length - 1];
+  $('adminSelectedDateBadge').textContent = adminSelectedDate ? `${adminSelectedDate} 상세` : `오늘 (${drill?.date || ''})`;
+  if (drill) {
+    $('adminDrilldownBox').innerHTML = `
+      <strong>📅 ${drill.date} 천리안 브리핑</strong> —
+      UV <b>${drill.visitors || 0}</b> · PV <b>${drill.pageviews || 0}</b> ·
+      모바일 <b>${drill.devices?.mobile || 0}</b> / PC <b>${drill.devices?.desktop || 0}</b> ·
+      난입 <b>${drill.tools?.play || 0}</b> · D20 <b>${drill.tools?.dice || 0}</b> · 뷰어 <b>${drill.tools?.viewer || 0}</b>
+    `;
+  }
+
+  // 3. Tool Activity Bars
+  const maxTool = Math.max(1, ...TOOL_DEFS.map(t => summary.tools[t.key] || 0));
+  $('adminToolBars').innerHTML = TOOL_DEFS.map(t => {
+    const val = summary.tools[t.key] || 0;
+    const pct = Math.round((val / maxTool) * 100);
+    return `
+      <div class="admin-bar-row">
+        <div class="admin-bar-head"><span>${t.label}</span><strong>${val}</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${t.color};"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // 4. Referrer & Device Bars
+  const srcLabels = { direct: '직접 유입', search: '검색 엔진', social: 'SNS / 공유', referral: '외부 링크' };
+  const devTotal = Math.max(1, (summary.devices.mobile || 0) + (summary.devices.desktop || 0));
+  const srcTotal = Math.max(1, Object.values(summary.sources).reduce((a, b) => a + b, 0));
+  const mobPct = Math.round(((summary.devices.mobile || 0) / devTotal) * 100);
+  const deskPct = 100 - mobPct;
+
+  $('adminSourceDeviceBox').innerHTML = `
+    <div class="admin-bar-row">
+      <div class="admin-bar-head"><span>📱 모바일 (${mobPct}%) / 💻 PC (${deskPct}%)</span><strong>${summary.devices.mobile || 0} / ${summary.devices.desktop || 0}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${mobPct}%;"></div></div>
+    </div>
+    ${Object.entries(srcLabels).map(([k, label]) => {
+      const v = summary.sources[k] || 0;
+      const pct = Math.round((v / srcTotal) * 100);
+      return `
+        <div class="admin-bar-row">
+          <div class="admin-bar-head"><span>${label}</span><strong>${v} (${pct}%)</strong></div>
+          <div class="bar-track"><div class="bar-fill mp" style="width:${pct}%;"></div></div>
+        </div>
+      `;
+    }).join('')}
+  `;
+
+  // 5. 24-Hour Heatmap
+  const maxHour = Math.max(1, ...Object.values(summary.hourly));
+  $('adminHourlyHeatmap').innerHTML = Array.from({ length: 24 }, (_, h) => {
+    const key = String(h).padStart(2, '0');
+    const val = summary.hourly[key] || 0;
+    const alpha = val === 0 ? 0.04 : 0.16 + (val / maxHour) * 0.65;
+    return `<div class="heat-cell" style="background:rgba(223,192,138,${alpha.toFixed(2)});"><span>${key}시</span><strong>${val}</strong></div>`;
+  }).join('');
+
+  // 6. Popular Worlds
+  const worldEntries = Object.entries(summary.worlds).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxW = Math.max(1, worldEntries[0]?.[1] || 1);
+  $('adminPopularWorlds').innerHTML = worldEntries.length
+    ? worldEntries.map(([title, cnt]) => `
+        <div class="admin-bar-row">
+          <div class="admin-bar-head"><span>${escapeHtml(title)}</span><strong>${cnt}회</strong></div>
+          <div class="bar-track"><div class="bar-fill npc" style="width:${Math.round((cnt / maxW) * 100)}%;"></div></div>
+        </div>
+      `).join('')
+    : '<span class="npc-role">아직 기록된 세계관 플레이 데이터가 없습니다.</span>';
+
+  // 7. Live Pulse
+  const events = getLivePulseEvents().slice(0, 15);
+  $('adminLivePulse').innerHTML = events.length
+    ? events.map(ev => {
+        const t = new Date(ev.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return `<div class="pulse-item"><span><b>[${escapeHtml(ev.pageType)}]</b> ${escapeHtml(ev.label)} (${ev.device === 'mobile' ? '📱' : '💻'})</span><span class="pulse-time">${t}</span></div>`;
+      }).join('')
+    : '<span class="npc-role">실시간 이벤트 대기 중...</span>';
 }
 
 function isBookDoubleSpread() {
@@ -776,6 +941,7 @@ async function handleViewerFileUpload(file) {
       pageIndex: savedPg
     };
     openViewer();
+    trackToolActivity('viewer', viewerBook.title, viewerBook.title);
     const bmNote = savedCh > 0 || savedPg > 0 ? ' (읽던 위치로 자동 이동)' : '';
     showToast(`📖 "${viewerBook.title}" 열기 완료! (총 ${viewerBook.chapters.length}화)${bmNote}`);
   } catch (err) {
@@ -1125,6 +1291,7 @@ async function handleAction(actionText, choiceMeta = null) {
   const dc = choiceMeta?.dc || inferred.dc;
   const extraBonus = choiceMeta?.skillBonus || 0;
   const roll = rollD20Check(currentState.stats, statKey, dc, Math.random, extraBonus);
+  trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', `${currentWorld.title} (${roll.outcomeLabel})`, currentWorld.title);
 
   // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing
   const animPromise = playD20RollAnimation(roll);
@@ -1328,10 +1495,76 @@ function initEvents() {
   $('viewerToStudioBtn').addEventListener('click', sendViewerBookToStudio);
 
   // 5-Step Library Studio Modal Events
-  $('studioBtn').addEventListener('click', () => openStudioModal());
-  $('heroStudioBtn').addEventListener('click', () => openStudioModal());
-  $('openStudioBtn').addEventListener('click', () => openStudioModal());
+  $('studioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
+  $('heroStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
+  $('openStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
   $('closeStudioModal').addEventListener('click', () => $('studioModal').classList.add('hidden'));
+
+  // Hidden Admin Trigger (5 clicks on footer NANIP.APP) + Admin Events
+  let footerClicks = 0;
+  let footerTimer = null;
+  const footerTrigger = $('footerAdminTrigger');
+  if (footerTrigger) {
+    footerTrigger.addEventListener('click', () => {
+      footerClicks += 1;
+      clearTimeout(footerTimer);
+      footerTimer = setTimeout(() => { footerClicks = 0; }, 1600);
+      if (footerClicks >= 5) {
+        footerClicks = 0;
+        openAdminPage();
+      }
+    });
+  }
+
+  $('adminLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = $('adminPasswordInput').value;
+    const res = await verifyAdminPassword(pw);
+    if (!res.ok) {
+      $('adminLoginError').textContent = res.error || '인증에 실패했습니다.';
+      return;
+    }
+    $('adminLoginGate').classList.add('hidden');
+    $('adminDashboard').classList.remove('hidden');
+    renderAdminDashboard();
+    showToast('👁️ 천리안 관리자 대시보드에 접속했습니다.');
+  });
+
+  document.querySelectorAll('.admin-range-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      adminRangeDays = Number(btn.dataset.days) || 7;
+      adminSelectedDate = null;
+      renderAdminDashboard();
+    });
+  });
+
+  $('adminCsvBtn').addEventListener('click', () => {
+    const days = getClairvoyanceRange(adminRangeDays);
+    const csv = exportClairvoyanceCsv(days);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nanip-clairvoyance-${adminRangeDays}d.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📥 천리안 통계 CSV 파일이 다운로드되었습니다.');
+  });
+
+  $('adminClearStatsBtn').addEventListener('click', () => {
+    if (!window.confirm('로컬에 기록된 천리안 통계를 초기화할까요?')) return;
+    clearClairvoyanceData();
+    renderAdminDashboard();
+    showToast('천리안 로컬 통계를 초기화했습니다.');
+  });
+
+  $('adminLogoutBtn').addEventListener('click', () => {
+    logoutAdminSession();
+    renderLobby();
+    showToast('관리자 로그아웃 완료');
+  });
 
   document.querySelectorAll('#studioStepper .step-tab').forEach(tab => {
     tab.addEventListener('click', () => updateStudioStepUI(Number(tab.dataset.step)));
@@ -1497,6 +1730,7 @@ function initEvents() {
     );
 
     savePublishedWorld(worldObj);
+    trackToolActivity('publish', worldObj.title, worldObj.title);
     if (getCloudUser()) {
       publishWorldToCloud(worldObj).catch(() => {});
     }
@@ -1681,4 +1915,11 @@ initEvents();
 initPWA();
 initFirebaseCloud(updateCloudUI).catch(() => {});
 updateAIBadge();
-renderLobby();
+
+const params = new URLSearchParams(window.location.search);
+if (params.get('admin') === '1' || window.location.hash === '#admin') {
+  openAdminPage();
+} else {
+  trackPageView(window.location.pathname || '/', '난입 메인 로비');
+  renderLobby();
+}

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.1.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -125,8 +125,93 @@
     </section>
 
     <footer>
-      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. ENTER THE STORY.</p>
+      <p><strong id="footerAdminTrigger" style="cursor:pointer;" title="NANIP.APP">NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. ENTER THE STORY.</p>
     </footer>
+  </main>
+
+  <!-- Admin & Clairvoyance (천리안) Analytics View -->
+  <main id="adminView" class="container admin-shell hidden">
+    <!-- Admin Login Gate -->
+    <section id="adminLoginGate" class="admin-login-card">
+      <span class="eyebrow">NANIP ADMIN · CLAIRVOYANCE</span>
+      <h2>👁️ 관리자 인증</h2>
+      <p class="world-premise">천리안(Clairvoyance) 통합 통계 및 운영 대시보드에 접속하려면 관리자 비밀번호를 입력하세요.</p>
+      <form id="adminLoginForm">
+        <div class="field">
+          <label for="adminPasswordInput">관리자 비밀번호</label>
+          <input id="adminPasswordInput" type="password" placeholder="비밀번호 입력" autocomplete="current-password" required />
+        </div>
+        <div id="adminLoginError" class="field-help" style="color:#fda4af; margin-bottom:12px;"></div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">관리자 로그인</button>
+      </form>
+    </section>
+
+    <!-- Clairvoyance Dashboard -->
+    <section id="adminDashboard" class="hidden">
+      <div class="admin-header">
+        <div>
+          <span class="eyebrow">CLAIRVOYANCE ANALYTICS KIT</span>
+          <h2>👁️ 천리안 통합 통계 · NANIP 관리자</h2>
+        </div>
+        <div class="admin-controls">
+          <button class="pill-btn admin-range-btn active-ai" data-days="7" type="button">7일</button>
+          <button class="pill-btn admin-range-btn" data-days="14" type="button">14일</button>
+          <button class="pill-btn admin-range-btn" data-days="30" type="button">30일</button>
+          <button id="adminCsvBtn" class="pill-btn" type="button">📥 CSV 다운로드</button>
+          <button id="adminClearStatsBtn" class="pill-btn" type="button">초기화</button>
+          <button id="adminLogoutBtn" class="pill-btn" type="button">로그아웃</button>
+        </div>
+      </div>
+
+      <!-- 6 KPI Cards -->
+      <div id="adminKpiGrid" class="admin-kpi-grid"></div>
+
+      <!-- Daily UV/PV Trend Chart + Clickable Date Drilldown -->
+      <div class="panel" style="margin-bottom:18px;">
+        <div class="panel-title">
+          <span>일별 방문자(UV) · 페이지뷰(PV) 추이 (막대 클릭 시 날짜 상세 조회)</span>
+          <span id="adminSelectedDateBadge" style="color:var(--gold-bright);">전체 요약</span>
+        </div>
+        <div id="adminTrendChart" class="admin-trend-chart"></div>
+        <div id="adminDrilldownBox" class="omen-box" style="margin-top:14px; font-size:0.84rem;"></div>
+      </div>
+
+      <!-- 2-Column Analytics Grid -->
+      <div class="admin-two-col">
+        <div class="panel">
+          <div class="panel-title"><span>기능별 활동 (NANIP Tools)</span></div>
+          <div id="adminToolBars" class="admin-bar-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>유입경로 · 디바이스 분포</span></div>
+          <div id="adminSourceDeviceBox" class="admin-bar-list"></div>
+        </div>
+      </div>
+
+      <!-- 24-Hour Heatmap -->
+      <div class="panel" style="margin:18px 0;">
+        <div class="panel-title">
+          <span>시간대별 접속 히트맵 (00시 ~ 23시)</span>
+          <span style="color:var(--muted);">색이 진할수록 활성 시간대</span>
+        </div>
+        <div id="adminHourlyHeatmap" class="admin-heatmap"></div>
+      </div>
+
+      <!-- Popular Worlds + Live Pulse -->
+      <div class="admin-two-col">
+        <div class="panel">
+          <div class="panel-title"><span>인기 세계관 & 출판작 현황</span></div>
+          <div id="adminPopularWorlds" class="admin-bar-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">
+            <span>실시간 방문자 펄스 (Live Pulse)</span>
+            <span class="save-badge">LIVE</span>
+          </div>
+          <div id="adminLivePulse" class="admin-pulse-list"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Novel Reader / Archive Viewer View -->
@@ -678,6 +763,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.1.2"></script>
+  <script type="module" src="./js/app.js?v=1.2.0"></script>
 </body>
 </html>

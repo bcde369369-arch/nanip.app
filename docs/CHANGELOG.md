@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0] - 2026-12-23 (Admin Page & Clairvoyance Analytics Kit)
+- **관리자 전용 페이지 (`https://nanip.app/?admin=1` / 푸터 `NANIP.APP` 5회 클릭)**: 평문 비밀번호 미노출 SHA-256 + Cloudflare Pages Function(`/api/admin`) 이중 인증
+- **최신 천리안(Clairvoyance) 통합 통계 (`js/clairvoyance.js`)**: 1일 1문서 집계, 6대 KPI 카드, 클릭형 일별 UV/PV 드릴다운 차트, 유입경로·디바이스 분포, 24시간 히트맵, NANIP 기능별 활동(난입/D20/스킬/뷰어/서재/출판), 인기 세계관 랭킹, 실시간 방문자 펄스, CSV 내보내기
+- **보안 규칙 병합 (`firestore.rules`)**: 천리안 `analytics`, `analytics_searches`, `analytics_events` 강화 규칙 반영
+- 자동 테스트 **13/13 통과**, PWA `sw.js` v17 배포
+
 ## [1.1.0] - 2026-12-23 (Hardcover Book-Spread Novel Reader)
 - **진짜 소설책 펼침 뷰어 (`📖 책 모드`)**: PC 양면 2쪽 펼침(중앙 책등 그림자·러닝헤더·문단 첫 줄 들여쓰기·쪽번호) + 모바일 단면 자동 전환 + `📜 스크롤` 모드 전환 토글
 - **책장 넘김 & 자동 북마크**: 좌/우 페이지 클릭, 키보드 방향키(`←`/`→`), 모바일 스와이프, 페이지 전환 애니메이션, 읽던 회차·쪽번호 자동 저장
