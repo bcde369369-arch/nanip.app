@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>난입 (NANIP) — 소설을 읽지 마라. 소설 속으로 들어가라.</title>
+  <meta name="description" content="직접 만든 소설 속 세계관에 난입해서 주인공이 되고, 당신의 선택으로 이야기를 바꾸는 AI 인터랙티브 소설 RPG 플랫폼 NANIP." />
+  <meta property="og:title" content="난입 (NANIP) : 또 하나의 세계" />
+  <meta property="og:description" content="소설을 읽지 마라. 소설 속으로 들어가라. ENTER THE STORY. CHANGE YOUR DESTINY." />
+  <meta property="og:url" content="https://nanip.app" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;600;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07060d;
+      --surface: rgba(255, 255, 255, 0.04);
+      --border: rgba(168, 85, 247, 0.22);
+      --text: #f5f3ff;
+      --muted: #a19bb8;
+      --accent: #a855f7;
+      --accent-2: #6366f1;
+      --glow: rgba(168, 85, 247, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(168, 85, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 80% 75%, rgba(99, 102, 241, 0.16), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .logo-ko {
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-en {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+    }
+
+    .badge {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(168, 85, 247, 0.1);
+      color: #d8b4fe;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 76px 0 64px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.22em;
+      color: #c084fc;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5.5vw, 4rem);
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      margin-bottom: 22px;
+      background: linear-gradient(135deg, #ffffff 25%, #d8b4fe 70%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin: 0 auto 38px;
+      font-size: 1.1rem;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 30px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 32px var(--glow);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 40px rgba(168, 85, 247, 0.5);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      padding: 15px 26px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(168, 85, 247, 0.12);
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .section-desc {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 36px;
+      font-size: 0.98rem;
+    }
+
+    .genres {
+      padding: 36px 0 84px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 26px 22px;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border);
+      background: rgba(168, 85, 247, 0.07);
+    }
+
+    .card-tag {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: #c084fc;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 30px 0 44px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer strong {
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="logo" href="/">
+        <span class="logo-ko">난입</span>
+        <span class="logo-en">NANIP.APP</span>
+      </a>
+      <span class="badge">COMING SOON</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <span class="eyebrow">ENTER THE STORY. CHANGE YOUR DESTINY.</span>
+        <h1>소설을 읽지 마라.<br />소설 속으로 들어가라.</h1>
+        <p class="subtitle">
+          독자에서 주인공으로. 정해진 결말은 없습니다.<br />
+          소설 속 세계관에 직접 난입해 등장인물과 대화하고, 당신의 선택으로 새로운 운명을 완성하세요.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="#worlds">세계관 미리보기</a>
+          <a class="btn-ghost" href="#worlds">AI 인터랙티브 소설 RPG</a>
+        </div>
+      </section>
+
+      <section id="worlds" class="genres">
+        <h2 class="section-title">난입할 세계를 선택하세요</h2>
+        <p class="section-desc">모든 소설에는 또 다른 운명이 기다리고 있습니다.</p>
+        <div class="grid">
+          <article class="card">
+            <span class="card-tag">FANTASY</span>
+            <h3>판타지 난입</h3>
+            <p>마법사, 기사, 용사로 살아가는 이세계 모험. 원작의 운명을 비틀어 보세요.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">MARTIAL ARTS</span>
+            <h3>무협 난입</h3>
+            <p>무공을 익히고 정파와 사파가 충돌하는 강호의 절대고수로 거듭나는 세계.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">APOCALYPSE</span>
+            <h3>아포칼립스 난입</h3>
+            <p>좀비와 멸망한 도시 속에서 자원과 동료를 모아 살아남는 극한 생존 RPG.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">ROMANCE</span>
+            <h3>로맨스 난입</h3>
+            <p>소설 속 등장인물과 새로운 인연을 만들고 당신만의 엔딩을 쓰는 이야기.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">SCI-FI</span>
+            <h3>SF 난입</h3>
+            <p>거대한 미래도시와 미지의 우주를 탐험하며 개척하는 또 하나의 인생.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. All rights reserved.</p>
+    </footer>
+  </div>
+</body>
+</html>
