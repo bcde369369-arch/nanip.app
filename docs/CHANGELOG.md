@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0] - 2026-12-23 (3-Provider Multi-AI Gateway: Gemini · ChatGPT · Claude)
+- **3대 AI 통합 게이트웨이 (`functions/api/turn.js`, `js/ai.js`)**:
+  - **Google Gemini**: `gemini-3.5-flash`, `gemini-3.1-pro-preview`, `gemini-2.5-flash`
+  - **OpenAI (ChatGPT)**: `gpt-5`, `gpt-5-mini`, `gpt-4.1`, `gpt-4o`, `gpt-4o-mini`
+  - **Anthropic (Claude)**: `claude-sonnet-4-6`, `claude-opus-4-6`, `claude-haiku-4-5` (서버 중계로 브라우저 CORS 완벽 해결)
+  - **커스텀 모델명 직접 입력** 지원 (신버전 출시 시 즉시 사용)
+- 자동 테스트 **17/17 통과**, PWA `sw.js` v26 배포
+
 ## [1.3.5] - 2026-12-23 (Whole-Book 100% / 8-Segment Uniform Story DNA Analysis)
 - **전권 메모리 보관 + 스마트 전권 분석 (`buildWholeBookExcerpt`)**:
   - 32,000자 이하 원고는 **100% 전문 정독 분석**

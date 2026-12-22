@@ -471,7 +471,7 @@ test('Korean NLP extractor rejects false positives (아파, 이끌어줄, 보이
   assert.ok(names.includes('우솔'), 'Real character name 우솔 should be extracted');
 });
 
-import { buildWholeBookExcerpt } from '../js/ai.js';
+import { buildWholeBookExcerpt, AI_MODEL_CATALOG } from '../js/ai.js';
 
 test('Whole-book Story DNA sampler reads 100% of medium novels and samples 8 uniform segments of huge novels', () => {
   const shortBook = '가'.repeat(12000);
@@ -486,4 +486,11 @@ test('Whole-book Story DNA sampler reads 100% of medium novels and samples 8 uni
   assert.ok(sampled.excerpt.includes('후반(100%)'));
   assert.ok(sampled.excerpt.includes('초반내용'));
   assert.ok(sampled.excerpt.includes('결말내용'));
+});
+
+test('AI Gateway catalog exposes latest Gemini, OpenAI ChatGPT, and Anthropic Claude models', () => {
+  assert.ok(AI_MODEL_CATALOG.gemini.some(m => m.id === 'gemini-3.5-flash'));
+  assert.ok(AI_MODEL_CATALOG.gemini.some(m => m.id === 'gemini-3.1-pro-preview'));
+  assert.ok(AI_MODEL_CATALOG.openai.some(m => m.id === 'gpt-5'));
+  assert.ok(AI_MODEL_CATALOG.claude.some(m => m.id === 'claude-sonnet-4-6'));
 });

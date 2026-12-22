@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.5';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -119,7 +119,8 @@ function updateAIBadge() {
   const label = $('aiModeLabel');
   if (aiSettings.mode === 'byok' && aiSettings.apiKey) {
     btn.classList.add('active-ai');
-    label.textContent = `실시간 AI (${aiSettings.provider === 'gemini' ? 'Gemini' : 'OpenAI'})`;
+    const pName = aiSettings.provider === 'claude' ? 'Claude' : aiSettings.provider === 'openai' ? 'ChatGPT' : 'Gemini';
+    label.textContent = `실시간 AI (${pName})`;
   } else if (aiSettings.mode === 'server') {
     btn.classList.add('active-ai');
     const tierName = aiSettings.tier === 'pro' ? '3.1 Pro' : aiSettings.tier === 'fast' ? '2.5 Flash' : '하이브리드';
@@ -128,6 +129,15 @@ function updateAIBadge() {
     btn.classList.remove('active-ai');
     label.textContent = '스토리 엔진 (무료)';
   }
+}
+
+function populateAIModelOptions(provider, selectedModel = '') {
+  const select = $('aiModelSelect');
+  if (!select) return;
+  const list = AI_MODEL_CATALOG[provider] || AI_MODEL_CATALOG.gemini;
+  select.innerHTML = list
+    .map(m => `<option value="${m.id}" ${m.id === selectedModel ? 'selected' : ''}>${escapeHtml(m.label)}</option>`)
+    .join('');
 }
 
 function stopViewerActiveTools() {
@@ -2004,7 +2014,9 @@ function initEvents() {
   $('aiSettingsBtn').addEventListener('click', () => {
     $('aiModeSelect').value = aiSettings.mode;
     $('aiTierSelect').value = aiSettings.tier || 'hybrid';
-    $('aiProviderSelect').value = aiSettings.provider;
+    $('aiProviderSelect').value = aiSettings.provider || 'gemini';
+    populateAIModelOptions(aiSettings.provider || 'gemini', aiSettings.model);
+    $('aiCustomModelInput').value = aiSettings.customModel || '';
     $('aiApiKeyInput').value = aiSettings.apiKey || '';
     toggleByokFields();
     $('aiModal').classList.remove('hidden');
@@ -2012,20 +2024,26 @@ function initEvents() {
 
   $('closeAiModal').addEventListener('click', () => $('aiModal').classList.add('hidden'));
   $('aiModeSelect').addEventListener('change', toggleByokFields);
+  $('aiProviderSelect').addEventListener('change', (e) => {
+    populateAIModelOptions(e.target.value);
+  });
 
   $('aiForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const provider = $('aiProviderSelect').value || 'gemini';
+    const selectedModel = $('aiModelSelect').value || AI_MODEL_CATALOG[provider]?.[0]?.id || 'gemini-3.5-flash';
     aiSettings = {
       mode: $('aiModeSelect').value,
       tier: $('aiTierSelect').value || 'hybrid',
-      provider: $('aiProviderSelect').value,
-      apiKey: $('aiApiKeyInput').value.trim(),
-      model: $('aiProviderSelect').value === 'gemini' ? 'gemini-3.5-flash' : 'gpt-4o-mini'
+      provider,
+      model: selectedModel,
+      customModel: $('aiCustomModelInput').value.trim(),
+      apiKey: $('aiApiKeyInput').value.trim()
     };
     saveAISettings(aiSettings);
     updateAIBadge();
     $('aiModal').classList.add('hidden');
-    showToast('AI 설정이 저장되었습니다.');
+    showToast('AI 게이트웨이 설정이 저장되었습니다.');
   });
 
   // Cloud Modal Events

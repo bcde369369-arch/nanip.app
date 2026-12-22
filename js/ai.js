@@ -4,18 +4,144 @@ import { getNpcsAtLocation } from './core/characterBrain.js';
 
 const STORAGE_KEY = 'nanip_ai_settings_v2';
 
+export const AI_MODEL_CATALOG = {
+  gemini: [
+    { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (고성능 추천)' },
+    { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro (최상급 창작·분석)' },
+    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (초고속)' }
+  ],
+  openai: [
+    { id: 'gpt-5', label: 'ChatGPT GPT-5 (최신 플래그십)' },
+    { id: 'gpt-5-mini', label: 'ChatGPT GPT-5 Mini (고속 추천)' },
+    { id: 'gpt-4.1', label: 'ChatGPT GPT-4.1' },
+    { id: 'gpt-4o', label: 'ChatGPT GPT-4o' },
+    { id: 'gpt-4o-mini', label: 'ChatGPT GPT-4o Mini (초고속)' }
+  ],
+  claude: [
+    { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (웹소설 문체 추천)' },
+    { id: 'claude-opus-4-6', label: 'Claude Opus 4.6 (최상급 서사)' },
+    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (초고속)' }
+  ]
+};
+
 export function loadAISettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash' };
-    return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash', ...JSON.parse(raw) };
+    if (!raw) {
+      return { mode: 'server', tier: 'hybrid', provider: 'gemini', model: 'gemini-3.5-flash', customModel: '', apiKey: '' };
+    }
+    return {
+      mode: 'server',
+      tier: 'hybrid',
+      provider: 'gemini',
+      model: 'gemini-3.5-flash',
+      customModel: '',
+      apiKey: '',
+      ...JSON.parse(raw)
+    };
   } catch {
-    return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash' };
+    return { mode: 'server', tier: 'hybrid', provider: 'gemini', model: 'gemini-3.5-flash', customModel: '', apiKey: '' };
   }
 }
 
 export function saveAISettings(settings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+function parseAIJson(text) {
+  const cleaned = String(text || '').replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('JSON 파싱 실패');
+  return JSON.parse(match[0]);
+}
+
+async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task = 'turn', settings }) {
+  if (!settings || settings.mode === 'demo') return null;
+
+  // 1) Server Mode (Cloudflare Pages Secrets)
+  if (settings.mode === 'server') {
+    const res = await fetch('/api/turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemPrompt,
+        userPrompt,
+        jsonMode,
+        task,
+        tier: settings.tier || 'hybrid',
+        provider: 'auto'
+      })
+    });
+    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
+    return await res.json();
+  }
+
+  // 2) BYOK Mode (Gemini / ChatGPT / Claude via stateless /api/turn relay to avoid Claude CORS)
+  if (settings.mode === 'byok' && settings.apiKey) {
+    const provider = settings.provider || 'gemini';
+    const effectiveModel = (settings.customModel || '').trim() || settings.model || AI_MODEL_CATALOG[provider]?.[0]?.id;
+
+    try {
+      const res = await fetch('/api/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemPrompt,
+          userPrompt,
+          jsonMode,
+          task,
+          provider,
+          model: effectiveModel,
+          userApiKey: settings.apiKey
+        })
+      });
+      if (res.ok) return await res.json();
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `AI 오류 (${res.status})`);
+    } catch (proxyErr) {
+      // Fallback to direct browser call for Gemini/OpenAI when running static local file without /api/turn
+      if (provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(effectiveModel)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+        const generationConfig = { temperature: jsonMode ? 0.72 : 0.92 };
+        if (jsonMode) generationConfig.responseMimeType = 'application/json';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig
+          })
+        });
+        if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
+        const data = await res.json();
+        return { text: data?.candidates?.[0]?.content?.parts?.[0]?.text || '', modelUsed: effectiveModel };
+      }
+      if (provider === 'openai') {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${settings.apiKey}`
+          },
+          body: JSON.stringify({
+            model: effectiveModel,
+            ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
+        const data = await res.json();
+        return { text: data?.choices?.[0]?.message?.content || '', modelUsed: effectiveModel };
+      }
+      throw proxyErr;
+    }
+  }
+
+  return null;
 }
 
 function buildSystemPrompt(world, state, roll, userAction = '') {
@@ -80,13 +206,6 @@ ${diceText}
 }`;
 }
 
-function parseAIJson(text) {
-  const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error('JSON 파싱 실패');
-  return JSON.parse(match[0]);
-}
-
 export async function requestAITurn(world, state, userAction, settings, roll = null) {
   const historySummary = state.log
     .filter(e => e.type === 'player' || e.type === 'narrator')
@@ -97,67 +216,9 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const systemPrompt = buildSystemPrompt(world, state, roll, userAction);
   const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 JSON으로 생성하세요.`;
 
-  // 1) Server proxy mode (Cloudflare Pages Function /api/turn)
-  if (settings.mode === 'server') {
-    const res = await fetch('/api/turn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', tier: settings.tier || 'hybrid' })
-    });
-    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
-    const data = await res.json();
-    return parseAIJson(data.text);
-  }
-
-  // 2) Direct Gemini API (BYOK)
-  if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
-    const model = settings.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.9,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
-    if (!res.ok) throw new Error(`Gemini API 오류 (${res.status})`);
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('Gemini 응답이 비어 있습니다.');
-    return parseAIJson(text);
-  }
-
-  // 3) Direct OpenAI API (BYOK)
-  if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
-    const model = settings.model || 'gpt-4o-mini';
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
-      })
-    });
-    if (!res.ok) throw new Error(`OpenAI API 오류 (${res.status})`);
-    const data = await res.json();
-    const text = data?.choices?.[0]?.message?.content;
-    if (!text) throw new Error('OpenAI 응답이 비어 있습니다.');
-    return parseAIJson(text);
-  }
-
-  return null;
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
 }
 
 export function buildWholeBookExcerpt(rawText, maxChars = 32000) {
@@ -172,7 +233,7 @@ export function buildWholeBookExcerpt(rawText, maxChars = 32000) {
   }
 
   const segments = 8;
-  const segLen = Math.floor(maxChars / segments); // 4,000 chars x 8 = 32,000 chars
+  const segLen = Math.floor(maxChars / segments);
   const parts = [];
   for (let i = 0; i < segments; i++) {
     const ratio = i / (segments - 1);
@@ -190,10 +251,8 @@ export function buildWholeBookExcerpt(rawText, maxChars = 32000) {
 }
 
 export async function requestAIStoryDnaExtraction(rawText, settings) {
-  if (!settings || settings.mode === 'demo') return null;
   const text = (rawText || '').trim();
   if (!text) return null;
-
   const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 32000);
 
   const systemPrompt = `당신은 웹소설 Story DNA 정밀 분석기입니다. 제공된 소설 원고를 읽고 실제 고유명사(등장인물, 세력, 지역)와 문체 특징만 정확히 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
@@ -217,61 +276,10 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
 }`;
 
   const userPrompt = `[소설 원고 발췌]\n${excerpt}`;
-
-  if (settings.mode === 'server') {
-    const res = await fetch('/api/turn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', tier: settings.tier || 'hybrid' })
-    });
-    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
-    const data = await res.json();
-    const parsed = parseAIJson(data.text);
-    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: data.modelUsed || 'gemini-3.1-pro-preview' };
-  }
-
-  if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
-    const model = settings.model || 'gemini-3.1-pro-preview';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
-      })
-    });
-    if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
-    const data = await res.json();
-    const parsed = parseAIJson(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
-    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: model };
-  }
-
-  if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
-    const model = settings.model || 'gpt-4o-mini';
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
-      })
-    });
-    if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
-    const data = await res.json();
-    const parsed = parseAIJson(data?.choices?.[0]?.message?.content || '');
-    return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: model };
-  }
-
-  return null;
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', settings });
+  if (!res?.text) return null;
+  const parsed = parseAIJson(res.text);
+  return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: res.modelUsed || '' };
 }
 
 export async function requestAIDraftPrologue(draftInput, settings) {
@@ -288,54 +296,6 @@ export async function requestAIDraftPrologue(draftInput, settings) {
 주요 등장인물: ${(draftInput.npcs || []).map(n => `${n.name}(${n.role})`).join(', ')}
 원작 타임라인 경고: ${draftInput.originalFate}`;
 
-  if (settings.mode === 'server') {
-    const res = await fetch('/api/turn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', tier: settings.tier || 'hybrid' })
-    });
-    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
-    const data = await res.json();
-    return (data.text || '').trim();
-  }
-
-  if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
-    const model = settings.model || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.92 }
-      })
-    });
-    if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
-    const data = await res.json();
-    return (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-  }
-
-  if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
-    const model = settings.model || 'gpt-4o-mini';
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
-      })
-    });
-    if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
-    const data = await res.json();
-    return (data?.choices?.[0]?.message?.content || '').trim();
-  }
-
-  return null;
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
 }
