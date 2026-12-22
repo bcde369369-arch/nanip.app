@@ -102,3 +102,22 @@ export async function loadCampaignFromCloud(worldId) {
   const data = snap.data();
   return data?.stateJson ? JSON.parse(data.stateJson) : null;
 }
+
+export async function publishWorldToCloud(worldObj) {
+  if (!dbInstance || !fsMod || !currentUser || !worldObj?.id) return false;
+  const { opening, ...serializable } = worldObj;
+  const ref = fsMod.doc(dbInstance, 'publishedWorlds', worldObj.id);
+  await fsMod.setDoc(
+    ref,
+    {
+      ownerId: currentUser.uid,
+      title: worldObj.title,
+      author: worldObj.author || currentUser.displayName || '익명 작가',
+      genreLabel: worldObj.genreLabel || 'ORIGINAL',
+      updatedAt: Date.now(),
+      worldJson: JSON.stringify(serializable)
+    },
+    { merge: true }
+  );
+  return true;
+}

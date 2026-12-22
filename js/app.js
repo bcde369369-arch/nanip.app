@@ -34,8 +34,22 @@ import {
   signOutCloud,
   syncCampaignToCloud,
   loadCampaignFromCloud,
+  publishWorldToCloud,
   getCloudUser
 } from './cloud.js';
+import {
+  analyzeNovelText,
+  buildPublishedWorld,
+  hydrateWorld,
+  encodeWorldShareCode,
+  decodeWorldShareCode,
+  exportPublishedNovelHtml
+} from './core/storyDna.js';
+import {
+  loadPublishedWorlds,
+  savePublishedWorld,
+  deletePublishedWorld
+} from './studio.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -80,6 +94,8 @@ function renderLobby() {
 
   const grid = $('worldGrid');
   grid.innerHTML = '';
+
+  renderPublishedWorldsSection();
 
   for (const world of WORLDS) {
     const saved = loadWorldSave(world.id);
@@ -142,6 +158,134 @@ function renderLobby() {
       if (world) openEntryModal(world);
     });
   });
+}
+
+function renderPublishedWorldsSection() {
+  const pubGrid = $('publishedWorldGrid');
+  if (!pubGrid) return;
+  const customWorlds = loadPublishedWorlds();
+  pubGrid.innerHTML = '';
+
+  if (customWorlds.length === 0) {
+    pubGrid.innerHTML = `
+      <article class="world-card" style="grid-column: 1 / -1; text-align:center; padding:32px 24px;">
+        <p class="world-premise" style="margin-bottom:14px;">아직 출판한 세계관이 없습니다. 직접 쓴 소설이나 아이디어를 1분 만에 플레이 가능한 D20 TRPG로 출판해 보세요!</p>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button id="emptyStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">✍️ 첫 번째 세계관 집필·출판하기</button>
+        </div>
+      </article>
+    `;
+    const emptyBtn = $('emptyStudioBtn');
+    if (emptyBtn) emptyBtn.addEventListener('click', () => openStudioModal());
+    return;
+  }
+
+  for (const world of customWorlds) {
+    const saved = loadWorldSave(world.id);
+    const card = document.createElement('article');
+    card.className = 'world-card';
+    card.innerHTML = `
+      <div>
+        <div class="world-top">
+          <span class="genre-tag ${world.theme}">${escapeHtml(world.genreLabel || 'ORIGINAL')}</span>
+          <span class="save-badge">✍️ ${escapeHtml(world.author || '작가')}${saved ? ` · Turn ${saved.turn}` : ''}</span>
+        </div>
+        <h3>${escapeHtml(world.title)}</h3>
+        <p class="world-premise">${escapeHtml(world.premise)}</p>
+        <div class="world-meta">
+          <span class="meta-chip">지역 ${(world.locations || []).length}곳</span>
+          <span class="meta-chip">NPC ${(world.npcs || []).length}명</span>
+          <span class="meta-chip">출판됨</span>
+        </div>
+      </div>
+      <div class="world-actions" style="flex-wrap:wrap;">
+        ${saved
+          ? `<button class="btn btn-primary" data-pub-continue="${world.id}">이어하기</button>
+             <button class="btn btn-secondary" data-pub-new="${world.id}">새로 난입</button>`
+          : `<button class="btn btn-primary" data-pub-new="${world.id}">난입하기</button>`}
+        <button class="btn btn-secondary" data-pub-share="${world.id}" title="공유 코드 복사">공유</button>
+        <button class="btn btn-secondary" data-pub-edit="${world.id}">수정</button>
+        <button class="btn btn-secondary" data-pub-del="${world.id}">삭제</button>
+      </div>
+    `;
+    pubGrid.appendChild(card);
+  }
+
+  pubGrid.querySelectorAll('[data-pub-continue]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const world = loadPublishedWorlds().find(w => w.id === btn.dataset.pubContinue);
+      const saved = world && loadWorldSave(world.id);
+      if (world && saved) enterGame(world, saved);
+    });
+  });
+
+  pubGrid.querySelectorAll('[data-pub-new]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const world = loadPublishedWorlds().find(w => w.id === btn.dataset.pubNew);
+      if (world) openEntryModal(world);
+    });
+  });
+
+  pubGrid.querySelectorAll('[data-pub-share]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const world = loadPublishedWorlds().find(w => w.id === btn.dataset.pubShare);
+      if (!world) return;
+      try {
+        const code = encodeWorldShareCode(world);
+        await navigator.clipboard.writeText(code);
+        showToast('세계관 출판 공유 코드가 클립보드에 복사되었습니다!');
+      } catch {
+        showToast('공유 코드 복사에 실패했습니다.');
+      }
+    });
+  });
+
+  pubGrid.querySelectorAll('[data-pub-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const world = loadPublishedWorlds().find(w => w.id === btn.dataset.pubEdit);
+      if (world) openStudioModal(world);
+    });
+  });
+
+  pubGrid.querySelectorAll('[data-pub-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.pubDel;
+      deletePublishedWorld(id);
+      clearWorldSave(id);
+      renderPublishedWorldsSection();
+      showToast('출판된 세계관이 삭제되었습니다.');
+    });
+  });
+}
+
+function openStudioModal(editingWorld = null) {
+  $('studioWorldId').value = editingWorld?.id || '';
+  $('studioPrologue').value = editingWorld?.prologue || '';
+  $('studioTitle').value = editingWorld?.title || '';
+  $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
+  $('studioGenre').value = editingWorld ? `${editingWorld.theme || 'fantasy'}|${editingWorld.genreLabel || 'ORIGINAL'}` : 'fantasy|OMNIVERSE';
+  $('studioRegions').value = editingWorld?.locations ? editingWorld.locations.map(l => l.name).join(', ') : '';
+  $('studioPremise').value = editingWorld?.premise || '';
+  $('studioFate').value = editingWorld?.originalFate || '';
+  $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}`).join(', ') : '';
+  $('studioModal').classList.remove('hidden');
+  $('studioPrologue').focus();
+}
+
+function downloadPublishedNovelBook() {
+  if (!currentWorld || !currentState) return;
+  const html = exportPublishedNovelHtml(currentWorld, currentState);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeTitle = (currentWorld.title || 'nanip-novel').replace(/[\\/:*?"<>|]/g, '_');
+  a.href = url;
+  a.download = `${safeTitle}_${currentState.playerName}_외전소설집.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('외전 소설집(.html)이 출판 다운로드되었습니다! 열어서 PDF로 저장할 수 있습니다.');
 }
 
 function selectClassPreset(cls) {
@@ -652,6 +796,86 @@ function initEvents() {
   });
 
   $('endingCopyBtn').addEventListener('click', () => $('copyLogBtn').click());
+  $('publishBookBtn').addEventListener('click', downloadPublishedNovelBook);
+  $('endingPublishBookBtn').addEventListener('click', downloadPublishedNovelBook);
+
+  // Studio Modal Events
+  $('studioBtn').addEventListener('click', () => openStudioModal());
+  $('heroStudioBtn').addEventListener('click', () => openStudioModal());
+  $('openStudioBtn').addEventListener('click', () => openStudioModal());
+  $('closeStudioModal').addEventListener('click', () => $('studioModal').classList.add('hidden'));
+
+  $('analyzeStoryDnaBtn').addEventListener('click', () => {
+    const raw = $('studioPrologue').value.trim();
+    if (!raw) {
+      showToast('먼저 소설 본문이나 프롤로그를 입력해 주세요.');
+      return;
+    }
+    const dna = analyzeNovelText(raw);
+    if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise;
+    if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate;
+    $('studioRegions').value = dna.regions.join(', ');
+    $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}`).join(', ');
+    const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
+    const selectEl = $('studioGenre');
+    if ([...selectEl.options].some(o => o.value === genreOption)) {
+      selectEl.value = genreOption;
+    }
+    showToast('✨ Story DNA 분석 완료! 추출된 설정을 검토한 뒤 출판하세요.');
+  });
+
+  $('studioForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|ORIGINAL').split('|');
+    const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
+    const npcs = $('studioNpcs').value
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(entry => {
+        const [name, role] = entry.split(':').map(x => x.trim());
+        return { name, role: role || '주요 등장인물' };
+      });
+    const prologue = $('studioPrologue').value.trim();
+    const dna = analyzeNovelText(prologue);
+
+    const worldObj = hydrateWorld(
+      buildPublishedWorld({
+        id: $('studioWorldId').value || undefined,
+        title: $('studioTitle').value.trim(),
+        author: $('studioAuthor').value.trim(),
+        theme,
+        genreLabel,
+        premise: $('studioPremise').value.trim(),
+        originalFate: $('studioFate').value.trim() || dna.originalFate,
+        prologue,
+        regions: regions.length ? regions : dna.regions,
+        npcs: npcs.length ? npcs : dna.npcs,
+        initialChoices: dna.initialChoices
+      })
+    );
+
+    savePublishedWorld(worldObj);
+    if (getCloudUser()) {
+      publishWorldToCloud(worldObj).catch(() => {});
+    }
+    $('studioModal').classList.add('hidden');
+    renderLobby();
+    showToast(`🚀 《${worldObj.title}》 세계관이 출판되었습니다! 지금 바로 난입해 보세요.`);
+  });
+
+  $('importCodeBtn').addEventListener('click', () => {
+    const code = window.prompt('공유받은 NANIP 출판 코드(NANIP1:...)를 붙여넣으세요:');
+    if (!code) return;
+    try {
+      const imported = decodeWorldShareCode(code);
+      savePublishedWorld(imported);
+      renderPublishedWorldsSection();
+      showToast(`📥 《${imported.title}》 세계관을 가져왔습니다!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
   $('endingRestartBtn').addEventListener('click', () => {
     clearWorldSave(currentWorld.id);
     openEntryModal(currentWorld);

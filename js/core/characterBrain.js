@@ -117,14 +117,14 @@ export function createInitialNpcs(world) {
   if (world.id === 'neo-kangho-rift') {
     return NEO_KANGHO_NPCS.map(n => ({ ...n, knownFacts: [...n.knownFacts] }));
   }
-  const defaultLoc = `${world.id}-hub`;
-  return world.npcs.map(n => ({
+  const defaultLoc = world.locations?.[0]?.id || `${world.id}-hub`;
+  return (world.npcs || []).map(n => ({
     ...n,
-    faction: '원작 인물',
-    locationId: defaultLoc,
-    isAlive: true,
-    goal: '원작의 위기 극복',
-    knownFacts: [world.originalFate]
+    faction: n.faction || '원작 인물',
+    locationId: n.locationId || defaultLoc,
+    isAlive: n.isAlive !== false,
+    goal: n.goal || '원작의 위기 극복',
+    knownFacts: Array.isArray(n.knownFacts) ? [...n.knownFacts] : [world.originalFate]
   }));
 }
 

@@ -3,8 +3,9 @@
 ## 1. 현재 단계
 - **Phase 0 (프로젝트 분석 및 아키텍처 설계)**: 완료
 - **Phase 1 (Core Engine 5대 두뇌 + 5지역/10 NPC + 100턴 검증)**: 완료
-- **Phase 2 (액티브 스킬/숙련도 + 전술 전투 + 동적 퀘스트/세력 평판 + Firebase 클라우드 동기화)**: **완료 및 라이브 배포 (`v0.6.0`)**
-- **라이브 배포 상태**: `https://nanip.app` (Cloudflare Pages 자동 배포 + PWA v5)
+- **Phase 2 (액티브 스킬/숙련도 + 전술 전투 + 동적 퀘스트/세력 평판 + Firebase 클라우드 동기화)**: 완료
+- **Phase 5 프리뷰 (NANIP STUDIO 세계관 집필 · Story DNA 분석 · 출판/공유 · 외전 소설집 HTML/PDF 출판)**: **완료 및 라이브 배포 (`v0.7.0`)**
+- **라이브 배포 상태**: `https://nanip.app` (Cloudflare Pages 자동 배포 + PWA v6)
 
 ## 2. 기능 구현 현황표 (Implemented vs Not Yet Implemented)
 
@@ -18,9 +19,9 @@
 | **Character Brain** | **네오-강호 10명 NPC, 위치별 현장 표시, 지식 격리(`knownFacts`), 사망자 차단, 자율 이동 틱** | **Phase 1 완료** | `js/core/characterBrain.js` · GOAP/감정 모델 예정 |
 | **Story/Quest** | 원작 이탈률, 100턴 연속 탐험, **동적 퀘스트 4종(자동 추적·보상), 4대 세력 평판**, 외전 로그 복사 | **Phase 2 완료** | `js/core/questBrain.js`, `turnPipeline.js` |
 | **Memory Brain** | **인과 기억 저장 + 하이브리드 Top-K 검색(`retrieveRelevantMemories`)** | **Phase 1 완료** | `js/core/memoryBrain.js` · 벡터 DB 연동 예정 |
-| **테스트/품질** | **자동 단위 테스트 + 100턴 연속 시뮬레이션 (`tests/coreEngine.test.mjs`)** | **7/7 통과** | 스킬 숙련·퀘스트·사망 NPC 차단·중복 보상 0건 |
-| **DB/Auth/Cloud** | **Firebase Google 로그인 + Firestore 평행 세계 동기화(`js/cloud.js`) + `firestore.rules`** | **연동 준비 완료** | Firebase 웹 설정 JSON 등록 시 즉시 활성화 |
-| **STUDIO / CREATOR** | Story DNA 소설 분석, 유저 세계관 제작기 | **미구현** | Phase 5 예정 |
+| **테스트/품질** | **자동 단위 테스트 + 100턴 연속 시뮬레이션 (`tests/coreEngine.test.mjs`)** | **8/8 통과** | Story DNA · 출판 코드 · 소설집 HTML · 스킬 · 퀘스트 · 100턴 |
+| **DB/Auth/Cloud** | **Firebase Google 로그인 + Firestore 평행 세계 & `publishedWorlds` 동기화(`js/cloud.js`) + `firestore.rules`** | **연동 준비 완료** | Firebase 웹 설정 JSON 등록 시 즉시 활성화 |
+| **STUDIO / CREATOR** | **NANIP STUDIO 세계관 집필·Story DNA 자동 분석·로비 출판·공유 코드(`NANIP1:...`)·외전 소설집 HTML/PDF 출판** | **MVP 완료** | `js/core/storyDna.js`, `js/studio.js` |
 
 ## 3. 식별된 주요 기술 위험 & 대응 전략
 1. **클라이언트 측 판정 위변조**: 현재 `js/engine.js`가 브라우저에서 실행됨 → Phase 1에서 핵심 엔진을 순수 모듈로 분리하고 서버(`/api/turn` 또는 Cloud Functions) 권위 판정으로 이전.

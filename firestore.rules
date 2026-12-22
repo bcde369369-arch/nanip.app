@@ -14,5 +14,14 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+
+    // NANIP STUDIO Published Worlds (publicly readable, owner-writable)
+    match /publishedWorlds/{worldId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null
+        && (resource == null
+            ? request.resource.data.ownerId == request.auth.uid
+            : resource.data.ownerId == request.auth.uid);
+    }
   }
 }

@@ -34,6 +34,7 @@
       </button>
       <div class="topbar-actions">
         <button id="installAppBtn" class="pill-btn hidden" type="button">앱 설치</button>
+        <button id="studioBtn" class="pill-btn" type="button">✍️ 스튜디오</button>
         <button id="backToLobbyBtn" class="pill-btn hidden" type="button">← 세계관 로비</button>
         <button id="cloudBtn" class="pill-btn" type="button">
           <span class="status-dot"></span>
@@ -59,6 +60,7 @@
         </p>
         <div class="hero-cta-row">
           <a href="#worldsSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
+          <button id="heroStudioBtn" class="btn btn-secondary" type="button">✍️ 나만의 세계관 출판</button>
           <button id="heroAiBtn" class="btn btn-secondary" type="button">실시간 AI 설정</button>
         </div>
         <div class="hero-metrics">
@@ -95,6 +97,20 @@
     </section>
 
     <div class="section-divider"></div>
+
+    <section id="publishedSection">
+      <div class="section-head">
+        <div>
+          <h2>✍️ 출판된 나의 세계관 (NANIP STUDIO)</h2>
+          <p>직접 쓴 소설과 세계관을 TRPG로 출판해 바로 난입하거나 코드로 공유하세요.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="openStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">+ 새 세계관 집필·출판</button>
+          <button id="importCodeBtn" class="btn btn-secondary" type="button">📥 코드로 가져오기</button>
+        </div>
+      </div>
+      <div id="publishedWorldGrid" class="world-grid"></div>
+    </section>
 
     <section id="worldsSection">
       <div class="section-head">
@@ -199,8 +215,9 @@
           <h2 id="gameWorldTitle">세계관 제목</h2>
           <div id="gamePlayerMeta" class="story-sub">플레이어 정보</div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button id="copyLogBtn" class="pill-btn" type="button">외전 로그 복사</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="publishBookBtn" class="pill-btn" type="button">📖 소설집 출판</button>
+          <button id="copyLogBtn" class="pill-btn" type="button">로그 복사</button>
           <button id="resetWorldBtn" class="pill-btn" type="button">처음부터</button>
         </div>
       </div>
@@ -227,9 +244,10 @@
         <h3 id="endingTitle">엔딩 칭호</h3>
         <p id="endingSummary"></p>
         <div class="ending-actions">
-          <button id="endingCopyBtn" class="btn btn-primary" type="button">내가 만든 외전 복사하기</button>
-          <button id="endingRestartBtn" class="btn btn-secondary" type="button">다른 선택으로 다시 난입</button>
-          <button id="endingLobbyBtn" class="btn btn-secondary" type="button">다른 세계관 탐험</button>
+          <button id="endingPublishBookBtn" class="btn btn-primary" type="button">📖 외전 소설집 출판 (HTML/PDF)</button>
+          <button id="endingCopyBtn" class="btn btn-secondary" type="button">텍스트 로그 복사</button>
+          <button id="endingRestartBtn" class="btn btn-secondary" type="button">다시 난입</button>
+          <button id="endingLobbyBtn" class="btn btn-secondary" type="button">로비로</button>
         </div>
       </div>
     </section>
@@ -303,6 +321,79 @@
         </div>
 
         <button class="btn btn-primary" type="submit" style="width:100%;">설정 저장</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- NANIP STUDIO: Write & Publish Custom World Modal -->
+  <div id="studioModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:660px;">
+      <div class="modal-head">
+        <h3>✍️ NANIP STUDIO — 나만의 세계관 집필 & 출판</h3>
+        <button id="closeStudioModal" class="icon-close" type="button">&times;</button>
+      </div>
+      <form id="studioForm">
+        <input id="studioWorldId" type="hidden" />
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; gap:8px; flex-wrap:wrap;">
+            <label for="studioPrologue" style="margin:0;">소설 본문 / 프롤로그 집필 (Story DNA 자동 분석 지원)</label>
+            <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">✨ Story DNA 자동 분석</button>
+          </div>
+          <textarea
+            id="studioPrologue"
+            rows="5"
+            class="free-input"
+            style="width:100%; resize:vertical; line-height:1.65;"
+            placeholder="직접 쓴 소설 1화나 프롤로그를 자유롭게 작성하거나 붙여넣으세요. [✨ Story DNA 자동 분석]을 누르면 장르, 등장인물, 지역, 원작 예고를 자동으로 추출합니다."
+            required
+          ></textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="field">
+            <label for="studioTitle">세계관 / 소설 제목</label>
+            <input id="studioTitle" type="text" placeholder="예: 붉은 달의 마도 제국" required />
+          </div>
+          <div class="field">
+            <label for="studioAuthor">작가 필명</label>
+            <input id="studioAuthor" type="text" placeholder="예: 은하작가" required />
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="field">
+            <label for="studioGenre">장르 & 테마</label>
+            <select id="studioGenre">
+              <option value="fantasy|OMNIVERSE">멀티버스 (OMNIVERSE)</option>
+              <option value="fantasy|FANTASY">정통 판타지 (FANTASY)</option>
+              <option value="murim|MARTIAL ARTS">무협 (MARTIAL ARTS)</option>
+              <option value="apocalypse|APOCALYPSE">아포칼립스 (APOCALYPSE)</option>
+              <option value="fantasy|ROMANCE">로맨스 판타지 (ROMANCE)</option>
+              <option value="fantasy|SCI-FI">SF · 우주 (SCI-FI)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="studioRegions">탐험 지역 (쉼표로 구분, 최대 5곳)</label>
+            <input id="studioRegions" type="text" placeholder="예: 황궁 광장, 마탑 지하, 검은 숲" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="studioPremise">작품 한 줄 소개 (로비 카드에 표시)</label>
+          <input id="studioPremise" type="text" placeholder="독자를 끌어당길 세계관 소개를 입력하세요." required />
+        </div>
+
+        <div class="field">
+          <label for="studioFate">원작 타임라인 경고 (난입 전 원작의 운명)</label>
+          <input id="studioFate" type="text" placeholder="예: 원작 타임라인: 자정이 되면 황궁에 반란군이 들이닥친다." />
+        </div>
+
+        <div class="field">
+          <label for="studioNpcs">주요 등장인물 (`이름:역할` 형식으로 쉼표 구분)</label>
+          <input id="studioNpcs" type="text" placeholder="예: 아리아:저주받은 황녀, 레온:근위대장" />
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="width:100%;">🚀 세계관 출판하기 (로비에 즉시 등록)</button>
       </form>
     </div>
   </div>

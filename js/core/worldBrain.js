@@ -85,6 +85,7 @@ export function canTravel(locations, fromId, toId) {
 }
 
 export function getWorldLocations(world) {
+  if (Array.isArray(world.locations) && world.locations.length > 0) return world.locations;
   if (world.id === 'neo-kangho-rift') return NEO_KANGHO_LOCATIONS;
   return [
     {

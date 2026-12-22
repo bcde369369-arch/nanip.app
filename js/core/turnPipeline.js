@@ -142,7 +142,8 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const isCritFail = roll.outcome === 'crit_fail';
 
   const isExplicitEnding = tag === 'true_end' || tag === 'wild_end' || tag === 'escape_end';
-  const isLegacyShortWorldEnd = world.id !== 'neo-kangho-rift' && state.turn >= (world.beats?.length || 2) + 1;
+  const isOpenWorld = world.id === 'neo-kangho-rift' || world.isCustom === true;
+  const isLegacyShortWorldEnd = !isOpenWorld && state.turn >= (world.beats?.length || 2) + 1;
 
   if (isExplicitEnding || isLegacyShortWorldEnd) {
     const endingTitle = isCritSuccess
@@ -174,10 +175,10 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const beat = world.beats?.[Math.min(state.turn - 1, (world.beats?.length || 1) - 1)];
   let baseText = '';
 
-  if (world.id === 'neo-kangho-rift' && state.turn > 2) {
+  if (isOpenWorld && state.turn > 1) {
     const npcLine = primaryNpc
-      ? `${primaryNpc.name}(${primaryNpc.faction})이(가) 당신의 움직임에 즉각 반응한다. "${isSuccess ? '훌륭한 판단이군. 이 기세를 이어가자!' : '조심해! 균열 에너지가 불안정해지고 있어!'}"`
-      : `${loc.name}의 적막 속에 차원 균열의 공명음이 낮게 울려 퍼진다.`;
+      ? `${primaryNpc.name}(${primaryNpc.faction})이(가) 당신의 움직임에 즉각 반응한다. "${isSuccess ? '훌륭한 판단이군. 이 기세를 이어가자!' : '조심해! 상황이 예기치 않게 흔들리고 있어!'}"`
+      : `${loc.name}의 적막 속에 새로운 사건의 전조가 낮게 울려 퍼진다.`;
     baseText = `[${loc.name}] ${npcLine}\n\n${loc.desc}`;
   } else if (beat?.events) {
     baseText = beat.events[tag] || beat.events.custom;
@@ -215,7 +216,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const newItem = isCritSuccess ? lootPool[state.turn % lootPool.length] : '';
 
   const nextChoices =
-    world.id === 'neo-kangho-rift' && state.turn >= 2
+    isOpenWorld && state.turn >= 2
       ? buildDynamicChoices(world, state, locations)
       : beat?.choices || buildDynamicChoices(world, state, locations);
 

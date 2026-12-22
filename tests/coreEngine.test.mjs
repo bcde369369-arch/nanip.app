@@ -189,3 +189,57 @@ test('Phase 2 Active Skills boost D20 roll, level up proficiency, and complete d
   const plazaQuest = state.quests.find(q => q.id === 'q-plaza-defense');
   assert.equal(plazaQuest.completed, true);
 });
+
+import {
+  analyzeNovelText,
+  buildPublishedWorld,
+  hydrateWorld,
+  encodeWorldShareCode,
+  decodeWorldShareCode,
+  exportPublishedNovelHtml
+} from '../js/core/storyDna.js';
+
+test('Story DNA parses novel text, builds playable custom world, round-trips share code, and exports e-book HTML', () => {
+  const sampleNovel = '붉은 달이 뜬 천마객잔에서 소연 장문인이 검기를 끌어올렸다. "오늘 밤 혈교가 강호를 덮친다!" 민수 기사가 외쳤다.';
+  const dna = analyzeNovelText(sampleNovel);
+  assert.equal(dna.genreLabel, 'MARTIAL ARTS');
+  assert.ok(dna.regions.some(r => r.includes('객잔')));
+  assert.ok(dna.npcs.length >= 1);
+
+  const world = hydrateWorld(buildPublishedWorld({
+    title: '붉은 달의 강호',
+    author: '은하작가',
+    theme: dna.genreTheme,
+    genreLabel: dna.genreLabel,
+    premise: dna.premise,
+    originalFate: dna.originalFate,
+    prologue: sampleNovel,
+    regions: dna.regions,
+    npcs: dna.npcs
+  }));
+
+  // Play a turn in the published custom world through the Core Engine
+  const state = createCampaignState(world, '독자A', firstClass, firstClass.stats);
+  assert.equal(state.worldId, world.id);
+  const roll = rollD20Check(state.stats, 'INF', 12, () => 0.75);
+  const outcome = generateOfflineOutcome(world, state, '장문인과 동맹을 제안한다', null, roll);
+  const committed = executeTurnCommit(state, world, {
+    turnId: 'custom-world-t1',
+    actionText: '장문인과 동맹을 제안한다',
+    roll,
+    outcome
+  });
+  assert.equal(committed.state.turn, 2);
+
+  // Share code round-trip
+  const code = encodeWorldShareCode(world);
+  assert.ok(code.startsWith('NANIP1:'));
+  const decoded = decodeWorldShareCode(code);
+  assert.equal(decoded.title, '붉은 달의 강호');
+  assert.equal(decoded.author, '은하작가');
+
+  // E-Book HTML export
+  const html = exportPublishedNovelHtml(world, committed.state);
+  assert.ok(html.includes('붉은 달의 강호'));
+  assert.ok(html.includes('PDF로 인쇄'));
+});

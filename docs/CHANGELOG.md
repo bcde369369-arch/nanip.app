@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-23 (NANIP STUDIO & Novel Publishing)
+- **Story DNA Engine (`js/core/storyDna.js`)**: 소설 본문/프롤로그 자동 분석(장르·등장인물·지역·원작 타임라인·초기 선택지 추출)
+- **NANIP STUDIO (`js/studio.js`)**: 나만의 세계관 집필·수정·삭제·로비 즉시 출판, `NANIP1:...` 공유 코드 내보내기/가져오기, Firestore `publishedWorlds` 연동
+- **외전 소설집 출판 (`📖 소설집 출판`)**: 플레이 기록을 표지+챕터 단행본 `.html` 전자책(PDF 인쇄/저장 지원)으로 즉시 다운로드
+- 자동 테스트 8/8 통과 (`tests/coreEngine.test.mjs`) 및 PWA `sw.js` v6 배포
+
 ## [0.6.0] - 2026-12-23 (Phase 2 RPG Systems & Firebase Cloud Sync)
 - **Skill Brain (`js/core/skillBrain.js`)**: 5대 기원별 액티브 스킬 10종(에너지 소모, D20 보정 +4~+7, 사용 횟수 기반 숙련도 Lv.1~5)
 - **Quest & Combat Brain (`js/core/questBrain.js`)**: 네오-강호 동적 퀘스트 4종(자동 진행·XP/골드/아이템 보상), 4대 세력 평판, 전술 교전 판정
