@@ -11,300 +11,206 @@
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;600;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #07060d;
-      --surface: rgba(255, 255, 255, 0.04);
-      --border: rgba(168, 85, 247, 0.22);
-      --text: #f5f3ff;
-      --muted: #a19bb8;
-      --accent: #a855f7;
-      --accent-2: #6366f1;
-      --glow: rgba(168, 85, 247, 0.35);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background:
-        radial-gradient(circle at 20% 15%, rgba(168, 85, 247, 0.18), transparent 42%),
-        radial-gradient(circle at 80% 75%, rgba(99, 102, 241, 0.16), transparent 45%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-
-    .container {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 28px 0;
-    }
-
-    .logo {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-    }
-
-    .logo-ko {
-      font-size: 1.5rem;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-    }
-
-    .logo-en {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      color: var(--accent);
-    }
-
-    .badge {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.78rem;
-      letter-spacing: 0.12em;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(168, 85, 247, 0.1);
-      color: #d8b4fe;
-    }
-
-    .hero {
-      text-align: center;
-      padding: 76px 0 64px;
-    }
-
-    .eyebrow {
-      display: inline-block;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.85rem;
-      letter-spacing: 0.22em;
-      color: #c084fc;
-      margin-bottom: 18px;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      font-size: clamp(2.2rem, 5.5vw, 4rem);
-      font-weight: 900;
-      line-height: 1.2;
-      letter-spacing: -0.03em;
-      margin-bottom: 22px;
-      background: linear-gradient(135deg, #ffffff 25%, #d8b4fe 70%, #818cf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .subtitle {
-      max-width: 620px;
-      margin: 0 auto 38px;
-      font-size: 1.1rem;
-      color: var(--muted);
-      word-break: keep-all;
-    }
-
-    .cta-row {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 15px 30px;
-      border-radius: 12px;
-      border: none;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: 0 10px 32px var(--glow);
-      cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 40px rgba(168, 85, 247, 0.5);
-    }
-
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      padding: 15px 26px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 1rem;
-      font-weight: 600;
-      text-decoration: none;
-      transition: background 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-ghost:hover {
-      background: rgba(168, 85, 247, 0.12);
-      border-color: rgba(168, 85, 247, 0.5);
-    }
-
-    .section-title {
-      text-align: center;
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .section-desc {
-      text-align: center;
-      color: var(--muted);
-      margin-bottom: 36px;
-      font-size: 0.98rem;
-    }
-
-    .genres {
-      padding: 36px 0 84px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 18px;
-      padding: 26px 22px;
-      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border);
-      background: rgba(168, 85, 247, 0.07);
-    }
-
-    .card-tag {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.72rem;
-      letter-spacing: 0.14em;
-      color: #c084fc;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-      display: block;
-    }
-
-    .card h3 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .card p {
-      font-size: 0.92rem;
-      color: var(--muted);
-      word-break: keep-all;
-    }
-
-    footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 30px 0 44px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    footer strong {
-      color: var(--text);
-      font-family: 'Space Grotesk', sans-serif;
-      letter-spacing: 0.08em;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <a class="logo" href="/">
-        <span class="logo-ko">난입</span>
-        <span class="logo-en">NANIP.APP</span>
-      </a>
-      <span class="badge">COMING SOON</span>
-    </header>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="brandBtn" class="brand" type="button">
+        <span class="brand-ko">난입</span>
+        <span class="brand-en">NANIP.APP</span>
+      </button>
+      <div class="topbar-actions">
+        <button id="backToLobbyBtn" class="pill-btn hidden" type="button">← 세계관 로비</button>
+        <button id="aiSettingsBtn" class="pill-btn" type="button">
+          <span class="status-dot"></span>
+          <span id="aiModeLabel">스토리 엔진 (무료)</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-    <main>
-      <section class="hero">
-        <span class="eyebrow">ENTER THE STORY. CHANGE YOUR DESTINY.</span>
-        <h1>소설을 읽지 마라.<br />소설 속으로 들어가라.</h1>
-        <p class="subtitle">
-          독자에서 주인공으로. 정해진 결말은 없습니다.<br />
-          소설 속 세계관에 직접 난입해 등장인물과 대화하고, 당신의 선택으로 새로운 운명을 완성하세요.
-        </p>
-        <div class="cta-row">
-          <a class="btn-primary" href="#worlds">세계관 미리보기</a>
-          <a class="btn-ghost" href="#worlds">AI 인터랙티브 소설 RPG</a>
-        </div>
-      </section>
+  <!-- Lobby View -->
+  <main id="lobbyView" class="container">
+    <section class="hero">
+      <span class="eyebrow">ENTER THE STORY. CHANGE YOUR DESTINY.</span>
+      <h1>소설을 읽지 마라.<br />소설 속으로 들어가라.</h1>
+      <p>
+        독자에서 주인공으로. 정해진 결말은 없습니다.<br />
+        소설 속 결정적 순간에 직접 난입해 원작의 운명을 뒤바꾸는 AI 텍스트 RPG.
+      </p>
+      <div class="hero-stats">
+        <span><strong>3개</strong> 런칭 세계관 즉시 플레이</span>
+        <span><strong>원작 이탈률</strong> 실시간 세계선 시스템</span>
+        <span><strong>선택지 + 자유입력</strong> 하이브리드 난입</span>
+      </div>
+    </section>
 
-      <section id="worlds" class="genres">
-        <h2 class="section-title">난입할 세계를 선택하세요</h2>
-        <p class="section-desc">모든 소설에는 또 다른 운명이 기다리고 있습니다.</p>
-        <div class="grid">
-          <article class="card">
-            <span class="card-tag">FANTASY</span>
-            <h3>판타지 난입</h3>
-            <p>마법사, 기사, 용사로 살아가는 이세계 모험. 원작의 운명을 비틀어 보세요.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag">MARTIAL ARTS</span>
-            <h3>무협 난입</h3>
-            <p>무공을 익히고 정파와 사파가 충돌하는 강호의 절대고수로 거듭나는 세계.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag">APOCALYPSE</span>
-            <h3>아포칼립스 난입</h3>
-            <p>좀비와 멸망한 도시 속에서 자원과 동료를 모아 살아남는 극한 생존 RPG.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag">ROMANCE</span>
-            <h3>로맨스 난입</h3>
-            <p>소설 속 등장인물과 새로운 인연을 만들고 당신만의 엔딩을 쓰는 이야기.</p>
-          </article>
-          <article class="card">
-            <span class="card-tag">SCI-FI</span>
-            <h3>SF 난입</h3>
-            <p>거대한 미래도시와 미지의 우주를 탐험하며 개척하는 또 하나의 인생.</p>
-          </article>
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>난입할 세계관 선택</h2>
+          <p>원작의 비극이 시작되기 직전, 당신의 선택으로 이야기를 다시 쓰세요.</p>
         </div>
-      </section>
-    </main>
+      </div>
+      <div id="worldGrid" class="world-grid"></div>
+    </section>
 
     <footer>
-      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. All rights reserved.</p>
+      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. MVP v0.1</p>
     </footer>
+  </main>
+
+  <!-- Game Play View -->
+  <main id="gameView" class="game-shell hidden">
+    <aside class="sidebar">
+      <div class="panel divergence-box">
+        <div class="panel-title">
+          <span>원작 이탈률</span>
+          <span id="divergenceStatus">원작 유지 중</span>
+        </div>
+        <div class="divergence-value">
+          <span id="divergencePercent">8%</span>
+          <span class="divergence-label">WORLDLINE</span>
+        </div>
+        <div class="bar-track">
+          <div id="divergenceBar" class="bar-fill" style="width: 8%"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>캐릭터 상태</span></div>
+        <div class="stat-row">
+          <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
+          <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span id="mpName">마력</span><span id="mpVal">100 / 100</span></div>
+          <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>등장인물 관계</span></div>
+        <div id="npcList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>소지품</span></div>
+        <div id="inventoryList" class="inventory-list"></div>
+      </div>
+
+      <div class="omen-box">
+        <strong>원작 타임라인 경고</strong>
+        <div id="omenText" style="margin-top: 4px;"></div>
+      </div>
+    </aside>
+
+    <section class="story-column">
+      <div class="story-header">
+        <div>
+          <h2 id="gameWorldTitle">세계관 제목</h2>
+          <div id="gamePlayerMeta" class="story-sub">플레이어 정보</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="copyLogBtn" class="pill-btn" type="button">외전 로그 복사</button>
+          <button id="resetWorldBtn" class="pill-btn" type="button">처음부터</button>
+        </div>
+      </div>
+
+      <div id="storyFeed" class="story-feed"></div>
+
+      <div id="actionDeck" class="action-deck">
+        <div id="choicesList" class="choices-list"></div>
+        <form id="freeForm" class="free-input-form">
+          <input
+            id="freeInput"
+            class="free-input"
+            type="text"
+            placeholder="직접 대사나 행동을 입력해 원작에 난입하세요... (예: 성녀의 손을 잡고 비밀 통로로 뛴다)"
+            autocomplete="off"
+          />
+          <button id="freeSubmitBtn" class="btn btn-primary" type="submit" style="flex:0 0 auto;">난입 실행</button>
+        </form>
+      </div>
+
+      <div id="endingCard" class="ending-card hidden">
+        <span class="eyebrow">EPILOGUE · STORY COMPLETED</span>
+        <h3 id="endingTitle">엔딩 칭호</h3>
+        <p id="endingSummary"></p>
+        <div class="ending-actions">
+          <button id="endingCopyBtn" class="btn btn-primary" type="button">내가 만든 외전 복사하기</button>
+          <button id="endingRestartBtn" class="btn btn-secondary" type="button">다른 선택으로 다시 난입</button>
+          <button id="endingLobbyBtn" class="btn btn-secondary" type="button">다른 세계관 탐험</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Entry Modal -->
+  <div id="entryModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="entryWorldTitle">세계관 난입 준비</h3>
+        <button id="closeEntryModal" class="icon-close" type="button">&times;</button>
+      </div>
+      <p id="entryWorldPremise" class="world-premise"></p>
+      <form id="entryForm">
+        <div class="field">
+          <label for="playerNameInput">난입할 이름 (주인공명)</label>
+          <input id="playerNameInput" type="text" placeholder="예: 카이, 도윤, 서연" maxlength="20" required />
+        </div>
+        <div class="field">
+          <label>시작 신분 선택</label>
+          <div id="roleOptions" class="role-grid"></div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">소설 속으로 난입하기</button>
+      </form>
+    </div>
   </div>
+
+  <!-- AI Settings Modal -->
+  <div id="aiModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>AI 스토리텔러 설정</h3>
+        <button id="closeAiModal" class="icon-close" type="button">&times;</button>
+      </div>
+      <form id="aiForm">
+        <div class="field">
+          <label for="aiModeSelect">구동 모드</label>
+          <select id="aiModeSelect">
+            <option value="demo">스토리 엔진 모드 (API 키 없이 무료 체험)</option>
+            <option value="byok">실시간 LLM 모드 (내 API 키 직접 연결)</option>
+            <option value="server">서버 AI 모드 (Cloudflare 환경변수 연동 시)</option>
+          </select>
+          <p class="field-help">기본 모드는 키 없이 즉시 플레이할 수 있으며, 실시간 LLM 모드에서는 자유입력에 무한 분기로 반응합니다.</p>
+        </div>
+
+        <div id="byokFields" class="hidden">
+          <div class="field">
+            <label for="aiProviderSelect">AI 제공자</label>
+            <select id="aiProviderSelect">
+              <option value="gemini">Google Gemini (gemini-2.5-flash 추천)</option>
+              <option value="openai">OpenAI (gpt-4o-mini)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aiApiKeyInput">API Key</label>
+            <input id="aiApiKeyInput" type="password" placeholder="AIza... 또는 sk-..." autocomplete="off" />
+            <p class="field-help">키는 서버로 전송되지 않고 현재 브라우저의 localStorage에만 저장됩니다.</p>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit" style="width:100%;">설정 저장</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
