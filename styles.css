@@ -2478,32 +2478,189 @@ body.viewer-zen .viewer-shell {
   opacity: 0;
 }
 
-/* Detailed Story DNA Lorebook Card */
+/* Detailed Story DNA Lorebook Report */
+.dna-report {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dna-report-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dna-report-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.dna-badge-row {
+  margin-top: 4px;
+}
+
+.dna-badge-ai {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.dna-badge-local {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.dna-copy-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 192, 138, 0.35);
+  background: rgba(223, 192, 138, 0.1);
+  color: var(--gold-bright);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dna-copy-btn:hover {
+  background: rgba(223, 192, 138, 0.22);
+}
+
+.dna-coverage {
+  font-size: 0.76rem;
+  color: var(--gold-bright);
+}
+
+.dna-error-note {
+  font-size: 0.74rem;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.dna-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dna-meta-cell {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dna-meta-cell span {
+  font-size: 0.69rem;
+  color: var(--muted);
+}
+
+.dna-meta-cell b {
+  font-size: 0.78rem;
+  color: #fff;
+  font-weight: 600;
+}
+
+.dna-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--gold);
+  background: rgba(223, 192, 138, 0.06);
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+  color: var(--text-soft);
+  font-size: 0.79rem;
+  line-height: 1.55;
+}
+
+.dna-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 9px;
+}
+
+.dna-section-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.dna-trait-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
 .dna-detail-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 5px;
+  gap: 6px;
 }
 
 .dna-detail-item {
   font-size: 0.79rem;
   color: var(--text-soft);
-  padding: 5px 8px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   line-height: 1.5;
+}
+
+.dna-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .dna-detail-item b {
   color: #fff;
+  font-size: 0.82rem;
+}
+
+.dna-item-desc {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dna-item-desc span {
+  display: inline-block;
+  color: var(--muted);
+  font-weight: 700;
+  margin-right: 4px;
 }
 
 .dna-tag {
-  font-size: 0.72rem;
+  display: inline-block;
+  font-size: 0.71rem;
   color: var(--gold-bright);
   background: rgba(223, 192, 138, 0.14);
-  padding: 1px 6px;
-  border-radius: 5px;
-  margin: 0 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
 }

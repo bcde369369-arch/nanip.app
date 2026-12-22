@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.5';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.6';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -49,7 +49,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.3.3';
+} from './core/storyDna.js?v=1.4.6';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -463,6 +463,36 @@ function getStudioDraftData() {
   };
 }
 
+function formatDnaReportMarkdown(p) {
+  const lines = [
+    `# 🧬 Story DNA 설정집 (${p.label})`,
+    `- 분석 방식: ${p.isAiExtracted ? `✨ AI 정밀 분석 (${p.aiModelUsed || 'Gemini 3.1 Pro'})` : '⚠️ 로컬 분석'}`,
+    p.coverageLabel ? `- 분석 범위: ${p.coverageLabel}` : '',
+    `- 서술 시점: ${p.pov} | 문장 호흡: ${p.pacing}`,
+    `- 대사 비중: ${p.dialogueStyle} | 분위기: ${p.mood}`,
+    p.sampleLines?.[0] ? `\n> “${p.sampleLines[0]}”` : '',
+    p.worldRules ? `\n## ⚡ 세계관 & 능력 체계\n${p.worldRules}` : '',
+    Array.isArray(p.writingTraits) && p.writingTraits.length
+      ? `\n## ✍️ 문체 핵심 특징\n${p.writingTraits.map(t => `- ${t}`).join('\n')}`
+      : '',
+    p.factions?.length
+      ? `\n## 🏛️ 주요 세력 (${p.factions.length})\n${p.factions.map(f =>
+          typeof f === 'string'
+            ? `- ${f}`
+            : `- **${f.name}**${f.alignment ? ` [${f.alignment}]` : ''}${f.summary ? `: ${f.summary}` : ''}`
+        ).join('\n')}`
+      : '',
+    p.npcs?.length
+      ? `\n## 👤 주요 등장인물 (${p.npcs.length})\n${p.npcs.map(n => {
+          const meta = [n.role, n.faction || '무소속'].filter(Boolean).join(' · ');
+          const extra = [n.personality ? `성격: ${n.personality}` : '', n.goal ? `목표: ${n.goal}` : ''].filter(Boolean).join(' / ');
+          return `- **${n.name}** (${meta})${extra ? ` — ${extra}` : ''}`;
+        }).join('\n')}`
+      : ''
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
 function renderExtractedPersonaCard() {
   const card = $('extractedPersonaCard');
   if (!card) return;
@@ -471,47 +501,96 @@ function renderExtractedPersonaCard() {
     card.innerHTML = '<strong>추출된 문체 페르소나 DNA:</strong> 아직 추출 전입니다. 외부 소설 파일을 올리거나 본문을 넣고 추출 버튼을 눌러주세요.';
     return;
   }
+
+  const aiBadge = p.isAiExtracted
+    ? `<span class="dna-badge-ai">✨ AI 정밀 분석 완료${p.aiModelUsed ? ` · ${escapeHtml(p.aiModelUsed)}` : ''}</span>`
+    : `<span class="dna-badge-local">⚠️ 로컬 분석 (AI 미연결)</span>`;
+
+  const errNote = !p.isAiExtracted && p.aiErrorReason
+    ? `<div class="dna-error-note">AI 전환 사유: ${escapeHtml(p.aiErrorReason)}</div>`
+    : '';
+
   const sampleHtml = p.sampleLines?.length
-    ? `<div style="margin-top:6px; color:var(--text-soft); font-style:italic;">“${escapeHtml(p.sampleLines[0])}”</div>`
+    ? `<blockquote class="dna-quote">“${escapeHtml(p.sampleLines[0])}”</blockquote>`
     : '';
-  const worldRulesHtml = p.worldRules
-    ? `<div style="margin-top:8px;"><strong>⚡ 세계관 & 능력 체계:</strong> <span style="color:var(--text-soft);">${escapeHtml(p.worldRules)}</span></div>`
+
+  const worldSection = (p.worldRules || (Array.isArray(p.writingTraits) && p.writingTraits.length))
+    ? `<div class="dna-section">
+        <div class="dna-section-title">⚡ 세계관 & 문체 DNA</div>
+        ${p.worldRules ? `<div class="dna-detail-item">${escapeHtml(p.worldRules)}</div>` : ''}
+        ${Array.isArray(p.writingTraits) && p.writingTraits.length
+          ? `<div class="dna-trait-row">${p.writingTraits.map(t => `<span class="dna-tag">✍️ ${escapeHtml(t)}</span>`).join('')}</div>`
+          : ''}
+      </div>`
     : '';
-  const traitsHtml = Array.isArray(p.writingTraits) && p.writingTraits.length
-    ? `<div style="margin-top:6px;"><strong>✍️ 문체 핵심 특징:</strong> ${p.writingTraits.map(t => `<span class="dna-tag">${escapeHtml(t)}</span>`).join('')}</div>`
-    : '';
+
   const facHtml = p.factions?.length
-    ? `<div style="margin-top:10px;"><strong>🏛️ 주요 세력 (${p.factions.length})</strong><div class="dna-detail-list">${p.factions.map(f => {
-        if (typeof f === 'string') {
-          return `<div class="dna-detail-item"><strong>${escapeHtml(f)}</strong></div>`;
-        }
-        return `<div class="dna-detail-item"><strong>${escapeHtml(f.name)}</strong>${f.alignment ? ` <span class="dna-tag">${escapeHtml(f.alignment)}</span>` : ''}${f.summary ? `<div style="margin-top:2px; color:var(--text-soft);">${escapeHtml(f.summary)}</div>` : ''}</div>`;
-      }).join('')}</div></div>`
+    ? `<div class="dna-section">
+        <div class="dna-section-title">🏛️ 주요 세력 (${p.factions.length})</div>
+        <div class="dna-detail-list">${p.factions.map(f => {
+          if (typeof f === 'string') {
+            return `<div class="dna-detail-item"><div class="dna-item-head"><b>${escapeHtml(f)}</b></div></div>`;
+          }
+          return `<div class="dna-detail-item">
+            <div class="dna-item-head"><b>${escapeHtml(f.name)}</b>${f.alignment ? `<span class="dna-tag">${escapeHtml(f.alignment)}</span>` : ''}</div>
+            ${f.summary ? `<div class="dna-item-desc">${escapeHtml(f.summary)}</div>` : ''}
+          </div>`;
+        }).join('')}</div>
+      </div>`
     : '';
+
   const npcHtml = p.npcs?.length
-    ? `<div style="margin-top:10px;"><strong>👤 주요 등장인물 (${p.npcs.length})</strong><div class="dna-detail-list">${p.npcs.map(n => {
-        const meta = [n.role, n.faction || '무소속'].filter(Boolean).join(' · ');
-        const detail = [
-          n.personality ? `성격: ${n.personality}` : '',
-          n.goal ? `목표: ${n.goal}` : ''
-        ].filter(Boolean).join(' / ');
-        return `<div class="dna-detail-item"><strong>${escapeHtml(n.name)}</strong> <span class="dna-tag">${escapeHtml(meta)}</span>${detail ? `<div style="margin-top:2px; color:var(--text-soft);">${escapeHtml(detail)}</div>` : ''}</div>`;
-      }).join('')}</div></div>`
+    ? `<div class="dna-section">
+        <div class="dna-section-title">👤 주요 등장인물 (${p.npcs.length})</div>
+        <div class="dna-detail-list">${p.npcs.map(n => {
+          const meta = [n.role, n.faction || '무소속'].filter(Boolean).join(' · ');
+          const lines = [
+            n.personality ? `<div><span>성격</span> ${escapeHtml(n.personality)}</div>` : '',
+            n.goal ? `<div><span>목표</span> ${escapeHtml(n.goal)}</div>` : ''
+          ].filter(Boolean).join('');
+          return `<div class="dna-detail-item">
+            <div class="dna-item-head"><b>${escapeHtml(n.name)}</b><span class="dna-tag">${escapeHtml(meta)}</span></div>
+            ${lines ? `<div class="dna-item-desc">${lines}</div>` : ''}
+          </div>`;
+        }).join('')}</div>
+      </div>`
     : '';
-  const coverageHtml = p.coverageLabel
-    ? `<div style="margin-top:4px; color:var(--gold-bright);">• 📊 분석 범위: ${escapeHtml(p.coverageLabel)}</div>`
-    : '';
+
   card.innerHTML = `
-    <strong>🧬 추출된 문체 페르소나 DNA · ${escapeHtml(p.label)}</strong>
-    ${coverageHtml}
-    <div style="margin-top:4px;">• 서술 시점: ${escapeHtml(p.pov)} &nbsp;|&nbsp; • 문장 호흡: ${escapeHtml(p.pacing)}</div>
-    <div>• 대사 비중: ${escapeHtml(p.dialogueStyle)} &nbsp;|&nbsp; • 분위기: ${escapeHtml(p.mood)}</div>
-    ${sampleHtml}
-    ${worldRulesHtml}
-    ${traitsHtml}
-    ${facHtml}
-    ${npcHtml}
+    <div class="dna-report">
+      <div class="dna-report-head">
+        <div>
+          <div class="dna-report-title">🧬 Story DNA 설정집</div>
+          <div class="dna-badge-row">${aiBadge}</div>
+        </div>
+        <button id="copyDnaReportBtn" type="button" class="dna-copy-btn">📋 설정집 복사</button>
+      </div>
+      ${p.coverageLabel ? `<div class="dna-coverage">📊 ${escapeHtml(p.coverageLabel)}</div>` : ''}
+      ${errNote}
+      <div class="dna-meta-grid">
+        <div class="dna-meta-cell"><span>서술 시점</span><b>${escapeHtml(p.pov)}</b></div>
+        <div class="dna-meta-cell"><span>문장 호흡</span><b>${escapeHtml(p.pacing)}</b></div>
+        <div class="dna-meta-cell"><span>대사 비중</span><b>${escapeHtml(p.dialogueStyle)}</b></div>
+        <div class="dna-meta-cell"><span>분위기</span><b>${escapeHtml(p.mood)}</b></div>
+      </div>
+      ${sampleHtml}
+      ${worldSection}
+      ${facHtml}
+      ${npcHtml}
+    </div>
   `;
+
+  const copyBtn = $('copyDnaReportBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(formatDnaReportMarkdown(p));
+        showToast('📋 Story DNA 설정집이 깔끔한 텍스트로 복사되었습니다!');
+      } catch {
+        showToast('클립보드 복사에 실패했습니다.');
+      }
+    });
+  }
 }
 
 function renderCoverControlsAndPreview() {
@@ -1841,6 +1920,7 @@ function initEvents() {
     const localPersona = extractPersonaFromNovel(raw);
     const localDna = analyzeNovelText(raw);
     let aiDna = null;
+    let aiErrorReason = '';
 
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       btn.disabled = true;
@@ -1852,23 +1932,28 @@ function initEvents() {
       try {
         aiDna = await requestAIStoryDnaExtraction(raw, aiSettings);
       } catch (err) {
-        showToast(`실시간 AI 분석 실패 → 정밀 로컬 분석으로 전환 (${err.message})`);
+        aiErrorReason = err.message || '서버 연결 오류';
+        showToast(`실시간 AI 분석 실패 → 정밀 로컬 분석으로 전환 (${aiErrorReason})`);
       } finally {
         btn.disabled = false;
         btn.textContent = '🔍 소설에서 페르소나 추출';
       }
+    } else {
+      aiErrorReason = 'AI 설정이 데모 모드로 되어 있습니다 (상단 AI 설정에서 실시간 AI 선택)';
     }
 
     const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;
     const mergedFactionNames = (mergedFactions || []).map(f => typeof f === 'string' ? f : f.name).filter(Boolean);
     const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : localPersona.npcs;
-    const modelTag = aiDna?._modelUsed ? ` · ${aiDna._modelUsed}` : '';
     const covLabel = aiDna?._coverageLabel
-      ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}${modelTag}`
+      ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}`
       : `로컬 전권 분석 (${raw.length.toLocaleString()}자)`;
 
     studioExtractedPersona = {
       ...localPersona,
+      isAiExtracted: Boolean(aiDna),
+      aiModelUsed: aiDna?._modelUsed || '',
+      aiErrorReason,
       pov: aiDna?.pov || localPersona.pov,
       mood: aiDna?.mood || localPersona.mood,
       styleGuide: aiDna?.styleGuide || localPersona.styleGuide,

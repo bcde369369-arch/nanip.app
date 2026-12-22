@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.6] - 2026-12-23 (Story DNA Lorebook Card UI, Copy Button & Auto PWA Cache Reset)
+- **설정집(Lorebook) 카드 리포트 UI (`js/app.js`, `styles.css`)**:
+  - 상단 **AI 분석 상태 배지**(`✨ AI 정밀 분석 완료` vs `⚠️ 로컬 분석`) + 실패 시 투명한 사유 표시
+  - **2x2 문체 메타 그리드** + 인용구 박스 + 구분선 기반 4섹션 카드 레이아웃(세력·등장인물 1항목 1카드)
+  - 원클릭 **`📋 설정집 복사`** 버튼 (깔끔한 마크다운 포맷으로 클립보드 복사)
+- **로컬 한국어 파서 오인식 추가 차단 (`js/core/storyDna.js`)**: `들어/나와/가서/보고` 등 동사 어간 오인식 차단 + 회귀 테스트 반영
+- **구버전 PWA 캐시 자동 초기화 (`nanip_sw_reset_v146`, `sw.js` v28)**
+- 자동 테스트 **17/17 통과**
+
 ## [1.4.5] - 2026-12-23 (Detailed Gemini 3.1 Pro Story DNA Lorebook Report & Hybrid Default)
 - **AI 설정 기본값 자동 전환 (`nanip_ai_settings_v3`)**: 과거 `demo` 모드가 캐시된 브라우저도 자동으로 `실시간 AI (하이브리드: 3.5 Flash + 3.1 Pro)`로 전환되어 Story DNA 추출 시 Gemini 3.1 Pro가 즉시 가동됨
 - **Story DNA 설정집(Lorebook) 수준 정밀 리포트 (`js/ai.js`, `js/app.js`, `styles.css`)**:
