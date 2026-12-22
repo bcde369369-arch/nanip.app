@@ -631,6 +631,31 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/app.js?v=1.0.0"></script>
+  <script>
+    // Auto-clear any stale PWA Service Worker cache from older v0.1~v0.9 builds once
+    (async () => {
+      if (localStorage.getItem('nanip_sw_reset_v12') === '1') return;
+      try {
+        localStorage.setItem('nanip_sw_reset_v12', '1');
+        let hadOld = false;
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          if (regs.length > 0) {
+            hadOld = true;
+            await Promise.all(regs.map(r => r.unregister()));
+          }
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          if (keys.length > 0) {
+            hadOld = true;
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+        }
+        if (hadOld) location.reload();
+      } catch {}
+    })();
+  </script>
+  <script type="module" src="./js/app.js?v=1.0.1"></script>
 </body>
 </html>
