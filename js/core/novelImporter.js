@@ -123,6 +123,53 @@ export async function extractTextEntriesFromZip(arrayBuffer) {
   return filtered.length > 0 ? filtered : entries;
 }
 
+export function splitTextIntoChapters(text, fallbackTitle = '본문') {
+  const cleaned = (text || '').replace(/\r\n/g, '\n').trim();
+  if (!cleaned) return [{ title: fallbackTitle, content: '' }];
+
+  // Detect explicit chapter headings like "제1화", "1화.", "Chapter 1", "# 1장"
+  const headingRe = /^(?:#{1,3}\s+)?(?:제\s*\d+\s*[화장회편부]|\d+\s*[화장회편부](?:\.|[\s:])|chapter\s+\d+|episode\s+\d+|프롤로그|에필로그)[^\n]*$/gim;
+  const matches = [...cleaned.matchAll(headingRe)];
+
+  if (matches.length >= 2) {
+    const chapters = [];
+    if (matches[0].index > 80) {
+      chapters.push({ title: '서문', content: cleaned.slice(0, matches[0].index).trim() });
+    }
+    for (let i = 0; i < matches.length; i++) {
+      const start = matches[i].index;
+      const end = i + 1 < matches.length ? matches[i + 1].index : cleaned.length;
+      const title = matches[i][0].replace(/^#{1,3}\s+/, '').trim().slice(0, 40);
+      const content = cleaned.slice(start, end).trim();
+      if (content) chapters.push({ title, content });
+    }
+    return chapters;
+  }
+
+  // Otherwise split very long single-file text into readable ~5,000-char parts
+  if (cleaned.length > 6000) {
+    const chapters = [];
+    let cursor = 0;
+    let idx = 1;
+    while (cursor < cleaned.length) {
+      let cut = Math.min(cleaned.length, cursor + 5000);
+      if (cut < cleaned.length) {
+        const nl = cleaned.lastIndexOf('\n', cut);
+        if (nl > cursor + 2500) cut = nl;
+      }
+      chapters.push({
+        title: `${fallbackTitle} (${idx}부)`,
+        content: cleaned.slice(cursor, cut).trim()
+      });
+      cursor = cut;
+      idx += 1;
+    }
+    return chapters;
+  }
+
+  return [{ title: fallbackTitle, content: cleaned }];
+}
+
 export async function importNovelFile(file) {
   const fileName = file?.name || 'novel.txt';
   const lower = fileName.toLowerCase();
@@ -139,10 +186,18 @@ export async function importNovelFile(file) {
     if (entries.length === 0) {
       throw new Error('압축 파일 안에서 읽을 수 있는 소설 텍스트(.txt/.md/.xhtml)를 찾지 못했습니다.');
     }
-    const merged = entries.map(e => e.content).join('\n\n');
+    const chapters = entries.map((e, i) => {
+      const base = e.name.split('/').pop().replace(/\.[^.]+$/, '');
+      return {
+        title: base || `${i + 1}화`,
+        content: e.content
+      };
+    });
+    const merged = chapters.map(c => c.content).join('\n\n');
     return {
       text: merged,
-      fileCount: entries.length,
+      chapters,
+      fileCount: chapters.length,
       format: lower.endsWith('.epub') ? 'EPUB' : 'ZIP',
       titleSuggestion
     };
@@ -151,9 +206,11 @@ export async function importNovelFile(file) {
   const bytes = new Uint8Array(ab);
   const raw = decodeKoreanBytes(bytes);
   const text = /\.(html|htm|xhtml)$/.test(lower) ? stripHtmlToText(raw) : raw.trim();
+  const chapters = splitTextIntoChapters(text, titleSuggestion);
   return {
     text,
-    fileCount: 1,
+    chapters,
+    fileCount: chapters.length,
     format: 'TEXT',
     titleSuggestion
   };

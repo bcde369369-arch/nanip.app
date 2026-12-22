@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0] - 2026-12-23 (NANIP Archive Novel Reader: 📖 뷰어)
+- **전용 소설·압축 뷰어 (`📖 뷰어`)**: `.zip`, `.epub`, `.txt`, `.md` 파일을 브라우저에서 즉시 열어 회차별 목차 이동, 글자 크기(`A-/A+`), **3종 독서 테마(다크/세피아/화이트)**, 진행률 바로 감상
+- **원클릭 난입 & 서재 연동**: 읽던 회차에서 **`⚡ 이 장면에 난입하기`** 클릭 시 문체 DNA·지역·NPC 자동 추출 후 즉시 D20 TRPG 플레이, **`📚 서재로 보내기`**로 표지 제작 및 출판 연동
+- 자동 회차 분리(`splitTextIntoChapters`) 단위 테스트 포함 **11/11 통과**, PWA `sw.js` v12 배포
+
 ## [0.9.7] - 2026-12-23 (ZIP & EPUB Auto-Decompression + EUC-KR Detection)
 - **외부 소설 압축 해제 엔진 (`js/core/novelImporter.js`)**: 브라우저 내장 `DecompressionStream`으로 `.zip` 및 `.epub` 전자책 자동 압축 해제 (외부 라이브러리·서버 업로드 없음)
 - 압축 내부 `.txt`/`.md`/`.xhtml` 챕터를 자연 숫자 순(`1화 → 2화 → 10화`) 정렬 병합 + HTML 태그 제거 + **UTF-8 / EUC-KR(CP949) 한글 인코딩 자동 복구**

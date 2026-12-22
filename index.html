@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=0.9.7" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -35,6 +35,7 @@
       <div class="topbar-actions">
         <button id="installAppBtn" class="pill-btn hidden" type="button">앱 설치</button>
         <button id="sfxToggleBtn" class="pill-btn" type="button" title="주사위 효과음 켜기/끄기">🔊 효과음</button>
+        <button id="viewerBtn" class="pill-btn" type="button">📖 뷰어</button>
         <button id="studioBtn" class="pill-btn" type="button">📚 서재</button>
         <button id="backToLobbyBtn" class="pill-btn hidden" type="button">← 세계관 로비</button>
         <button id="cloudBtn" class="pill-btn" type="button">
@@ -61,8 +62,8 @@
         </p>
         <div class="hero-cta-row">
           <a href="#worldsSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
+          <button id="heroViewerBtn" class="btn btn-secondary" type="button">📖 소설 뷰어 열기</button>
           <button id="heroStudioBtn" class="btn btn-secondary" type="button">📚 내 서재 · 출판</button>
-          <button id="heroAiBtn" class="btn btn-secondary" type="button">실시간 AI 설정</button>
         </div>
         <div class="hero-metrics">
           <div class="metric-item">
@@ -126,6 +127,66 @@
     <footer>
       <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. ENTER THE STORY.</p>
     </footer>
+  </main>
+
+  <!-- Novel Reader / Archive Viewer View -->
+  <main id="viewerView" class="viewer-shell hidden">
+    <div class="viewer-toolbar">
+      <div class="viewer-toolbar-left">
+        <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; padding:8px 15px; font-size:0.84rem;">
+          📂 소설 / 압축 열기 (.zip·.epub·.txt)
+          <input id="viewerFileInput" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
+        </label>
+        <select id="viewerChapterSelect" class="viewer-select hidden" aria-label="회차 선택"></select>
+      </div>
+      <div class="viewer-toolbar-right">
+        <button id="viewerFontDown" class="pill-btn" type="button" title="글자 작게">A-</button>
+        <button id="viewerFontUp" class="pill-btn" type="button" title="글자 크게">A+</button>
+        <button class="pill-btn viewer-theme-btn" data-vtheme="dark" type="button">다크</button>
+        <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">세피아</button>
+        <button class="pill-btn viewer-theme-btn" data-vtheme="light" type="button">화이트</button>
+      </div>
+    </div>
+
+    <div class="viewer-progress-track">
+      <div id="viewerProgressBar" class="viewer-progress-fill" style="width:0%"></div>
+    </div>
+
+    <!-- Empty dropzone when no book is loaded -->
+    <section id="viewerEmpty" class="viewer-empty">
+      <span class="eyebrow">NANIP ARCHIVE READER</span>
+      <h2>소설책을 바로 읽고, 원하는 장면에 난입하세요</h2>
+      <p>
+        <strong>.zip</strong> 압축 소설, <strong>.epub</strong> 전자책, <strong>.txt / .md</strong> 원고를<br />
+        압축 해제 없이 브라우저에서 바로 열어 회차별로 감상할 수 있습니다. (UTF-8 / EUC-KR 자동 복구)
+      </p>
+      <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer;">
+        📂 내 PC에서 소설 / 압축 파일 열기
+        <input id="viewerEmptyFileInput" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
+      </label>
+    </section>
+
+    <!-- Reading Canvas -->
+    <article id="viewerArticle" class="viewer-paper hidden" data-vtheme="dark">
+      <header class="viewer-book-head">
+        <div>
+          <div id="viewerBookMeta" class="viewer-book-meta">ZIP · 1 / 1</div>
+          <h2 id="viewerChapterTitle">챕터 제목</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="viewerNanipNowBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:9px 16px; font-size:0.84rem;">⚡ 이 장면에 난입하기</button>
+          <button id="viewerToStudioBtn" class="btn btn-secondary" type="button" style="padding:9px 14px; font-size:0.84rem;">📚 서재로 보내기</button>
+        </div>
+      </header>
+
+      <div id="viewerContent" class="viewer-content"></div>
+
+      <footer class="viewer-nav-footer">
+        <button id="viewerPrevChapter" class="btn btn-secondary" type="button">← 이전 화</button>
+        <button id="viewerNanipBottomBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">⚡ 지금 이 장면으로 난입하기</button>
+        <button id="viewerNextChapter" class="btn btn-secondary" type="button">다음 화 →</button>
+      </footer>
+    </article>
   </main>
 
   <!-- Game Play View -->
@@ -570,6 +631,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/app.js?v=0.9.7"></script>
+  <script type="module" src="./js/app.js?v=1.0.0"></script>
 </body>
 </html>

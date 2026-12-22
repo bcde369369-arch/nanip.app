@@ -304,7 +304,8 @@ import { deflateRawSync } from 'node:zlib';
 import {
   extractTextEntriesFromZip,
   stripHtmlToText,
-  decodeKoreanBytes
+  decodeKoreanBytes,
+  splitTextIntoChapters
 } from '../js/core/novelImporter.js';
 
 function makeTestZip(files) {
@@ -370,4 +371,12 @@ test('ZIP & EPUB importer decompresses deflated archives, strips XHTML, and sort
   assert.ok(!entries[1].content.includes('<p>'));
   assert.equal(stripHtmlToText('<p>안녕&nbsp;세계</p>'), '안녕 세계');
   assert.equal(decodeKoreanBytes(new Uint8Array([0xef, 0xbb, 0xbf, 0x41, 0x42])), 'AB');
+});
+
+test('Viewer chapter splitter parses Korean chapter headings cleanly', () => {
+  const sample = `제1화 붉은 달의 밤\n객잔에 어둠이 내려앉았다.\n\n제2화 혈교의 습격\n검기가 하늘을 갈랐다.\n\n제3화 난입자의 등장\n운명이 바뀌기 시작했다.`;
+  const chapters = splitTextIntoChapters(sample, '무협소설');
+  assert.equal(chapters.length, 3);
+  assert.equal(chapters[0].title, '제1화 붉은 달의 밤');
+  assert.equal(chapters[2].title, '제3화 난입자의 등장');
 });

@@ -75,6 +75,9 @@ let studioStep = 1;
 let studioExtractedPersona = extractPersonaFromNovel('');
 let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
+let viewerBook = null;
+let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 18);
+let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'dark';
 
 const $ = (id) => document.getElementById(id);
 
@@ -105,6 +108,7 @@ function renderLobby() {
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.remove('hidden');
   $('gameView').classList.add('hidden');
+  $('viewerView').classList.add('hidden');
   $('backToLobbyBtn').classList.add('hidden');
 
   const grid = $('worldGrid');
@@ -566,9 +570,112 @@ function enterGame(world, state) {
   currentState = state;
   document.body.setAttribute('data-theme', world.theme);
   $('lobbyView').classList.add('hidden');
+  $('viewerView').classList.add('hidden');
   $('gameView').classList.remove('hidden');
   $('backToLobbyBtn').classList.remove('hidden');
   renderGame();
+}
+
+function openViewer() {
+  document.body.removeAttribute('data-theme');
+  $('lobbyView').classList.add('hidden');
+  $('gameView').classList.add('hidden');
+  $('viewerView').classList.remove('hidden');
+  $('backToLobbyBtn').classList.remove('hidden');
+  renderViewer();
+}
+
+function renderViewer() {
+  const paper = $('viewerArticle');
+  paper.setAttribute('data-vtheme', viewerTheme);
+  $('viewerContent').style.fontSize = `${viewerFontSize}px`;
+  document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
+    btn.classList.toggle('active-ai', btn.dataset.vtheme === viewerTheme);
+  });
+
+  if (!viewerBook || !viewerBook.chapters.length) {
+    $('viewerEmpty').classList.remove('hidden');
+    paper.classList.add('hidden');
+    $('viewerChapterSelect').classList.add('hidden');
+    $('viewerProgressBar').style.width = '0%';
+    return;
+  }
+
+  $('viewerEmpty').classList.add('hidden');
+  paper.classList.remove('hidden');
+
+  const select = $('viewerChapterSelect');
+  select.classList.remove('hidden');
+  select.innerHTML = viewerBook.chapters
+    .map((ch, idx) => `<option value="${idx}" ${idx === viewerBook.currentIndex ? 'selected' : ''}>${idx + 1}. ${escapeHtml(ch.title)}</option>`)
+    .join('');
+
+  const ch = viewerBook.chapters[viewerBook.currentIndex];
+  const total = viewerBook.chapters.length;
+  $('viewerBookMeta').textContent = `${viewerBook.title} · ${viewerBook.format} · ${viewerBook.currentIndex + 1} / ${total}`;
+  $('viewerChapterTitle').textContent = ch.title;
+  $('viewerContent').textContent = ch.content;
+  $('viewerProgressBar').style.width = `${Math.round(((viewerBook.currentIndex + 1) / total) * 100)}%`;
+
+  $('viewerPrevChapter').disabled = viewerBook.currentIndex <= 0;
+  $('viewerNextChapter').disabled = viewerBook.currentIndex >= total - 1;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function handleViewerFileUpload(file) {
+  if (!file) return;
+  try {
+    showToast(`📦 "${file.name}" 압축 해제 및 챕터 분석 중...`);
+    const imported = await importNovelFile(file);
+    viewerBook = {
+      title: imported.titleSuggestion,
+      format: imported.format,
+      chapters: imported.chapters,
+      currentIndex: 0
+    };
+    openViewer();
+    showToast(`📖 "${viewerBook.title}" 열기 완료! (총 ${viewerBook.chapters.length}화)`);
+  } catch (err) {
+    showToast(err.message || '소설 파일을 여는 중 오류가 발생했습니다.');
+  }
+}
+
+function nanipFromCurrentViewerScene() {
+  if (!viewerBook || !viewerBook.chapters.length) return;
+  const ch = viewerBook.chapters[viewerBook.currentIndex];
+  const sampleText = ch.content.slice(0, 2500);
+  const persona = extractPersonaFromNovel(sampleText);
+  const dna = analyzeNovelText(sampleText);
+  const world = hydrateWorld(
+    buildPublishedWorld({
+      title: `${viewerBook.title} · ${ch.title}`,
+      author: localStorage.getItem('nanip_last_name') || '독자 난입',
+      extractedPersona: persona,
+      pov: persona.pov,
+      theme: dna.genreTheme,
+      genreLabel: dna.genreLabel,
+      premise: dna.premise || `${viewerBook.title}의 ${ch.title} 장면에 직접 난입합니다.`,
+      originalFate: dna.originalFate,
+      prologue: ch.content.slice(0, 1200),
+      regions: dna.regions,
+      npcs: dna.npcs,
+      initialChoices: dna.initialChoices,
+      cover: { paletteId: 'obsidian-gold', emblemId: 'd20', subtitle: ch.title.slice(0, 24) }
+    })
+  );
+  savePublishedWorld(world);
+  openEntryModal(world);
+  showToast(`⚡ "${ch.title}" 장면이 TRPG 세계관으로 변환되었습니다! 캐릭터를 선택해 난입하세요.`);
+}
+
+function sendViewerBookToStudio() {
+  if (!viewerBook || !viewerBook.chapters.length) return;
+  const ch = viewerBook.chapters[viewerBook.currentIndex];
+  openStudioModal();
+  $('studioTitle').value = viewerBook.title;
+  $('studioSourceNovel').value = ch.content.slice(0, 30000);
+  $('extractPersonaBtn').click();
+  showToast('📚 현재 소설을 서재로 보냈습니다! 표지를 꾸며 정식 출판해 보세요.');
 }
 
 function renderGame() {
@@ -989,6 +1096,57 @@ function initEvents() {
   $('endingCopyBtn').addEventListener('click', () => $('copyLogBtn').click());
   $('publishBookBtn').addEventListener('click', downloadPublishedNovelBook);
   $('endingPublishBookBtn').addEventListener('click', downloadPublishedNovelBook);
+
+  // Viewer Events
+  $('viewerBtn').addEventListener('click', openViewer);
+  const heroViewerBtn = $('heroViewerBtn');
+  if (heroViewerBtn) heroViewerBtn.addEventListener('click', openViewer);
+
+  $('viewerFileInput').addEventListener('change', async (e) => {
+    await handleViewerFileUpload(e.target.files?.[0]);
+    e.target.value = '';
+  });
+  $('viewerEmptyFileInput').addEventListener('change', async (e) => {
+    await handleViewerFileUpload(e.target.files?.[0]);
+    e.target.value = '';
+  });
+  $('viewerChapterSelect').addEventListener('change', (e) => {
+    if (!viewerBook) return;
+    viewerBook.currentIndex = Number(e.target.value) || 0;
+    renderViewer();
+  });
+  $('viewerPrevChapter').addEventListener('click', () => {
+    if (viewerBook && viewerBook.currentIndex > 0) {
+      viewerBook.currentIndex -= 1;
+      renderViewer();
+    }
+  });
+  $('viewerNextChapter').addEventListener('click', () => {
+    if (viewerBook && viewerBook.currentIndex < viewerBook.chapters.length - 1) {
+      viewerBook.currentIndex += 1;
+      renderViewer();
+    }
+  });
+  $('viewerFontDown').addEventListener('click', () => {
+    viewerFontSize = Math.max(13, viewerFontSize - 2);
+    localStorage.setItem('nanip_viewer_font', String(viewerFontSize));
+    renderViewer();
+  });
+  $('viewerFontUp').addEventListener('click', () => {
+    viewerFontSize = Math.min(28, viewerFontSize + 2);
+    localStorage.setItem('nanip_viewer_font', String(viewerFontSize));
+    renderViewer();
+  });
+  document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewerTheme = btn.dataset.vtheme || 'dark';
+      localStorage.setItem('nanip_viewer_theme', viewerTheme);
+      renderViewer();
+    });
+  });
+  $('viewerNanipNowBtn').addEventListener('click', nanipFromCurrentViewerScene);
+  $('viewerNanipBottomBtn').addEventListener('click', nanipFromCurrentViewerScene);
+  $('viewerToStudioBtn').addEventListener('click', sendViewerBookToStudio);
 
   // 5-Step Library Studio Modal Events
   $('studioBtn').addEventListener('click', () => openStudioModal());
