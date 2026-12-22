@@ -2463,3 +2463,17 @@ body.viewer-zen .viewer-shell {
     padding: 24px 28px 18px;
   }
 }
+
+/* Mobile-safe visually hidden file input (works reliably on Samsung Internet & iOS Safari) */
+.sr-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}

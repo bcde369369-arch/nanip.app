@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.3.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.3.1" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -220,9 +220,9 @@
 
     <div class="viewer-toolbar">
       <div class="viewer-toolbar-left">
-        <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; padding:8px 15px; font-size:0.84rem;">
+        <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; padding:8px 15px; font-size:0.84rem; position:relative;">
           📂 소설 / 압축 열기 (.zip·.rar·.epub·.txt)
-          <input id="viewerFileInput" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
+          <input id="viewerFileInput" type="file" class="sr-file-input" />
         </label>
         <select id="viewerChapterSelect" class="viewer-select hidden" aria-label="회차 선택"></select>
       </div>
@@ -286,9 +286,9 @@
         <strong>.zip · .rar</strong> 압축 소설, <strong>.epub</strong> 전자책, <strong>.txt / .md</strong> 원고를<br />
         압축 해제 없이 브라우저에서 바로 열어 회차별로 감상할 수 있습니다. (UTF-8 / EUC-KR 자동 복구)
       </p>
-      <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer;">
-        📂 내 PC에서 소설 / 압축 파일 열기
-        <input id="viewerEmptyFileInput" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
+      <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; position:relative;">
+        📂 내 PC / 폰에서 소설 · 압축 파일 열기
+        <input id="viewerEmptyFileInput" type="file" class="sr-file-input" />
       </label>
     </section>
 
@@ -575,9 +575,9 @@
           <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px;">
               <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md / .zip / .rar / .epub 자동 해제)</label>
-              <label class="hero-roll-btn" style="cursor:pointer; margin:0;">
+              <label class="hero-roll-btn" style="cursor:pointer; margin:0; position:relative;">
                 📂 파일 / 압축 불러오기
-                <input id="studioNovelFile" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
+                <input id="studioNovelFile" type="file" class="sr-file-input" />
               </label>
             </div>
             <textarea
@@ -785,11 +785,11 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // Auto-clear any stale PWA Service Worker cache from older v0.1~v0.9 builds once
+    // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v12') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v131') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v12', '1');
+        localStorage.setItem('nanip_sw_reset_v131', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -809,6 +809,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.3.0"></script>
+  <script type="module" src="./js/app.js?v=1.3.1"></script>
 </body>
 </html>
