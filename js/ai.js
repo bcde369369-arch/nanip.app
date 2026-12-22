@@ -160,6 +160,92 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   return null;
 }
 
+export async function requestAIStoryDnaExtraction(rawText, settings) {
+  if (!settings || settings.mode === 'demo') return null;
+  const text = (rawText || '').trim();
+  if (!text) return null;
+
+  // Sample beginning + middle so long novels fit cleanly inside prompt budget
+  const excerpt =
+    text.length > 4200
+      ? `${text.slice(0, 2600)}\n...\n${text.slice(Math.floor(text.length / 2), Math.floor(text.length / 2) + 1400)}`
+      : text;
+
+  const systemPrompt = `당신은 웹소설 Story DNA 정밀 분석기입니다. 제공된 소설 원고를 읽고 실제 고유명사(등장인물, 세력, 지역)와 문체 특징만 정확히 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "genreTheme": "fantasy 또는 murim 또는 apocalypse",
+  "genreLabel": "MARTIAL ARTS 또는 FANTASY 또는 OMNIVERSE 또는 APOCALYPSE 또는 ROMANCE 또는 SCI-FI",
+  "pov": "1인칭 또는 3인칭",
+  "mood": "분위기 키워드 (예: 비장·무협 · 다크·긴장감)",
+  "styleGuide": "원고 문체의 호흡·어조·특징 1문장 요약",
+  "premise": "작품 핵심 한 줄 소개",
+  "originalFate": "원작 타임라인 경고 한 문장",
+  "regions": ["실제 등장 지역 최대 5개"],
+  "factions": ["실제 등장 세력/문파/국가 최대 5개"],
+  "npcs": [{"name": "실제 인물 이름", "role": "직위/역할", "faction": "소속 세력"}],
+  "initialChoices": [
+    {"text": "난입 초기 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},
+    {"text": "난입 초기 선택지 2", "hint": "감각(SNS) DC 13", "tag": "investigate", "stat": "SNS", "dc": 13},
+    {"text": "난입 초기 선택지 3", "hint": "무력(PWR) DC 14", "tag": "fight", "stat": "PWR", "dc": 14}
+  ]
+}`;
+
+  const userPrompt = `[소설 원고 발췌]\n${excerpt}`;
+
+  if (settings.mode === 'server') {
+    const res = await fetch('/api/turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ systemPrompt, userPrompt })
+    });
+    if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
+    const data = await res.json();
+    return parseAIJson(data.text);
+  }
+
+  if (settings.mode === 'byok' && settings.provider === 'gemini' && settings.apiKey) {
+    const model = settings.model || 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+      })
+    });
+    if (!res.ok) throw new Error(`Gemini 오류 (${res.status})`);
+    const data = await res.json();
+    return parseAIJson(data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
+  }
+
+  if (settings.mode === 'byok' && settings.provider === 'openai' && settings.apiKey) {
+    const model = settings.model || 'gpt-4o-mini';
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${settings.apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`OpenAI 오류 (${res.status})`);
+    const data = await res.json();
+    return parseAIJson(data?.choices?.[0]?.message?.content || '');
+  }
+
+  return null;
+}
+
 export async function requestAIDraftPrologue(draftInput, settings) {
   const samples = draftInput.extractedPersona?.sampleLines?.length
     ? `\n참고 원고 문장 샘플:\n- ${draftInput.extractedPersona.sampleLines.join('\n- ')}`

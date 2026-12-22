@@ -454,3 +454,19 @@ test('Story DNA extracts major factions and affiliates characters to nearest fac
   assert.ok(state.factions.some(f => f.name === '화산파'));
   assert.ok(state.factions.some(f => f.name === '혈교'));
 });
+
+test('Korean NLP extractor rejects false positives (아파, 이끌어줄, 보이자, 나는, 본능) and keeps real names (우솔)', () => {
+  const trickyText = `새까만 연기는 태산처럼 드높고, 시뻘건 불꽃은 만년빙도 삼켜버릴 기세였다.
+  "아파! 정말 아파!" 본능이 외쳤다.
+  나를 이끌어줄 선배가 필요했다. 그림자가 보이자 선배 쪽으로 뛰었다. 나는 선배를 불렀다.
+  그때 우솔 선배가 검을 뽑으며 외쳤다. "물러서라!" 우솔의 눈빛이 차갑게 빛났다.`;
+
+  const res = extractFactionsAndCharacters(trickyText);
+  assert.ok(!res.factions.includes('아파'), '아파 must never be extracted as a faction');
+  const names = res.npcs.map(n => n.name);
+  assert.ok(!names.includes('이끌어줄'), '이끌어줄 must be rejected');
+  assert.ok(!names.includes('보이자'), '보이자 must be rejected');
+  assert.ok(!names.includes('나는'), '나는 must be rejected');
+  assert.ok(!names.includes('본능'), '본능 must be rejected');
+  assert.ok(names.includes('우솔'), 'Real character name 우솔 should be extracted');
+});

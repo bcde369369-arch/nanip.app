@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js';
-import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue } from './ai.js';
+import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1607,32 +1607,63 @@ function initEvents() {
     e.target.value = '';
   });
 
-  $('extractPersonaBtn').addEventListener('click', () => {
+  $('extractPersonaBtn').addEventListener('click', async () => {
     const raw = $('studioSourceNovel').value.trim();
     if (!raw) {
       showToast('먼저 외부 소설 파일을 불러오거나 본문을 붙여넣어 주세요.');
       return;
     }
-    studioExtractedPersona = extractPersonaFromNovel(raw);
+
+    const btn = $('extractPersonaBtn');
+    const localPersona = extractPersonaFromNovel(raw);
+    const localDna = analyzeNovelText(raw);
+    let aiDna = null;
+
+    if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+      btn.disabled = true;
+      btn.textContent = '✨ AI 정밀 추출 중...';
+      try {
+        aiDna = await requestAIStoryDnaExtraction(raw, aiSettings);
+      } catch (err) {
+        showToast(`실시간 AI 분석 실패 → 정밀 로컬 분석으로 전환 (${err.message})`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 소설에서 페르소나 추출';
+      }
+    }
+
+    const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;
+    const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : localPersona.npcs;
+
+    studioExtractedPersona = {
+      ...localPersona,
+      pov: aiDna?.pov || localPersona.pov,
+      mood: aiDna?.mood || localPersona.mood,
+      styleGuide: aiDna?.styleGuide || localPersona.styleGuide,
+      label: `${aiDna?.mood || localPersona.mood} · ${aiDna?.pov || localPersona.pov}${aiDna ? ' (AI 정밀)' : ''}`,
+      factions: mergedFactions,
+      npcs: mergedNpcs
+    };
+
     $('studioPov').value = studioExtractedPersona.pov;
     renderExtractedPersonaCard();
 
     if ($('autoFillFromNovel').checked) {
-      const dna = analyzeNovelText(raw);
-      if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise;
-      if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate;
-      if (!$('studioRegions').value.trim()) $('studioRegions').value = dna.regions.join(', ');
-      if (!$('studioFactions').value.trim()) $('studioFactions').value = (dna.factions || []).join(', ');
-      if (!$('studioNpcs').value.trim()) $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ');
+      const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactions, npcs: mergedNpcs } : localDna;
+      if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise || '';
+      if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate || '';
+      $('studioRegions').value = (dna.regions || []).join(', ');
+      $('studioFactions').value = (mergedFactions || []).join(', ');
+      $('studioNpcs').value = (mergedNpcs || []).map(n => `${n.name}:${n.role || '주요 인물'}:${n.faction || '무소속'}`).join(', ');
       if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
       const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
       const selectEl = $('studioGenre');
       if ([...selectEl.options].some(o => o.value === genreOption)) {
         selectEl.value = genreOption;
       }
-      showToast('🧬 문체 + 주요 인물·세력 추출 & 2~3단계 자동 채우기 완료!');
+      showToast(aiDna ? '✨ AI 정밀 Story DNA 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
     } else {
-      showToast('🧬 외부 소설에서 문체 페르소나 + 주요 인물·세력을 추출했습니다!');
+      showToast(aiDna ? '✨ AI 정밀 문체·인물·세력 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
     }
   });
 

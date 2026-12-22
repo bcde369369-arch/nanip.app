@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.2] - 2026-12-23 (AI Precision Story DNA & Hardened Korean NLP Extractor)
+- **실시간 AI 정밀 Story DNA 추출 (`requestAIStoryDnaExtraction`)**: AI 모드 활성화 시 원고 앞·중간 발췌본을 LLM으로 분석해 등장인물·세력·지역·문체를 JSON으로 정밀 추출
+- **로컬 한국어 파서 오인식 전면 차단**: `아파/돌파/격파/비교` 등 일반 어휘 블랙리스트, 동사·관형어·조사 어미(`~줄/자/는/할` 등) 및 비인명 일반명사(`본능/기세` 등) 차단, 2회 이상 등장 고유명사 우선 채택
+- 오인식 회귀 테스트 포함 **15/15 통과**, PWA `sw.js` v19 배포
+
 ## [1.2.1] - 2026-12-23 (Character & Faction Extraction + TRPG Reputation Link)
 - **외부 소설 주요 인물 · 세력 자동 추출 (`extractFactionsAndCharacters`)**: 원문에서 주요 세력(`~파/교/제국/기사단/마탑/길드/함대/가문` 등 최대 6개)과 주요 인물(최대 6명) 및 주변 문맥 기반 소속 세력 자동 매핑
 - **`📚 서재` 1단계 DNA 카드 시각화** (🏛️ 주요 세력 + 👤 주요 등장인물·소속) 및 2단계 `주요 세력`·`이름:역할:세력` 자동 채우기

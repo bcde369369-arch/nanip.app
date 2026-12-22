@@ -116,25 +116,45 @@ export function renderCoverSvg({
   </svg>`;
 }
 
+const FACTION_BLACKLIST = new Set([
+  '아파', '고파', '슬파', '돌파', '격파', '전파', '여파', '음파', '주파', '파파', '충격파', '전자파', '광파', '풍파', '한파', '열파',
+  '비교', '설교', '종교', '학교', '외교', '수교', '포교', '교교', '친교', '절교', '국교', '선교', '주교', '조교',
+  '판단', '결단', '중단', '절단', '수단', '극단', '집단', '일단', '단단', '명단', '계단', '무단', '부단', '중단', '전단', '후단',
+  '주가', '추가', '허가', '불가', '평가', '물가', '대가', '작가', '국가', '가가', '자가', '타가', '전가', '참가', '증가', '휴가',
+  '그들의', '우리의', '모든', '다른', '어떤', '이곳', '저곳', '사람', '세상', '본능', '기세', '목소리'
+]);
+
+const VALID_2CHAR_FACTIONS = new Set([
+  '혈교', '마교', '정파', '사파', '개방', '당가', '마탑', '제국', '왕국', '길드', '협회', '상단', '연합', '함대', '문파', '신전', '성소'
+]);
+
+const CHAR_NON_NAMES = new Set([
+  '그녀', '그들', '사람', '모두', '누군', '누구', '당신', '우리', '자신', '이곳', '저곳', '오늘', '내일', '지금',
+  '하지만', '그러나', '그리고', '마침내', '결국', '순간', '본능', '기세', '목소리', '그림자', '바람', '불꽃', '연기',
+  '하늘', '어둠', '소리', '마음', '가슴', '눈빛', '표정', '생각', '기억', '시간', '세상', '인간', '존재', '괴물',
+  '선배', '후배', '스승', '제자', '아버지', '어머니', '형님', '누님', '아우', '동생', '친구', '동료', '적들',
+  '아무', '무엇', '어디', '여기', '저기', '그것', '이것', '저것', '하나', '둘이', '모습', '얼굴', '손끝', '발걸음'
+]);
+
+const VERB_PARTICLE_END_RE = /[을를은는이가의와과도만며고서자던할줄될적게지다요네라로에]$/;
+
 export function extractFactionsAndCharacters(rawText) {
   const text = (rawText || '').trim();
   if (!text) {
     return {
-      factions: ['오리지널 세력'],
-      npcs: [
-        { name: '원작 주인공', role: '이야기의 중심 인물', faction: '오리지널 세력' },
-        { name: '수수께끼 조력자', role: '비밀을 아는 자', faction: '중립' }
-      ]
+      factions: [],
+      npcs: []
     };
   }
 
-  // 1. Extract Factions by frequency
-  const factionStop = new Set(['그들의', '우리의', '모든', '다른', '어떤', '이곳', '저곳', '사람', '세상']);
+  // 1. Extract Factions with strict boundary & blacklist filtering
   const factionCounts = new Map();
-  const factionRegex = /([가-힣A-Za-z0-9]{1,8}(?:파|교|세가|제국|왕국|기사단|마탑|길드|협회|상단|연합|함대|가문|연구소|군단|문파|신전|성소|조직))(?=\s|[.,!?"”']|의|은|는|이|가|을|를|에|에서|과|와|$)/g;
+  const factionRegex = /([가-힣A-Za-z0-9]{2,9}(?:파|교|세가|제국|왕국|기사단|마탑|길드|협회|상단|연합|함대|가문|연구소|군단|문파|신전|성소|조직)|(?:혈교|마교|정파|사파|개방|당가|마탑|제국|왕국|길드|협회|상단|연합|함대|문파|신전|성소))(?=\s|[.,!?"”']|의|은|는|이|가|을|를|에|에서|과|와|$)/g;
   for (const m of text.matchAll(factionRegex)) {
     const f = m[1].trim();
-    if (f.length >= 2 && f.length <= 10 && !factionStop.has(f)) {
+    if (FACTION_BLACKLIST.has(f)) continue;
+    if (f.length === 2 && !VALID_2CHAR_FACTIONS.has(f)) continue;
+    if (f.length >= 2 && f.length <= 10) {
       factionCounts.set(f, (factionCounts.get(f) || 0) + 1);
     }
   }
@@ -143,13 +163,14 @@ export function extractFactionsAndCharacters(rawText) {
     .slice(0, 6)
     .map(([name]) => name);
 
-  // 2. Extract Major Characters with role + frequency
-  const nameStop = new Set(['그녀', '그들', '사람', '모두', '누군', '당신', '우리', '자신', '이곳', '저곳', '오늘', '내일', '지금', '하지만', '그러나', '그리고', '마침내', '결국', '순간']);
-  const charMap = new Map(); // name -> { name, role, count, firstIdx }
+  // 2. Extract Major Characters with strict verb/adjective/particle rejection
+  const charMap = new Map();
 
-  const addChar = (name, role, idx) => {
-    const clean = (name || '').trim();
-    if (clean.length < 2 || clean.length > 4 || nameStop.has(clean)) return;
+  const addChar = (rawName, role, idx) => {
+    const clean = (rawName || '').trim();
+    if (clean.length < 2 || clean.length > 3) return;
+    if (CHAR_NON_NAMES.has(clean)) return;
+    if (VERB_PARTICLE_END_RE.test(clean)) return;
     if (factions.includes(clean)) return;
     const prev = charMap.get(clean);
     if (prev) {
@@ -160,59 +181,60 @@ export function extractFactionsAndCharacters(rawText) {
     }
   };
 
-  // Pattern A: "이름 + 직위/역할" (e.g. 아리아 성녀, 소연 장문인, 제라크 사령관)
-  const titleAfter = /([가-힣]{2,4})\s+(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|선배|팀장|상인|해커|기록관)/g;
+  // Pattern A: "이름 + 직위/역할" (strict 2~3 char Korean name before title)
+  const titleAfter = /(?:^|[\s"“'.,!?])([가-힣]{2,3})\s+(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|선배|사형|사저|사숙|팀장|상인|해커|기록관)(?=\s|[.,!?"”']|이|가|은|는|을|를|의|에게|와|과|$)/g;
   for (const m of text.matchAll(titleAfter)) {
     addChar(m[1], m[2], m.index);
   }
 
-  // Pattern B: "직위/역할 + 이름" (e.g. 성녀 아리아, 장문인 청운은, 사령관 제라크가)
-  const titleBefore = /(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|상인|해커|기록관)\s+([가-힣]{2,4}?)(?:이|가|은|는|을|를|의|에게|와|과)?(?=\s|[.,!?"”']|$)/g;
+  // Pattern B: "직위/역할 + 이름" (strip trailing Korean particles)
+  const titleBefore = /(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|선배|사형|사저|상인|해커|기록관)\s+([가-힣]{2,3}?)(?:이|가|은|는|을|를|의|에게|와|과)?(?=\s|[.,!?"”']|$)/g;
   for (const m of text.matchAll(titleBefore)) {
     addChar(m[2], m[1], m.index);
   }
 
-  // Pattern C: Dialogue/action subject (e.g. 연화가 외쳤다, 카엘이 검을)
-  const speakerRe = /([가-힣]{2,3})(?:이|가|은|는)\s*(?:말했다|외쳤다|속삭였다|웃었다|돌아보았다|물었다|바라보았다|대답했다|소리쳤다|중얼거렸다)/g;
+  // Pattern C: Dialogue/action subject (2~3 char name + particle + speech verb)
+  const speakerRe = /(?:^|[\s"“'.,!?])([가-힣]{2,3})(?:이|가|은|는)\s+(?:말했다|외쳤다|속삭였다|웃었다|돌아보았다|물었다|바라보았다|대답했다|소리쳤다|중얼거렸다|검을|칼을|눈을)/g;
   for (const m of text.matchAll(speakerRe)) {
     addChar(m[1], '주요 등장인물', m.index);
   }
 
-  // Match each character to the nearest mentioned faction by actual distance in text
-  const npcs = [...charMap.values()]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6)
+  // Count total occurrences of each candidate name in the full text to filter one-off noise
+  const isLongText = text.length > 350;
+  const filteredCandidates = [...charMap.values()]
     .map(c => {
-      let matchedFaction = factions[0] || '중립';
-      if (factions.length > 0) {
-        let bestDist = Infinity;
-        for (const f of factions) {
-          let searchFrom = 0;
-          while (true) {
-            const pos = text.indexOf(f, searchFrom);
-            if (pos === -1) break;
-            const dist = Math.abs(pos - c.firstIdx);
-            if (dist < bestDist) {
-              bestDist = dist;
-              matchedFaction = f;
-            }
-            searchFrom = pos + f.length;
+      const totalHits = (text.match(new RegExp(c.name, 'g')) || []).length;
+      return { ...c, totalHits };
+    })
+    .filter(c => (isLongText ? c.totalHits >= 2 : c.totalHits >= 1))
+    .sort((a, b) => b.totalHits - a.totalHits || b.count - a.count)
+    .slice(0, 6);
+
+  // Match each character to the nearest mentioned faction by actual distance in text
+  const npcs = filteredCandidates.map(c => {
+    let matchedFaction = factions.length ? factions[0] : '무소속';
+    if (factions.length > 0) {
+      let bestDist = Infinity;
+      for (const f of factions) {
+        let searchFrom = 0;
+        while (true) {
+          const pos = text.indexOf(f, searchFrom);
+          if (pos === -1) break;
+          const dist = Math.abs(pos - c.firstIdx);
+          if (dist < bestDist) {
+            bestDist = dist;
+            matchedFaction = f;
           }
+          searchFrom = pos + f.length;
         }
       }
-      return { name: c.name, role: c.role, faction: matchedFaction };
-    });
-
-  if (npcs.length === 0) {
-    const defFac = factions[0] || '원작 세력';
-    npcs.push(
-      { name: '원작 주인공', role: '이야기의 중심 인물', faction: defFac },
-      { name: '운명의 목격자', role: '사건의 열쇠를 쥔 인물', faction: factions[1] || '중립' }
-    );
-  }
+      if (bestDist > 260) matchedFaction = '무소속';
+    }
+    return { name: c.name, role: c.role, faction: matchedFaction };
+  });
 
   return {
-    factions: factions.length ? factions : ['원작 세력', '중립 세력'],
+    factions,
     npcs
   };
 }
@@ -350,7 +372,7 @@ export function analyzeNovelText(rawText) {
     regions.push('이야기의 시작점', '숨겨진 경계 구역', '운명의 결전지');
   }
 
-  const originalFate = `원작 타임라인: ${regions[0]}에서 ${npcList[0].name}을(를) 둘러싼 비극적 전환점이 곧 시작된다.`;
+  const originalFate = `원작 타임라인: ${regions[0]}에서 ${npcList[0]?.name || '주인공'}을(를) 둘러싼 비극적 전환점이 곧 시작된다.`;
 
   return {
     genreTheme: matched.id,
@@ -361,7 +383,7 @@ export function analyzeNovelText(rawText) {
     factions,
     npcs: npcList,
     initialChoices: [
-      { text: `${npcList[0].name}에게 다가올 원작의 위기를 경고하고 설득한다.`, hint: '영향력(INF) DC 12', tag: 'trust', stat: 'INF', dc: 12 },
+      { text: `${npcList[0]?.name || '주인공'}에게 다가올 원작의 위기를 경고하고 설득한다.`, hint: '영향력(INF) DC 12', tag: 'trust', stat: 'INF', dc: 12 },
       { text: `${regions[0]} 주변의 숨겨진 단서와 배후를 정밀 조사한다.`, hint: '감각(SNS) DC 13', tag: 'investigate', stat: 'SNS', dc: 13 },
       { text: '이능이나 무력을 펼쳐 원작의 첫 사건을 정면으로 뒤튼다.', hint: '이능(ARC) DC 14', tag: 'magic', stat: 'ARC', dc: 14 }
     ]
