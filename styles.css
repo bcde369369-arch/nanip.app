@@ -1970,3 +1970,162 @@ footer strong {
 .book-spread.single-page .book-page-left {
   background: none;
 }
+
+/* Global no-wrap protection for brand & pill buttons */
+.brand,
+.brand-ko,
+.brand-en,
+.pill-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Mobile-First Responsive Polish (<= 768px) */
+@media (max-width: 768px) {
+  .topbar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 16px 12px;
+  }
+
+  .brand {
+    justify-content: flex-start;
+  }
+
+  .brand-ko {
+    font-size: 1.25rem;
+  }
+
+  .brand-en {
+    font-size: 0.72rem;
+  }
+
+  .topbar-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 7px;
+    padding-bottom: 2px;
+  }
+
+  .topbar-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-btn {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .container {
+    padding: 0 18px;
+  }
+
+  .hero-split {
+    padding: 24px 0 36px;
+    gap: 24px;
+  }
+
+  .hero-copy h1 {
+    font-size: 1.92rem;
+    line-height: 1.28;
+    margin-bottom: 14px;
+  }
+
+  .hero-desc {
+    font-size: 0.92rem;
+    margin-bottom: 22px;
+  }
+
+  .hero-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+
+  .hero-cta-row > :first-child {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .hero-cta-row .btn {
+    padding: 12px 10px;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .hero-metrics {
+    gap: 10px;
+    padding-top: 18px;
+  }
+
+  .metric-item strong {
+    font-size: 0.92rem;
+  }
+
+  .metric-item span {
+    font-size: 0.72rem;
+  }
+
+  .hero-art-footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .world-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .world-card {
+    padding: 20px;
+  }
+
+  .game-shell,
+  .viewer-shell {
+    padding: 14px 16px 48px;
+  }
+
+  .viewer-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .viewer-toolbar-left,
+  .viewer-toolbar-right {
+    width: 100%;
+  }
+
+  .viewer-toolbar-right {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .viewer-toolbar-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .viewer-mode-btn[data-vmode="double"] {
+    display: none;
+  }
+
+  .viewer-nav-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .viewer-nav-footer .btn {
+    width: 100%;
+  }
+
+  .modal {
+    padding: 20px 16px;
+  }
+}
