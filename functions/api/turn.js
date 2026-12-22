@@ -11,7 +11,7 @@ export async function onRequestPost(context) {
     return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { systemPrompt, userPrompt } = body || {};
+  const { systemPrompt, userPrompt, jsonMode = true } = body || {};
   if (!systemPrompt || !userPrompt) {
     return Response.json({ error: 'Missing prompt fields' }, { status: 400 });
   }
@@ -19,16 +19,16 @@ export async function onRequestPost(context) {
   if (env.GEMINI_API_KEY) {
     const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    const generationConfig = { temperature: jsonMode ? 0.75 : 0.92 };
+    if (jsonMode) generationConfig.responseMimeType = 'application/json';
+
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.9,
-          responseMimeType: 'application/json'
-        }
+        generationConfig
       })
     });
 
