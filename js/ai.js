@@ -14,33 +14,41 @@ export function saveAISettings(settings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-function buildSystemPrompt(world, state) {
+function buildSystemPrompt(world, state, roll) {
   const npcText = state.npcs.map(n => `${n.name}(${n.role}, 신뢰도 ${n.trust}/100)`).join(', ');
-  return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 마스터 스토리텔러입니다.
+  const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
+  const diceText = roll
+    ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
+    : '판정 없음';
+  return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}
 배경: ${world.premise}
 원작 예고: ${state.currentOmen}
-플레이어: ${state.playerName} (신분: ${state.roleName})
-현재 상태: 턴 ${state.turn}/${world.maxTurns}, 체력 ${state.hp}/100, ${world.mpLabel} ${state.mp}/100, 원작 이탈률 ${state.divergence}%
+플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName})
+통합 6대 능력치: ${statText}
+현재 상태: 턴 ${state.turn}/${world.maxTurns}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
 주요 인물: ${npcText}
 소지품: ${state.inventory.join(', ') || '없음'}
+이번 턴 D20 주사위 판정 결과 (반드시 이 결과를 서사에 충실히 반영할 것):
+${diceText}
 
 규칙:
 1. 몰입감 있는 한국어 웹소설 문체로 2~4문단(공백 포함 250~450자) 작성하세요.
-2. 플레이어의 선택/자유행동을 충실히 반영해 원작의 전개를 바꾸세요.
-3. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
+2. 주사위가 '대성공'이면 기적적인 성과와 보상을, '실패/대실패'면 실질적인 위기나 역풍을 생생히 묘사하세요.
+3. 플레이어의 기원(무림인/판타지/로봇/외계인/현대인) 특성을 살려 서사에 녹여내세요.
+4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
 {
   "narrative": "서사 텍스트",
-  "hpDelta": -10에서 10 사이 정수,
+  "hpDelta": -20에서 10 사이 정수,
   "mpDelta": -15에서 10 사이 정수,
-  "divergenceDelta": 5에서 25 사이 정수,
+  "divergenceDelta": 5에서 30 사이 정수,
   "npcTrustDelta": [{"id": "${state.npcs[0].id}", "delta": -10에서 20 사이 정수}],
   "newItem": "새로 얻은 아이템명 또는 빈 문자열",
   "omen": "다음 원작 타임라인 예고 한 줄",
   "choices": [
-    {"text": "선택지 1", "hint": "짧은 힌트"},
-    {"text": "선택지 2", "hint": "짧은 힌트"},
-    {"text": "선택지 3", "hint": "짧은 힌트"}
+    {"text": "선택지 1", "hint": "무력(PWR) DC 14", "stat": "PWR", "dc": 14},
+    {"text": "선택지 2", "hint": "이능(ARC) DC 14", "stat": "ARC", "dc": 14},
+    {"text": "선택지 3", "hint": "영향력(INF) DC 13", "stat": "INF", "dc": 13}
   ],
   "isEnding": ${state.turn >= world.maxTurns ? 'true' : 'false'},
   "endingTitle": "엔딩일 때만 칭호 (아니면 빈 문자열)"
@@ -54,13 +62,14 @@ function parseAIJson(text) {
   return JSON.parse(match[0]);
 }
 
-export async function requestAITurn(world, state, userAction, settings) {
+export async function requestAITurn(world, state, userAction, settings, roll = null) {
   const historySummary = state.log
+    .filter(e => e.type === 'player' || e.type === 'narrator')
     .slice(-6)
     .map(entry => `${entry.type === 'player' ? '플레이어' : '서사'}: ${entry.text}`)
     .join('\n');
 
-  const systemPrompt = buildSystemPrompt(world, state);
+  const systemPrompt = buildSystemPrompt(world, state, roll);
   const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 JSON으로 생성하세요.`;
 
   // 1) Server proxy mode (Cloudflare Pages Function /api/turn)

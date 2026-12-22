@@ -1,8 +1,12 @@
-import { WORLDS, UPCOMING_WORLDS } from './worlds.js';
+import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js';
 import {
+  getStatMod,
+  formatMod,
   loadWorldSave,
   clearWorldSave,
   createInitialState,
+  inferStatFromText,
+  rollD20Check,
   runDemoTurn,
   applyTurnResult,
   exportNovelSummary
@@ -12,7 +16,10 @@ import { loadAISettings, saveAISettings, requestAITurn } from './ai.js';
 let currentWorld = null;
 let currentState = null;
 let selectedEntryWorld = null;
-let selectedRoleId = null;
+let selectedOriginId = ORIGINS[0].id;
+let selectedClass = ORIGINS[0].classes[0];
+let allocatedStats = { ...ORIGINS[0].classes[0].stats };
+let bonusPoints = 5;
 let aiSettings = loadAISettings();
 let isBusy = false;
 
@@ -63,8 +70,8 @@ function renderLobby() {
         <h3>${world.title}</h3>
         <p class="world-premise">${world.premise}</p>
         <div class="world-meta">
-          <span class="meta-chip">역할 ${world.roles.length}종</span>
-          <span class="meta-chip">주요 인물 ${world.npcs.length}명</span>
+          <span class="meta-chip">5대 기원 크로스오버</span>
+          <span class="meta-chip">🎲 D20 판정</span>
           <span class="meta-chip">자유입력 지원</span>
         </div>
       </div>
@@ -113,29 +120,104 @@ function renderLobby() {
   });
 }
 
+function selectClassPreset(cls) {
+  selectedClass = cls;
+  allocatedStats = { ...cls.stats };
+  bonusPoints = 5;
+  renderStatAllocator();
+}
+
+function renderOriginTabs() {
+  const box = $('originTabs');
+  box.innerHTML = '';
+  for (const origin of ORIGINS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `origin-tab ${origin.id === selectedOriginId ? 'active' : ''}`;
+    btn.textContent = origin.label;
+    btn.addEventListener('click', () => {
+      selectedOriginId = origin.id;
+      selectClassPreset(origin.classes[0]);
+      renderOriginTabs();
+      renderClassOptions();
+    });
+    box.appendChild(btn);
+  }
+}
+
+function renderClassOptions() {
+  const origin = ORIGINS.find(o => o.id === selectedOriginId) || ORIGINS[0];
+  const roleList = $('roleOptions');
+  roleList.innerHTML = '';
+  for (const cls of origin.classes) {
+    const div = document.createElement('div');
+    div.className = `role-option ${cls.id === selectedClass.id ? 'selected' : ''}`;
+    const topStats = STAT_DEFS
+      .map(s => ({ name: s.name, val: cls.stats[s.key] }))
+      .sort((a, b) => b.val - a.val)
+      .slice(0, 2)
+      .map(s => `${s.name} ${s.val}`)
+      .join(' · ');
+    div.innerHTML = `
+      <strong>${cls.name}</strong>
+      <span>${cls.desc} (특화: ${topStats})</span>
+    `;
+    div.addEventListener('click', () => {
+      selectClassPreset(cls);
+      renderClassOptions();
+    });
+    roleList.appendChild(div);
+  }
+}
+
+function renderStatAllocator() {
+  $('bonusPointsBadge').textContent = `남은 포인트: ${bonusPoints}`;
+  const box = $('statAllocator');
+  box.innerHTML = '';
+  for (const def of STAT_DEFS) {
+    const base = selectedClass.stats[def.key];
+    const current = allocatedStats[def.key];
+    const row = document.createElement('div');
+    row.className = 'alloc-row';
+    row.innerHTML = `
+      <span class="alloc-label">${def.name}<small>${def.key}</small></span>
+      <div class="alloc-ctrl">
+        <button type="button" class="alloc-btn" data-minus="${def.key}" ${current <= base ? 'disabled' : ''}>-</button>
+        <span class="alloc-val">${current}</span>
+        <button type="button" class="alloc-btn" data-plus="${def.key}" ${bonusPoints <= 0 || current >= 20 ? 'disabled' : ''}>+</button>
+      </div>
+    `;
+    row.querySelector('[data-minus]').addEventListener('click', () => {
+      if (allocatedStats[def.key] > base) {
+        allocatedStats[def.key] -= 1;
+        bonusPoints += 1;
+        renderStatAllocator();
+      }
+    });
+    row.querySelector('[data-plus]').addEventListener('click', () => {
+      if (bonusPoints > 0 && allocatedStats[def.key] < 20) {
+        allocatedStats[def.key] += 1;
+        bonusPoints -= 1;
+        renderStatAllocator();
+      }
+    });
+    box.appendChild(row);
+  }
+}
+
 function openEntryModal(world) {
   selectedEntryWorld = world;
-  selectedRoleId = world.roles[0].id;
+  selectedOriginId = world.theme === 'murim' ? 'murim' : world.id === 'neo-kangho-rift' ? 'robot' : 'fantasy';
+  const origin = ORIGINS.find(o => o.id === selectedOriginId) || ORIGINS[0];
+  selectClassPreset(origin.classes[0]);
+
   $('entryWorldTitle').textContent = world.title;
   $('entryWorldPremise').textContent = world.premise;
   $('playerNameInput').value = localStorage.getItem('nanip_last_name') || '';
 
-  const roleList = $('roleOptions');
-  roleList.innerHTML = '';
-  for (const role of world.roles) {
-    const div = document.createElement('div');
-    div.className = `role-option ${role.id === selectedRoleId ? 'selected' : ''}`;
-    div.innerHTML = `
-      <strong>${role.name}</strong>
-      <span>${role.desc} (체력 ${role.hp} · ${world.mpLabel} ${role.mp})</span>
-    `;
-    div.addEventListener('click', () => {
-      selectedRoleId = role.id;
-      roleList.querySelectorAll('.role-option').forEach(el => el.classList.remove('selected'));
-      div.classList.add('selected');
-    });
-    roleList.appendChild(div);
-  }
+  renderOriginTabs();
+  renderClassOptions();
+  renderStatAllocator();
 
   $('entryModal').classList.remove('hidden');
   $('playerNameInput').focus();
@@ -161,7 +243,7 @@ function renderGame() {
   const s = currentState;
 
   $('gameWorldTitle').textContent = w.title;
-  $('gamePlayerMeta').textContent = `${s.playerName} (${s.roleName}) · Turn ${s.turn}`;
+  $('gamePlayerMeta').textContent = `${s.playerName} (${s.originName || '이방인'} · ${s.roleName}) · Turn ${s.turn}`;
 
   // Divergence
   $('divergencePercent').textContent = `${s.divergence}%`;
@@ -169,12 +251,28 @@ function renderGame() {
   $('divergenceStatus').textContent =
     s.divergence >= 75 ? '원작 붕괴 임박' : s.divergence >= 40 ? '세계선 변동 중' : '원작 유지 중';
 
-  // Stats
-  $('hpVal').textContent = `${s.hp} / 100`;
-  $('hpBar').style.width = `${s.hp}%`;
+  // HP / MP
+  const maxHp = s.maxHp || 100;
+  const maxMp = s.maxMp || 100;
+  $('hpVal').textContent = `${s.hp} / ${maxHp}`;
+  $('hpBar').style.width = `${Math.round((s.hp / maxHp) * 100)}%`;
   $('mpName').textContent = w.mpLabel;
-  $('mpVal').textContent = `${s.mp} / 100`;
-  $('mpBar').style.width = `${s.mp}%`;
+  $('mpVal').textContent = `${s.mp} / ${maxMp}`;
+  $('mpBar').style.width = `${Math.round((s.mp / maxMp) * 100)}%`;
+
+  // Omni 6 Stats
+  $('originBadge').textContent = s.originName || '통합';
+  const statGrid = $('omniStatGrid');
+  statGrid.innerHTML = STAT_DEFS.map(def => {
+    const val = s.stats?.[def.key] ?? 10;
+    const mod = formatMod(getStatMod(val));
+    return `
+      <div class="omni-stat-cell" title="${def.desc}">
+        <span class="omni-stat-name">${def.name}</span>
+        <span class="omni-stat-val">${val}</span><span class="omni-stat-mod">${mod}</span>
+      </div>
+    `;
+  }).join('');
 
   // NPCs
   const npcBox = $('npcList');
@@ -195,7 +293,7 @@ function renderGame() {
   // Inventory
   const inv = $('inventoryList');
   inv.innerHTML = s.inventory.length
-    ? s.inventory.map(item => `<span class="item-chip">${item}</span>`).join('')
+    ? s.inventory.map(item => `<span class="item-chip">${escapeHtml(item)}</span>`).join('')
     : '<span class="npc-role">소지품 없음</span>';
 
   // Omen
@@ -213,6 +311,19 @@ function renderGame() {
     } else if (entry.type === 'player') {
       wrap.classList.add('entry-player');
       wrap.textContent = entry.text;
+    } else if (entry.type === 'dice') {
+      const r = entry.roll;
+      wrap.classList.add('entry-dice', r.outcome);
+      wrap.innerHTML = `
+        <div class="dice-left">
+          <div class="dice-die">${r.d20}</div>
+          <div class="dice-detail">
+            <strong>🎲 ${escapeHtml(r.statName)}(${r.statKey}) D20 판정</strong>
+            <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (목표 DC ${r.dc})</span>
+          </div>
+        </div>
+        <span class="dice-outcome">${escapeHtml(r.outcomeLabel)}</span>
+      `;
     } else if (entry.type === 'system') {
       wrap.classList.add('entry-system');
       wrap.innerHTML = entry.deltas
@@ -243,35 +354,40 @@ function renderGame() {
         <span>${idx + 1}. ${escapeHtml(choice.text)}</span>
         ${choice.hint ? `<span class="choice-hint">${escapeHtml(choice.hint)}</span>` : ''}
       `;
-      btn.addEventListener('click', () => handleAction(choice.text, choice.tag || null));
+      btn.addEventListener('click', () => handleAction(choice.text, choice));
       choicesBox.appendChild(btn);
     });
 
     $('freeInput').disabled = isBusy;
     $('freeSubmitBtn').disabled = isBusy;
-    $('freeSubmitBtn').textContent = isBusy ? '전개 중...' : '난입 실행';
+    $('freeSubmitBtn').textContent = isBusy ? '🎲 판정 중...' : '🎲 난입 실행';
   }
 }
 
-async function handleAction(actionText, choiceTag = null) {
+async function handleAction(actionText, choiceMeta = null) {
   if (isBusy || !actionText.trim()) return;
   isBusy = true;
   renderGame();
+
+  const inferred = inferStatFromText(actionText);
+  const statKey = choiceMeta?.stat || inferred.stat;
+  const dc = choiceMeta?.dc || inferred.dc;
+  const roll = rollD20Check(currentState.stats, statKey, dc);
 
   try {
     let result = null;
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
-        result = await requestAITurn(currentWorld, currentState, actionText, aiSettings);
+        result = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll);
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
       }
     }
     if (!result) {
-      await new Promise(r => setTimeout(r, 320));
-      result = runDemoTurn(currentWorld, currentState, actionText, choiceTag);
+      await new Promise(r => setTimeout(r, 340));
+      result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
-    currentState = applyTurnResult(currentState, currentWorld, actionText, result);
+    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll);
   } finally {
     isBusy = false;
     $('freeInput').value = '';
@@ -298,8 +414,7 @@ function initEvents() {
     if (!selectedEntryWorld) return;
     const name = $('playerNameInput').value.trim() || '이방인';
     localStorage.setItem('nanip_last_name', name);
-    const role = selectedEntryWorld.roles.find(r => r.id === selectedRoleId) || selectedEntryWorld.roles[0];
-    const state = createInitialState(selectedEntryWorld, name, role);
+    const state = createInitialState(selectedEntryWorld, name, selectedClass, allocatedStats);
     closeEntryModal();
     enterGame(selectedEntryWorld, state);
   });
@@ -321,7 +436,7 @@ function initEvents() {
     const text = exportNovelSummary(currentWorld, currentState);
     try {
       await navigator.clipboard.writeText(text);
-      showToast('내가 만든 외전 소설 로그가 클립보드에 복사되었습니다!');
+      showToast('주사위 기록이 포함된 외전 소설 로그가 복사되었습니다!');
     } catch {
       showToast('복사에 실패했습니다. 브라우저 권한을 확인해 주세요.');
     }

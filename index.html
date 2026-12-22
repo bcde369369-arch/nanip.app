@@ -53,9 +53,9 @@
         소설 속 결정적 순간에 직접 난입해 원작의 운명을 뒤바꾸는 AI 텍스트 RPG.
       </p>
       <div class="hero-stats">
-        <span><strong>3개</strong> 런칭 세계관 즉시 플레이</span>
-        <span><strong>원작 이탈률</strong> 실시간 세계선 시스템</span>
-        <span><strong>선택지 + 자유입력</strong> 하이브리드 난입</span>
+        <span><strong>4개</strong> 멀티버스·장르 세계관</span>
+        <span><strong>통합 6대 능력치</strong> 무림·판타지·로봇·외계인</span>
+        <span><strong>🎲 D20 주사위</strong> TRPG 판정 엔진</span>
       </div>
     </section>
 
@@ -101,6 +101,14 @@
           <div class="stat-head"><span id="mpName">마력</span><span id="mpVal">100 / 100</span></div>
           <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
         </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>통합 6대 능력치</span>
+          <span id="originBadge" style="color:var(--accent);">기원</span>
+        </div>
+        <div id="omniStatGrid" class="omni-stat-grid"></div>
       </div>
 
       <div class="panel">
@@ -174,8 +182,20 @@
           <input id="playerNameInput" type="text" placeholder="예: 카이, 도윤, 서연" maxlength="20" required />
         </div>
         <div class="field">
-          <label>시작 신분 선택</label>
+          <label>기원 (Origin) 선택 — 어떤 존재로 난입할까요?</label>
+          <div id="originTabs" class="origin-tabs"></div>
+        </div>
+        <div class="field">
+          <label>직업 / 클래스 선택</label>
           <div id="roleOptions" class="role-grid"></div>
+        </div>
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+            <label style="margin:0;">통합 6대 능력치 커스터마이즈</label>
+            <span id="bonusPointsBadge" class="save-badge">남은 포인트: 5</span>
+          </div>
+          <div id="statAllocator" class="stat-allocator"></div>
+          <p class="field-help">무력·기동·내구·이능·감각·영향력은 모든 세계관의 D20 주사위 판정에 반영됩니다.</p>
         </div>
         <button class="btn btn-primary" type="submit" style="width:100%;">소설 속으로 난입하기</button>
       </form>
