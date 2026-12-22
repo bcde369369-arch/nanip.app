@@ -1,0 +1,18 @@
+# Changelog
+
+## [0.4.0] - 2026-12-23 (Phase 0 Master Plan & Architecture)
+- `NANIP PROJECT MASTER PLAN v1.0` 기반 전체 프로젝트 분석 및 아키텍처 설계 완료
+- `AGENTS.md`, `README.md`, 및 `docs/` 설계 문서 12종 신규 작성
+
+## [0.3.0] - 2026-12-22 (Minimal Luxury TRPG Redesign)
+- 미니멀 럭셔리 TRPG D20 히어로 아트워크 생성 (`assets/hero-trpg.jpg`)
+- 다크 옵시디언 × 샴페인 골드 에디토리얼 UI 리디자인 및 메인 D20 운명 테스트 추가
+
+## [0.2.0] - 2026-12-22 (Omni-6 Stats, 5 Origins & D20 Engine)
+- 통합 6대 능력치(`PWR/AGI/VIT/ARC/SNS/INF`) 및 +5 보너스 스탯 분배 추가
+- 5대 기원(무림인/판타지/기계·로봇/외계인/현대인) 11종 클래스 크로스오버 난입 지원
+- 멀티버스 세계관(`균열 도시 네오-강호`) 및 D20 주사위 판정 엔진 탑재
+
+## [0.1.0] - 2026-12-22 (Initial MVP & PWA)
+- GitHub 저장소 생성 및 Cloudflare Pages (`https://nanip.app`) 커스텀 도메인 + SSL 연결
+- 3개 초기 세계관, 선택지+자유입력 플레이 루프, 커스텀 아이콘 & PWA(`manifest.webmanifest`, `sw.js`) 배포
