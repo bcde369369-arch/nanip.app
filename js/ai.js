@@ -7,10 +7,10 @@ const STORAGE_KEY = 'nanip_ai_settings_v2';
 export function loadAISettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { mode: 'server', provider: 'gemini', apiKey: '', model: 'gemini-2.5-flash' };
-    return { mode: 'server', provider: 'gemini', apiKey: '', model: 'gemini-2.5-flash', ...JSON.parse(raw) };
+    if (!raw) return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash' };
+    return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash', ...JSON.parse(raw) };
   } catch {
-    return { mode: 'server', provider: 'gemini', apiKey: '', model: 'gemini-2.5-flash' };
+    return { mode: 'server', tier: 'hybrid', provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash' };
   }
 }
 
@@ -102,7 +102,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     const res = await fetch('/api/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true })
+      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', tier: settings.tier || 'hybrid' })
     });
     if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
     const data = await res.json();
@@ -197,7 +197,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
     const res = await fetch('/api/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true })
+      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', tier: settings.tier || 'hybrid' })
     });
     if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
     const data = await res.json();
@@ -264,7 +264,7 @@ export async function requestAIDraftPrologue(draftInput, settings) {
     const res = await fetch('/api/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: false })
+      body: JSON.stringify({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', tier: settings.tier || 'hybrid' })
     });
     if (!res.ok) throw new Error(`서버 AI 오류 (${res.status})`);
     const data = await res.json();

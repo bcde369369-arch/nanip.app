@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.3';
+import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.4';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -120,7 +120,8 @@ function updateAIBadge() {
     label.textContent = `실시간 AI (${aiSettings.provider === 'gemini' ? 'Gemini' : 'OpenAI'})`;
   } else if (aiSettings.mode === 'server') {
     btn.classList.add('active-ai');
-    label.textContent = '실시간 AI (서버)';
+    const tierName = aiSettings.tier === 'pro' ? '3.1 Pro' : aiSettings.tier === 'fast' ? '2.5 Flash' : '하이브리드';
+    label.textContent = `실시간 AI (${tierName})`;
   } else {
     btn.classList.remove('active-ai');
     label.textContent = '스토리 엔진 (무료)';
@@ -1982,6 +1983,7 @@ function initEvents() {
   // AI Settings Modal
   $('aiSettingsBtn').addEventListener('click', () => {
     $('aiModeSelect').value = aiSettings.mode;
+    $('aiTierSelect').value = aiSettings.tier || 'hybrid';
     $('aiProviderSelect').value = aiSettings.provider;
     $('aiApiKeyInput').value = aiSettings.apiKey || '';
     toggleByokFields();
@@ -1995,9 +1997,10 @@ function initEvents() {
     e.preventDefault();
     aiSettings = {
       mode: $('aiModeSelect').value,
+      tier: $('aiTierSelect').value || 'hybrid',
       provider: $('aiProviderSelect').value,
       apiKey: $('aiApiKeyInput').value.trim(),
-      model: $('aiProviderSelect').value === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'
+      model: $('aiProviderSelect').value === 'gemini' ? 'gemini-3.5-flash' : 'gpt-4o-mini'
     };
     saveAISettings(aiSettings);
     updateAIBadge();
@@ -2097,8 +2100,10 @@ function updateCloudUI(user) {
 }
 
 function toggleByokFields() {
-  const isByok = $('aiModeSelect').value === 'byok';
-  $('byokFields').classList.toggle('hidden', !isByok);
+  const mode = $('aiModeSelect').value;
+  $('byokFields').classList.toggle('hidden', mode !== 'byok');
+  const tierField = $('serverTierField');
+  if (tierField) tierField.classList.toggle('hidden', mode !== 'server');
 }
 
 function initPWA() {

@@ -1,5 +1,16 @@
 // Cloudflare Pages Function: POST /api/turn
-// Set GEMINI_API_KEY (or OPENAI_API_KEY) in Cloudflare Pages Environment Variables to enable server-side live AI.
+// Smart Model Tiering: Gemini 3.5 Flash (turns) + Gemini 3.1 Pro (Story DNA / Draft) + Auto-Fallback
+
+function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', envModel = '') {
+  if (envModel) return [envModel, 'gemini-2.5-flash'];
+  if (tier === 'pro') return ['gemini-3.1-pro-preview', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+  if (tier === 'fast') return ['gemini-2.5-flash'];
+  // Default: hybrid (recommended)
+  if (task === 'dna' || task === 'draft') {
+    return ['gemini-3.1-pro-preview', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+  }
+  return ['gemini-3.5-flash', 'gemini-2.5-flash'];
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -11,33 +22,43 @@ export async function onRequestPost(context) {
     return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { systemPrompt, userPrompt, jsonMode = true } = body || {};
+  const { systemPrompt, userPrompt, jsonMode = true, task = 'turn', tier = 'hybrid' } = body || {};
   if (!systemPrompt || !userPrompt) {
     return Response.json({ error: 'Missing prompt fields' }, { status: 400 });
   }
 
   if (env.GEMINI_API_KEY) {
-    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-    const generationConfig = { temperature: jsonMode ? 0.75 : 0.92 };
+    const models = resolveGeminiModelChain(tier, task, env.GEMINI_MODEL || '');
+    const generationConfig = { temperature: jsonMode ? 0.72 : 0.92 };
     if (jsonMode) generationConfig.responseMimeType = 'application/json';
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig
-      })
-    });
-
-    if (!res.ok) {
-      return Response.json({ error: `Gemini upstream error (${res.status})` }, { status: 502 });
+    let lastStatus = 502;
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig
+          })
+        });
+        if (!res.ok) {
+          lastStatus = res.status;
+          continue; // Auto-fallback to next model in chain
+        }
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (text) {
+          return Response.json({ text, modelUsed: model });
+        }
+      } catch {
+        continue;
+      }
     }
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return Response.json({ text });
+    return Response.json({ error: `Gemini upstream error (${lastStatus})` }, { status: 502 });
   }
 
   if (env.OPENAI_API_KEY) {
@@ -50,7 +71,7 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify({
         model,
-        response_format: { type: 'json_object' },
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -63,7 +84,7 @@ export async function onRequestPost(context) {
     }
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content || '';
-    return Response.json({ text });
+    return Response.json({ text, modelUsed: model });
   }
 
   return Response.json(

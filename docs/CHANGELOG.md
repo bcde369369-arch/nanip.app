@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.4] - 2026-12-23 (High-Performance Hybrid AI: Gemini 3.5 Flash + 3.1 Pro)
+- **지능형 모델 티어링 (`functions/api/turn.js`, `js/ai.js`)**:
+  - 일반 TRPG 턴: **`gemini-3.5-flash`** (쾌적한 속도 + 고품질 웹소설 문체)
+  - 서재 Story DNA 정밀 추출 & AI 프롤로그 집필: **`gemini-3.1-pro-preview`** (최상급 문맥 분석·필력)
+  - 장애/할당량 초과 시 **`gemini-2.5-flash`** 자동 폴백 안전망 적용
+- AI 설정 모달에서 `🔥 고성능 하이브리드 (추천)` / `👑 최상급 Pro` / `⚡ 초고속` 자유 선택 지원
+- 자동 테스트 **15/15 통과**, PWA `sw.js` v24 배포
+
 ## [1.3.0] - 2026-12-23 (Premium Web-Novel Reader UX: Zen, Settings, TTS, Auto-Scroll)
 - **몰입 독서 모드 (`⛶ 몰입`)**: 상단 바·툴바 숨김 및 우측 상단 `✕ 몰입 해제` 플로팅 버튼
 - **`⚙️ 보기 설정` 패널**: 글꼴(명조체/고딕체), 글자 크기(`13~26px`), 줄 간격(`1.6~2.4`), 좌우 여백(좁게/보통/넓게), **4종 테마(종이책 · 다크 · OLED 리얼블랙 · 화이트)**
