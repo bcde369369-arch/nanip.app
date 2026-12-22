@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -134,8 +134,8 @@
     <div class="viewer-toolbar">
       <div class="viewer-toolbar-left">
         <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; padding:8px 15px; font-size:0.84rem;">
-          📂 소설 / 압축 열기 (.zip·.epub·.txt)
-          <input id="viewerFileInput" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
+          📂 소설 / 압축 열기 (.zip·.rar·.epub·.txt)
+          <input id="viewerFileInput" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
         </label>
         <select id="viewerChapterSelect" class="viewer-select hidden" aria-label="회차 선택"></select>
       </div>
@@ -157,12 +157,12 @@
       <span class="eyebrow">NANIP ARCHIVE READER</span>
       <h2>소설책을 바로 읽고, 원하는 장면에 난입하세요</h2>
       <p>
-        <strong>.zip</strong> 압축 소설, <strong>.epub</strong> 전자책, <strong>.txt / .md</strong> 원고를<br />
+        <strong>.zip · .rar</strong> 압축 소설, <strong>.epub</strong> 전자책, <strong>.txt / .md</strong> 원고를<br />
         압축 해제 없이 브라우저에서 바로 열어 회차별로 감상할 수 있습니다. (UTF-8 / EUC-KR 자동 복구)
       </p>
       <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer;">
         📂 내 PC에서 소설 / 압축 파일 열기
-        <input id="viewerEmptyFileInput" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
+        <input id="viewerEmptyFileInput" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
       </label>
     </section>
 
@@ -425,10 +425,10 @@
 
           <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px;">
-              <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md / .zip / .epub 자동 해제)</label>
+              <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md / .zip / .rar / .epub 자동 해제)</label>
               <label class="hero-roll-btn" style="cursor:pointer; margin:0;">
                 📂 파일 / 압축 불러오기
-                <input id="studioNovelFile" type="file" accept=".txt,.md,.zip,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/epub+zip" class="hidden" />
+                <input id="studioNovelFile" type="file" accept=".txt,.md,.zip,.rar,.epub,.html,.htm,text/plain,text/markdown,application/zip,application/x-rar-compressed,application/vnd.rar,application/epub+zip" class="hidden" />
               </label>
             </div>
             <textarea
@@ -656,6 +656,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.0.1"></script>
+  <script type="module" src="./js/app.js?v=1.0.2"></script>
 </body>
 </html>

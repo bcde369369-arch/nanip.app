@@ -170,16 +170,79 @@ export function splitTextIntoChapters(text, fallbackTitle = '본문') {
   return [{ title: fallbackTitle, content: cleaned }];
 }
 
+let cachedUnrarMod = null;
+let cachedUnrarWasm = null;
+
+export async function extractTextEntriesFromRar(arrayBuffer) {
+  if (!cachedUnrarMod) {
+    cachedUnrarMod = await import('https://esm.sh/node-unrar-js@2.0.2');
+  }
+  if (!cachedUnrarWasm) {
+    const wasmRes = await fetch('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/esm/js/unrar.wasm');
+    if (!wasmRes.ok) {
+      throw new Error('RAR 해제 엔진(WASM)을 불러오지 못했습니다. 네트워크 상태를 확인해 주세요.');
+    }
+    cachedUnrarWasm = await wasmRes.arrayBuffer();
+  }
+
+  const extractor = await cachedUnrarMod.createExtractorFromData({
+    wasmBinary: cachedUnrarWasm,
+    data: arrayBuffer
+  });
+
+  const extracted = extractor.extract();
+  const entries = [];
+  for (const file of extracted.files) {
+    if (file.fileHeader?.flags?.directory) continue;
+    const name = file.fileHeader?.name || '';
+    if (!name || name.includes('__MACOSX/')) continue;
+    const lower = name.toLowerCase();
+    if (!/\.(txt|md|xhtml|html|htm)$/.test(lower)) continue;
+    if (!file.extraction || file.extraction.length === 0) continue;
+
+    const decoded = decodeKoreanBytes(file.extraction);
+    const content = /\.(xhtml|html|htm)$/.test(lower) ? stripHtmlToText(decoded) : decoded.trim();
+    if (content.length > 0) {
+      entries.push({ name, content });
+    }
+  }
+
+  entries.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' }));
+  return entries;
+}
+
 export async function importNovelFile(file) {
   const fileName = file?.name || 'novel.txt';
   const lower = fileName.toLowerCase();
   const titleSuggestion = fileName.replace(/\.[^.]+$/, '');
 
-  if (/\.(rar|7z|alz|egg)$/.test(lower)) {
-    throw new Error('RAR/7Z/ALZ 압축은 브라우저에서 직접 풀 수 없습니다. .zip 또는 .epub 형식으로 변환해 올려주세요.');
+  if (/\.(7z|alz|egg)$/.test(lower)) {
+    throw new Error('7Z/ALZ/EGG 압축은 지원되지 않습니다. .zip, .rar 또는 .epub 형식으로 변환해 올려주세요.');
   }
 
   const ab = await file.arrayBuffer();
+
+  if (lower.endsWith('.rar')) {
+    const entries = await extractTextEntriesFromRar(ab);
+    if (entries.length === 0) {
+      throw new Error('RAR 압축 파일 안에서 읽을 수 있는 소설 텍스트(.txt/.md/.xhtml)를 찾지 못했습니다.');
+    }
+    const chapters =
+      entries.length === 1
+        ? splitTextIntoChapters(entries[0].content, entries[0].name.split('/').pop().replace(/\.[^.]+$/, '') || titleSuggestion)
+        : entries.map((e, i) => ({
+            title: e.name.split('/').pop().replace(/\.[^.]+$/, '') || `${i + 1}화`,
+            content: e.content
+          }));
+    const merged = chapters.map(c => c.content).join('\n\n');
+    return {
+      text: merged,
+      chapters,
+      fileCount: chapters.length,
+      format: 'RAR',
+      titleSuggestion
+    };
+  }
 
   if (/\.(zip|epub)$/.test(lower)) {
     const entries = await extractTextEntriesFromZip(ab);
