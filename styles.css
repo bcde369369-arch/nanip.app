@@ -90,12 +90,17 @@ button, input, select, textarea {
 
 .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   cursor: pointer;
   background: none;
   border: none;
   text-align: left;
+}
+
+.brand-icon {
+  border-radius: 8px;
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 
 .brand-ko {

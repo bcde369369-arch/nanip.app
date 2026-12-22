@@ -366,6 +366,39 @@ function toggleByokFields() {
   $('byokFields').classList.toggle('hidden', !isByok);
 }
 
+function initPWA() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
+  let deferredPrompt = null;
+  const installBtn = $('installAppBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.classList.add('hidden');
+    if (choice.outcome === 'accepted') {
+      showToast('난입(NANIP) 앱이 설치되었습니다!');
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBtn.classList.add('hidden');
+  });
+}
+
 initEvents();
+initPWA();
 updateAIBadge();
 renderLobby();

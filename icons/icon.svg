@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#2e1065" />
+      <stop offset="48%" stop-color="#120b24" />
+      <stop offset="100%" stop-color="#07060d" />
+    </radialGradient>
+    <radialGradient id="portalGlow" cx="50%" cy="42%" r="36%">
+      <stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.95" />
+      <stop offset="28%" stop-color="#c084fc" stop-opacity="0.72" />
+      <stop offset="65%" stop-color="#6366f1" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="riftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="30%" stop-color="#e879f9" />
+      <stop offset="70%" stop-color="#a855f7" />
+      <stop offset="100%" stop-color="#6366f1" />
+    </linearGradient>
+    <linearGradient id="bookLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b1e4a" />
+      <stop offset="100%" stop-color="#140f26" />
+    </linearGradient>
+    <linearGradient id="bookRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#312257" />
+      <stop offset="100%" stop-color="#17112b" />
+    </linearGradient>
+    <linearGradient id="edgeGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#818cf8" />
+      <stop offset="50%" stop-color="#e879f9" />
+      <stop offset="100%" stop-color="#c084fc" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed midnight background -->
+  <rect width="512" height="512" fill="url(#bgGlow)" />
+
+  <!-- Ambient portal halo -->
+  <circle cx="256" cy="216" r="172" fill="url(#portalGlow)" />
+
+  <!-- Outer subtle portal rings -->
+  <ellipse cx="256" cy="214" rx="116" ry="128" fill="none" stroke="#a855f7" stroke-opacity="0.28" stroke-width="3" />
+  <ellipse cx="256" cy="214" rx="84" ry="104" fill="none" stroke="#e879f9" stroke-opacity="0.45" stroke-width="2.5" />
+
+  <!-- Dimensional vertical rift -->
+  <path d="M256 76 C296 144 304 220 256 324 C208 220 216 144 256 76 Z" fill="url(#riftGrad)" opacity="0.92" />
+  <path d="M256 106 C276 158 280 218 256 300 C232 218 236 158 256 106 Z" fill="#ffffff" opacity="0.88" />
+
+  <!-- Open novel book base -->
+  <path d="M96 346 C144 316 206 320 256 350 L256 416 C204 388 146 384 96 406 Z" fill="url(#bookLeft)" stroke="url(#edgeGlow)" stroke-width="4" stroke-linejoin="round" />
+  <path d="M416 346 C368 316 306 320 256 350 L256 416 C308 388 366 384 416 406 Z" fill="url(#bookRight)" stroke="url(#edgeGlow)" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- Rising glowing pages -->
+  <path d="M120 330 C164 302 214 308 256 338" fill="none" stroke="#d8b4fe" stroke-width="3.5" stroke-linecap="round" opacity="0.75" />
+  <path d="M392 330 C348 302 298 308 256 338" fill="none" stroke="#d8b4fe" stroke-width="3.5" stroke-linecap="round" opacity="0.75" />
+
+  <!-- Starlight sparks -->
+  <circle cx="176" cy="148" r="5" fill="#fef08a" opacity="0.9" />
+  <circle cx="342" cy="164" r="4" fill="#e879f9" opacity="0.9" />
+  <circle cx="322" cy="112" r="3.5" fill="#c084fc" opacity="0.85" />
+  <circle cx="192" cy="242" r="3.5" fill="#93c5fd" opacity="0.85" />
+  <circle cx="336" cy="252" r="4.5" fill="#fef08a" opacity="0.85" />
+</svg>

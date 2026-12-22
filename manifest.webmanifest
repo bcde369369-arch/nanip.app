@@ -1,0 +1,33 @@
+{
+  "name": "난입 (NANIP) : 또 하나의 세계",
+  "short_name": "난입",
+  "description": "소설을 읽지 마라. 소설 속으로 들어가라. AI 인터랙티브 소설 텍스트 RPG 플랫폼.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07060d",
+  "theme_color": "#07060d",
+  "lang": "ko",
+  "categories": ["games", "entertainment", "books"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
