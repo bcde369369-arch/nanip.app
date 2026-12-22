@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#07060d",
-  "theme_color": "#07060d",
+  "background_color": "#0c0b10",
+  "theme_color": "#0c0b10",
   "lang": "ko",
   "categories": ["games", "entertainment", "books"],
   "icons": [

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v2';
+const CACHE_NAME = 'nanip-pwa-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -12,7 +12,8 @@ const STATIC_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
-  '/icons/favicon-32.png'
+  '/icons/favicon-32.png',
+  '/assets/hero-trpg.jpg'
 ];
 
 self.addEventListener('install', (event) => {

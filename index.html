@@ -9,8 +9,8 @@
   <meta property="og:description" content="소설을 읽지 마라. 소설 속으로 들어가라. ENTER THE STORY. CHANGE YOUR DESTINY." />
   <meta property="og:url" content="https://nanip.app" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://nanip.app/icons/icon-512.png" />
-  <meta name="theme-color" content="#07060d" />
+  <meta property="og:image" content="https://nanip.app/assets/hero-trpg.jpg" />
+  <meta name="theme-color" content="#0c0b10" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="난입" />
@@ -45,32 +45,65 @@
 
   <!-- Lobby View -->
   <main id="lobbyView" class="container">
-    <section class="hero">
-      <span class="eyebrow">ENTER THE STORY. CHANGE YOUR DESTINY.</span>
-      <h1>소설을 읽지 마라.<br />소설 속으로 들어가라.</h1>
-      <p>
-        독자에서 주인공으로. 정해진 결말은 없습니다.<br />
-        소설 속 결정적 순간에 직접 난입해 원작의 운명을 뒤바꾸는 AI 텍스트 RPG.
-      </p>
-      <div class="hero-stats">
-        <span><strong>4개</strong> 멀티버스·장르 세계관</span>
-        <span><strong>통합 6대 능력치</strong> 무림·판타지·로봇·외계인</span>
-        <span><strong>🎲 D20 주사위</strong> TRPG 판정 엔진</span>
+    <section class="hero-split">
+      <div class="hero-copy">
+        <span class="eyebrow">AI INTERACTIVE NOVEL · D20 TRPG</span>
+        <h1>소설을 읽지 마라.<br /><em>소설 속으로 들어가라.</em></h1>
+        <p class="hero-desc">
+          정해진 결말은 없습니다. 무림인·판타지·로봇·외계인 중 원하는 존재로
+          이야기 속에 난입해, D20 주사위와 당신의 선택으로 원작의 운명을 다시 쓰세요.
+        </p>
+        <div class="hero-cta-row">
+          <a href="#worldsSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
+          <button id="heroAiBtn" class="btn btn-secondary" type="button">실시간 AI 설정</button>
+        </div>
+        <div class="hero-metrics">
+          <div class="metric-item">
+            <strong>4 WORLDS</strong>
+            <span>멀티버스 · 장르 세계관</span>
+          </div>
+          <div class="metric-item">
+            <strong>6 STATS</strong>
+            <span>통합 능력치 시스템</span>
+          </div>
+          <div class="metric-item">
+            <strong>D20 ENGINE</strong>
+            <span>주사위 TRPG 판정</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-art-card">
+          <img
+            src="/assets/hero-trpg.jpg"
+            alt="난입 TRPG — 황금과 보라빛으로 빛나는 D20 주사위와 펼쳐진 소설책"
+            class="hero-art-img"
+          />
+          <div class="hero-art-footer">
+            <div id="heroDiceCaption" class="hero-art-caption">
+              <strong>D20 FATE</strong> 주사위를 굴려 오늘의 난입 운을 시험해 보세요
+            </div>
+            <button id="heroRollBtn" class="hero-roll-btn" type="button">🎲 D20 굴리기</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section>
+    <div class="section-divider"></div>
+
+    <section id="worldsSection">
       <div class="section-head">
         <div>
           <h2>난입할 세계관 선택</h2>
-          <p>원작의 비극이 시작되기 직전, 당신의 선택으로 이야기를 다시 쓰세요.</p>
+          <p>원작의 비극이 시작되기 직전, 당신의 선택과 주사위로 세계선을 뒤바꾸세요.</p>
         </div>
       </div>
       <div id="worldGrid" class="world-grid"></div>
     </section>
 
     <footer>
-      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. MVP v0.1</p>
+      <p><strong>NANIP.APP</strong> &mdash; 난입 : 또 하나의 세계. ENTER THE STORY.</p>
     </footer>
   </main>
 
