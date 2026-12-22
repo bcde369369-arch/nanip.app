@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js';
+import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js?v=1.3.3';
 import {
   getStatMod,
   formatMod,
@@ -24,8 +24,8 @@ import {
   restAtLocation,
   preValidateAction,
   exportNovelSummary
-} from './engine.js';
-import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js';
+} from './engine.js?v=1.3.3';
+import { loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.3.3';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -36,7 +36,7 @@ import {
   loadCampaignFromCloud,
   publishWorldToCloud,
   getCloudUser
-} from './cloud.js';
+} from './cloud.js?v=1.3.3';
 import {
   COVER_PALETTES,
   COVER_EMBLEMS,
@@ -49,18 +49,18 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js';
+} from './core/storyDna.js?v=1.3.3';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
   deletePublishedWorld
-} from './studio.js';
+} from './studio.js?v=1.3.3';
 import {
   isSfxEnabled,
   setSfxEnabled,
   playD20RollAnimation
-} from './diceFx.js';
-import { importNovelFile, paginateChapterText } from './core/novelImporter.js';
+} from './diceFx.js?v=1.3.3';
+import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
   trackPageView,
@@ -73,7 +73,7 @@ import {
   isAdminAuthenticated,
   logoutAdminSession,
   verifyAdminPassword
-} from './clairvoyance.js';
+} from './clairvoyance.js?v=1.3.3';
 
 let currentWorld = null;
 let currentState = null;

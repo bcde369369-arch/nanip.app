@@ -6,3 +6,12 @@
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+/styles.css
+  Cache-Control: no-cache, must-revalidate
+
+/js/*
+  Cache-Control: no-cache, must-revalidate
+
+/js/core/*
+  Cache-Control: no-cache, must-revalidate
