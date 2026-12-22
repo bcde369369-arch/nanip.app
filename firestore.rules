@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Parallel World Isolation: each user can only read/write their own campaigns
+    match /campaigns/{campaignId} {
+      allow read, write: if request.auth != null
+        && (resource == null
+            ? request.resource.data.ownerId == request.auth.uid
+            : resource.data.ownerId == request.auth.uid);
+    }
+
+    // Public Canon Worlds (read-only for players)
+    match /worlds/{worldId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

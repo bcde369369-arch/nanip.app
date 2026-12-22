@@ -20,6 +20,14 @@ import {
   applyXpAndLevel
 } from './gameBrain.js';
 import { createMemoryEntry } from './memoryBrain.js';
+import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js';
+import {
+  createInitialFactions,
+  createInitialQuests,
+  updateQuestProgress,
+  updateFactionReputation,
+  resolveTacticalCombat
+} from './questBrain.js';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -48,6 +56,9 @@ export function createCampaignState(world, playerName, cls, customStats) {
     worldTime: createInitialWorldTime(),
     locationId: locations[0].id,
     npcs,
+    skills: createInitialSkills(cls.origin),
+    quests: createInitialQuests(world),
+    factions: createInitialFactions(world),
     inventory: [...cls.items],
     memories: [
       createMemoryEntry({
@@ -183,15 +194,22 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
     narrative = `[판정 실패 · 고전] "${actionText}" 시도가 목표 난이도(DC ${roll.dc})에 미치지 못했다.\n\n절반의 성과에 그쳤지만, 원작의 흐름에는 분명한 균열이 남았다.`;
   }
 
-  const hpDelta = isSuccess ? 0 : isCritFail ? -20 : -10;
-  const mpDelta = tag === 'magic' ? -14 : -5;
-  const xpGain = isCritSuccess ? 55 : isSuccess ? 35 : 15;
-  const goldDelta = isCritSuccess ? 45 : isSuccess ? 20 : 5;
+  const isCombat = tag === 'fight' || choiceMeta?.skillId;
+  const combat = isCombat ? resolveTacticalCombat(roll, loc.danger) : null;
+
+  const hpDelta = combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : -10;
+  const mpDelta = choiceMeta?.mpCost ? -choiceMeta.mpCost : tag === 'magic' ? -14 : -5;
+  const xpGain = (isCritSuccess ? 55 : isSuccess ? 35 : 15) + (combat?.bonusXp || 0);
+  const goldDelta = (isCritSuccess ? 45 : isSuccess ? 20 : 5) + (combat?.bonusGold || 0);
   const divergenceDelta = isCritSuccess ? 14 : isSuccess ? 8 : 3;
   const npcTrustDelta = localNpcs.slice(0, 2).map(n => ({
     id: n.id,
     delta: isCritSuccess ? 14 : isSuccess ? 7 : -3
   }));
+
+  if (combat) {
+    narrative = `${narrative}\n\n[전술 교전] ${combat.note}`;
+  }
 
   const lootPool = ['금창약', '마나 결정', '전술 보급팩'];
   const newItem = isCritSuccess ? lootPool[state.turn % lootPool.length] : '';
@@ -217,7 +235,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   };
 }
 
-export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome }) {
+export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome, skillId = null }) {
   // Idempotency check: prevent duplicate rewards if same turnId is re-submitted
   if (turnId && Array.isArray(state.processedTurnIds) && state.processedTurnIds.includes(turnId)) {
     return { state, duplicate: true };
@@ -275,6 +293,38 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   if (outcome.newItem) {
     next.inventory.push(outcome.newItem);
     deltas.push({ label: `아이템 획득: ${outcome.newItem}`, kind: 'pos' });
+  }
+
+  // Skill proficiency growth
+  if (skillId && Array.isArray(next.skills)) {
+    const skillUp = advanceSkillProficiency(next.skills, skillId);
+    if (skillUp) deltas.push({ label: skillUp, kind: 'div' });
+  }
+
+  // Faction reputation & Dynamic Quest tracking
+  const isSuccess = roll ? (roll.outcome === 'success' || roll.outcome === 'crit_success') : true;
+  const localNpcsNow = getNpcsAtLocation(next.npcs || [], next.locationId);
+  const facChanges = updateFactionReputation(next, localNpcsNow, isSuccess);
+  for (const fc of facChanges) {
+    deltas.push({ label: `${fc.name} 평판 ${fc.delta > 0 ? '+' : ''}${fc.delta}`, kind: fc.delta > 0 ? 'pos' : 'neg' });
+  }
+
+  const completedQuests = updateQuestProgress(next, { isSuccess, locationId: next.locationId });
+  for (const q of completedQuests) {
+    deltas.push({ label: `퀘스트 완료: ${q.title}`, kind: 'div' });
+    if (q.reward?.gold) {
+      next.gold = (next.gold || 0) + q.reward.gold;
+      deltas.push({ label: `보상 +${q.reward.gold}G`, kind: 'pos' });
+    }
+    if (q.reward?.xp) {
+      const lvUps = applyXpAndLevel(next, q.reward.xp);
+      deltas.push({ label: `보상 +${q.reward.xp}XP`, kind: 'pos' });
+      for (const n of lvUps) deltas.push({ label: n, kind: 'div' });
+    }
+    if (q.reward?.item) {
+      next.inventory.push(q.reward.item);
+      deltas.push({ label: `보상 아이템: ${q.reward.item}`, kind: 'pos' });
+    }
   }
 
   // Advance World Time & Autonomous NPC Tick

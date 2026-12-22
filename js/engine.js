@@ -23,6 +23,7 @@ import {
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
+import { getSkillBonus } from './core/skillBrain.js';
 
 const SAVE_PREFIX = 'nanip_save_v3_';
 
@@ -42,6 +43,7 @@ export {
   getLocationById,
   getNpcsAtLocation,
   retrieveRelevantMemories,
+  getSkillBonus,
   travelToRegion,
   restAtLocation,
   preValidateAction
@@ -78,12 +80,13 @@ export function runDemoTurn(world, state, actionText, choiceMeta = null, roll = 
   return generateOfflineOutcome(world, state, actionText, choiceMeta, dice);
 }
 
-export function applyTurnResult(state, world, actionText, result, roll, turnId = null) {
+export function applyTurnResult(state, world, actionText, result, roll, turnId = null, skillId = null) {
   const committed = executeTurnCommit(state, world, {
     turnId: turnId || `t-${state.turn}-${Date.now()}`,
     actionText,
     roll,
-    outcome: result
+    outcome: result,
+    skillId
   });
   saveWorldState(committed.state);
   return committed.state;

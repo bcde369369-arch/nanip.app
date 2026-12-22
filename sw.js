@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v4';
+const CACHE_NAME = 'nanip-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -12,7 +12,10 @@ const STATIC_ASSETS = [
   '/js/core/characterBrain.js',
   '/js/core/gameBrain.js',
   '/js/core/memoryBrain.js',
+  '/js/core/skillBrain.js',
+  '/js/core/questBrain.js',
   '/js/core/turnPipeline.js',
+  '/js/cloud.js',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

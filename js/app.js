@@ -19,12 +19,23 @@ import {
   getWorldLocations,
   getLocationById,
   getNpcsAtLocation,
+  getSkillBonus,
   travelToRegion,
   restAtLocation,
   preValidateAction,
   exportNovelSummary
 } from './engine.js';
 import { loadAISettings, saveAISettings, requestAITurn } from './ai.js';
+import {
+  loadFirebaseConfig,
+  saveFirebaseConfig,
+  initFirebaseCloud,
+  signInWithGoogleCloud,
+  signOutCloud,
+  syncCampaignToCloud,
+  loadCampaignFromCloud,
+  getCloudUser
+} from './cloud.js';
 
 let currentWorld = null;
 let currentState = null;
@@ -385,6 +396,24 @@ function renderGame() {
     npcBox.appendChild(div);
   }
 
+  // Quests & Factions
+  const quests = s.quests || [];
+  const doneCount = quests.filter(q => q.completed).length;
+  $('questCountLabel').textContent = `${doneCount}/${quests.length}`;
+  $('questList').innerHTML = quests.map(q => `
+    <div class="quest-item ${q.completed ? 'done' : ''}">
+      <div class="quest-head">
+        <span>${q.completed ? '✅ ' : '◈ '}${escapeHtml(q.title)}</span>
+        <span>${q.completed ? '완료' : `${q.progress}/${q.goal}`}</span>
+      </div>
+      <div class="quest-desc">${escapeHtml(q.desc)}</div>
+    </div>
+  `).join('');
+
+  $('factionList').innerHTML = (s.factions || []).map(f => `
+    <span class="faction-chip">${escapeHtml(f.name)} ${f.rep >= 0 ? '+' : ''}${f.rep}</span>
+  `).join('');
+
   // Inventory (Usable items are clickable)
   const inv = $('inventoryList');
   inv.innerHTML = '';
@@ -466,6 +495,30 @@ function renderGame() {
     $('endingCard').classList.add('hidden');
     $('actionDeck').classList.remove('hidden');
 
+    const skillBar = $('skillBar');
+    skillBar.innerHTML = '';
+    for (const sk of s.skills || []) {
+      const bonus = getSkillBonus(sk);
+      const canAfford = (s.mp || 0) >= sk.mpCost;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skill-btn';
+      btn.disabled = isBusy || !canAfford;
+      btn.title = `${sk.desc} (${sk.stat} 보정 +${bonus})`;
+      btn.innerHTML = `⚡ ${escapeHtml(sk.name)} Lv.${sk.level} <span class="skill-cost">${sk.stat}+${bonus} · -${sk.mpCost}</span>`;
+      btn.addEventListener('click', () => {
+        handleAction(`[스킬 발동: ${sk.name}] ${sk.desc}`, {
+          stat: sk.stat,
+          dc: sk.dc,
+          tag: 'fight',
+          skillId: sk.id,
+          skillBonus: bonus,
+          mpCost: sk.mpCost
+        });
+      });
+      skillBar.appendChild(btn);
+    }
+
     const choicesBox = $('choicesList');
     choicesBox.innerHTML = '';
     s.choices.forEach((choice, idx) => {
@@ -503,7 +556,8 @@ async function handleAction(actionText, choiceMeta = null) {
   const inferred = inferStatFromText(actionText);
   const statKey = choiceMeta?.stat || inferred.stat;
   const dc = choiceMeta?.dc || inferred.dc;
-  const roll = rollD20Check(currentState.stats, statKey, dc);
+  const extraBonus = choiceMeta?.skillBonus || 0;
+  const roll = rollD20Check(currentState.stats, statKey, dc, Math.random, extraBonus);
 
   try {
     let result = null;
@@ -515,10 +569,13 @@ async function handleAction(actionText, choiceMeta = null) {
       }
     }
     if (!result) {
-      await new Promise(r => setTimeout(r, 280));
+      await new Promise(r => setTimeout(r, 260));
       result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
-    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId);
+    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId, choiceMeta?.skillId || null);
+    if (getCloudUser()) {
+      syncCampaignToCloud(currentState).catch(() => {});
+    }
   } finally {
     isBusy = false;
     $('freeInput').value = '';
@@ -626,6 +683,96 @@ function initEvents() {
     $('aiModal').classList.add('hidden');
     showToast('AI 설정이 저장되었습니다.');
   });
+
+  // Cloud Modal Events
+  $('cloudBtn').addEventListener('click', () => {
+    const cfg = loadFirebaseConfig();
+    $('firebaseConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+    updateCloudUI(getCloudUser());
+    $('cloudModal').classList.remove('hidden');
+  });
+  $('closeCloudModal').addEventListener('click', () => $('cloudModal').classList.add('hidden'));
+
+  $('firebaseConfigForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = $('firebaseConfigInput').value.trim();
+    if (!raw) {
+      saveFirebaseConfig(null);
+      updateCloudUI(null);
+      showToast('Firebase 설정을 초기화했습니다.');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      saveFirebaseConfig(parsed);
+      const init = await initFirebaseCloud(updateCloudUI);
+      showToast(init.enabled ? 'Firebase 연결 준비 완료! Google 로그인을 눌러주세요.' : init.reason);
+    } catch {
+      showToast('올바른 JSON 형식이 아닙니다.');
+    }
+  });
+
+  $('googleSignInBtn').addEventListener('click', async () => {
+    try {
+      const user = await signInWithGoogleCloud();
+      updateCloudUI(user);
+      showToast(`${user.displayName || user.email} 계정으로 클라우드 연결 완료!`);
+      if (currentState) await syncCampaignToCloud(currentState);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $('googleSignOutBtn').addEventListener('click', async () => {
+    await signOutCloud();
+    updateCloudUI(null);
+    showToast('클라우드 로그아웃 완료');
+  });
+
+  $('cloudPullBtn').addEventListener('click', async () => {
+    if (!currentWorld) {
+      showToast('세계관에 들어간 상태에서 불러오기를 눌러주세요.');
+      return;
+    }
+    try {
+      const cloudState = await loadCampaignFromCloud(currentWorld.id);
+      if (!cloudState) {
+        showToast('클라우드에 저장된 이 세계관 기록이 없습니다.');
+        return;
+      }
+      currentState = cloudState;
+      saveWorldState(currentState);
+      $('cloudModal').classList.add('hidden');
+      renderGame();
+      showToast('클라우드에서 평행 세계 기록을 복원했습니다!');
+    } catch (err) {
+      showToast(`불러오기 실패: ${err.message}`);
+    }
+  });
+}
+
+function updateCloudUI(user) {
+  const btn = $('cloudBtn');
+  const label = $('cloudLabel');
+  const statusBox = $('cloudAuthStatus');
+  if (user) {
+    btn.classList.add('active-ai');
+    label.textContent = user.displayName ? user.displayName.slice(0, 8) : '동기화됨';
+    statusBox.textContent = `연결됨: ${user.email || user.uid} — 모든 턴이 Firestore 개인 평행 세계에 자동 동기화됩니다.`;
+    $('googleSignInBtn').classList.add('hidden');
+    $('googleSignOutBtn').classList.remove('hidden');
+    $('cloudPullBtn').classList.remove('hidden');
+  } else {
+    btn.classList.remove('active-ai');
+    label.textContent = '클라우드';
+    const hasCfg = !!loadFirebaseConfig();
+    statusBox.textContent = hasCfg
+      ? 'Firebase 설정 완료! Google 로그인을 누르면 기기 간 평행 세계가 동기화됩니다.'
+      : '현재 로컬 자동 저장 모드입니다. Firebase 설정을 넣으면 클라우드 동기화가 활성화됩니다.';
+    $('googleSignInBtn').classList.remove('hidden');
+    $('googleSignOutBtn').classList.add('hidden');
+    $('cloudPullBtn').classList.add('hidden');
+  }
 }
 
 function toggleByokFields() {
@@ -667,5 +814,6 @@ function initPWA() {
 
 initEvents();
 initPWA();
+initFirebaseCloud(updateCloudUI).catch(() => {});
 updateAIBadge();
 renderLobby();

@@ -155,3 +155,37 @@ test('100-Turn Continuous Simulation maintains zero errors, valid memory, and ze
   });
   assert.equal(mems.length, 5);
 });
+
+test('Phase 2 Active Skills boost D20 roll, level up proficiency, and complete dynamic quests', () => {
+  let state = createCampaignState(neoKangho, '스킬테스터', firstClass, firstClass.stats);
+  assert.ok(state.skills.length >= 2);
+  assert.ok(state.quests.length >= 4);
+  assert.ok(state.factions.length >= 4);
+
+  const skill = state.skills[0];
+  for (let i = 1; i <= 3; i++) {
+    const roll = rollD20Check(state.stats, skill.stat, skill.dc, () => 0.85, 4);
+    assert.equal(roll.extraBonus, 4);
+    const outcome = generateOfflineOutcome(neoKangho, state, `[스킬 발동: ${skill.name}]`, {
+      stat: skill.stat,
+      dc: skill.dc,
+      tag: 'fight',
+      skillId: skill.id,
+      mpCost: skill.mpCost
+    }, roll);
+    const res = executeTurnCommit(state, neoKangho, {
+      turnId: `skill-turn-${i}`,
+      actionText: `[스킬 발동: ${skill.name}]`,
+      roll,
+      outcome,
+      skillId: skill.id
+    });
+    state = res.state;
+  }
+
+  // Skill should level up from Lv.1 to Lv.2 after 3 uses
+  assert.equal(state.skills[0].level, 2);
+  // Plaza defense quest (2 successes in central-rift-plaza) should be completed
+  const plazaQuest = state.quests.find(q => q.id === 'q-plaza-defense');
+  assert.equal(plazaQuest.completed, true);
+});

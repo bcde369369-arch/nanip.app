@@ -2,23 +2,24 @@
 
 ## 1. 현재 단계
 - **Phase 0 (프로젝트 분석 및 아키텍처 설계)**: 완료
-- **Phase 1 (Core Engine 5대 두뇌 기반 + 공식 대표 세계관 5지역/10 NPC + 100턴 시뮬레이션 검증)**: **완료 및 라이브 배포 (`v0.5.0`)**
-- **라이브 배포 상태**: `https://nanip.app` (Cloudflare Pages 자동 배포 + PWA v4)
+- **Phase 1 (Core Engine 5대 두뇌 + 5지역/10 NPC + 100턴 검증)**: 완료
+- **Phase 2 (액티브 스킬/숙련도 + 전술 전투 + 동적 퀘스트/세력 평판 + Firebase 클라우드 동기화)**: **완료 및 라이브 배포 (`v0.6.0`)**
+- **라이브 배포 상태**: `https://nanip.app` (Cloudflare Pages 자동 배포 + PWA v5)
 
 ## 2. 기능 구현 현황표 (Implemented vs Not Yet Implemented)
 
 | 영역 | 기능 | 현재 상태 | 비고 |
 | :--- | :--- | :---: | :--- |
-| **인프라/PWA** | GitHub 연동, Cloudflare Pages (`nanip.app`), SSL, PWA 아이콘 & Service Worker | **완료** | 라이브 운영 중 (`sw.js` v3) |
+| **인프라/PWA** | GitHub 연동, Cloudflare Pages (`nanip.app`), SSL, PWA 아이콘 & Service Worker | **완료** | 라이브 운영 중 (`sw.js` v5) |
 | **UI/UX** | 미니멀 럭셔리 다크 골드 에디토리얼 UI, D20 히어로 아트워크, 캐릭터 생성 모달 | **완료 (MVP)** | Vanilla ESM + CSS |
-| **Game Brain** | 통합 6대 능력치, 5대 기원 11클래스, D20 판정, **레벨/XP, 골드/상점, 소비 아이템 사용, 턴 Idempotency** | **Phase 1 완료** | `js/core/gameBrain.js` 단위 테스트 통과 |
+| **Game Brain** | 통합 6대 능력치, 5대 기원 11클래스, D20 판정, 레벨/XP, 골드/상점, 소비 아이템, **액티브 스킬 10종 & 숙련도(Lv.1~5), 전술 교전, 턴 Idempotency** | **Phase 2 완료** | `js/core/gameBrain.js`, `skillBrain.js` |
 | **AI Gateway** | Gemini/OpenAI 호출, `/api/turn`, **Memory Brain 상위 5개 기억 및 사망 NPC 제약 주입** | **부분 완료** | Claude 어댑터, 서버 Zod 검증, 비용 계측 예정 |
 | **World Brain** | **네오-강호 5개 지역 이동, 시간(새벽/낮/황혼/심야), 안전 휴식, 지역 물가** | **Phase 1 완료** | `js/core/worldBrain.js` · 오프라인 경과/경제 심화 예정 |
 | **Character Brain** | **네오-강호 10명 NPC, 위치별 현장 표시, 지식 격리(`knownFacts`), 사망자 차단, 자율 이동 틱** | **Phase 1 완료** | `js/core/characterBrain.js` · GOAP/감정 모델 예정 |
-| **Story Brain** | 원작 이탈률, 100턴 연속 탐험, 동적 선택지, 외전 로그 복사 | **부분 완료** | `js/core/turnPipeline.js` · Butterfly/복선 심화 예정 |
+| **Story/Quest** | 원작 이탈률, 100턴 연속 탐험, **동적 퀘스트 4종(자동 추적·보상), 4대 세력 평판**, 외전 로그 복사 | **Phase 2 완료** | `js/core/questBrain.js`, `turnPipeline.js` |
 | **Memory Brain** | **인과 기억 저장 + 하이브리드 Top-K 검색(`retrieveRelevantMemories`)** | **Phase 1 완료** | `js/core/memoryBrain.js` · 벡터 DB 연동 예정 |
-| **테스트/품질** | **자동 단위 테스트 + 100턴 연속 시뮬레이션 (`tests/coreEngine.test.mjs`)** | **6/6 통과** | 사망 NPC 재등장 0건, 중복 보상 0건, 수치 오류 0건 |
-| **DB/Auth/Security** | 브라우저 `localStorage` 단독 저장 | **미구현** | Firebase Auth, Firestore 평행 세계 격리, 서버 권위 판정, Idempotency 미구현 |
+| **테스트/품질** | **자동 단위 테스트 + 100턴 연속 시뮬레이션 (`tests/coreEngine.test.mjs`)** | **7/7 통과** | 스킬 숙련·퀘스트·사망 NPC 차단·중복 보상 0건 |
+| **DB/Auth/Cloud** | **Firebase Google 로그인 + Firestore 평행 세계 동기화(`js/cloud.js`) + `firestore.rules`** | **연동 준비 완료** | Firebase 웹 설정 JSON 등록 시 즉시 활성화 |
 | **STUDIO / CREATOR** | Story DNA 소설 분석, 유저 세계관 제작기 | **미구현** | Phase 5 예정 |
 
 ## 3. 식별된 주요 기술 위험 & 대응 전략

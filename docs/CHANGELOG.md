@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-23 (Phase 2 RPG Systems & Firebase Cloud Sync)
+- **Skill Brain (`js/core/skillBrain.js`)**: 5대 기원별 액티브 스킬 10종(에너지 소모, D20 보정 +4~+7, 사용 횟수 기반 숙련도 Lv.1~5)
+- **Quest & Combat Brain (`js/core/questBrain.js`)**: 네오-강호 동적 퀘스트 4종(자동 진행·XP/골드/아이템 보상), 4대 세력 평판, 전술 교전 판정
+- **Firebase Cloud Sync (`js/cloud.js`, `firestore.rules`)**: Google 로그인 + Firestore `campaigns/{uid}_{worldId}` 평행 세계 자동 동기화 및 보안 규칙 추가
+- 자동 테스트 7/7 통과 (`tests/coreEngine.test.mjs`) 및 PWA `sw.js` v5 배포
+
 ## [0.5.0] - 2026-12-23 (Phase 1 Core Engine & Neo-Kangho Expansion)
 - `js/core/` 모듈 구축: `worldBrain`, `characterBrain`, `gameBrain`, `memoryBrain`, `turnPipeline`
 - 대표 세계관 `균열 도시 네오-강호` 확장: **5개 연결 지역 이동 + 시간 경과 + 10명 NPC(지식 격리·자율 이동·사망자 차단)**

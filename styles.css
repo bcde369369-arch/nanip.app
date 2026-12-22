@@ -1277,3 +1277,90 @@ footer strong {
 .item-chip.usable:hover {
   background: rgba(223, 192, 138, 0.24);
 }
+
+/* Phase 2 Active Skills, Quests & Factions */
+.skill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.skill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-accent);
+  background: rgba(157, 107, 255, 0.12);
+  color: #efe7ff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.skill-btn:hover:not(:disabled) {
+  background: rgba(157, 107, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.skill-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.skill-cost {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--gold);
+}
+
+.quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.quest-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.8rem;
+}
+
+.quest-item.done {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.07);
+}
+
+.quest-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.quest-desc {
+  color: var(--muted);
+  font-size: 0.74rem;
+  margin-top: 2px;
+}
+
+.faction-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.faction-chip {
+  font-size: 0.73rem;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}

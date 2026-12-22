@@ -47,10 +47,10 @@ export function inferStatFromText(text) {
   return { stat: 'SNS', tag: 'custom', dc: 13 };
 }
 
-export function rollD20Check(stats, statKey, dc = 13, rng = Math.random) {
+export function rollD20Check(stats, statKey, dc = 13, rng = Math.random, extraBonus = 0) {
   const def = STAT_DEFS.find(s => s.key === statKey) || STAT_DEFS[0];
   const statVal = stats?.[def.key] ?? 10;
-  const mod = getStatMod(statVal);
+  const mod = getStatMod(statVal) + extraBonus;
   const d20 = Math.floor(rng() * 20) + 1;
   const total = d20 + mod;
 
@@ -72,6 +72,7 @@ export function rollD20Check(stats, statKey, dc = 13, rng = Math.random) {
     statName: def.name,
     statVal,
     mod,
+    extraBonus,
     d20,
     total,
     dc,
