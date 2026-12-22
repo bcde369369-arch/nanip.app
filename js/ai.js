@@ -2,7 +2,7 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
 
-const STORAGE_KEY = 'nanip_ai_settings_v2';
+const STORAGE_KEY = 'nanip_ai_settings_v3';
 
 export const AI_MODEL_CATALOG = {
   gemini: [
@@ -255,23 +255,29 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   if (!text) return null;
   const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 32000);
 
-  const systemPrompt = `당신은 웹소설 Story DNA 정밀 분석기입니다. 제공된 소설 원고를 읽고 실제 고유명사(등장인물, 세력, 지역)와 문체 특징만 정확히 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
+  const systemPrompt = `당신은 웹소설 Story DNA 정밀 설정집 분석기입니다. 제공된 소설 원고를 정독하고 실제 고유명사(등장인물, 세력, 지역), 능력 체계, 문체 특징을 매우 구체적이고 정확하게 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "genreTheme": "fantasy 또는 murim 또는 apocalypse",
   "genreLabel": "MARTIAL ARTS 또는 FANTASY 또는 OMNIVERSE 또는 APOCALYPSE 또는 ROMANCE 또는 SCI-FI",
   "pov": "1인칭 또는 3인칭",
   "mood": "분위기 키워드 (예: 비장·무협 · 다크·긴장감)",
-  "styleGuide": "원고 문체의 호흡·어조·특징 1문장 요약",
-  "premise": "작품 핵심 한 줄 소개",
-  "originalFate": "원작 타임라인 경고 한 문장",
+  "styleGuide": "원고 문체의 호흡·어조·서술 특징 1문장 요약",
+  "writingTraits": ["문체·묘사 특징 1", "대사·호흡 특징 2", "분위기·전개 특징 3"],
+  "worldRules": "이 소설의 능력 체계(무공/마법/시스템/경지 등)와 세계관 핵심 법칙 1~2문장",
+  "premise": "작품 핵심 줄거리 1~2문장",
+  "originalFate": "원작의 핵심 위기 및 타임라인 경고 1문장",
   "regions": ["실제 등장 지역 최대 5개"],
-  "factions": ["실제 등장 세력/문파/국가 최대 5개"],
-  "npcs": [{"name": "실제 인물 이름", "role": "직위/역할", "faction": "소속 세력"}],
+  "factions": [
+    {"name": "세력명", "alignment": "정파/사파/중립/적대 중 택1", "summary": "이 세력의 특징과 목적 1줄"}
+  ],
+  "npcs": [
+    {"name": "실제 인물 이름", "role": "직위/역할", "faction": "소속 세력", "personality": "성격 키워드", "goal": "핵심 목표 또는 욕망 1줄"}
+  ],
   "initialChoices": [
-    {"text": "난입 초기 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},
-    {"text": "난입 초기 선택지 2", "hint": "감각(SNS) DC 13", "tag": "investigate", "stat": "SNS", "dc": 13},
-    {"text": "난입 초기 선택지 3", "hint": "무력(PWR) DC 14", "tag": "fight", "stat": "PWR", "dc": 14}
+    {"text": "원작 상황에 맞는 구체적 난입 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},
+    {"text": "원작 상황에 맞는 구체적 난입 선택지 2", "hint": "감각(SNS) DC 13", "tag": "investigate", "stat": "SNS", "dc": 13},
+    {"text": "원작 상황에 맞는 구체적 난입 선택지 3", "hint": "무력(PWR) DC 14", "tag": "fight", "stat": "PWR", "dc": 14}
   ]
 }`;
 

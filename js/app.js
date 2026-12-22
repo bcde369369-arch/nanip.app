@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.0';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.5';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -474,11 +474,29 @@ function renderExtractedPersonaCard() {
   const sampleHtml = p.sampleLines?.length
     ? `<div style="margin-top:6px; color:var(--text-soft); font-style:italic;">“${escapeHtml(p.sampleLines[0])}”</div>`
     : '';
+  const worldRulesHtml = p.worldRules
+    ? `<div style="margin-top:8px;"><strong>⚡ 세계관 & 능력 체계:</strong> <span style="color:var(--text-soft);">${escapeHtml(p.worldRules)}</span></div>`
+    : '';
+  const traitsHtml = Array.isArray(p.writingTraits) && p.writingTraits.length
+    ? `<div style="margin-top:6px;"><strong>✍️ 문체 핵심 특징:</strong> ${p.writingTraits.map(t => `<span class="dna-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+    : '';
   const facHtml = p.factions?.length
-    ? `<div style="margin-top:8px;"><strong>🏛️ 추출된 주요 세력:</strong> ${p.factions.map(f => `<span class="item-chip" style="padding:2px 8px; margin-right:4px;">${escapeHtml(f)}</span>`).join('')}</div>`
+    ? `<div style="margin-top:10px;"><strong>🏛️ 주요 세력 (${p.factions.length})</strong><div class="dna-detail-list">${p.factions.map(f => {
+        if (typeof f === 'string') {
+          return `<div class="dna-detail-item"><strong>${escapeHtml(f)}</strong></div>`;
+        }
+        return `<div class="dna-detail-item"><strong>${escapeHtml(f.name)}</strong>${f.alignment ? ` <span class="dna-tag">${escapeHtml(f.alignment)}</span>` : ''}${f.summary ? `<div style="margin-top:2px; color:var(--text-soft);">${escapeHtml(f.summary)}</div>` : ''}</div>`;
+      }).join('')}</div></div>`
     : '';
   const npcHtml = p.npcs?.length
-    ? `<div style="margin-top:6px;"><strong>👤 주요 등장인물:</strong> ${p.npcs.map(n => `<span class="item-chip" style="padding:2px 8px; margin-right:4px;">${escapeHtml(n.name)} <small>(${escapeHtml(n.role)} · ${escapeHtml(n.faction || '중립')})</small></span>`).join('')}</div>`
+    ? `<div style="margin-top:10px;"><strong>👤 주요 등장인물 (${p.npcs.length})</strong><div class="dna-detail-list">${p.npcs.map(n => {
+        const meta = [n.role, n.faction || '무소속'].filter(Boolean).join(' · ');
+        const detail = [
+          n.personality ? `성격: ${n.personality}` : '',
+          n.goal ? `목표: ${n.goal}` : ''
+        ].filter(Boolean).join(' / ');
+        return `<div class="dna-detail-item"><strong>${escapeHtml(n.name)}</strong> <span class="dna-tag">${escapeHtml(meta)}</span>${detail ? `<div style="margin-top:2px; color:var(--text-soft);">${escapeHtml(detail)}</div>` : ''}</div>`;
+      }).join('')}</div></div>`
     : '';
   const coverageHtml = p.coverageLabel
     ? `<div style="margin-top:4px; color:var(--gold-bright);">• 📊 분석 범위: ${escapeHtml(p.coverageLabel)}</div>`
@@ -489,6 +507,8 @@ function renderExtractedPersonaCard() {
     <div style="margin-top:4px;">• 서술 시점: ${escapeHtml(p.pov)} &nbsp;|&nbsp; • 문장 호흡: ${escapeHtml(p.pacing)}</div>
     <div>• 대사 비중: ${escapeHtml(p.dialogueStyle)} &nbsp;|&nbsp; • 분위기: ${escapeHtml(p.mood)}</div>
     ${sampleHtml}
+    ${worldRulesHtml}
+    ${traitsHtml}
     ${facHtml}
     ${npcHtml}
   `;
@@ -588,7 +608,7 @@ function openStudioModal(editingWorld = null) {
   $('studioTitle').value = editingWorld?.title || '';
   $('studioGenre').value = editingWorld ? `${editingWorld.theme || 'fantasy'}|${editingWorld.genreLabel || 'ORIGINAL'}` : 'fantasy|OMNIVERSE';
   $('studioRegions').value = editingWorld?.locations ? editingWorld.locations.map(l => l.name).join(', ') : '';
-  $('studioFactions').value = editingWorld?.factions ? editingWorld.factions.join(', ') : '';
+  $('studioFactions').value = editingWorld?.factions ? editingWorld.factions.map(f => typeof f === 'string' ? f : f.name).filter(Boolean).join(', ') : '';
   $('studioPremise').value = editingWorld?.premise || '';
   $('studioFate').value = editingWorld?.originalFate || '';
   $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ') : '';
@@ -1825,6 +1845,10 @@ function initEvents() {
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       btn.disabled = true;
       btn.textContent = '✨ 전권 AI 정밀 추출 중...';
+      const card = $('extractedPersonaCard');
+      if (card) {
+        card.innerHTML = `<strong>✨ AI 전권 Story DNA 정밀 분석 중...</strong><div style="margin-top:6px; color:var(--text-soft);">전권(${raw.length.toLocaleString()}자)에서 세계관 법칙 · 문체 DNA · 주요 세력(성향/설명) · 등장인물(성격/목표)을 추출하고 있습니다. (약 10~15초 소요)</div>`;
+      }
       try {
         aiDna = await requestAIStoryDnaExtraction(raw, aiSettings);
       } catch (err) {
@@ -1836,9 +1860,11 @@ function initEvents() {
     }
 
     const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;
+    const mergedFactionNames = (mergedFactions || []).map(f => typeof f === 'string' ? f : f.name).filter(Boolean);
     const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : localPersona.npcs;
+    const modelTag = aiDna?._modelUsed ? ` · ${aiDna._modelUsed}` : '';
     const covLabel = aiDna?._coverageLabel
-      ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}`
+      ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}${modelTag}`
       : `로컬 전권 분석 (${raw.length.toLocaleString()}자)`;
 
     studioExtractedPersona = {
@@ -1846,6 +1872,8 @@ function initEvents() {
       pov: aiDna?.pov || localPersona.pov,
       mood: aiDna?.mood || localPersona.mood,
       styleGuide: aiDna?.styleGuide || localPersona.styleGuide,
+      worldRules: aiDna?.worldRules || '',
+      writingTraits: Array.isArray(aiDna?.writingTraits) ? aiDna.writingTraits : [],
       coverageLabel: covLabel,
       label: `${aiDna?.mood || localPersona.mood} · ${aiDna?.pov || localPersona.pov}${aiDna ? ' (AI 정밀)' : ''}`,
       factions: mergedFactions,
@@ -1856,11 +1884,11 @@ function initEvents() {
     renderExtractedPersonaCard();
 
     if ($('autoFillFromNovel').checked) {
-      const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactions, npcs: mergedNpcs } : localDna;
+      const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactionNames, npcs: mergedNpcs } : localDna;
       if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise || '';
       if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate || '';
       $('studioRegions').value = (dna.regions || []).join(', ');
-      $('studioFactions').value = (mergedFactions || []).join(', ');
+      $('studioFactions').value = mergedFactionNames.join(', ');
       $('studioNpcs').value = (mergedNpcs || []).map(n => `${n.name}:${n.role || '주요 인물'}:${n.faction || '무소속'}`).join(', ');
       if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
       const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;

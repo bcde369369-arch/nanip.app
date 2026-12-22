@@ -2477,3 +2477,33 @@ body.viewer-zen .viewer-shell {
   border: 0;
   opacity: 0;
 }
+
+/* Detailed Story DNA Lorebook Card */
+.dna-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.dna-detail-item {
+  font-size: 0.79rem;
+  color: var(--text-soft);
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  line-height: 1.5;
+}
+
+.dna-detail-item b {
+  color: #fff;
+}
+
+.dna-tag {
+  font-size: 0.72rem;
+  color: var(--gold-bright);
+  background: rgba(223, 192, 138, 0.14);
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin: 0 3px;
+}

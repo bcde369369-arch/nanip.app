@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.5] - 2026-12-23 (Detailed Gemini 3.1 Pro Story DNA Lorebook Report & Hybrid Default)
+- **AI 설정 기본값 자동 전환 (`nanip_ai_settings_v3`)**: 과거 `demo` 모드가 캐시된 브라우저도 자동으로 `실시간 AI (하이브리드: 3.5 Flash + 3.1 Pro)`로 전환되어 Story DNA 추출 시 Gemini 3.1 Pro가 즉시 가동됨
+- **Story DNA 설정집(Lorebook) 수준 정밀 리포트 (`js/ai.js`, `js/app.js`, `styles.css`)**:
+  - `⚡ 세계관 & 능력 체계 (worldRules)`
+  - `✍️ 문체 핵심 특징 3줄 (writingTraits)`
+  - `🏛️ 주요 세력`: 세력명 · 성향(정파/사파/제국/중립 등) · 1줄 설명
+  - `👤 주요 등장인물`: 이름 · 역할 · 소속 세력 · 성격 · 핵심 목표
+  - 분석 진행 중 실시간 로딩 안내 UI 표시
+- 자동 테스트 **17/17 통과**, PWA `sw.js` v27 배포
+
 ## [1.4.0] - 2026-12-23 (3-Provider Multi-AI Gateway: Gemini · ChatGPT · Claude)
 - **3대 AI 통합 게이트웨이 (`functions/api/turn.js`, `js/ai.js`)**:
   - **Google Gemini**: `gemini-3.5-flash`, `gemini-3.1-pro-preview`, `gemini-2.5-flash`

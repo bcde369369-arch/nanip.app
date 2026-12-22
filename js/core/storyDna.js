@@ -426,7 +426,7 @@ export function buildPublishedWorld(input) {
   }));
 
   const rawFactions = (input.factions || extractedPersona.factions || [])
-    .map(f => String(f).trim())
+    .map(f => (typeof f === 'string' ? f.trim() : String(f?.name || '').trim()))
     .filter(Boolean)
     .slice(0, 6);
   const factions = rawFactions.length ? rawFactions : [`${author} 세계관`];
