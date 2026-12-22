@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.1" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -592,8 +592,12 @@
             <input id="studioRegions" type="text" placeholder="예: 황궁 광장, 마탑 지하, 검은 숲" />
           </div>
           <div class="field">
-            <label for="studioNpcs">주요 등장인물 (`이름:역할` 형식, 쉼표 구분)</label>
-            <input id="studioNpcs" type="text" placeholder="예: 아리아:저주받은 황녀, 레온:근위대장" />
+            <label for="studioFactions">주요 세력 (쉼표 구분, 최대 6개 — 인게임 세력 평판 자동 연동)</label>
+            <input id="studioFactions" type="text" placeholder="예: 화산파, 혈교, 제국 기사단" />
+          </div>
+          <div class="field">
+            <label for="studioNpcs">주요 등장인물 (`이름:역할:세력` 형식, 쉼표 구분)</label>
+            <input id="studioNpcs" type="text" placeholder="예: 아리아:황녀:제국, 레온:기사단장:제국 기사단" />
           </div>
           <div class="field">
             <label for="studioFate">원작 타임라인 경고 (난입 전 비극)</label>
@@ -763,6 +767,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.2.0"></script>
+  <script type="module" src="./js/app.js?v=1.2.1"></script>
 </body>
 </html>

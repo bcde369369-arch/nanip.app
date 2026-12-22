@@ -249,6 +249,7 @@ import {
   COVER_EMBLEMS,
   renderCoverSvg,
   extractPersonaFromNovel,
+  extractFactionsAndCharacters,
   generateDraftPrologue
 } from '../js/core/storyDna.js';
 
@@ -428,4 +429,28 @@ test('Clairvoyance analytics aggregates multi-day UV/PV/tools and exports UTF-8 
   const csv = exportClairvoyanceCsv(sampleDays);
   assert.ok(csv.startsWith('\uFEFF날짜,방문자(UV)'));
   assert.ok(csv.includes('2026-12-23,18,50'));
+});
+
+test('Story DNA extracts major factions and affiliates characters to nearest faction for TRPG reputation', () => {
+  const novel = `화산파의 장문인 청운은 검을 고쳐 쥐었다. 화산파 제자들이 뒤를 따랐다. 한편 혈교의 소교주 연화가 차갑게 웃었다. "혈교의 밤이 시작된다." 제국 기사단장 카엘이 성문 앞에서 외쳤다.`;
+  const res = extractFactionsAndCharacters(novel);
+  assert.ok(res.factions.includes('화산파'));
+  assert.ok(res.factions.includes('혈교'));
+  const cheongun = res.npcs.find(n => n.name === '청운');
+  const yeonhwa = res.npcs.find(n => n.name === '연화');
+  assert.ok(cheongun);
+  assert.equal(cheongun.faction, '화산파');
+  assert.ok(yeonhwa);
+  assert.equal(yeonhwa.faction, '혈교');
+
+  const world = hydrateWorld(buildPublishedWorld({
+    title: '테스트 강호',
+    author: '작가',
+    factions: res.factions,
+    npcs: res.npcs,
+    prologue: novel
+  }));
+  const state = createCampaignState(world, '플레이어', firstClass, firstClass.stats);
+  assert.ok(state.factions.some(f => f.name === '화산파'));
+  assert.ok(state.factions.some(f => f.name === '혈교'));
 });

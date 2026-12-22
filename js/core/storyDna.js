@@ -116,6 +116,107 @@ export function renderCoverSvg({
   </svg>`;
 }
 
+export function extractFactionsAndCharacters(rawText) {
+  const text = (rawText || '').trim();
+  if (!text) {
+    return {
+      factions: ['오리지널 세력'],
+      npcs: [
+        { name: '원작 주인공', role: '이야기의 중심 인물', faction: '오리지널 세력' },
+        { name: '수수께끼 조력자', role: '비밀을 아는 자', faction: '중립' }
+      ]
+    };
+  }
+
+  // 1. Extract Factions by frequency
+  const factionStop = new Set(['그들의', '우리의', '모든', '다른', '어떤', '이곳', '저곳', '사람', '세상']);
+  const factionCounts = new Map();
+  const factionRegex = /([가-힣A-Za-z0-9]{1,8}(?:파|교|세가|제국|왕국|기사단|마탑|길드|협회|상단|연합|함대|가문|연구소|군단|문파|신전|성소|조직))(?=\s|[.,!?"”']|의|은|는|이|가|을|를|에|에서|과|와|$)/g;
+  for (const m of text.matchAll(factionRegex)) {
+    const f = m[1].trim();
+    if (f.length >= 2 && f.length <= 10 && !factionStop.has(f)) {
+      factionCounts.set(f, (factionCounts.get(f) || 0) + 1);
+    }
+  }
+  const factions = [...factionCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name]) => name);
+
+  // 2. Extract Major Characters with role + frequency
+  const nameStop = new Set(['그녀', '그들', '사람', '모두', '누군', '당신', '우리', '자신', '이곳', '저곳', '오늘', '내일', '지금', '하지만', '그러나', '그리고', '마침내', '결국', '순간']);
+  const charMap = new Map(); // name -> { name, role, count, firstIdx }
+
+  const addChar = (name, role, idx) => {
+    const clean = (name || '').trim();
+    if (clean.length < 2 || clean.length > 4 || nameStop.has(clean)) return;
+    if (factions.includes(clean)) return;
+    const prev = charMap.get(clean);
+    if (prev) {
+      prev.count += 1;
+      if (role && prev.role === '주요 등장인물') prev.role = role;
+    } else {
+      charMap.set(clean, { name: clean, role: role || '주요 등장인물', count: 1, firstIdx: idx ?? 0 });
+    }
+  };
+
+  // Pattern A: "이름 + 직위/역할" (e.g. 아리아 성녀, 소연 장문인, 제라크 사령관)
+  const titleAfter = /([가-힣]{2,4})\s+(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|선배|팀장|상인|해커|기록관)/g;
+  for (const m of text.matchAll(titleAfter)) {
+    addChar(m[1], m[2], m.index);
+  }
+
+  // Pattern B: "직위/역할 + 이름" (e.g. 성녀 아리아, 장문인 청운은, 사령관 제라크가)
+  const titleBefore = /(공작|성녀|기사단장|기사|장문인|소교주|교주|대장|사령관|박사|기관사|마법사|대현자|황녀|황자|황태자|마탑주|장로|도객|검객|상인|해커|기록관)\s+([가-힣]{2,4}?)(?:이|가|은|는|을|를|의|에게|와|과)?(?=\s|[.,!?"”']|$)/g;
+  for (const m of text.matchAll(titleBefore)) {
+    addChar(m[2], m[1], m.index);
+  }
+
+  // Pattern C: Dialogue/action subject (e.g. 연화가 외쳤다, 카엘이 검을)
+  const speakerRe = /([가-힣]{2,3})(?:이|가|은|는)\s*(?:말했다|외쳤다|속삭였다|웃었다|돌아보았다|물었다|바라보았다|대답했다|소리쳤다|중얼거렸다)/g;
+  for (const m of text.matchAll(speakerRe)) {
+    addChar(m[1], '주요 등장인물', m.index);
+  }
+
+  // Match each character to the nearest mentioned faction by actual distance in text
+  const npcs = [...charMap.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
+    .map(c => {
+      let matchedFaction = factions[0] || '중립';
+      if (factions.length > 0) {
+        let bestDist = Infinity;
+        for (const f of factions) {
+          let searchFrom = 0;
+          while (true) {
+            const pos = text.indexOf(f, searchFrom);
+            if (pos === -1) break;
+            const dist = Math.abs(pos - c.firstIdx);
+            if (dist < bestDist) {
+              bestDist = dist;
+              matchedFaction = f;
+            }
+            searchFrom = pos + f.length;
+          }
+        }
+      }
+      return { name: c.name, role: c.role, faction: matchedFaction };
+    });
+
+  if (npcs.length === 0) {
+    const defFac = factions[0] || '원작 세력';
+    npcs.push(
+      { name: '원작 주인공', role: '이야기의 중심 인물', faction: defFac },
+      { name: '운명의 목격자', role: '사건의 열쇠를 쥔 인물', faction: factions[1] || '중립' }
+    );
+  }
+
+  return {
+    factions: factions.length ? factions : ['원작 세력', '중립 세력'],
+    npcs
+  };
+}
+
 export function extractPersonaFromNovel(rawText) {
   const text = (rawText || '').trim();
   if (!text) {
@@ -177,6 +278,7 @@ export function extractPersonaFromNovel(rawText) {
 
   const label = `${mood} · ${pov}`;
   const styleGuide = `${pov} 시점, ${pacing}, ${dialogueStyle}, 분위기: ${mood}.`;
+  const { factions, npcs } = extractFactionsAndCharacters(text);
 
   return {
     label,
@@ -186,7 +288,9 @@ export function extractPersonaFromNovel(rawText) {
     dialogueStyle,
     mood,
     sampleLines,
-    styleGuide
+    styleGuide,
+    factions,
+    npcs
   };
 }
 
@@ -234,26 +338,7 @@ export function analyzeNovelText(rawText) {
   const sentences = text.split(/(?<=[.!?。\n])\s*/).filter(Boolean);
   const premise = sentences.slice(0, 2).join(' ').slice(0, 170);
 
-  const foundNames = new Set();
-  const rolePatterns = text.matchAll(/([가-힣]{2,4})(?:이|가|은|는|의|에게)?\s*(?:공작|성녀|기사|장문인|교주|대장|박사|기관사|마법사|황자|소녀|청년|선배|팀장)/g);
-  for (const m of rolePatterns) {
-    if (m[1] && m[1].length >= 2) foundNames.add(m[1]);
-  }
-  const speakerPatterns = text.matchAll(/([가-힣]{2,3})(?:이|가|은|는)\s*(?:말했다|외쳤다|속삭였다|웃었다|돌아보았다|물었다|바라보았다)/g);
-  for (const m of speakerPatterns) {
-    if (m[1] && !/그녀|사람|모두|누군|당신|우리|자신/.test(m[1])) foundNames.add(m[1]);
-  }
-
-  const npcList = Array.from(foundNames).slice(0, 4).map((name, idx) => ({
-    name,
-    role: idx === 0 ? '원작 핵심 인물' : '주요 등장인물'
-  }));
-  if (npcList.length === 0) {
-    npcList.push(
-      { name: '원작 주인공', role: '이야기의 중심 인물' },
-      { name: '운명의 목격자', role: '사건의 열쇠를 쥔 인물' }
-    );
-  }
+  const { factions, npcs: npcList } = extractFactionsAndCharacters(text);
 
   const regionSet = new Set();
   const locMatches = text.matchAll(/([가-힣A-Za-z0-9\-]{2,8}(?:성|탑|객잔|광장|시장|역|숲|마을|궁|연구소|정거장|도시|회랑|성소))/g);
@@ -273,6 +358,7 @@ export function analyzeNovelText(rawText) {
     premise,
     originalFate,
     regions: Array.from(new Set(regions)).slice(0, 5),
+    factions,
     npcs: npcList,
     initialChoices: [
       { text: `${npcList[0].name}에게 다가올 원작의 위기를 경고하고 설득한다.`, hint: '영향력(INF) DC 12', tag: 'trust', stat: 'INF', dc: 12 },
@@ -317,12 +403,18 @@ export function buildPublishedWorld(input) {
     desc: idx === 0 ? premise : `${title}의 주요 무대인 ${name}. 원작의 비밀과 새로운 사건이 교차한다.`
   }));
 
+  const rawFactions = (input.factions || extractedPersona.factions || [])
+    .map(f => String(f).trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const factions = rawFactions.length ? rawFactions : [`${author} 세계관`];
+
   const rawNpcs = (input.npcs || []).filter(n => n && n.name && n.name.trim());
-  const npcs = (rawNpcs.length ? rawNpcs : [{ name: '원작 주인공', role: '핵심 인물' }]).map((n, idx) => ({
+  const npcs = (rawNpcs.length ? rawNpcs : [{ name: '원작 주인공', role: '핵심 인물', faction: factions[0] }]).map((n, idx) => ({
     id: `${id}-npc-${idx}`,
     name: n.name.trim(),
     role: (n.role || '주요 등장인물').trim(),
-    faction: (n.faction || author + ' 세계관').trim(),
+    faction: (n.faction || factions[idx % factions.length] || author + ' 세계관').trim(),
     locationId: locations[idx % locations.length].id,
     trust: 30,
     isAlive: true,
@@ -356,6 +448,7 @@ export function buildPublishedWorld(input) {
     mpLabel: '에너지',
     maxTurns: 100,
     locations,
+    factions,
     npcs,
     initialChoices,
     beats: [
@@ -398,7 +491,8 @@ export function encodeWorldShareCode(worldObj) {
     originalFate: worldObj.originalFate,
     prologue: worldObj.prologue,
     regions: (worldObj.locations || []).map(l => l.name),
-    npcs: (worldObj.npcs || []).map(n => ({ name: n.name, role: n.role }))
+    factions: worldObj.factions || [],
+    npcs: (worldObj.npcs || []).map(n => ({ name: n.name, role: n.role, faction: n.faction }))
   };
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);

@@ -1,6 +1,13 @@
 // Quest & Faction & Tactical Combat Brain
 
 export function createInitialFactions(world) {
+  if (Array.isArray(world.factions) && world.factions.length > 0) {
+    return world.factions.map((name, idx) => ({
+      id: `fac-${idx}`,
+      name: typeof name === 'string' ? name : name.name,
+      rep: idx === 0 ? 10 : 0
+    }));
+  }
   if (world.id === 'neo-kangho-rift') {
     return [
       { id: 'murim-alliance', name: '무림 연합', rep: 10 },

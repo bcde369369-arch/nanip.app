@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-12-23 (Character & Faction Extraction + TRPG Reputation Link)
+- **외부 소설 주요 인물 · 세력 자동 추출 (`extractFactionsAndCharacters`)**: 원문에서 주요 세력(`~파/교/제국/기사단/마탑/길드/함대/가문` 등 최대 6개)과 주요 인물(최대 6명) 및 주변 문맥 기반 소속 세력 자동 매핑
+- **`📚 서재` 1단계 DNA 카드 시각화** (🏛️ 주요 세력 + 👤 주요 등장인물·소속) 및 2단계 `주요 세력`·`이름:역할:세력` 자동 채우기
+- **TRPG 세력 평판 자동 연동 (`questBrain.js`)**: 추출된 세력이 출판 세계관의 실제 인게임 세력 평판(`state.factions`)으로 자동 생성
+- 자동 테스트 **14/14 통과**, PWA `sw.js` v18 배포
+
 ## [1.2.0] - 2026-12-23 (Admin Page & Clairvoyance Analytics Kit)
 - **관리자 전용 페이지 (`https://nanip.app/?admin=1` / 푸터 `NANIP.APP` 5회 클릭)**: 평문 비밀번호 미노출 SHA-256 + Cloudflare Pages Function(`/api/admin`) 이중 인증
 - **최신 천리안(Clairvoyance) 통합 통계 (`js/clairvoyance.js`)**: 1일 1문서 집계, 6대 KPI 카드, 클릭형 일별 UV/PV 드릴다운 차트, 유입경로·디바이스 분포, 24시간 히트맵, NANIP 기능별 활동(난입/D20/스킬/뷰어/서재/출판), 인기 세계관 랭킹, 실시간 방문자 펄스, CSV 내보내기

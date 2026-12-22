@@ -307,13 +307,14 @@ function renderPublishedWorldsSection() {
 function getStudioDraftData() {
   const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|OMNIVERSE').split('|');
   const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
+  const factions = $('studioFactions').value.split(',').map(s => s.trim()).filter(Boolean);
   const npcs = $('studioNpcs').value
     .split(',')
     .map(s => s.trim())
     .filter(Boolean)
     .map(entry => {
-      const [name, role] = entry.split(':').map(x => x.trim());
-      return { name, role: role || '주요 등장인물' };
+      const [name, role, faction] = entry.split(':').map(x => x.trim());
+      return { name, role: role || '주요 등장인물', faction: faction || factions[0] || '' };
     });
   return {
     id: $('studioWorldId').value || undefined,
@@ -329,6 +330,7 @@ function getStudioDraftData() {
     originalFate: $('studioFate').value.trim(),
     prologue: $('studioPrologue').value.trim(),
     regions,
+    factions,
     npcs,
     cover: {
       paletteId: studioPaletteId,
@@ -349,11 +351,19 @@ function renderExtractedPersonaCard() {
   const sampleHtml = p.sampleLines?.length
     ? `<div style="margin-top:6px; color:var(--text-soft); font-style:italic;">“${escapeHtml(p.sampleLines[0])}”</div>`
     : '';
+  const facHtml = p.factions?.length
+    ? `<div style="margin-top:8px;"><strong>🏛️ 추출된 주요 세력:</strong> ${p.factions.map(f => `<span class="item-chip" style="padding:2px 8px; margin-right:4px;">${escapeHtml(f)}</span>`).join('')}</div>`
+    : '';
+  const npcHtml = p.npcs?.length
+    ? `<div style="margin-top:6px;"><strong>👤 주요 등장인물:</strong> ${p.npcs.map(n => `<span class="item-chip" style="padding:2px 8px; margin-right:4px;">${escapeHtml(n.name)} <small>(${escapeHtml(n.role)} · ${escapeHtml(n.faction || '중립')})</small></span>`).join('')}</div>`
+    : '';
   card.innerHTML = `
     <strong>🧬 추출된 문체 페르소나 DNA · ${escapeHtml(p.label)}</strong>
     <div style="margin-top:4px;">• 서술 시점: ${escapeHtml(p.pov)} &nbsp;|&nbsp; • 문장 호흡: ${escapeHtml(p.pacing)}</div>
     <div>• 대사 비중: ${escapeHtml(p.dialogueStyle)} &nbsp;|&nbsp; • 분위기: ${escapeHtml(p.mood)}</div>
     ${sampleHtml}
+    ${facHtml}
+    ${npcHtml}
   `;
 }
 
@@ -430,7 +440,8 @@ function updateStudioStepUI(step) {
       <div><strong>장르:</strong> ${escapeHtml(d.genreLabel)}</div>
       <div><strong>소개:</strong> ${escapeHtml(d.premise || '입력 필요')}</div>
       <div><strong>탐험 지역:</strong> ${escapeHtml(d.regions.join(', ') || '자동 생성')}</div>
-      <div><strong>등장인물:</strong> ${escapeHtml(d.npcs.map(n => n.name).join(', ') || '자동 생성')}</div>
+      <div><strong>주요 세력:</strong> ${escapeHtml(d.factions.join(', ') || '자동 생성')}</div>
+      <div><strong>등장인물:</strong> ${escapeHtml(d.npcs.map(n => `${n.name}(${n.faction || n.role})`).join(', ') || '자동 생성')}</div>
       <div class="omen-box" style="margin-top:4px;">출판 즉시 로비의 <strong>📚 서재</strong>에 표지와 함께 등록되며, 통합 6대 능력치 + 5대 기원 + D20 주사위로 바로 플레이할 수 있습니다.</div>
     `;
   }
@@ -448,9 +459,10 @@ function openStudioModal(editingWorld = null) {
   $('studioTitle').value = editingWorld?.title || '';
   $('studioGenre').value = editingWorld ? `${editingWorld.theme || 'fantasy'}|${editingWorld.genreLabel || 'ORIGINAL'}` : 'fantasy|OMNIVERSE';
   $('studioRegions').value = editingWorld?.locations ? editingWorld.locations.map(l => l.name).join(', ') : '';
+  $('studioFactions').value = editingWorld?.factions ? editingWorld.factions.join(', ') : '';
   $('studioPremise').value = editingWorld?.premise || '';
   $('studioFate').value = editingWorld?.originalFate || '';
-  $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}`).join(', ') : '';
+  $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ') : '';
   $('studioPrologue').value = editingWorld?.prologue || '';
   $('studioSubtitle').value = editingWorld?.cover?.subtitle || 'ENTER THE STORY';
 
@@ -974,6 +986,7 @@ function nanipFromCurrentViewerScene() {
       originalFate: dna.originalFate,
       prologue: spreadText.slice(0, 1200),
       regions: dna.regions,
+      factions: dna.factions,
       npcs: dna.npcs,
       initialChoices: dna.initialChoices,
       cover: { paletteId: 'obsidian-gold', emblemId: 'd20', subtitle: ch.title.slice(0, 24) }
@@ -1609,16 +1622,17 @@ function initEvents() {
       if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise;
       if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate;
       if (!$('studioRegions').value.trim()) $('studioRegions').value = dna.regions.join(', ');
-      if (!$('studioNpcs').value.trim()) $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}`).join(', ');
+      if (!$('studioFactions').value.trim()) $('studioFactions').value = (dna.factions || []).join(', ');
+      if (!$('studioNpcs').value.trim()) $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ');
       if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
       const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
       const selectEl = $('studioGenre');
       if ([...selectEl.options].some(o => o.value === genreOption)) {
         selectEl.value = genreOption;
       }
-      showToast('🧬 문체 페르소나 추출 + 2단계 기획 & 3단계 프롤로그 자동 채우기 완료!');
+      showToast('🧬 문체 + 주요 인물·세력 추출 & 2~3단계 자동 채우기 완료!');
     } else {
-      showToast('🧬 외부 소설에서 문체 페르소나 DNA를 추출했습니다!');
+      showToast('🧬 외부 소설에서 문체 페르소나 + 주요 인물·세력을 추출했습니다!');
     }
   });
 
@@ -1724,6 +1738,7 @@ function initEvents() {
         originalFate: d.originalFate || dna.originalFate,
         prologue: d.prologue,
         regions: d.regions.length ? d.regions : dna.regions,
+        factions: d.factions.length ? d.factions : dna.factions,
         npcs: d.npcs.length ? d.npcs : dna.npcs,
         initialChoices: dna.initialChoices
       })
