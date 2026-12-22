@@ -346,7 +346,7 @@
       <form id="studioForm">
         <input id="studioWorldId" type="hidden" />
 
-        <!-- STEP 1: 페르소나 -->
+        <!-- STEP 1: 페르소나 (외부 소설책에서 문체 DNA 자동 추출) -->
         <div class="studio-pane" data-pane="1">
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
             <div class="field">
@@ -354,16 +354,41 @@
               <input id="studioAuthor" type="text" placeholder="예: 은하작가" required />
             </div>
             <div class="field">
-              <label for="studioPov">서술 시점</label>
+              <label for="studioPov">서술 시점 (추출 시 자동 감지)</label>
               <select id="studioPov">
                 <option value="3인칭">3인칭 전지적 / 관찰자 시점</option>
                 <option value="1인칭">1인칭 주인공 시점</option>
               </select>
             </div>
           </div>
+
           <div class="field">
-            <label>작가 문체 페르소나 선택</label>
-            <div id="personaOptions" class="role-grid"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px;">
+              <label for="studioSourceNovel" style="margin:0;">📂 외부 소설책 넣기 (.txt / .md 파일 또는 본문 붙여넣기)</label>
+              <label class="hero-roll-btn" style="cursor:pointer; margin:0;">
+                📂 파일 불러오기
+                <input id="studioNovelFile" type="file" accept=".txt,.md,text/plain,text/markdown" class="hidden" />
+              </label>
+            </div>
+            <textarea
+              id="studioSourceNovel"
+              rows="5"
+              class="free-input"
+              style="width:100%; resize:vertical; line-height:1.65;"
+              placeholder="외부 소설책 파일(.txt, .md)을 불러오거나 본문을 붙여넣고 아래 [🔍 소설에서 페르소나 추출]을 누르면 문체 호흡·대사 비중·시점·분위기 DNA를 자동 추출합니다."
+            ></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-soft); margin:0; cursor:pointer;">
+                <input id="autoFillFromNovel" type="checkbox" checked style="width:auto;" />
+                이 소설로 2단계 기획 & 3단계 프롤로그까지 자동 채우기
+              </label>
+              <button id="extractPersonaBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:8px 16px; font-size:0.84rem;">🔍 소설에서 페르소나 추출</button>
+            </div>
+            <p class="field-help">직접 창작했거나 이용 권한을 보유한 원고를 업로드해 주세요.</p>
+          </div>
+
+          <div id="extractedPersonaCard" class="omen-box" style="font-size:0.82rem;">
+            <strong>추출된 문체 페르소나 DNA:</strong> 아직 추출 전입니다. 소설 원고를 넣고 추출 버튼을 눌러주세요.
           </div>
         </div>
 

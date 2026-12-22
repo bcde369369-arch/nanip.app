@@ -35,8 +35,12 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
   const diceText = roll
     ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
     : '판정 없음';
+  const styleText = world.extractedPersona?.styleGuide
+    ? `\n원작 문체 페르소나 DNA: ${world.extractedPersona.styleGuide}` +
+      (world.extractedPersona.sampleLines?.length ? `\n문체 레퍼런스 문장: "${world.extractedPersona.sampleLines.join('" / "')}"` : '')
+    : '';
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
-세계관: ${world.title}
+세계관: ${world.title}${styleText}
 현재 지역: ${loc.name} (${loc.desc})
 현재 시간: ${state.worldTime ? formatWorldTime(state.worldTime) : '1일차 · 심야'}
 원작 예고: ${state.currentOmen}
@@ -157,9 +161,12 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
 }
 
 export async function requestAIDraftPrologue(draftInput, settings) {
-  const systemPrompt = `당신은 한국어 웹소설 전문 작가입니다. 주어진 페르소나, 시점, 세계관 기획을 바탕으로 독자를 단숨에 몰입시키는 소설 1화 프롤로그(공백 포함 350~550자, 3~4문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
+  const samples = draftInput.extractedPersona?.sampleLines?.length
+    ? `\n참고 원고 문장 샘플:\n- ${draftInput.extractedPersona.sampleLines.join('\n- ')}`
+    : '';
+  const systemPrompt = `당신은 한국어 웹소설 전문 작가입니다. 외부 원고에서 추출된 문체 페르소나 DNA와 세계관 기획을 충실히 재현하여 소설 1화 프롤로그(공백 포함 350~550자, 3~4문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
   const userPrompt = `제목: ${draftInput.title}
-작가 페르소나: ${draftInput.personaName} (${draftInput.personaTone})
+추출된 문체 페르소나 DNA: ${draftInput.extractedPersona?.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${samples}
 시점: ${draftInput.pov}
 장르: ${draftInput.genreLabel}
 소개: ${draftInput.premise}

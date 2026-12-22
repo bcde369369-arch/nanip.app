@@ -116,15 +116,90 @@ export function renderCoverSvg({
   </svg>`;
 }
 
-export function generateDraftPrologue({ personaId, pov = '3인칭', title, premise, regions = [], npcs = [], originalFate }) {
-  const persona = PERSONA_PRESETS.find(p => p.id === personaId) || PERSONA_PRESETS[0];
+export function extractPersonaFromNovel(rawText) {
+  const text = (rawText || '').trim();
+  if (!text) {
+    return {
+      label: '미추출 (기본 서사)',
+      pov: '3인칭',
+      pacing: '균형 잡힌 서사형',
+      dialogueRatio: 25,
+      dialogueStyle: '대사·묘사 균형형',
+      mood: '몰입감 있는 웹소설 서사',
+      sampleLines: [],
+      styleGuide: '자연스럽고 몰입감 있는 한국어 웹소설 문체로 서술합니다.'
+    };
+  }
+
+  // 1. POV detection
+  const firstPersonHits = (text.match(/(?:나는|내가|나를|나의|내\s|나도)/g) || []).length;
+  const pov = firstPersonHits >= 2 ? '1인칭' : '3인칭';
+
+  // 2. Sentence pacing (average length)
+  const sentences = text
+    .split(/(?<=[.!?。\n])\s*/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 6);
+  const avgLen = sentences.length
+    ? Math.round(sentences.reduce((acc, s) => acc + s.length, 0) / sentences.length)
+    : 35;
+  const pacing =
+    avgLen < 32
+      ? `속도감 있는 단문형 (평균 ${avgLen}자)`
+      : avgLen <= 58
+      ? `균형 잡힌 서사형 (평균 ${avgLen}자)`
+      : `유려한 장문 묘사형 (평균 ${avgLen}자)`;
+
+  // 3. Dialogue ratio
+  const quoteMatches = text.match(/["“'][^"”'\n]{2,}["”']/g) || [];
+  const quoteChars = quoteMatches.reduce((acc, q) => acc + q.length, 0);
+  const dialogueRatio = Math.min(95, Math.round((quoteChars / Math.max(1, text.length)) * 100));
+  const dialogueStyle =
+    dialogueRatio >= 38
+      ? `대사 중심 극적 전개 (${dialogueRatio}%)`
+      : dialogueRatio >= 16
+      ? `대사·묘사 균형형 (${dialogueRatio}%)`
+      : `서사·묘사 중심 몰입형 (${dialogueRatio}%)`;
+
+  // 4. Mood & vocabulary DNA
+  const moods = [];
+  if (/피|어둠|죽음|비극|저주|멸망|그림자|차가운/.test(text)) moods.push('다크·긴장감');
+  if (/검기|내공|강호|혈교|살기|초식|객잔|무림/.test(text)) moods.push('비장·무협');
+  if (/네온|로봇|AI|우주|함선|사이버|데이터|외계/.test(text)) moods.push('사이버·SF');
+  if (/심장|미소|눈물|약혼|그녀|손끝|사랑|무도회/.test(text)) moods.push('서정·감성');
+  if (/좀비|감염|생존|비상|지하철|폐허/.test(text)) moods.push('극한 생존');
+  const mood = moods.length ? moods.slice(0, 2).join(' · ') : '정통 서사·몰입형';
+
+  // 5. Representative sample lines
+  const sampleLines = sentences
+    .filter(s => s.length >= 16 && s.length <= 95)
+    .slice(0, 2);
+
+  const label = `${mood} · ${pov}`;
+  const styleGuide = `${pov} 시점, ${pacing}, ${dialogueStyle}, 분위기: ${mood}.`;
+
+  return {
+    label,
+    pov,
+    pacing,
+    dialogueRatio,
+    dialogueStyle,
+    mood,
+    sampleLines,
+    styleGuide
+  };
+}
+
+export function generateDraftPrologue({ extractedPersona, pov = '3인칭', title, premise, regions = [], npcs = [], originalFate }) {
   const loc = regions[0] || '운명의 중심지';
   const npc0 = npcs[0]?.name || '주인공';
   const npc0Role = npcs[0]?.role || '핵심 인물';
   const npc1 = npcs[1]?.name || '수수께끼의 감시자';
-  const subject = pov === '1인칭' ? '나는' : '당신은';
+  const actualPov = extractedPersona?.pov || pov;
+  const subject = actualPov === '1인칭' ? '나는' : '당신은';
+  const moodTag = extractedPersona?.label || '오리지널 서사';
 
-  return `어둠이 짙게 내려앉은 ${loc}. ${premise || `${title}의 세계는 이미 돌이킬 수 없는 균열 앞에 서 있었다.`}\n\n${subject} 차가운 공기를 들이마시며 눈앞의 광경을 마주했다. ${npc0Role} ${npc0}이(가) 결연한 눈빛으로 돌아서고, 그 너머 그림자 속에서 ${npc1}의 기척이 느껴진다.\n\n"이대로라면 원작의 비극은 피할 수 없어."\n\n[${persona.name}] ${originalFate || `${loc}에서 곧 거대한 사건이 시작된다.`} 이제 정해진 결말을 깨뜨릴 단 하나의 변수—바로 난입의 순간이 열렸다.`;
+  return `어둠이 짙게 내려앉은 ${loc}. ${premise || `${title}의 세계는 이미 돌이킬 수 없는 균열 앞에 서 있었다.`}\n\n${subject} 차가운 공기를 들이마시며 눈앞의 광경을 마주했다. ${npc0Role} ${npc0}이(가) 결연한 눈빛으로 돌아서고, 그 너머 그림자 속에서 ${npc1}의 기척이 느껴진다.\n\n"이대로라면 원작의 비극은 피할 수 없어."\n\n[${moodTag}] ${originalFate || `${loc}에서 곧 거대한 사건이 시작된다.`} 이제 정해진 결말을 깨뜨릴 단 하나의 변수—바로 난입의 순간이 열렸다.`;
 }
 
 export function analyzeNovelText(rawText) {
@@ -211,8 +286,8 @@ export function buildPublishedWorld(input) {
   const id = input.id || `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = (input.title || '이름 없는 세계관').trim();
   const author = (input.author || '익명 작가').trim();
-  const personaId = input.personaId || 'dark-fantasy';
-  const pov = input.pov || '3인칭';
+  const extractedPersona = input.extractedPersona || extractPersonaFromNovel(input.prologue || input.premise || '');
+  const pov = input.pov || extractedPersona.pov || '3인칭';
   const theme = input.theme || 'fantasy';
   const genreLabel = (input.genreLabel || 'ORIGINAL').toUpperCase();
   const premise = (input.premise || '직접 집필한 오리지널 세계관입니다.').trim();
@@ -269,7 +344,7 @@ export function buildPublishedWorld(input) {
     isCustom: true,
     publishedAt: input.publishedAt || new Date().toISOString(),
     author,
-    personaId,
+    extractedPersona,
     pov,
     cover,
     theme,
@@ -314,7 +389,7 @@ export function encodeWorldShareCode(worldObj) {
     id: worldObj.id,
     title: worldObj.title,
     author: worldObj.author,
-    personaId: worldObj.personaId,
+    extractedPersona: worldObj.extractedPersona,
     pov: worldObj.pov,
     cover: worldObj.cover,
     theme: worldObj.theme,

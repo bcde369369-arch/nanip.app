@@ -245,21 +245,27 @@ test('Story DNA parses novel text, builds playable custom world, round-trips sha
 });
 
 import {
-  PERSONA_PRESETS,
   COVER_PALETTES,
   COVER_EMBLEMS,
   renderCoverSvg,
+  extractPersonaFromNovel,
   generateDraftPrologue
 } from '../js/core/storyDna.js';
 
-test('5-Step Library Studio generates persona draft, renders book cover SVG, and preserves cover in share code', () => {
-  assert.equal(PERSONA_PRESETS.length, 5);
+test('5-Step Library Studio extracts persona DNA from external novel, renders cover SVG, and preserves in share code', () => {
   assert.equal(COVER_PALETTES.length, 6);
   assert.equal(COVER_EMBLEMS.length, 5);
 
+  const externalBook = '나는 차가운 천마객잔 바닥을 밟았다. 내가 본 것은 붉은 검기와 살기였다. "오늘 밤 혈교가 강호를 덮친다!" 연화가 외쳤다. 내 손이 검자루를 쥐었다.';
+  const persona = extractPersonaFromNovel(externalBook);
+  assert.equal(persona.pov, '1인칭');
+  assert.ok(persona.mood.includes('무협'));
+  assert.ok(persona.dialogueRatio > 0);
+  assert.ok(persona.sampleLines.length >= 1);
+
   const draft = generateDraftPrologue({
-    personaId: 'classic-murim',
-    pov: '1인칭',
+    extractedPersona: persona,
+    pov: persona.pov,
     title: '천마객잔',
     premise: '정사대전 전야의 객잔',
     regions: ['천마객잔'],
@@ -283,12 +289,13 @@ test('5-Step Library Studio generates persona draft, renders book cover SVG, and
   const world = hydrateWorld(buildPublishedWorld({
     title: '천마객잔',
     author: '은하작가',
-    personaId: 'classic-murim',
-    pov: '1인칭',
+    extractedPersona: persona,
+    pov: persona.pov,
     cover: { paletteId: 'crimson-blood', emblemId: 'sword', subtitle: 'BLOOD MOON' },
     prologue: draft
   }));
   const decoded = decodeWorldShareCode(encodeWorldShareCode(world));
   assert.equal(decoded.cover.paletteId, 'crimson-blood');
   assert.equal(decoded.cover.emblemId, 'sword');
+  assert.equal(decoded.extractedPersona.pov, '1인칭');
 });

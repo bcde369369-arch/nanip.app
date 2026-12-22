@@ -38,10 +38,10 @@ import {
   getCloudUser
 } from './cloud.js';
 import {
-  PERSONA_PRESETS,
   COVER_PALETTES,
   COVER_EMBLEMS,
   renderCoverSvg,
+  extractPersonaFromNovel,
   generateDraftPrologue,
   analyzeNovelText,
   buildPublishedWorld,
@@ -71,7 +71,7 @@ let bonusPoints = 5;
 let aiSettings = loadAISettings();
 let isBusy = false;
 let studioStep = 1;
-let studioPersonaId = PERSONA_PRESETS[0].id;
+let studioExtractedPersona = extractPersonaFromNovel('');
 let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
 
@@ -292,15 +292,14 @@ function getStudioDraftData() {
       const [name, role] = entry.split(':').map(x => x.trim());
       return { name, role: role || '주요 등장인물' };
     });
-  const persona = PERSONA_PRESETS.find(p => p.id === studioPersonaId) || PERSONA_PRESETS[0];
   return {
     id: $('studioWorldId').value || undefined,
     title: $('studioTitle').value.trim() || '이름 없는 세계관',
     author: $('studioAuthor').value.trim() || '익명 작가',
-    personaId: studioPersonaId,
-    personaName: persona.name,
-    personaTone: persona.tone,
-    pov: $('studioPov').value || '3인칭',
+    extractedPersona: studioExtractedPersona,
+    personaName: studioExtractedPersona?.label || '추출된 문체 DNA',
+    personaTone: studioExtractedPersona?.styleGuide || '',
+    pov: $('studioPov').value || studioExtractedPersona?.pov || '3인칭',
     theme,
     genreLabel,
     premise: $('studioPremise').value.trim(),
@@ -316,19 +315,23 @@ function getStudioDraftData() {
   };
 }
 
-function renderPersonaOptions() {
-  const box = $('personaOptions');
-  box.innerHTML = '';
-  for (const p of PERSONA_PRESETS) {
-    const div = document.createElement('div');
-    div.className = `role-option ${p.id === studioPersonaId ? 'selected' : ''}`;
-    div.innerHTML = `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.tone)}</span>`;
-    div.addEventListener('click', () => {
-      studioPersonaId = p.id;
-      renderPersonaOptions();
-    });
-    box.appendChild(div);
+function renderExtractedPersonaCard() {
+  const card = $('extractedPersonaCard');
+  if (!card) return;
+  const p = studioExtractedPersona;
+  if (!p || p.label.startsWith('미추출')) {
+    card.innerHTML = '<strong>추출된 문체 페르소나 DNA:</strong> 아직 추출 전입니다. 외부 소설 파일을 올리거나 본문을 넣고 추출 버튼을 눌러주세요.';
+    return;
   }
+  const sampleHtml = p.sampleLines?.length
+    ? `<div style="margin-top:6px; color:var(--text-soft); font-style:italic;">“${escapeHtml(p.sampleLines[0])}”</div>`
+    : '';
+  card.innerHTML = `
+    <strong>🧬 추출된 문체 페르소나 DNA · ${escapeHtml(p.label)}</strong>
+    <div style="margin-top:4px;">• 서술 시점: ${escapeHtml(p.pov)} &nbsp;|&nbsp; • 문장 호흡: ${escapeHtml(p.pacing)}</div>
+    <div>• 대사 비중: ${escapeHtml(p.dialogueStyle)} &nbsp;|&nbsp; • 분위기: ${escapeHtml(p.mood)}</div>
+    ${sampleHtml}
+  `;
 }
 
 function renderCoverControlsAndPreview() {
@@ -414,10 +417,11 @@ function openStudioModal(editingWorld = null) {
   $('studioWorldId').value = editingWorld?.id || '';
   $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
   $('studioPov').value = editingWorld?.pov || '3인칭';
-  studioPersonaId = editingWorld?.personaId || PERSONA_PRESETS[0].id;
+  studioExtractedPersona = editingWorld?.extractedPersona || extractPersonaFromNovel(editingWorld?.prologue || '');
   studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
   studioEmblemId = editingWorld?.cover?.emblemId || COVER_EMBLEMS[0].id;
 
+  $('studioSourceNovel').value = editingWorld?.prologue || '';
   $('studioTitle').value = editingWorld?.title || '';
   $('studioGenre').value = editingWorld ? `${editingWorld.theme || 'fantasy'}|${editingWorld.genreLabel || 'ORIGINAL'}` : 'fantasy|OMNIVERSE';
   $('studioRegions').value = editingWorld?.locations ? editingWorld.locations.map(l => l.name).join(', ') : '';
@@ -427,7 +431,7 @@ function openStudioModal(editingWorld = null) {
   $('studioPrologue').value = editingWorld?.prologue || '';
   $('studioSubtitle').value = editingWorld?.cover?.subtitle || 'ENTER THE STORY';
 
-  renderPersonaOptions();
+  renderExtractedPersonaCard();
   renderCoverControlsAndPreview();
   updateStudioStepUI(1);
   $('studioModal').classList.remove('hidden');
@@ -998,6 +1002,51 @@ function initEvents() {
   $('studioNextBtn').addEventListener('click', () => updateStudioStepUI(studioStep + 1));
   $('studioSubtitle').addEventListener('input', () => renderCoverControlsAndPreview());
 
+  // External Novel File Upload & Persona Extraction
+  $('studioNovelFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      $('studioSourceNovel').value = content.slice(0, 30000);
+      if (!$('studioTitle').value.trim()) {
+        $('studioTitle').value = file.name.replace(/\.[^.]+$/, '');
+      }
+      showToast(`📂 "${file.name}" 불러오기 완료! [🔍 소설에서 페르소나 추출]을 눌러주세요.`);
+    } catch {
+      showToast('소설 파일을 읽는 중 오류가 발생했습니다.');
+    }
+    e.target.value = '';
+  });
+
+  $('extractPersonaBtn').addEventListener('click', () => {
+    const raw = $('studioSourceNovel').value.trim();
+    if (!raw) {
+      showToast('먼저 외부 소설 파일을 불러오거나 본문을 붙여넣어 주세요.');
+      return;
+    }
+    studioExtractedPersona = extractPersonaFromNovel(raw);
+    $('studioPov').value = studioExtractedPersona.pov;
+    renderExtractedPersonaCard();
+
+    if ($('autoFillFromNovel').checked) {
+      const dna = analyzeNovelText(raw);
+      if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise;
+      if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate;
+      if (!$('studioRegions').value.trim()) $('studioRegions').value = dna.regions.join(', ');
+      if (!$('studioNpcs').value.trim()) $('studioNpcs').value = dna.npcs.map(n => `${n.name}:${n.role}`).join(', ');
+      if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
+      const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
+      const selectEl = $('studioGenre');
+      if ([...selectEl.options].some(o => o.value === genreOption)) {
+        selectEl.value = genreOption;
+      }
+      showToast('🧬 문체 페르소나 추출 + 2단계 기획 & 3단계 프롤로그 자동 채우기 완료!');
+    } else {
+      showToast('🧬 외부 소설에서 문체 페르소나 DNA를 추출했습니다!');
+    }
+  });
+
   const STARTER_PLANS = [
     {
       title: '붉은 달의 마도 제국',
@@ -1091,7 +1140,7 @@ function initEvents() {
         id: d.id,
         title: d.title,
         author: d.author,
-        personaId: d.personaId,
+        extractedPersona: d.extractedPersona,
         pov: d.pov,
         cover: d.cover,
         theme: d.theme,
