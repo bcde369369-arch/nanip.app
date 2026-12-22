@@ -90,9 +90,15 @@ let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
 let viewerBook = null;
 let viewerFontSize = Number(localStorage.getItem('nanip_viewer_font') || 17);
+let viewerLineHeight = Number(localStorage.getItem('nanip_viewer_lh') || 2.0);
+let viewerFontFamily = localStorage.getItem('nanip_viewer_ff') || 'serif'; // 'serif' | 'sans'
+let viewerMargin = localStorage.getItem('nanip_viewer_margin') || 'normal'; // 'narrow' | 'normal' | 'wide'
+let viewerTtsRate = Number(localStorage.getItem('nanip_viewer_tts_rate') || 1.1);
 let viewerTheme = localStorage.getItem('nanip_viewer_theme') || 'sepia';
 let viewerMode = localStorage.getItem('nanip_viewer_mode') || (window.innerWidth > 860 ? 'double' : 'single'); // 'single' | 'double' | 'scroll'
 if (viewerMode === 'book') viewerMode = 'double';
+let ttsSpeaking = false;
+let autoScrollRaf = null;
 let adminRangeDays = 7;
 let adminSelectedDate = null;
 
@@ -121,7 +127,111 @@ function updateAIBadge() {
   }
 }
 
+function stopViewerActiveTools() {
+  document.body.classList.remove('viewer-zen');
+  const exitBtn = $('viewerExitZenBtn');
+  if (exitBtn) exitBtn.classList.add('hidden');
+  stopViewerTts();
+  stopViewerAutoScroll();
+}
+
+function stopViewerTts() {
+  ttsSpeaking = false;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch {}
+  }
+  const btn = $('viewerTtsBtn');
+  if (btn) {
+    btn.classList.remove('active-ai');
+    btn.textContent = '🎧 듣기';
+  }
+}
+
+function toggleViewerTts() {
+  if (!viewerBook || !viewerBook.chapters.length) {
+    showToast('먼저 소설 파일을 열어주세요.');
+    return;
+  }
+  if (!('speechSynthesis' in window)) {
+    showToast('현재 브라우저는 음성 읽어주기(TTS)를 지원하지 않습니다.');
+    return;
+  }
+  if (ttsSpeaking) {
+    stopViewerTts();
+    return;
+  }
+  const ch = viewerBook.chapters[viewerBook.currentIndex];
+  const pages = getCurrentChapterPages();
+  const pageIdx = viewerBook.pageIndex || 0;
+  const textToRead =
+    viewerMode !== 'scroll'
+      ? [pages[pageIdx], isBookDoubleSpread() ? pages[pageIdx + 1] : ''].filter(Boolean).join(' ')
+      : ch.content.slice(0, 4000);
+
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(textToRead);
+  utter.lang = 'ko-KR';
+  utter.rate = viewerTtsRate;
+  utter.onend = () => stopViewerTts();
+  utter.onerror = () => stopViewerTts();
+
+  ttsSpeaking = true;
+  const btn = $('viewerTtsBtn');
+  if (btn) {
+    btn.classList.add('active-ai');
+    btn.textContent = '⏹ 중지';
+  }
+  window.speechSynthesis.speak(utter);
+}
+
+function stopViewerAutoScroll() {
+  if (autoScrollRaf) {
+    cancelAnimationFrame(autoScrollRaf);
+    autoScrollRaf = null;
+  }
+  const btn = $('viewerAutoScrollBtn');
+  if (btn) {
+    btn.classList.remove('active-ai');
+    btn.textContent = '⏬ 자동';
+  }
+}
+
+function toggleViewerAutoScroll() {
+  if (!viewerBook || !viewerBook.chapters.length) {
+    showToast('먼저 소설 파일을 열어주세요.');
+    return;
+  }
+  if (autoScrollRaf) {
+    stopViewerAutoScroll();
+    return;
+  }
+  if (viewerMode !== 'scroll') {
+    viewerMode = 'scroll';
+    localStorage.setItem('nanip_viewer_mode', 'scroll');
+    renderViewer();
+  }
+  const btn = $('viewerAutoScrollBtn');
+  if (btn) {
+    btn.classList.add('active-ai');
+    btn.textContent = '⏸ 정지';
+  }
+  let lastTs = performance.now();
+  const tick = (now) => {
+    const dt = now - lastTs;
+    lastTs = now;
+    window.scrollBy(0, (dt / 1000) * 42);
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      stopViewerAutoScroll();
+      return;
+    }
+    autoScrollRaf = requestAnimationFrame(tick);
+  };
+  autoScrollRaf = requestAnimationFrame(tick);
+  showToast('⏬ 자동 스크롤 시작 (화면을 스크롤하거나 클릭하면 정지)');
+}
+
 function renderLobby() {
+  stopViewerActiveTools();
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.remove('hidden');
   $('gameView').classList.add('hidden');
@@ -596,6 +706,7 @@ function closeEntryModal() {
 }
 
 function enterGame(world, state) {
+  stopViewerActiveTools();
   currentWorld = world;
   currentState = state;
   document.body.setAttribute('data-theme', world.theme);
@@ -619,6 +730,7 @@ function openViewer() {
 }
 
 function openAdminPage() {
+  stopViewerActiveTools();
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.add('hidden');
   $('gameView').classList.add('hidden');
@@ -852,15 +964,34 @@ function stepViewerPage(delta) {
 function renderViewer() {
   const paper = $('viewerArticle');
   paper.setAttribute('data-vtheme', viewerTheme);
+  paper.setAttribute('data-vfont', viewerFontFamily);
+  paper.setAttribute('data-vmargin', viewerMargin);
+
   $('viewerContent').style.fontSize = `${viewerFontSize}px`;
+  $('viewerContent').style.lineHeight = String(viewerLineHeight);
   $('bookLeftBody').style.fontSize = `${viewerFontSize}px`;
+  $('bookLeftBody').style.lineHeight = String(viewerLineHeight);
   $('bookRightBody').style.fontSize = `${viewerFontSize}px`;
+  $('bookRightBody').style.lineHeight = String(viewerLineHeight);
+
+  $('vsetFontSizeVal').textContent = `${viewerFontSize}px`;
+  $('viewerFontSizeRange').value = String(viewerFontSize);
+  $('vsetLineHeightVal').textContent = viewerLineHeight.toFixed(1);
+  $('viewerLineHeightRange').value = String(viewerLineHeight);
+  $('vsetTtsRateVal').textContent = `${viewerTtsRate.toFixed(1)}x`;
+  $('viewerTtsRateRange').value = String(viewerTtsRate);
 
   document.querySelectorAll('.viewer-mode-btn').forEach(btn => {
     btn.classList.toggle('active-ai', btn.dataset.vmode === viewerMode);
   });
   document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
     btn.classList.toggle('active-ai', btn.dataset.vtheme === viewerTheme);
+  });
+  document.querySelectorAll('.viewer-font-btn').forEach(btn => {
+    btn.classList.toggle('active-ai', btn.dataset.vfont === viewerFontFamily);
+  });
+  document.querySelectorAll('.viewer-margin-btn').forEach(btn => {
+    btn.classList.toggle('active-ai', btn.dataset.vmargin === viewerMargin);
   });
 
   if (!viewerBook || !viewerBook.chapters.length) {
@@ -913,6 +1044,11 @@ function renderViewer() {
     $('viewerPrevChapter').disabled = viewerBook.currentIndex === 0 && pageIdx === 0;
     $('viewerNextChapter').disabled =
       viewerBook.currentIndex >= totalCh - 1 && pageIdx + (doubleSpread ? 2 : 1) >= pages.length;
+
+    const slider = $('viewerPageSlider');
+    slider.max = String(Math.max(0, pages.length - 1));
+    slider.value = String(pageIdx);
+    $('bookScrubberLabel').textContent = `${pageIdx + 1} / ${pages.length}쪽`;
 
     const pct = Math.round((((viewerBook.currentIndex + (pageIdx + 1) / pages.length) / totalCh)) * 100);
     $('viewerProgressBar').style.width = `${Math.min(100, pct)}%`;
@@ -1486,23 +1622,63 @@ function initEvents() {
     const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
     if (Math.abs(dx) > 48) stepViewerPage(dx < 0 ? 1 : -1);
   }, { passive: true });
-  $('viewerFontDown').addEventListener('click', () => {
-    viewerFontSize = Math.max(13, viewerFontSize - 2);
+  $('viewerSettingsToggle').addEventListener('click', () => {
+    $('viewerSettingsPanel').classList.toggle('hidden');
+  });
+  $('viewerTtsBtn').addEventListener('click', toggleViewerTts);
+  $('viewerAutoScrollBtn').addEventListener('click', toggleViewerAutoScroll);
+  $('viewerZenBtn').addEventListener('click', () => {
+    document.body.classList.add('viewer-zen');
+    $('viewerExitZenBtn').classList.remove('hidden');
+  });
+  $('viewerExitZenBtn').addEventListener('click', () => {
+    document.body.classList.remove('viewer-zen');
+    $('viewerExitZenBtn').classList.add('hidden');
+  });
+  $('viewerPageSlider').addEventListener('input', (e) => {
+    if (!viewerBook) return;
+    stopViewerTts();
+    viewerBook.pageIndex = Number(e.target.value) || 0;
+    renderViewer();
+  });
+  $('viewerFontSizeRange').addEventListener('input', (e) => {
+    viewerFontSize = Number(e.target.value) || 17;
     localStorage.setItem('nanip_viewer_font', String(viewerFontSize));
     renderViewer();
   });
-  $('viewerFontUp').addEventListener('click', () => {
-    viewerFontSize = Math.min(28, viewerFontSize + 2);
-    localStorage.setItem('nanip_viewer_font', String(viewerFontSize));
+  $('viewerLineHeightRange').addEventListener('input', (e) => {
+    viewerLineHeight = Number(e.target.value) || 2.0;
+    localStorage.setItem('nanip_viewer_lh', String(viewerLineHeight));
     renderViewer();
+  });
+  $('viewerTtsRateRange').addEventListener('input', (e) => {
+    viewerTtsRate = Number(e.target.value) || 1.1;
+    localStorage.setItem('nanip_viewer_tts_rate', String(viewerTtsRate));
+    $('vsetTtsRateVal').textContent = `${viewerTtsRate.toFixed(1)}x`;
+  });
+  document.querySelectorAll('.viewer-font-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewerFontFamily = btn.dataset.vfont || 'serif';
+      localStorage.setItem('nanip_viewer_ff', viewerFontFamily);
+      renderViewer();
+    });
+  });
+  document.querySelectorAll('.viewer-margin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewerMargin = btn.dataset.vmargin || 'normal';
+      localStorage.setItem('nanip_viewer_margin', viewerMargin);
+      renderViewer();
+    });
   });
   document.querySelectorAll('.viewer-theme-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      viewerTheme = btn.dataset.vtheme || 'dark';
+      viewerTheme = btn.dataset.vtheme || 'sepia';
       localStorage.setItem('nanip_viewer_theme', viewerTheme);
       renderViewer();
     });
   });
+  window.addEventListener('wheel', () => { if (autoScrollRaf) stopViewerAutoScroll(); }, { passive: true });
+  $('viewerContent').addEventListener('click', () => { if (autoScrollRaf) stopViewerAutoScroll(); });
   $('viewerNanipNowBtn').addEventListener('click', nanipFromCurrentViewerScene);
   $('viewerNanipBottomBtn').addEventListener('click', nanipFromCurrentViewerScene);
   $('viewerToStudioBtn').addEventListener('click', sendViewerBookToStudio);

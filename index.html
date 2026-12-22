@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.2.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.3.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -216,6 +216,8 @@
 
   <!-- Novel Reader / Archive Viewer View -->
   <main id="viewerView" class="viewer-shell hidden">
+    <button id="viewerExitZenBtn" class="pill-btn zen-exit-btn hidden" type="button">✕ 몰입 해제</button>
+
     <div class="viewer-toolbar">
       <div class="viewer-toolbar-left">
         <label class="btn btn-primary" style="flex:0 0 auto; cursor:pointer; padding:8px 15px; font-size:0.84rem;">
@@ -228,11 +230,47 @@
         <button class="pill-btn viewer-mode-btn" data-vmode="single" type="button" title="1쪽 보기">📄 1쪽</button>
         <button class="pill-btn viewer-mode-btn" data-vmode="double" type="button" title="2쪽 펼침 보기">📖 2쪽</button>
         <button class="pill-btn viewer-mode-btn" data-vmode="scroll" type="button" title="스크롤 보기">📜 스크롤</button>
-        <button id="viewerFontDown" class="pill-btn" type="button" title="글자 작게">A-</button>
-        <button id="viewerFontUp" class="pill-btn" type="button" title="글자 크게">A+</button>
-        <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">종이책</button>
-        <button class="pill-btn viewer-theme-btn" data-vtheme="dark" type="button">다크</button>
-        <button class="pill-btn viewer-theme-btn" data-vtheme="light" type="button">화이트</button>
+        <button id="viewerTtsBtn" class="pill-btn" type="button" title="한국어 음성으로 읽어주기">🎧 듣기</button>
+        <button id="viewerAutoScrollBtn" class="pill-btn" type="button" title="자동 스크롤 읽기">⏬ 자동</button>
+        <button id="viewerZenBtn" class="pill-btn" type="button" title="몰입 독서 모드">⛶ 몰입</button>
+        <button id="viewerSettingsToggle" class="pill-btn" type="button" title="글꼴·행간·여백·테마 설정">⚙️ 설정</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Ridibooks-Style Reader Settings Drawer -->
+    <div id="viewerSettingsPanel" class="viewer-settings-panel hidden">
+      <div class="vset-group">
+        <span class="vset-label">배경 테마</span>
+        <div class="vset-pills">
+          <button class="pill-btn viewer-theme-btn" data-vtheme="sepia" type="button">종이책</button>
+          <button class="pill-btn viewer-theme-btn" data-vtheme="dark" type="button">다크</button>
+          <button class="pill-btn viewer-theme-btn" data-vtheme="oled" type="button">OLED 블랙</button>
+          <button class="pill-btn viewer-theme-btn" data-vtheme="light" type="button">화이트</button>
+        </div>
+      </div>
+      <div class="vset-group">
+        <span class="vset-label">글꼴 · 여백</span>
+        <div class="vset-pills">
+          <button class="pill-btn viewer-font-btn" data-vfont="serif" type="button">명조체</button>
+          <button class="pill-btn viewer-font-btn" data-vfont="sans" type="button">고딕체</button>
+          <button class="pill-btn viewer-margin-btn" data-vmargin="narrow" type="button">여백 좁게</button>
+          <button class="pill-btn viewer-margin-btn" data-vmargin="normal" type="button">보통</button>
+          <button class="pill-btn viewer-margin-btn" data-vmargin="wide" type="button">넓게</button>
+        </div>
+      </div>
+      <div class="vset-sliders">
+        <label class="vset-slider-item">
+          <span>글자 크기 <strong id="vsetFontSizeVal">17px</strong></span>
+          <input id="viewerFontSizeRange" type="range" min="13" max="26" step="1" value="17" />
+        </label>
+        <label class="vset-slider-item">
+          <span>줄 간격 <strong id="vsetLineHeightVal">2.0</strong></span>
+          <input id="viewerLineHeightRange" type="range" min="1.6" max="2.4" step="0.1" value="2.0" />
+        </label>
+        <label class="vset-slider-item">
+          <span>음성 배속 <strong id="vsetTtsRateVal">1.1x</strong></span>
+          <input id="viewerTtsRateRange" type="range" min="0.8" max="2.0" step="0.1" value="1.1" />
+        </label>
       </div>
     </div>
 
@@ -281,6 +319,10 @@
             <div id="bookRightBody" class="book-page-body"></div>
             <div id="bookRightFooter" class="book-page-num"></div>
           </div>
+        </div>
+        <div class="book-scrubber-row">
+          <span id="bookScrubberLabel" class="book-hint-bar" style="margin:0;">1 / 1쪽</span>
+          <input id="viewerPageSlider" type="range" min="0" max="0" value="0" class="book-scrubber" aria-label="빠른 페이지 이동" />
         </div>
         <div class="book-hint-bar">좌·우 페이지 클릭 또는 키보드 ← / → 로 책장을 넘기세요</div>
       </div>
@@ -767,6 +809,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.2.2"></script>
+  <script type="module" src="./js/app.js?v=1.3.0"></script>
 </body>
 </html>

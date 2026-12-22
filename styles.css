@@ -2333,3 +2333,133 @@ footer strong {
     grid-template-columns: repeat(6, 1fr);
   }
 }
+
+/* Premium Reader UX: Settings Drawer, OLED Theme, Zen Mode, Page Scrubber */
+.viewer-settings-panel {
+  background: rgba(20, 19, 26, 0.96);
+  border: 1px solid var(--border-gold);
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vset-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vset-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--gold);
+  min-width: 78px;
+}
+
+.vset-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vset-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.vset-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.vset-slider-item strong {
+  color: var(--gold-bright);
+  margin-left: 4px;
+  font-family: var(--font-display);
+}
+
+.vset-slider-item input[type="range"],
+.book-scrubber {
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+/* OLED True Black Theme */
+.viewer-paper[data-vtheme="oled"],
+.viewer-paper[data-vtheme="oled"] .book-spread {
+  background: #000000;
+  color: #c8c4bc;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.viewer-paper[data-vtheme="oled"] .book-page-left {
+  background: linear-gradient(to right, transparent 88%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+.viewer-paper[data-vtheme="oled"] .book-page-right {
+  background: linear-gradient(to left, transparent 88%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+/* Font Family & Margin Overrides */
+.viewer-paper[data-vfont="sans"] .book-page-body,
+.viewer-paper[data-vfont="sans"] .viewer-content {
+  font-family: var(--font-sans);
+}
+
+.viewer-paper[data-vmargin="narrow"] .book-page { padding: 20px 18px 16px; }
+.viewer-paper[data-vmargin="wide"] .book-page { padding: 34px 52px 26px; }
+.viewer-paper[data-vmargin="narrow"] .viewer-content { padding: 0; }
+.viewer-paper[data-vmargin="wide"] .viewer-content { max-width: 640px; margin: 0 auto; }
+
+/* Page Scrubber */
+.book-scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0 6px;
+}
+
+.book-scrubber {
+  flex: 1;
+}
+
+/* Zen / Immersive Reading Mode */
+body.viewer-zen .topbar,
+body.viewer-zen .viewer-toolbar,
+body.viewer-zen .viewer-settings-panel,
+body.viewer-zen .viewer-book-head {
+  display: none !important;
+}
+
+body.viewer-zen .viewer-shell {
+  padding-top: 14px;
+}
+
+.zen-exit-btn {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 75;
+  background: rgba(12, 11, 16, 0.85);
+  border-color: var(--border-gold);
+  color: var(--gold-bright);
+}
+
+@media (max-width: 768px) {
+  .vset-sliders {
+    grid-template-columns: 1fr;
+  }
+  .viewer-paper[data-vmargin="wide"] .book-page {
+    padding: 24px 28px 18px;
+  }
+}
