@@ -46,7 +46,7 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.6.0';
+} from './ai.js?v=3.7.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -63,14 +63,19 @@ import {
 } from './core/humanizerEngine.js?v=3.6.0';
 import {
   TOTAL_ENDING_COMBINATIONS,
+  HIDDEN_SECRET_ENDINGS,
   evaluateGameDestiny,
   evaluateStudioDestiny,
   diffButterflyShift,
   computeWhatIfBranches,
   loadEndingGallery,
   saveEndingToGallery,
-  deleteEndingFromGallery
-} from './core/destinyEngine.js?v=3.6.0';
+  deleteEndingFromGallery,
+  loadTimelineForks,
+  saveTimelineFork,
+  deleteTimelineFork,
+  renderEndingPosterSvg
+} from './core/destinyEngine.js?v=3.7.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -102,7 +107,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.6.0';
+} from './core/engineRegistry.js?v=3.7.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2401,12 +2406,20 @@ function renderGame() {
     const bLogHtml = s._butterflyLog.length
       ? `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.1); font-size:0.68rem; color:#c4b5fd;">${s._butterflyLog.map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`
       : '';
+    const pnrHtml = dest.pointOfNoReturn?.active
+      ? `<div style="margin-top:4px; padding:3px 6px; border-radius:6px; background:rgba(244,63,94,0.16); color:#fda4af; font-size:0.69rem; font-weight:700;">${escapeHtml(dest.pointOfNoReturn.warning)}</div>`
+      : '';
+    const secretHtml = dest.secretEnding
+      ? `<div style="margin-top:4px; padding:3px 6px; border-radius:6px; background:rgba(212,175,55,0.18); color:#fde68a; font-size:0.7rem; font-weight:700;">🔮 히든 결말 해금: ${escapeHtml(dest.secretEnding.code)} ${escapeHtml(dest.secretEnding.title)}</div>`
+      : '';
+    const topPct = dest.pointOfNoReturn?.pct || 30;
     destBox.innerHTML = `
       <div style="color:var(--gold-bright); font-weight:700;">${escapeHtml(dest.endingCode)} ${escapeHtml(dest.endingTitle)}</div>
-      <div>세계: <b>${escapeHtml(a.worldFate.label)}</b> · 업보: <b>${escapeHtml(a.karma.label)}</b></div>
+      <div class="bar-track" style="height:5px; margin:4px 0;"><div class="bar-fill" style="width:${topPct}%;"></div></div>
+      <div>세계: <b>${escapeHtml(a.worldFate.label)}</b> (${topPct}%) · 업보: <b>${escapeHtml(a.karma.label)}</b></div>
       <div>주도: ${escapeHtml(a.dominantFaction)} · 비밀: ${escapeHtml(a.secretToll.label)}</div>
       <div style="opacity:0.85;">인물: ${escapeHtml(a.npcFateSummary)}${a.world10kPulse ? ` · ${escapeHtml(a.world10kPulse)}` : ''}</div>
-      ${bLogHtml}
+      ${pnrHtml}${secretHtml}${bLogHtml}
     `;
   }
 
@@ -4195,6 +4208,70 @@ function initEvents() {
     const items = loadEndingGallery();
     const badge = $('endingGalleryCountBadge');
     if (badge) badge.textContent = `${items.length} / ${TOTAL_ENDING_COMBINATIONS.toLocaleString()} 수집`;
+
+    // Hidden Secret Endings Trophy Bar (v3.7.0)
+    const secBar = $('endingSecretsBar');
+    if (secBar) {
+      const unlockedCodes = new Set(items.map(i => i.endingCode));
+      if (currentState && currentWorld) {
+        const curSec = evaluateGameDestiny(currentState, currentWorld, livingWorld10k).secretEnding;
+        if (curSec) unlockedCodes.add(curSec.code);
+      }
+      const unlockedCount = HIDDEN_SECRET_ENDINGS.filter(s => unlockedCodes.has(s.code)).length;
+      secBar.innerHTML = `
+        <div style="font-weight:700; color:#fde68a; margin-bottom:4px;">🔮 히든 시크릿 결말 (${unlockedCount} / ${HIDDEN_SECRET_ENDINGS.length} 해금)</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          ${HIDDEN_SECRET_ENDINGS.map(s => {
+            const ok = unlockedCodes.has(s.code);
+            return `<span class="dna-tag" title="${escapeHtml(s.hint)}">${ok ? `✨ ${escapeHtml(s.title)}` : `🔒 ${escapeHtml(s.code)}`}</span>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Saved TRPG Timeline Forks (v3.7.0)
+    const forksSec = $('endingForksSection');
+    if (forksSec) {
+      const gameForks = loadTimelineForks('game');
+      if (gameForks.length && currentWorld) {
+        forksSec.innerHTML = `
+          <div class="omen-box" style="margin:0; font-size:0.75rem;">
+            <div style="font-weight:700; color:#c4b5fd; margin-bottom:4px;">🌿 저장된 TRPG 타임라인 분기점 (클릭 시 타임리프 복원)</div>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              ${gameForks.map(f => `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span>${escapeHtml(f.label)} · <b>${escapeHtml(f.endingCode)}</b></span>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" class="rewrite-btn active-ai" data-rewind-game="${escapeHtml(f.id)}" style="padding:1px 7px; font-size:0.68rem;">⏪ 타임리프</button>
+                    <button type="button" class="rewrite-btn" data-del-fork="${escapeHtml(f.id)}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        forksSec.querySelectorAll('[data-rewind-game]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const found = gameForks.find(x => x.id === btn.dataset.rewindGame);
+            if (!found?.payload) return;
+            currentState = JSON.parse(JSON.stringify(found.payload));
+            saveWorldState(currentState);
+            renderGame();
+            $('endingGalleryModal')?.classList.add('hidden');
+            showToast(`⏪ '${found.label}' 시점으로 타임리프 복원되었습니다! 이제 다른 선택을 해보세요.`);
+          });
+        });
+        forksSec.querySelectorAll('[data-del-fork]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            deleteTimelineFork(btn.dataset.delFork);
+            renderEndingGalleryModal();
+          });
+        });
+      } else {
+        forksSec.innerHTML = '';
+      }
+    }
+
     const listEl = $('endingGalleryList');
     if (!listEl) return;
     if (!items.length) {
@@ -4203,9 +4280,10 @@ function initEvents() {
     }
     listEl.innerHTML = items.map(it => `
       <div class="omen-box" style="margin:0; font-size:0.8rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong style="color:var(--gold-bright);">${escapeHtml(it.endingCode)} ${escapeHtml(it.endingTitle)}</strong>
           <div style="display:flex; gap:5px;">
+            <button type="button" class="rewrite-btn active-ai" data-poster-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">🖼️ 포스터</button>
             <button type="button" class="rewrite-btn" data-copy-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">📋 복사</button>
             <button type="button" class="rewrite-btn" data-del-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
           </div>
@@ -4214,6 +4292,23 @@ function initEvents() {
         <div style="white-space:pre-wrap; line-height:1.6; max-height:160px; overflow-y:auto; font-size:0.78rem;">${escapeHtml(it.epilogue)}</div>
       </div>
     `).join('');
+    listEl.querySelectorAll('[data-poster-ending]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = items.find(x => x.endingNumber === Number(btn.dataset.posterEnding));
+        if (!found) return;
+        const svg = renderEndingPosterSvg(found);
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `NANIP_${found.endingCode.replace(/[^A-Za-z0-9]/g, '_')}_포스터.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`🖼️ ${found.endingCode} 고유 결말 포스터 카드(.svg)가 저장되었습니다!`);
+      });
+    });
     listEl.querySelectorAll('[data-copy-ending]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const found = items.find(x => x.endingNumber === Number(btn.dataset.copyEnding));
@@ -4231,6 +4326,96 @@ function initEvents() {
       });
     });
   };
+
+  $('gameForkBtn')?.addEventListener('click', () => {
+    if (!currentState || !currentWorld) return;
+    const dest = evaluateGameDestiny(currentState, currentWorld, livingWorld10k);
+    saveTimelineFork({
+      mode: 'game',
+      label: `${currentWorld.title.slice(0, 12)} · ${currentState.turn || 1}턴`,
+      endingCode: dest.endingCode,
+      endingTitle: dest.endingTitle,
+      payload: JSON.parse(JSON.stringify(currentState))
+    });
+    showToast(`🌿 현재 ${currentState.turn || 1}턴 상태가 평행 우주 분기점으로 저장되었습니다! [🏆 도감]에서 언제든 타임리프할 수 있습니다.`);
+  });
+
+  const renderStudioForksBox = () => {
+    const box = $('studioForksBox');
+    if (!box) return;
+    const forks = loadTimelineForks('studio');
+    box.innerHTML = `
+      <div class="plot-cards-head">
+        <span>🌿 소설 타임라인 분기점 (현재 원고를 저장하거나 과거 분기로 타임리프)</span>
+        <div style="display:flex; gap:5px;">
+          <button id="saveStudioForkNowBtn" type="button" class="rewrite-btn active-ai" style="padding:1px 8px; font-size:0.68rem;">+ 현재 시점 분기 저장</button>
+          <button id="closeStudioForksBtn" type="button" class="rewrite-btn" style="padding:1px 6px; font-size:0.68rem;">닫기</button>
+        </div>
+      </div>
+      <div class="bible-list" style="margin-top:4px;">
+        ${forks.length ? forks.map(f => `
+          <div class="bible-row">
+            <span>🌿 <b>${escapeHtml(f.label)}</b> · ${escapeHtml(f.endingCode)}</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="rewrite-btn active-ai" data-rewind-studio="${escapeHtml(f.id)}" style="padding:1px 7px; font-size:0.68rem;">⏪ 타임리프</button>
+              <button type="button" class="rewrite-btn" data-del-sfork="${escapeHtml(f.id)}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
+            </div>
+          </div>
+        `).join('') : '<span class="npc-role">저장된 분기점이 없습니다. [+ 현재 시점 분기 저장]으로 평행 우주 체크포인트를 남겨보세요!</span>'}
+      </div>
+    `;
+    $('closeStudioForksBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+    $('saveStudioForkNowBtn')?.addEventListener('click', () => {
+      syncCurrentChapterFromDom();
+      const d = getStudioDraftData();
+      const dest = evaluateStudioDestiny(studioChapters, studioStoryBible, d);
+      saveTimelineFork({
+        mode: 'studio',
+        label: `${d.title || '연재 소설'} · ${studioChapters.length}화`,
+        endingCode: dest.endingCode,
+        endingTitle: dest.endingTitle,
+        payload: {
+          chapters: JSON.parse(JSON.stringify(studioChapters)),
+          currentIdx: studioCurrentChapterIdx,
+          storyBible: JSON.parse(JSON.stringify(studioStoryBible))
+        }
+      });
+      renderStudioForksBox();
+      showToast(`🌿 제${studioChapters.length}화 시점이 평행 우주 분기점으로 저장되었습니다!`);
+    });
+    box.querySelectorAll('[data-rewind-studio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = forks.find(x => x.id === btn.dataset.rewindStudio);
+        if (!found?.payload?.chapters) return;
+        pushStudioUndoSnapshot();
+        studioChapters = JSON.parse(JSON.stringify(found.payload.chapters));
+        studioCurrentChapterIdx = Math.min(found.payload.currentIdx || 0, studioChapters.length - 1);
+        studioStoryBible = normalizeStoryBible(found.payload.storyBible);
+        renderStudioChaptersUI();
+        renderStoryBibleUI();
+        saveSerialDraftToStorage();
+        box.classList.add('hidden');
+        showToast(`⏪ '${found.label}' 분기점으로 타임리프 복원되었습니다!`);
+      });
+    });
+    box.querySelectorAll('[data-del-sfork]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        deleteTimelineFork(btn.dataset.delSfork);
+        renderStudioForksBox();
+      });
+    });
+  };
+
+  $('studioForkBtn')?.addEventListener('click', () => {
+    const box = $('studioForksBox');
+    if (!box) return;
+    if (!box.classList.contains('hidden')) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    renderStudioForksBox();
+  });
 
   const openEndingGallery = () => {
     renderEndingGalleryModal();

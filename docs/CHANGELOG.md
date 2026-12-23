@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.7.0] - 2026-12-24 (Timeline Fork & Rewind, Continuous Destiny Weights, 5 Hidden Secrets & Ending Poster Card)
+- **🌿 타임라인 분기점 저장 & 타임리프 복원 (`saveTimelineFork`, `loadTimelineForks`)**: 게임(TRPG)과 스튜디오 집필실 모두에서 현재 시점을 분기점으로 저장하고, 언제든 과거 분기로 `⏪ 타임리프`해 다른 평행 우주 결말을 전개 가능
+- **⚖️ 연속 운명 게이지(0~100%) & 변곡점 경고 (`computeDestinyWeights`)**: 특정 운명 축이 75%를 넘기 직전에 `⚠️ [변곡점 임박]` 경고를 표시해 선택의 긴장감 극대화
+- **🔮 전설급 히든 시크릿 결말 5종 (`HIDDEN_SECRET_ENDINGS`, `checkHiddenSecretEnding`)**: 극한 조건 달성 시 해금되는 5개 숨겨진 결말 + 엔딩 도감 내 트로피 바(`N / 5 해금`) 탑재
+- **🖼️ 고유 결말 포스터 카드 원클릭 다운로드 (`renderEndingPosterSvg`)**: 수집한 결말을 다크-골드 포스터 카드(`.svg`)로 즉시 저장·공유
+- PWA `sw.js` v62, 자동 테스트 **34/34 통과**
+
 ## [3.6.0] - 2026-12-24 (Butterfly Chain, 3-Way What-If Parallel Branching, 10K World Coupling & Multiverse Ending Gallery)
 - **🦋 나비효과 연쇄 로그 (`diffButterflyShift`)**: 매 턴 운명 축이 바뀔 때마다 *"세계 운명 '구원·황금기' → '혼돈·붕괴'"* 같은 변곡점을 자동 기록해 선택의 인과를 실시간 시각화
 - **🔀 원클릭 `IF 평행 분기 3갈래` (`computeWhatIfBranches`)**: 스튜디오에서 `✨ 구원·영웅` · `🩸 패왕·지배` · `👁️ 심연·코즈믹` 3가지 대안 결말(`ENDING #NNNNN`)을 비교하고, 클릭 1번으로 작가 메모에 분기 방향을 자동 세팅

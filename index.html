@@ -468,7 +468,8 @@
       <div class="panel" style="margin-top:10px;">
         <div class="panel-title">
           <span>🌌 6축 운명 궤적 (28,800+ 결말)</span>
-          <div style="display:flex; gap:4px;">
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button id="gameForkBtn" type="button" class="rewrite-btn" style="padding:2px 6px; font-size:0.68rem;" title="현재 턴을 평행 우주 분기점으로 저장">🌿 분기점</button>
             <button id="gameOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 6px; font-size:0.68rem;">🏆 도감</button>
             <button id="previewGameEpilogueBtn" type="button" class="rewrite-btn" style="padding:2px 7px; font-size:0.68rem;">📜 에필로그</button>
           </div>
@@ -925,6 +926,7 @@
             <div class="story-memory-head">
               <span id="studioDestinyTitle">🌌 멀티 엔딩 궤적 (28,800+ 자연 분기)</span>
               <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button id="studioForkBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;" title="현재 원고·기억장부를 평행 우주 분기점으로 저장/복원">🌿 분기점</button>
                 <button id="studioWhatIfBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🔀 IF 평행 분기 3갈래</button>
                 <button id="studioOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🏆 엔딩 도감</button>
                 <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;">📜 현재 궤적 에필로그</button>
@@ -932,6 +934,7 @@
             </div>
             <div id="studioDestinyDetail" style="font-size:0.74rem; color:var(--text-soft);"></div>
             <div id="studioWhatIfBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
+            <div id="studioForksBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
           </div>
 
           <details id="humanizerPanel" class="memory-inject-box ai-mode-only" style="margin-bottom:10px;">
@@ -1220,7 +1223,9 @@
           <button id="closeEndingGalleryModal" class="icon-btn" type="button" aria-label="닫기" style="background:rgba(255,255,255,0.08); color:var(--text); border:1px solid rgba(255,255,255,0.18); border-radius:8px;">✕</button>
         </div>
       </div>
-      <div id="endingGalleryList" style="display:flex; flex-direction:column; gap:10px; margin-top:12px; max-height:62vh; overflow-y:auto;"></div>
+      <div id="endingSecretsBar" class="omen-box" style="margin:10px 0 0; font-size:0.76rem;"></div>
+      <div id="endingForksSection" style="margin-top:8px;"></div>
+      <div id="endingGalleryList" style="display:flex; flex-direction:column; gap:10px; margin-top:10px; max-height:52vh; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -1229,9 +1234,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v360') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v370') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v360', '1');
+        localStorage.setItem('nanip_sw_reset_v370', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1251,6 +1256,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.6.0"></script>
+  <script type="module" src="./js/app.js?v=3.7.0"></script>
 </body>
 </html>

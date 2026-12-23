@@ -867,11 +867,14 @@ test('Dark Villain & Cosmic Horror Entity engine provides 80 roles, 28 personali
 
 import {
   TOTAL_ENDING_COMBINATIONS,
+  HIDDEN_SECRET_ENDINGS,
   evaluateGameDestiny,
   evaluateStudioDestiny,
   buildDestinyPromptDirective,
   diffButterflyShift,
-  computeWhatIfBranches
+  computeWhatIfBranches,
+  checkHiddenSecretEnding,
+  renderEndingPosterSvg
 } from '../js/core/destinyEngine.js';
 
 test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent endings for TRPG and Studio', () => {
@@ -910,4 +913,19 @@ test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent ending
   const whatIfs = computeWhatIfBranches(heroPath);
   assert.equal(whatIfs.length, 3);
   assert.equal(new Set(whatIfs.map(b => b.endingNumber)).size, 3);
+
+  // Verify v3.7.0 Point of No Return, 5 Hidden Secret Endings & Ending Poster SVG
+  assert.equal(HIDDEN_SECRET_ENDINGS.length, 5);
+  assert.ok(cosmicPath.weights && typeof cosmicPath.weights.abyss === 'number');
+  const sec1 = checkHiddenSecretEnding({
+    turn: 10, hp: 90, divergence: 95, level: 4,
+    npcs: [{ name: '연화', isAlive: true, trust: 85 }]
+  }, {}, null);
+  assert.equal(sec1?.code, 'SECRET #001');
+  const posterSvg = renderEndingPosterSvg({
+    endingCode: cosmicPath.endingCode,
+    endingTitle: cosmicPath.endingTitle,
+    epilogue: '심연 너머에서 새로운 별이 떠올랐다.'
+  });
+  assert.ok(posterSvg.startsWith('<svg') && posterSvg.includes(cosmicPath.endingCode));
 });

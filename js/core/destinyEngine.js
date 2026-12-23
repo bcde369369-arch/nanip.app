@@ -36,6 +36,76 @@ export const SECRET_TOLLS = [
   { id: 'legacy', label: '다음 세대의 유산', desc: '남겨진 단서와 의지가 다음 세대의 주인공에게 계승됨' }
 ];
 
+// 5 Legendary Hidden Secret Endings (v3.7.0)
+export const HIDDEN_SECRET_ENDINGS = [
+  { id: 'secret-1', code: 'SECRET #001', title: '《모든 것을 기억하는 자》', hint: '원작 이탈 90%+ & 동료 전원 생존 & 높은 신뢰' },
+  { id: 'secret-2', code: 'SECRET #002', title: '《외신을 삼킨 필멸자》', hint: '코즈믹 호러 심연 직면 + Lv.4 이상 생존 돌파' },
+  { id: 'secret-3', code: 'SECRET #003', title: '《10,000명의 망령이 부르는 이름》', hint: '10,000 NPC 세계 사망자 80명+ 또는 복수극 40건+' },
+  { id: 'secret-4', code: 'SECRET #004', title: '《고독한 신화》', hint: '신뢰 동료 0명, 6턴 이상 단신으로 원작 이탈 60%+' },
+  { id: 'secret-5', code: 'SECRET #005', title: '《완벽한 원작의 수호자》', hint: '5턴 이상 진행하며 원작 이탈 10% 이하 & 사망자 0명' }
+];
+
+export function checkHiddenSecretEnding(state = {}, world = {}, sim10k = null) {
+  const div = Number(state.divergence) || 0;
+  const turn = Number(state.turn) || 0;
+  const npcs = Array.isArray(state.npcs) ? state.npcs : [];
+  const deadCount = npcs.filter(n => !n.isAlive).length;
+  const loyalCount = npcs.filter(n => n.isAlive && (n.trust || 0) >= 65).length;
+  const memText = (state.memories || []).map(m => m.summary || '').join(' ') + ' ' + (world.genreLabel || '');
+  const isCosmic = /코즈믹|COSMIC|외신|심연|광기|금서|인식/i.test(memText);
+  const simDead = Number(sim10k?.deadCount) || 0;
+  const simVendetta = Number(sim10k?.vendettaCount) || 0;
+
+  if (div >= 90 && deadCount === 0 && loyalCount >= 1) return HIDDEN_SECRET_ENDINGS[0];
+  if (isCosmic && (state.level || 1) >= 4 && (state.hp || 0) >= 40) return HIDDEN_SECRET_ENDINGS[1];
+  if (simDead >= 80 || simVendetta >= 40) return HIDDEN_SECRET_ENDINGS[2];
+  if (turn >= 6 && loyalCount === 0 && div >= 60) return HIDDEN_SECRET_ENDINGS[3];
+  if (turn >= 5 && div <= 10 && deadCount === 0) return HIDDEN_SECRET_ENDINGS[4];
+  return null;
+}
+
+export function computeDestinyWeights(state = {}, world = {}, sim10k = null) {
+  const div = Math.max(0, Math.min(100, Number(state.divergence) || 0));
+  const npcs = Array.isArray(state.npcs) ? state.npcs : [];
+  const dead = npcs.filter(n => !n.isAlive).length;
+  const loyal = npcs.filter(n => n.isAlive && (n.trust || 0) >= 65).length;
+  const hostile = npcs.filter(n => n.isAlive && (n.trust || 0) <= 30).length;
+  const memText = (state.memories || []).map(m => m.summary || '').join(' ') + ' ' + (world.genreLabel || '');
+  const isCosmic = /코즈믹|COSMIC|외신|심연|광기|금서|인식|촉수/i.test(memText);
+  const isShadow = /암살|암시장|거래|배신|음모|밀수|그림자/.test(memText);
+  const isCombat = /처단|학살|복수|격전|파괴|전쟁/.test(memText);
+  const simDead = Number(sim10k?.deadCount) || 0;
+  const simVendetta = Number(sim10k?.vendettaCount) || 0;
+
+  const clamp = (v) => Math.max(5, Math.min(100, Math.round(v)));
+  const weights = {
+    salvation: clamp(30 + loyal * 22 - dead * 18 - (isCosmic ? 15 : 0)),
+    empire: clamp(18 + hostile * 18 + (isCombat ? 28 : 0) + Math.min(35, simVendetta * 1.4)),
+    chaos: clamp(10 + dead * 24 + ((state.hp || 100) <= 25 ? 30 : 0) + Math.min(55, simDead * 1.2)),
+    abyss: clamp((isCosmic ? 45 : 5) + (isCosmic ? div * 0.55 : 0) + dead * 8),
+    rebirth: clamp(div * 0.85 + loyal * 10),
+    shadow: clamp((isShadow ? 42 : 12) + hostile * 12 + div * 0.25)
+  };
+
+  let topKey = 'salvation';
+  let topVal = 0;
+  for (const [k, v] of Object.entries(weights)) {
+    if (v > topVal) { topVal = v; topKey = k; }
+  }
+  const topFate = WORLD_FATES.find(w => w.id === topKey) || WORLD_FATES[0];
+  const pointOfNoReturn = topVal >= 75
+    ? {
+        active: true,
+        axisId: topKey,
+        axisLabel: topFate.label,
+        pct: topVal,
+        warning: `⚠️ [변곡점 임박 ${topVal}%] 이 흐름을 넘기면 '${topFate.label}' 결말이 고착됩니다!`
+      }
+    : { active: false, axisId: topKey, axisLabel: topFate.label, pct: topVal, warning: '' };
+
+  return { weights, pointOfNoReturn };
+}
+
 function computeEndingNumber(wIdx, kIdx, fIdx, npcPatternIdx, dIdx, sIdx) {
   const num =
     ((wIdx % 6) * 4800) +
@@ -106,12 +176,17 @@ export function evaluateGameDestiny(state = {}, world = {}, sim10k = null) {
   const endingNumber = computeEndingNumber(wIdx, kIdx, fIdx, npcPatternIdx, dIdx, sIdx);
   const endingCode = `ENDING #${String(endingNumber).padStart(5, '0')}`;
   const endingTitle = `《${worldFate.titleAdj} ${dominantFaction}, ${karma.titleRole}》`;
+  const { weights, pointOfNoReturn } = computeDestinyWeights(state, world, sim10k);
+  const secretEnding = checkHiddenSecretEnding(state, world, sim10k);
 
   return {
     endingNumber,
     endingCode,
     endingTitle,
     totalPossible: TOTAL_ENDING_COMBINATIONS,
+    weights,
+    pointOfNoReturn,
+    secretEnding,
     axes: {
       worldFate,
       karma,
@@ -291,4 +366,88 @@ export function deleteEndingFromGallery(endingNumber) {
     }
   } catch {}
   return next;
+}
+
+// Timeline Fork & Rewind Checkpoints (v3.7.0)
+const TIMELINE_FORKS_KEY = 'nanip_timeline_forks_v1';
+
+export function loadTimelineForks(mode = null) {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(TIMELINE_FORKS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(arr) ? arr : [];
+    return mode ? list.filter(f => f.mode === mode) : list;
+  } catch {
+    return [];
+  }
+}
+
+export function saveTimelineFork({ mode = 'studio', label = '', endingCode = '', endingTitle = '', payload = null } = {}) {
+  const all = loadTimelineForks();
+  const fork = {
+    id: `fork-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+    mode,
+    label: label || (mode === 'game' ? 'TRPG 분기점' : '소설 분기점'),
+    endingCode,
+    endingTitle,
+    payload,
+    savedAt: new Date().toISOString()
+  };
+  const next = [fork, ...all].slice(0, 12);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(TIMELINE_FORKS_KEY, JSON.stringify(next));
+    }
+  } catch {}
+  return fork;
+}
+
+export function deleteTimelineFork(forkId) {
+  const next = loadTimelineForks().filter(f => f.id !== forkId);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(TIMELINE_FORKS_KEY, JSON.stringify(next));
+    }
+  } catch {}
+  return next;
+}
+
+// Luxury SVG Ending Poster Card Exporter (v3.7.0)
+export function renderEndingPosterSvg(entry = {}) {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const code = esc(entry.endingCode || 'ENDING #00001');
+  const title = esc(entry.endingTitle || '《운명의 갈림길》');
+  const source = esc(entry.sourceTitle || 'NANIP MULTIVERSE');
+  const meta = esc(`${entry.worldFate || ''} · ${entry.karma || ''} · ${entry.dominantFaction || ''}`);
+  const excerpt = esc(String(entry.epilogue || '').replace(/\s+/g, ' ').slice(0, 140));
+  const line1 = excerpt.slice(0, 46);
+  const line2 = excerpt.slice(46, 92);
+  const line3 = excerpt.slice(92, 138) + (excerpt.length > 138 ? '…' : '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0d17"/>
+      <stop offset="55%" stop-color="#17122b"/>
+      <stop offset="100%" stop-color="#090a12"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#f7e29c"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="840" fill="url(#bg)"/>
+  <rect x="24" y="24" width="552" height="792" rx="18" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.65"/>
+  <text x="300" y="96" text-anchor="middle" fill="#dfc08a" font-family="serif" font-size="16" letter-spacing="5">NANIP MULTIVERSE ARCHIVE</text>
+  <text x="300" y="160" text-anchor="middle" fill="#f7e29c" font-family="sans-serif" font-weight="700" font-size="36">${code}</text>
+  <line x1="120" y1="190" x2="480" y2="190" stroke="#dfc08a" stroke-opacity="0.4"/>
+  <text x="300" y="260" text-anchor="middle" fill="#ffffff" font-family="serif" font-weight="700" font-size="24">${title}</text>
+  <text x="300" y="305" text-anchor="middle" fill="#c4b5fd" font-family="sans-serif" font-size="15">${source}</text>
+  <rect x="70" y="350" width="460" height="54" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(223,192,138,0.35)"/>
+  <text x="300" y="383" text-anchor="middle" fill="#f7e29c" font-family="sans-serif" font-size="14">${meta}</text>
+  <text x="300" y="485" text-anchor="middle" fill="#e5e7eb" font-family="serif" font-size="16">“${line1}</text>
+  <text x="300" y="518" text-anchor="middle" fill="#e5e7eb" font-family="serif" font-size="16">${line2}</text>
+  <text x="300" y="551" text-anchor="middle" fill="#e5e7eb" font-family="serif" font-size="16">${line3}”</text>
+  <text x="300" y="750" text-anchor="middle" fill="#9ca3af" font-family="sans-serif" font-size="13">1 of 28,800+ Emergent Endings · https://nanip.app</text>
+</svg>`;
 }
