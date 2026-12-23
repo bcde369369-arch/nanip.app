@@ -75,7 +75,12 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
         })
       });
 
-    let res = await callEndpoint('/api/turn');
+    let res;
+    try {
+      res = await callEndpoint('/api/turn');
+    } catch {
+      res = { ok: false, status: 502 };
+    }
     if (!res.ok && [502, 503, 504].includes(res.status)) {
       res = await callEndpoint(BACKUP_TURN_URL);
     }
@@ -272,7 +277,7 @@ export function buildWholeBookExcerpt(rawText, maxChars = 32000) {
 export async function requestAIStoryDnaExtraction(rawText, settings) {
   const text = (rawText || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
   if (!text) return null;
-  const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 24000);
+  const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 18000);
 
   const systemPrompt = `당신은 웹소설 Story DNA 정밀 설정집 분석기입니다. 제공된 소설 원고를 정독하고 실제 고유명사(주인공, 등장인물, 세력, 지역), 능력 체계, 고유 용어, 문체 특징을 매우 구체적이고 정확하게 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
 반드시 아래 JSON 형식으로만 응답하세요:

@@ -21,9 +21,6 @@ function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel 
   if (envModel) return [envModel, 'gemini-2.5-flash'];
   if (tier === 'pro') return ['gemini-3.1-pro-preview', 'gemini-2.5-flash'];
   if (tier === 'fast') return ['gemini-2.5-flash'];
-  if (task === 'dna') {
-    return ['gemini-3.5-flash', 'gemini-2.5-flash'];
-  }
   return ['gemini-2.5-flash', 'gemini-3.5-flash'];
 }
 

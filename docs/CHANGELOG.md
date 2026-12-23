@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.2] - 2026-12-23 (Fix Huge .rar/.zip Story DNA 502 Timeout via Fast Gemini-2.5-Flash Primary)
+- **대용량 압축 소설(`.rar`/`.zip`) Story DNA 추출 502 영구 해결 (`functions/api/turn.js`, `js/ai.js`)**:
+  - `dna` 분석 시 `gemini-3.5-flash`가 18초 이상 지연되어 타임아웃 502를 유발하던 문제를 **`gemini-2.5-flash` 1차(3~5초 완료) → `gemini-3.5-flash` 폴백**으로 전환해 해결
+  - 8구간 전권 발췌 크기를 18,000자로 최적화하고 `/api/turn` 네트워크 예외 시에도 `pages.dev` 자동 우회 적용
+- PWA `sw.js` v45, 자동 테스트 **25/25 통과**
+
 ## [2.1.1] - 2026-12-23 (Chapter Delete, Wide 10K Editor Toggle & Copy Chapter)
 - **회차 삭제 (`🗑️ 삭제`)**: 집필 중 원하는 회차(1화·2화·N화)를 즉시 삭제하고 남은 회차 번호 및 기억장부 요약을 자동 재정렬 (1화만 남았을 때는 본문 비우기)
 - **넓게 편집 (`⛶ 넓게 편집`)**: 1만 자 장문을 편하게 직접 수정할 수 있는 대형 에디터 토글 추가
