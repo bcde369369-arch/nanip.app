@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.1.1" />
+  <link rel="stylesheet" href="./styles.css?v=2.2.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -410,6 +410,21 @@
           <span id="npcCountLabel" style="color:var(--muted);">0명</span>
         </div>
         <div id="npcList"></div>
+      </div>
+
+      <!-- Living World 10,000 Independent Autonomous NPCs Panel -->
+      <div class="panel living-10k-panel">
+        <div class="panel-title">
+          <span>🌐 10,000 NPC 살아있는 세계</span>
+          <button id="toggleSim10kBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 8px; font-size:0.7rem;">▶ 실시간 ON</button>
+        </div>
+        <div id="sim10kStats" class="sim10k-stats">생존 10,000 · 사망 0 · 교전 0 (0ms)</div>
+        <div class="sim10k-search-row">
+          <input id="sim10kSearchInput" type="text" placeholder="10,000명 검색 (이름·직업·세력)" />
+        </div>
+        <div id="sim10kLocalList" class="sim10k-npc-list"></div>
+        <div class="sim10k-feed-title">📰 실시간 세계 연대기 (World Pulse)</div>
+        <div id="sim10kFeed" class="sim10k-feed"></div>
       </div>
 
       <div class="panel">
@@ -972,9 +987,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v212') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v220') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v212', '1');
+        localStorage.setItem('nanip_sw_reset_v220', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -994,6 +1009,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.1.2"></script>
+  <script type="module" src="./js/app.js?v=2.2.0"></script>
 </body>
 </html>

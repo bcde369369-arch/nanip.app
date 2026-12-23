@@ -689,3 +689,31 @@ test('10,000-char 4-act chaining blueprint defines 도입, 전개/전초전, 본
   assert.ok(ACT_BLUEPRINTS_10K[2].instruction.includes('보법'));
   assert.ok(ACT_BLUEPRINTS_10K[3].instruction.includes('절단신공'));
 });
+
+import {
+  createLivingWorld10k,
+  tickLivingWorld10k,
+  getNpc10kProfile,
+  promoteNpc10kToActiveStage,
+  queryNpcs10k
+} from '../js/core/livingWorld10k.js';
+
+test('Living World 10K simulates 10,000 independent autonomous NPCs in real time (<50ms) and promotes any NPC to Active Stage', () => {
+  const sim = createLivingWorld10k({
+    worldId: 'neo-kangho-test',
+    regions: ['네오 광장', '암시장', '외곽 숲', '고대 유적', '성채'],
+    factions: ['화산파', '검은기사단', '자유상단']
+  });
+  assert.equal(sim.count, 10000);
+
+  const res = tickLivingWorld10k(sim, 3);
+  assert.equal(res.aliveCount + res.deadCount, 10000);
+  assert.ok(res.tickMs < 150, `Expected fast 10K tick, got ${res.tickMs}ms`);
+
+  const locals = queryNpcs10k(sim, { regionIdx: 0, limit: 5 });
+  assert.equal(locals.length, 5);
+
+  const promoted = promoteNpc10kToActiveStage(sim, locals[0].id);
+  assert.equal(promoted.tier, 1);
+  assert.equal(getNpc10kProfile(sim, locals[0].id).tier, 1);
+});

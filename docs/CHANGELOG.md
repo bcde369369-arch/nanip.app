@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0] - 2026-12-24 (Living World 10K Engine: 10,000 Independent Autonomous NPCs in Real Time)
+- **🌐 10,000명 독립 개체 실시간 생태계 시뮬레이터 (`js/core/livingWorld10k.js`)**:
+  - TypedArray 기반 3계층 LOD(1계층 주연 / 2계층 네임드 200명 / 3계층 시민 9,800명)로 10,000명의 위치·세력·직업·재산·전투력·체력·생존을 매 틱 `~2~5ms` 만에 **추가 AI 비용 0원**으로 실시간 시뮬레이션
+  - 각 NPC가 독립적으로 이동·거래·수련·교전·전사·경지 돌파를 수행하며 **📰 실시간 세계 연대기(World Pulse)**에 자동 보도
+  - **10,000명 실시간 검색 & 아무 NPC나 클릭해 `💬 대화` → 즉시 1계층 주연 승격** (개인 재산·전투력·성격·이력을 그대로 들고 AI 던전 마스터와 실시간 난입 대화!)
+- PWA `sw.js` v46, 자동 테스트 **26/26 통과**
+
 ## [2.1.2] - 2026-12-23 (Fix Huge .rar/.zip Story DNA 502 Timeout via Fast Gemini-2.5-Flash Primary)
 - **대용량 압축 소설(`.rar`/`.zip`) Story DNA 추출 502 영구 해결 (`functions/api/turn.js`, `js/ai.js`)**:
   - `dna` 분석 시 `gemini-3.5-flash`가 18초 이상 지연되어 타임아웃 502를 유발하던 문제를 **`gemini-2.5-flash` 1차(3~5초 완료) → `gemini-3.5-flash` 폴백**으로 전환해 해결

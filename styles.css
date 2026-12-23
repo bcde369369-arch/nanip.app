@@ -3456,3 +3456,83 @@ body.reader-active #viewerView {
   line-height: 1.88 !important;
   padding: 16px 18px !important;
 }
+
+/* Living World 10,000 Independent Autonomous NPCs Panel */
+.living-10k-panel {
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+.sim10k-stats {
+  font-size: 0.72rem;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.08);
+  padding: 5px 8px;
+  border-radius: 7px;
+  margin-bottom: 7px;
+}
+
+.sim10k-search-row {
+  margin-bottom: 7px;
+}
+
+.sim10k-search-row input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 0.74rem;
+}
+
+.sim10k-npc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 168px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.sim10k-npc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.72rem;
+}
+
+.sim10k-npc-info {
+  min-width: 0;
+  color: var(--text-soft);
+  line-height: 1.35;
+}
+
+.sim10k-npc-info b {
+  color: #fff;
+}
+
+.sim10k-feed-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 4px;
+}
+
+.sim10k-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+  font-size: 0.71rem;
+  color: var(--text-soft);
+}
+
+.sim10k-feed-item {
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(223, 192, 138, 0.06);
+  border-left: 2px solid var(--gold);
+  line-height: 1.4;
+}

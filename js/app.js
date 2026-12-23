@@ -60,6 +60,12 @@ import {
   calculatePageCharBudget
 } from './core/readerStorage.js?v=2.0.0';
 import {
+  createLivingWorld10k,
+  tickLivingWorld10k,
+  promoteNpc10kToActiveStage,
+  queryNpcs10k
+} from './core/livingWorld10k.js?v=2.2.0';
+import {
   loadFirebaseConfig,
   saveFirebaseConfig,
   initFirebaseCloud,
@@ -114,6 +120,9 @@ import {
 
 let currentWorld = null;
 let currentState = null;
+let livingWorld10k = null;
+let sim10kTimer = null;
+let sim10kRunning = true;
 let selectedEntryWorld = null;
 let selectedOriginId = ORIGINS[0].id;
 let selectedClass = ORIGINS[0].classes[0];
@@ -1307,6 +1316,96 @@ function closeEntryModal() {
   $('entryModal').classList.add('hidden');
 }
 
+function stopLivingWorld10kLoop() {
+  if (sim10kTimer) {
+    clearInterval(sim10kTimer);
+    sim10kTimer = null;
+  }
+}
+
+function renderLivingWorld10kUI() {
+  const sim = livingWorld10k;
+  if (!sim || $('gameView').classList.contains('hidden')) return;
+
+  const statsEl = $('sim10kStats');
+  if (statsEl) {
+    statsEl.textContent = `생존 ${sim.aliveCount.toLocaleString()} · 사망 ${sim.deadCount.toLocaleString()} · 교전 ${sim.activeCombats.toLocaleString()} · #${sim.tick} (${sim.lastTickMs}ms)`;
+  }
+
+  const q = ($('sim10kSearchInput')?.value || '').trim();
+  const locs = currentWorld ? getWorldLocations(currentWorld) : [];
+  const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState?.locationId));
+  const list = queryNpcs10k(sim, { regionIdx: q ? -1 : curLocIdx, query: q, limit: 8 });
+
+  const box = $('sim10kLocalList');
+  if (box) {
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<div class="sim10k-feed-item">일치하는 생존 NPC가 없습니다.</div>';
+    } else {
+      for (const npc of list) {
+        const row = document.createElement('div');
+        row.className = 'sim10k-npc-row';
+        row.innerHTML = `
+          <div class="sim10k-npc-info">
+            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)}</span></div>
+            <div>${escapeHtml(npc.faction)} · ${escapeHtml(npc.state)} · ⚔️${npc.power} · 💰${npc.gold}G</div>
+          </div>
+        `;
+        const talkBtn = document.createElement('button');
+        talkBtn.type = 'button';
+        talkBtn.className = 'rewrite-btn';
+        talkBtn.style.padding = '3px 7px';
+        talkBtn.style.fontSize = '0.7rem';
+        talkBtn.textContent = '💬 대화';
+        talkBtn.disabled = isBusy;
+        talkBtn.addEventListener('click', () => {
+          const promoted = promoteNpc10kToActiveStage(sim, npc.id);
+          if (!promoted || !currentState) return;
+          if (!currentState.npcs.some(n => n.name === promoted.name)) {
+            currentState.npcs.push({
+              id: `npc10k-${promoted.id}`,
+              name: promoted.name,
+              role: promoted.role,
+              faction: promoted.faction,
+              locationId: currentState.locationId,
+              trust: 45,
+              isAlive: true,
+              goal: `${promoted.trait} 성향의 ${promoted.role} (자산 ${promoted.gold}G, 전투력 ${promoted.power})`,
+              knownFacts: promoted.history
+            });
+          }
+          renderLivingWorld10kUI();
+          const histNote = promoted.history.length ? ` 최근 이력: ${promoted.history[promoted.history.length - 1]}` : '';
+          handleAction(
+            `[10,000 NPC 주연 승격] 현장의 ${promoted.faction} 소속 ${promoted.role} '${promoted.name}'(성향: ${promoted.trait}, 상태: ${promoted.state}, 전투력 ${promoted.power}, 자산 ${promoted.gold}G)에게 다가가 말을 건다.${histNote}`,
+            { stat: 'INF', dc: 12, tag: 'trust' }
+          );
+        });
+        row.appendChild(talkBtn);
+        box.appendChild(row);
+      }
+    }
+  }
+
+  const feedBox = $('sim10kFeed');
+  if (feedBox) {
+    feedBox.innerHTML = sim.worldFeed.length
+      ? sim.worldFeed.slice(0, 8).map(ev => `<div class="sim10k-feed-item">${escapeHtml(ev.text)}</div>`).join('')
+      : '<div class="sim10k-feed-item">10,000명의 세계가 실시간으로 움직이기 시작했습니다...</div>';
+  }
+}
+
+function startLivingWorld10kLoop() {
+  stopLivingWorld10kLoop();
+  if (!livingWorld10k || !sim10kRunning) return;
+  sim10kTimer = setInterval(() => {
+    if (!livingWorld10k || !sim10kRunning || $('gameView').classList.contains('hidden')) return;
+    tickLivingWorld10k(livingWorld10k, 1);
+    renderLivingWorld10kUI();
+  }, 2500);
+}
+
 function enterGame(world, state) {
   stopViewerActiveTools();
   currentWorld = world;
@@ -1318,10 +1417,20 @@ function enterGame(world, state) {
   $('gameView').classList.remove('hidden');
   $('backToLobbyBtn').classList.remove('hidden');
   trackToolActivity('play', world.title, world.title);
+
+  livingWorld10k = createLivingWorld10k({
+    worldId: world.id,
+    regions: getWorldLocations(world),
+    factions: (state.factions || world.factions || []).map(f => (typeof f === 'string' ? f : f.name))
+  });
+  tickLivingWorld10k(livingWorld10k, 2);
   renderGame();
+  renderLivingWorld10kUI();
+  startLivingWorld10kLoop();
 }
 
 function openViewer() {
+  stopLivingWorld10kLoop();
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.add('hidden');
   $('gameView').classList.add('hidden');
@@ -1332,6 +1441,7 @@ function openViewer() {
 }
 
 function openAdminPage() {
+  stopLivingWorld10kLoop();
   stopViewerActiveTools();
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.add('hidden');
@@ -2157,8 +2267,21 @@ function escapeHtml(str) {
 }
 
 function initEvents() {
-  $('brandBtn').addEventListener('click', renderLobby);
-  $('backToLobbyBtn').addEventListener('click', renderLobby);
+  $('brandBtn').addEventListener('click', () => { stopLivingWorld10kLoop(); renderLobby(); });
+  $('backToLobbyBtn').addEventListener('click', () => { stopLivingWorld10kLoop(); renderLobby(); });
+
+  $('toggleSim10kBtn')?.addEventListener('click', () => {
+    sim10kRunning = !sim10kRunning;
+    const btn = $('toggleSim10kBtn');
+    if (btn) {
+      btn.classList.toggle('active-ai', sim10kRunning);
+      btn.textContent = sim10kRunning ? '▶ 실시간 ON' : '⏸ 일시정지';
+    }
+    if (sim10kRunning) startLivingWorld10kLoop();
+    else stopLivingWorld10kLoop();
+  });
+
+  $('sim10kSearchInput')?.addEventListener('input', () => renderLivingWorld10kUI());
 
   const heroAiBtn = $('heroAiBtn');
   if (heroAiBtn) {
