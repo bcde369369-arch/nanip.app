@@ -726,3 +726,13 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
   tickLivingWorld10k(sim, 6);
   assert.ok(sim.rumors[rId].spreadCount >= initialSpread, 'Rumor should persist and spread across NPCs');
 });
+
+import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
+
+test('Admin Engine Registry catalogs all 15 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 15);
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
+  const md = formatEngineRegistryMarkdown();
+  assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
+});

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.4.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -210,6 +210,22 @@
           </div>
           <div id="adminLivePulse" class="admin-pulse-list"></div>
         </div>
+      </div>
+
+      <!-- Core Engine Registry & Update Center -->
+      <div class="panel" style="margin-top:18px;">
+        <div class="engine-reg-head">
+          <div>
+            <div class="panel-title" style="margin:0;">
+              <span>⚙️ NANIP 코어 엔진 현황판 (Engine Registry)</span>
+              <span id="adminEngineCountBadge" class="dna-tag">15개 가동 중</span>
+            </div>
+            <p class="field-help" style="margin:4px 0 0;">현재 사이트에 탑재된 전체 엔진 목록과 설명, 다음 업데이트 포인트를 한눈에 관리합니다.</p>
+          </div>
+          <button id="adminCopyEnginesBtn" type="button" class="pill-btn">📋 엔진 현황 복사</button>
+        </div>
+        <div id="adminEngineFilters" class="engine-filter-row"></div>
+        <div id="adminEngineGrid" class="engine-grid"></div>
       </div>
     </section>
   </main>
@@ -987,9 +1003,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v230') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v240') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v230', '1');
+        localStorage.setItem('nanip_sw_reset_v240', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1009,6 +1025,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.3.0"></script>
+  <script type="module" src="./js/app.js?v=2.4.0"></script>
 </body>
 </html>

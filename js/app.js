@@ -67,6 +67,12 @@ import {
   queryNpcs10k
 } from './core/livingWorld10k.js?v=2.3.0';
 import {
+  NANIP_PLATFORM_VERSION,
+  ENGINE_CATEGORIES,
+  NANIP_ENGINES,
+  formatEngineRegistryMarkdown
+} from './core/engineRegistry.js?v=2.4.0';
+import {
   loadFirebaseConfig,
   saveFirebaseConfig,
   initFirebaseCloud,
@@ -156,6 +162,7 @@ let ttsSpeaking = false;
 let autoScrollRaf = null;
 let adminRangeDays = 7;
 let adminSelectedDate = null;
+let adminEngineCategory = 'all';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1597,6 +1604,49 @@ function renderAdminDashboard() {
         return `<div class="pulse-item"><span><b>[${escapeHtml(ev.pageType)}]</b> ${escapeHtml(ev.label)} (${ev.device === 'mobile' ? '📱' : '💻'})</span><span class="pulse-time">${t}</span></div>`;
       }).join('')
     : '<span class="npc-role">실시간 이벤트 대기 중...</span>';
+
+  // 8. Core Engine Registry
+  renderAdminEngineRegistry();
+}
+
+function renderAdminEngineRegistry() {
+  const filtersEl = $('adminEngineFilters');
+  const gridEl = $('adminEngineGrid');
+  const badgeEl = $('adminEngineCountBadge');
+  if (!filtersEl || !gridEl) return;
+
+  if (badgeEl) {
+    badgeEl.textContent = `Platform v${NANIP_PLATFORM_VERSION} · ${NANIP_ENGINES.length}개 가동 중`;
+  }
+
+  filtersEl.innerHTML = '';
+  for (const cat of ENGINE_CATEGORIES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `pill-btn ${adminEngineCategory === cat.id ? 'active-ai' : ''}`;
+    btn.textContent = cat.label;
+    btn.addEventListener('click', () => {
+      adminEngineCategory = cat.id;
+      renderAdminEngineRegistry();
+    });
+    filtersEl.appendChild(btn);
+  }
+
+  const visible = adminEngineCategory === 'all'
+    ? NANIP_ENGINES
+    : NANIP_ENGINES.filter(e => e.category === adminEngineCategory);
+
+  gridEl.innerHTML = visible.map(eng => `
+    <div class="engine-card">
+      <div class="engine-card-head">
+        <div class="engine-card-title">${escapeHtml(eng.name)}</div>
+        <span class="engine-ver-badge">🟢 ${escapeHtml(eng.version)}</span>
+      </div>
+      <div class="engine-file">${escapeHtml(eng.files.join(' · '))}</div>
+      <div class="engine-desc">${escapeHtml(eng.summary)}</div>
+      <div class="engine-next-tip"><strong>💡 다음 업데이트 추천:</strong> ${escapeHtml(eng.nextUpdate)}</div>
+    </div>
+  `).join('');
 }
 
 function toggleReaderHud(force) {
@@ -2628,6 +2678,15 @@ function initEvents() {
     logoutAdminSession();
     renderLobby();
     showToast('관리자 로그아웃 완료');
+  });
+
+  $('adminCopyEnginesBtn')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(formatEngineRegistryMarkdown());
+      showToast('📋 NANIP 코어 엔진 15종 현황이 복사되었습니다!');
+    } catch {
+      showToast('클립보드 복사에 실패했습니다.');
+    }
   });
 
   document.querySelectorAll('#studioStepper .step-tab').forEach(tab => {

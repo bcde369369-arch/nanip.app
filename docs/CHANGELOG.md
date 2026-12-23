@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.0] - 2026-12-24 (Admin Page Core Engine Registry & Update Center)
+- **⚙️ 관리자 페이지 `NANIP 코어 엔진 현황판` (`js/core/engineRegistry.js`, `index.html`, `js/app.js`, `styles.css`)**:
+  - 사이트에 탑재된 전체 **15개 코어 엔진**(게임/NPC 7종 · 집필/스튜디오 4종 · 뷰어/AI/인프라 4종)의 버전, 파일 경로, 기능 설명, 다음 업데이트 추천 포인트를 카드 형태로 시각화
+  - 카테고리 필터 및 원클릭 **`📋 엔진 현황 복사`** 기능 추가
+- PWA `sw.js` v48, 자동 테스트 **27/27 통과**
+
 ## [2.3.0] - 2026-12-24 (Cognitive NPC Intelligence Engine: GOAP Goals, Butterfly Vendetta, Rumor Network & Emotions)
 - **🧠 10,000명 고도화 지능형 NPC 엔진 (`js/core/livingWorld10k.js`)**:
   - **🎯 GOAP 목표 지향 전략 AI**: 모든 NPC가 `거상 등극 · 경지 돌파 · 복수 추적 · 세력 확장 · 비밀 탐색 · 생존·은신` 목표를 갖고 전략적으로 수련·이동·거래·결투 수행

@@ -1,0 +1,182 @@
+// NANIP Core Engine Registry & Update Center (v2.4.0)
+// Single source of truth for all installed engines shown in the Admin Dashboard.
+
+export const NANIP_PLATFORM_VERSION = '2.4.0';
+
+export const ENGINE_CATEGORIES = [
+  { id: 'all', label: '전체 (15)' },
+  { id: 'game', label: '🎮 게임 · NPC (7)' },
+  { id: 'studio', label: '✍️ 집필 · 스튜디오 (4)' },
+  { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
+];
+
+export const NANIP_ENGINES = [
+  // 1. Game & NPC Brains (7)
+  {
+    id: 'living-world-10k',
+    category: 'game',
+    name: 'Living World 10K 지능형 NPC 엔진',
+    version: 'v2.3.0',
+    status: 'active',
+    files: ['js/core/livingWorld10k.js'],
+    summary: '10,000명 독립 NPC를 TypedArray로 ~1~2ms 만에 실시간 시뮬레이션(AI 비용 0원). GOAP 장기 목표, 원수·동료 나비효과 복수극, 지리적 입소문 전파, 감정 엔진, 아무 NPC나 1계층 주연 승격 지원.',
+    nextUpdate: '세력 간 영토 점령전(전쟁), 지역별 물가 변동 경제 연동, 오프라인 경과 시뮬레이션'
+  },
+  {
+    id: 'world-brain',
+    category: 'game',
+    name: 'World Brain (세계 · 시간 · 지역 엔진)',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/worldBrain.js'],
+    summary: '5개 연결 지역 이동, 시간대(새벽·낮·황혼·심야) 흐름, 안전 휴식 회복, 커스텀 출판 세계관의 동적 지역 생성을 관리.',
+    nextUpdate: '날씨·계절 변화, 지역 위험도 및 야간 인카운터 확률 연동'
+  },
+  {
+    id: 'character-brain',
+    category: 'game',
+    name: 'Character Brain (주연 NPC · 지식 격리)',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/characterBrain.js'],
+    summary: '현장 주연 NPC의 신뢰도, 개인 기억(knownFacts) 정보 격리, 사망 NPC 재등장 원천 차단, 자율 이동 틱 처리.',
+    nextUpdate: '호감도 단계별 로맨스/배신 이벤트 및 비밀 거래 시스템'
+  },
+  {
+    id: 'game-brain',
+    category: 'game',
+    name: 'Game Brain (통합 6대 능력치 · D20 심판)',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/gameBrain.js'],
+    summary: '무림·판타지·로봇·외계인을 아우르는 통합 6대 능력치(PWR/AGI/VIT/ARC/SNS/INF), D20 판정 수학, XP·레벨업, 골드·상점·소비 아이템을 알고리즘으로 공정하게 계산.',
+    nextUpdate: '장비 장착 슬롯(무기·방어구·유물) 및 상태이상(출혈·중독·광폭) 규칙'
+  },
+  {
+    id: 'skill-brain',
+    category: 'game',
+    name: 'Skill & Origin Brain (5대 기원 · 스킬)',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/skillBrain.js'],
+    summary: '무림인·판타지·기계/로봇·외계인·현대인 5대 기원과 10종 액티브 스킬 발동, 사용 횟수에 따른 숙련도(Lv.1~5) 자동 성장.',
+    nextUpdate: '스킬 조합 연계기(콤보) 및 커스텀 고유 무공/마법 창작'
+  },
+  {
+    id: 'quest-brain',
+    category: 'game',
+    name: 'Quest & Faction Brain (퀘스트 · 세력 평판)',
+    version: 'v1.2.1',
+    status: 'active',
+    files: ['js/core/questBrain.js'],
+    summary: '동적 퀘스트 진행·보상, 전술 전투 처리, 외부 소설에서 추출된 세력까지 자동 연동되는 세력 평판 시스템.',
+    nextUpdate: '10,000 NPC 세계 연대기 사건에서 자동 생성되는 돌발 의뢰 퀘스트'
+  },
+  {
+    id: 'memory-pipeline',
+    category: 'game',
+    name: 'Memory Brain & Turn Pipeline (장기 기억 · 멱등성)',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/memoryBrain.js', 'js/core/turnPipeline.js'],
+    summary: '중요 사건의 인과 기억 저장 및 Top-K 하이브리드 검색, turnId 기반 중복 보상 차단(Idempotency)으로 100턴+ 연속 플레이 보장.',
+    nextUpdate: '원작 타임라인 분기점(Fate Divergence) 트리 시각화'
+  },
+
+  // 2. Creative Studio & Long-Form Engines (4)
+  {
+    id: 'story-dna',
+    category: 'studio',
+    name: 'Story DNA & 다중 소설 AI 융합 엔진',
+    version: 'v1.7.2',
+    status: 'active',
+    files: ['js/core/storyDna.js', 'js/studio.js'],
+    summary: '외부 소설(.txt/.zip/.rar/.epub)에서 문체·주인공·세력·인물·용어집·실제 문단 Few-shot 샘플 정밀 추출, 기억 보관함(12권), 2~3권 AI 최적 시너지 자동 융합, 표지 SVG·전자책 HTML/PDF 출판.',
+    nextUpdate: '융합 비중 슬라이더(예: A책 70% + B책 30%) 및 공개 마켓플레이스 공유'
+  },
+  {
+    id: 'story-bible-1000',
+    category: 'studio',
+    name: '1,000화 대장편 기억장부 (Story Bible)',
+    version: 'v1.9.0',
+    status: 'active',
+    files: ['js/core/storyBible.js'],
+    summary: '회차별 원고 관리(추가·삭제·넓게 편집·복사), 10화 단위 권별 자동 압축, 과거 회차 키워드 RAG 자동 소환, 영구 고정 설정(Canon Pin), 사망 인물 재등장 차단.',
+    nextUpdate: '인물 관계도 그래프 시각화 및 AI 설정 모순 자동 검사기'
+  },
+  {
+    id: 'ai-coauthor-10k',
+    category: 'studio',
+    name: '1만 자 4막 연쇄 집필 & AI 공동작가',
+    version: 'v2.1.1',
+    status: 'active',
+    files: ['js/ai.js'],
+    summary: '버튼 1번으로 4막(+보너스 막) 자동 연쇄 집필해 최소 1만 자 완성, 합 단위 고밀도 전투 연출, 다음 전개 3갈래 추천, AI 편집자 4종 퇴고(긴장감·대사·묘사·문체).',
+    nextUpdate: '선택 문단 인라인 비교(수정 전/후 Diff) 및 대사 톤 전용 보정'
+  },
+  {
+    id: 'serial-storage',
+    category: 'studio',
+    name: 'Serial IndexedDB 대용량 저장소',
+    version: 'v1.9.0',
+    status: 'active',
+    files: ['js/core/serialStorage.js'],
+    summary: '5MB localStorage 한계를 넘어 수백 MB(1,000화+) 원고와 기억장부를 브라우저 IndexedDB에 자동 저장하고, 원클릭 .json 전체 백업·복원 지원.',
+    nextUpdate: 'Google 로그인 연동 Firestore 클라우드 장편 자동 동기화'
+  },
+
+  // 3. Reader, AI Gateway & Platform Engines (4)
+  {
+    id: 'fullscreen-reader',
+    category: 'platform',
+    name: '풀스크린 뷰어 & 압축 해제 엔진',
+    version: 'v2.0.0',
+    status: 'active',
+    files: ['js/core/novelImporter.js', 'js/core/readerStorage.js'],
+    summary: '.zip/.rar(WASM)/.epub/.txt 즉시 해제 및 EUC-KR 자동 복구, 100dvh 풀스크린 3분할 탭·PC 휠 넘김, 화면 맞춤 페이지네이션, IndexedDB 최근 책장(8권), TTS·자동스크롤·이 장면 난입.',
+    nextUpdate: 'TTS 문장 싱크 하이라이트·자동 페이지 넘김·취침 타이머 및 책 속 키워드 검색'
+  },
+  {
+    id: 'multi-ai-gateway',
+    category: 'platform',
+    name: '3대 Multi-AI Gateway & 자동 페일오버',
+    version: 'v2.1.2',
+    status: 'active',
+    files: ['functions/api/turn.js', 'js/ai.js'],
+    summary: 'Google Gemini · OpenAI ChatGPT · Anthropic Claude 3대 AI 통합 서버 중계(CORS 해결), 창작 소설용 안전 필터 최적화, 홍콩 엣지 502 시 서울(ICN) pages.dev 자동 우회.',
+    nextUpdate: '사용자별 일일 AI 토큰·비용 실시간 계량 및 스트리밍 타이핑 출력'
+  },
+  {
+    id: 'dice-fx-sfx',
+    category: 'platform',
+    name: 'D20 주사위 FX & Web Audio 효과음',
+    version: 'v1.1.2',
+    status: 'active',
+    files: ['js/diceFx.js'],
+    summary: '20면체 주사위 회전·결과 연출 오버레이와 외부 음원 없는 Web Audio 합성 효과음(ON/OFF 지원).',
+    nextUpdate: '치명타·레벨업·전투 승리 전용 사운드 이펙트 및 독서 ASMR 배경음'
+  },
+  {
+    id: 'clairvoyance-admin',
+    category: 'platform',
+    name: '천리안(Clairvoyance) 통계 & 관리자 센터',
+    version: 'v2.4.0',
+    status: 'active',
+    files: ['js/clairvoyance.js', 'functions/api/admin.js', 'js/core/engineRegistry.js'],
+    summary: 'UV/PV 트렌드(날짜 클릭 드릴다운), 24시간 히트맵, 기기·유입경로, 기능별 활동, 실시간 펄스, UTF-8 CSV 내보내기, 코어 엔진 현황판 통합 관리.',
+    nextUpdate: 'Firestore 기반 전 세계 사용자 합산 실시간 통계 대시보드'
+  }
+];
+
+export function formatEngineRegistryMarkdown() {
+  const lines = [
+    `# ⚙️ NANIP 코어 엔진 현황 (Platform v${NANIP_PLATFORM_VERSION} · 총 ${NANIP_ENGINES.length}개 엔진)`,
+    ''
+  ];
+  for (const eng of NANIP_ENGINES) {
+    lines.push(`- **${eng.name}** (${eng.version}) — \`${eng.files.join(', ')}\``);
+    lines.push(`  - 기능: ${eng.summary}`);
+    lines.push(`  - 다음 업데이트 추천: ${eng.nextUpdate}`);
+  }
+  return lines.join('\n');
+}
