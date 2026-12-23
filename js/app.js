@@ -53,6 +53,12 @@ import {
   parseProjectBackup
 } from './core/serialStorage.js?v=1.9.0';
 import {
+  saveBookToShelf,
+  listShelfBooks,
+  deleteShelfBook,
+  calculatePageCharBudget
+} from './core/readerStorage.js?v=2.0.0';
+import {
   loadFirebaseConfig,
   saveFirebaseConfig,
   initFirebaseCloud,
@@ -178,6 +184,7 @@ function populateAIModelOptions(provider, selectedModel = '') {
 
 function stopViewerActiveTools() {
   document.body.classList.remove('viewer-zen');
+  document.body.classList.remove('reader-active');
   const exitBtn = $('viewerExitZenBtn');
   if (exitBtn) exitBtn.classList.add('hidden');
   stopViewerTts();
@@ -1469,12 +1476,74 @@ function renderAdminDashboard() {
     : '<span class="npc-role">실시간 이벤트 대기 중...</span>';
 }
 
+function toggleReaderHud(force) {
+  const article = $('viewerArticle');
+  if (!article) return;
+  const next = typeof force === 'boolean' ? force : !article.classList.contains('hud-open');
+  article.classList.toggle('hud-open', next);
+  if (!next && $('viewerSettingsPanel')) {
+    $('viewerSettingsPanel').classList.add('hidden');
+  }
+}
+
+async function renderRecentShelf() {
+  const wrap = $('viewerRecentShelfWrap');
+  const grid = $('viewerRecentShelf');
+  if (!wrap || !grid) return;
+  const books = await listShelfBooks();
+  if (!books.length) {
+    wrap.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+  wrap.classList.remove('hidden');
+  grid.innerHTML = '';
+  for (const b of books) {
+    const card = document.createElement('div');
+    card.className = 'reader-shelf-card';
+    card.innerHTML = `
+      <div class="reader-shelf-head">
+        <strong>📖 ${escapeHtml(b.title)}</strong>
+        <button type="button" class="rewrite-btn" data-shelf-del="1" style="padding:1px 6px;" title="책장에서 제거">×</button>
+      </div>
+      <div class="reader-shelf-meta">${escapeHtml(b.format || 'TEXT')} · ${b.currentIndex + 1}/${b.totalChapters}화 (${b.progressPct || 0}%)</div>
+      <div class="bar-track" style="height:4px; margin-top:2px;"><div class="bar-fill" style="width:${b.progressPct || 0}%;"></div></div>
+    `;
+    card.querySelector('[data-shelf-del]').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await deleteShelfBook(b.title);
+      renderRecentShelf();
+      showToast('책장에서 제거했습니다.');
+    });
+    card.addEventListener('click', () => {
+      viewerBook = {
+        title: b.title,
+        format: b.format,
+        chapters: b.chapters,
+        currentIndex: Math.min(b.currentIndex || 0, b.chapters.length - 1),
+        pageIndex: b.pageIndex || 0
+      };
+      toggleReaderHud(false);
+      renderViewer();
+      showToast(`📖 "${b.title}" 읽던 위치(${viewerBook.currentIndex + 1}화)로 이동했습니다!`);
+    });
+    grid.appendChild(card);
+  }
+}
+
 function isBookDoubleSpread() {
-  return viewerMode === 'double' && typeof window !== 'undefined' && window.innerWidth > 860;
+  return viewerMode === 'double' && typeof window !== 'undefined' && window.innerWidth > 900;
 }
 
 function getCharsPerBookPage() {
-  return Math.max(260, Math.round(520 * (17 / Math.max(13, viewerFontSize))));
+  return calculatePageCharBudget({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1024,
+    height: typeof window !== 'undefined' ? window.innerHeight : 768,
+    fontSize: viewerFontSize,
+    lineHeight: viewerLineHeight,
+    margin: viewerMargin,
+    doubleSpread: isBookDoubleSpread()
+  });
 }
 
 function getCurrentChapterPages() {
@@ -1501,6 +1570,7 @@ function saveViewerBookmark() {
       JSON.stringify({ chapterIndex: viewerBook.currentIndex, pageIndex: viewerBook.pageIndex || 0 })
     );
   } catch {}
+  saveBookToShelf(viewerBook).catch(() => {});
 }
 
 function triggerBookFlipAnim(dir) {
@@ -1588,13 +1658,15 @@ function renderViewer() {
   });
 
   if (!viewerBook || !viewerBook.chapters.length) {
+    document.body.classList.remove('reader-active');
     $('viewerEmpty').classList.remove('hidden');
     paper.classList.add('hidden');
-    $('viewerChapterSelect').classList.add('hidden');
     $('viewerProgressBar').style.width = '0%';
+    renderRecentShelf();
     return;
   }
 
+  document.body.classList.add('reader-active');
   $('viewerEmpty').classList.add('hidden');
   paper.classList.remove('hidden');
 
@@ -1611,7 +1683,7 @@ function renderViewer() {
   const pageIdx = Math.min(Math.max(0, viewerBook.pageIndex || 0), pages.length - 1);
   viewerBook.pageIndex = pageIdx;
 
-  $('viewerBookMeta').textContent = `${viewerBook.title} · ${viewerBook.format} · ${viewerBook.currentIndex + 1}/${totalCh}화 (${pageIdx + 1}/${pages.length}쪽)`;
+  $('viewerBookMeta').textContent = `${viewerBook.title} · ${ch.title}`;
   $('viewerChapterTitle').textContent = ch.title;
 
   if (viewerMode !== 'scroll') {
@@ -1619,7 +1691,7 @@ function renderViewer() {
     $('viewerContent').classList.add('hidden');
     $('bookSpreadFrame').classList.toggle('single-page', !doubleSpread);
 
-    $('bookLeftHeader').textContent = doubleSpread ? viewerBook.title : `${viewerBook.title} · ${ch.title}`;
+    $('bookLeftHeader').textContent = doubleSpread ? viewerBook.title : ch.title;
     $('bookRightHeader').textContent = ch.title;
     $('bookLeftBody').innerHTML = renderParagraphsHtml(pages[pageIdx]);
     $('bookLeftFooter').textContent = `${pageIdx + 1} / ${pages.length}`;
@@ -1632,8 +1704,8 @@ function renderViewer() {
       $('bookRightFooter').textContent = '✦';
     }
 
-    $('viewerPrevChapter').textContent = '← 이전 쪽';
-    $('viewerNextChapter').textContent = '다음 쪽 →';
+    $('viewerPrevChapter').textContent = '← 이전';
+    $('viewerNextChapter').textContent = '다음 →';
     $('viewerPrevChapter').disabled = viewerBook.currentIndex === 0 && pageIdx === 0;
     $('viewerNextChapter').disabled =
       viewerBook.currentIndex >= totalCh - 1 && pageIdx + (doubleSpread ? 2 : 1) >= pages.length;
@@ -1641,10 +1713,13 @@ function renderViewer() {
     const slider = $('viewerPageSlider');
     slider.max = String(Math.max(0, pages.length - 1));
     slider.value = String(pageIdx);
-    $('bookScrubberLabel').textContent = `${pageIdx + 1} / ${pages.length}쪽`;
+    $('bookScrubberLabel').textContent = `${pageIdx + 1}/${pages.length}`;
 
-    const pct = Math.round((((viewerBook.currentIndex + (pageIdx + 1) / pages.length) / totalCh)) * 100);
-    $('viewerProgressBar').style.width = `${Math.min(100, pct)}%`;
+    const pct = Math.min(100, Math.round(((viewerBook.currentIndex + (pageIdx + 1) / pages.length) / totalCh) * 100));
+    $('viewerProgressBar').style.width = `${pct}%`;
+    if ($('readerMiniRight')) {
+      $('readerMiniRight').textContent = `${viewerBook.currentIndex + 1}/${totalCh}화 · ${pageIdx + 1}/${pages.length}쪽 · ${pct}%`;
+    }
   } else {
     $('viewerBookSpread').classList.add('hidden');
     $('viewerContent').classList.remove('hidden');
@@ -1653,7 +1728,15 @@ function renderViewer() {
     $('viewerNextChapter').textContent = '다음 화 →';
     $('viewerPrevChapter').disabled = viewerBook.currentIndex <= 0;
     $('viewerNextChapter').disabled = viewerBook.currentIndex >= totalCh - 1;
-    $('viewerProgressBar').style.width = `${Math.round(((viewerBook.currentIndex + 1) / totalCh) * 100)}%`;
+    const pct = Math.round(((viewerBook.currentIndex + 1) / totalCh) * 100);
+    $('viewerProgressBar').style.width = `${pct}%`;
+    if ($('readerMiniRight')) {
+      $('readerMiniRight').textContent = `${viewerBook.currentIndex + 1}/${totalCh}화 · ${pct}%`;
+    }
+    const slider = $('viewerPageSlider');
+    slider.max = String(Math.max(0, totalCh - 1));
+    slider.value = String(viewerBook.currentIndex);
+    $('bookScrubberLabel').textContent = `${viewerBook.currentIndex + 1}/${totalCh}화`;
   }
 
   saveViewerBookmark();
@@ -2182,38 +2265,89 @@ function initEvents() {
       renderViewer();
     });
   });
-  $('viewerPrevChapter').addEventListener('click', () => stepViewerPage(-1));
-  $('viewerNextChapter').addEventListener('click', () => stepViewerPage(1));
-  $('bookLeftPage').addEventListener('click', (e) => {
-    if (window.getSelection()?.toString()) return;
-    if (!isBookDoubleSpread()) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const clickedRightHalf = e.clientX - rect.left > rect.width * 0.5;
-      stepViewerPage(clickedRightHalf ? 1 : -1);
-      return;
-    }
-    stepViewerPage(-1);
-  });
-  $('bookRightPage').addEventListener('click', () => {
-    if (window.getSelection()?.toString()) return;
-    stepViewerPage(1);
+  $('readerCloseBookBtn')?.addEventListener('click', () => {
+    stopViewerActiveTools();
+    viewerBook = null;
+    toggleReaderHud(false);
+    renderViewer();
   });
 
-  // Keyboard arrow page turning & touch swipe when Viewer is open
+  $('readerMiniStatus')?.addEventListener('click', () => toggleReaderHud());
+
+  $('viewerPrevChapter').addEventListener('click', () => stepViewerPage(-1));
+  $('viewerNextChapter').addEventListener('click', () => stepViewerPage(1));
+
+  // Intuitive 3-zone tap/click on reading stage (Left 28% prev, Center 44% HUD toggle, Right 28% next)
+  $('readerStage')?.addEventListener('click', (e) => {
+    if (!viewerBook) return;
+    if (window.getSelection()?.toString()) return;
+    if (autoScrollRaf) stopViewerAutoScroll();
+    if (viewerMode === 'scroll') {
+      toggleReaderHud();
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / Math.max(1, rect.width);
+    if (ratio < 0.28) {
+      toggleReaderHud(false);
+      stepViewerPage(-1);
+    } else if (ratio > 0.72) {
+      toggleReaderHud(false);
+      stepViewerPage(1);
+    } else {
+      toggleReaderHud();
+    }
+  });
+
+  // PC Keyboard navigation (Arrows, Space, PageUp/Down, Esc)
   window.addEventListener('keydown', (e) => {
-    if ($('viewerView').classList.contains('hidden')) return;
+    if ($('viewerView').classList.contains('hidden') || !viewerBook) return;
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); stepViewerPage(1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); stepViewerPage(-1); }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      if (viewerMode !== 'scroll') { e.preventDefault(); toggleReaderHud(false); stepViewerPage(1); }
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      if (viewerMode !== 'scroll') { e.preventDefault(); toggleReaderHud(false); stepViewerPage(-1); }
+    } else if (e.key === 'Escape') {
+      toggleReaderHud();
+    }
+  });
+
+  // PC Mouse Wheel page turning in 1-page / 2-page book mode
+  let lastWheelTurn = 0;
+  $('readerStage')?.addEventListener('wheel', (e) => {
+    if (autoScrollRaf) stopViewerAutoScroll();
+    if (!viewerBook || viewerMode === 'scroll') return;
+    if ($('viewerArticle')?.classList.contains('hud-open')) return;
+    const now = Date.now();
+    if (now - lastWheelTurn < 220) return;
+    if (Math.abs(e.deltaY) > 18) {
+      e.preventDefault();
+      lastWheelTurn = now;
+      stepViewerPage(e.deltaY > 0 ? 1 : -1);
+    }
+  }, { passive: false });
+
+  // Recalculate viewport-aware pagination smoothly on resize
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (!viewerBook || $('viewerView').classList.contains('hidden')) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderViewer(), 180);
   });
 
   let touchStartX = 0;
+  let touchStartY = 0;
   $('bookSpreadFrame').addEventListener('touchstart', (e) => {
     touchStartX = e.changedTouches?.[0]?.clientX || 0;
+    touchStartY = e.changedTouches?.[0]?.clientY || 0;
   }, { passive: true });
   $('bookSpreadFrame').addEventListener('touchend', (e) => {
     const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
-    if (Math.abs(dx) > 48) stepViewerPage(dx < 0 ? 1 : -1);
+    const dy = (e.changedTouches?.[0]?.clientY || 0) - touchStartY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      toggleReaderHud(false);
+      stepViewerPage(dx < 0 ? 1 : -1);
+    }
   }, { passive: true });
   $('viewerSettingsToggle').addEventListener('click', () => {
     $('viewerSettingsPanel').classList.toggle('hidden');
@@ -2231,7 +2365,13 @@ function initEvents() {
   $('viewerPageSlider').addEventListener('input', (e) => {
     if (!viewerBook) return;
     stopViewerTts();
-    viewerBook.pageIndex = Number(e.target.value) || 0;
+    const val = Number(e.target.value) || 0;
+    if (viewerMode === 'scroll') {
+      viewerBook.currentIndex = val;
+      viewerBook.pageIndex = 0;
+    } else {
+      viewerBook.pageIndex = val;
+    }
     renderViewer();
   });
   $('viewerFontSizeRange').addEventListener('input', (e) => {

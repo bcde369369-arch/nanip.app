@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.0] - 2026-12-23 (Ultra-Comfortable Fullscreen Book Reader for PC & Mobile)
+- **풀스크린 100% 본문 집중 뷰어 (`index.html`, `styles.css`, `js/app.js`)**:
+  - 책을 열면 복잡한 3단 상단바를 자동으로 숨기고 `100dvh` 전체 화면을 책 본문으로 채움 (이중 스크롤 제거)
+  - **직관적 3분할 탭/클릭**: 왼쪽 28% 이전 쪽 · 가운데 44% 상하단 플로팅 메뉴 토글 · 오른쪽 28% 다음 쪽
+  - **PC 초편안 조작**: 키보드 `←/→`, `Space`, `PageUp/PageDown`, `Esc` + **마우스 휠** 페이지 넘김
+  - **화면 크기 자동 맞춤 페이지네이션 (`calculatePageCharBudget`)**: PC·모바일 해상도와 글자 크기·줄 간격에 맞춰 한 화면에 딱 한 페이지씩 자동 분할
+- **📚 최근 읽은 책장 (`js/core/readerStorage.js`)**: 한 번 연 `.txt/.zip/.rar/.epub` 소설을 `IndexedDB`에 최대 8권까지 자동 저장해 다음 접속 시 클릭 1번으로 읽던 페이지에서 즉시 이어보기
+- PWA `sw.js` v39, 자동 테스트 통과
+
 ## [1.9.0] - 2026-12-23 (1,000-Chapter Memory Engine: Arc Compression, RAG Recall, Canon Pins & IndexedDB)
 - **🏛️ 10화 단위 권별 대요약 (`compressArcsIfNeeded`) + 🔍 과거 기억 키워드 자동 소환 RAG (`retrieveRelevantPastChapters`)**:
   - 100화~1,000화 대장편에서도 10화마다 권별 대요약으로 자동 압축하고, 현재 장면 키워드와 일치하는 옛날 회차 기억 상위 5건을 자동으로 끌어와 AI에 주입

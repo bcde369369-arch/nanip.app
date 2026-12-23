@@ -672,3 +672,14 @@ test('1000-chapter engine compresses 10-chapter arcs, recalls old clues via RAG,
   assert.equal(parsed.title, '천화 대장편');
   assert.equal(parsed.storyBible.canonPins.length, 1);
 });
+
+import { calculatePageCharBudget } from '../js/core/readerStorage.js';
+
+test('Viewport-aware reader pagination scales cleanly between mobile phone and desktop PC', () => {
+  const mobileBudget = calculatePageCharBudget({ width: 390, height: 844, fontSize: 17, lineHeight: 1.9, margin: 'normal', doubleSpread: false });
+  const pcSingle = calculatePageCharBudget({ width: 1440, height: 900, fontSize: 17, lineHeight: 1.9, margin: 'normal', doubleSpread: false });
+  const pcLargeFont = calculatePageCharBudget({ width: 1440, height: 900, fontSize: 24, lineHeight: 2.2, margin: 'wide', doubleSpread: false });
+
+  assert.ok(mobileBudget >= 180 && mobileBudget < pcSingle, 'Mobile page budget should be smaller than desktop');
+  assert.ok(pcLargeFont < pcSingle, 'Larger font and wider margin should reduce characters per page');
+});
