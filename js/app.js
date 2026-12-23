@@ -2799,14 +2799,19 @@ function initEvents() {
     btn.textContent = isContinue ? '➕ 이어쓰는 중...' : '✨ 집필 중...';
     try {
       let text = null;
-      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+      const useLiveAi = aiSettings.mode === 'byok' || aiSettings.mode === 'server';
+      if (useLiveAi) {
         try {
           text = await requestAIDraftPrologue(chapterDraft, aiSettings, opts);
         } catch (err) {
-          showToast(`실시간 AI 집필 실패 → 페르소나 초안으로 생성 (${err.message})`);
+          showToast(`⚠️ 실시간 AI 집필 실패 (${err.message}) — 다시 한 번 눌러주세요.`);
+          return;
         }
-      }
-      if (!text) {
+        if (!text) {
+          showToast('⚠️ AI 응답이 비어 있습니다. 다시 한 번 눌러주세요.');
+          return;
+        }
+      } else {
         text = generateDraftPrologue(chapterDraft);
       }
       $('studioPrologue').value = isContinue
@@ -2818,10 +2823,11 @@ function initEvents() {
       const injectedCount =
         (opts.includeProtagonist ? 1 : 0) + opts.selectedFactions.length + opts.selectedNpcs.length;
       const extraMsg = injectedCount > 0 ? ` (선택한 설정 ${injectedCount}개 투입 반영!)` : '';
+      const chNo = studioCurrentChapterIdx + 1;
       showToast(
         isContinue
-          ? `➕ 다음 장면이 이어졌습니다!${extraMsg}`
-          : `✨ 프롤로그 초안이 집필되었습니다!${extraMsg}`
+          ? `➕ 제${chNo}화 다음 장면이 이어졌습니다!${extraMsg}`
+          : `✨ 제${chNo}화 AI 집필이 완료되었습니다!${extraMsg}`
       );
     } finally {
       btn.disabled = false;

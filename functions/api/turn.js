@@ -7,7 +7,7 @@ function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel 
   if (envModel) return [envModel, 'gemini-2.5-flash'];
   if (tier === 'pro') return ['gemini-3.1-pro-preview', 'gemini-2.5-flash'];
   if (tier === 'fast') return ['gemini-2.5-flash'];
-  if (task === 'dna' || task === 'draft') {
+  if (task === 'dna') {
     return ['gemini-3.5-flash', 'gemini-2.5-flash'];
   }
   return ['gemini-2.5-flash', 'gemini-3.5-flash'];
@@ -31,7 +31,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const timeoutMs = i === 0 ? 12000 : 9000;
+    const timeoutMs = i === 0 ? 14000 : 11000;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

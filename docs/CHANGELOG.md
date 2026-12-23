@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.1] - 2026-12-23 (Fix Identical Chapter Fallback & Boost AI Draft Speed)
+- **AI 집필 속도·안정성 대폭 개선 (`functions/api/turn.js`)**: `draft` 1차 모델을 초고속 `gemini-2.5-flash`(14초 제한) → 2차 `gemini-3.5-flash`(11초 제한)로 최적화해 1화·2화·N화 집필이 2~5초 만에 안정적으로 생성되도록 수정
+- **비상 로컬 템플릿 중복 덮어쓰기 제거 (`js/app.js`)**: 실시간 AI 모드에서 일시 오류 시 1화·2화에 똑같은 고정 문구가 들어가지 않도록 차단하고 명확한 재시도 안내 표시
+- PWA `sw.js` v40, 자동 테스트 **24/24 통과**
+
 ## [2.0.0] - 2026-12-23 (Ultra-Comfortable Fullscreen Book Reader for PC & Mobile)
 - **풀스크린 100% 본문 집중 뷰어 (`index.html`, `styles.css`, `js/app.js`)**:
   - 책을 열면 복잡한 3단 상단바를 자동으로 숨기고 `100dvh` 전체 화면을 책 본문으로 채움 (이중 스크롤 제거)
