@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.1] - 2026-12-23 (Fix /api/turn 502 on Dark-Fantasy/Murim Novels & Timeout Fallback)
+- **`functions/api/turn.js` 502 근본 해결**:
+  - 창작 소설(무협·다크 판타지) 전투/위기 묘사로 인한 Gemini 기본 안전 필터 오차단 방지 (`safetySettings: BLOCK_NONE`)
+  - 추론 모델(`gemini-3.1-pro-preview`)의 `thought` 파트 분리 파싱 및 `maxOutputTokens: 4096` 적용
+  - 모델별 `AbortController` 타임아웃(1차 18초 → 2차 `gemini-3.5-flash` 12초 → 3차 `gemini-2.5-flash` 12초)으로 대장편 분석 중 502 타임아웃 차단 및 자동 폴백
+  - 상세 오류 사유 JSON 반환
+- **`js/ai.js`**: 구형 `.txt`/`.rar` 원고의 제어문자 제거 + 전권 8구간 발췌 24,000자 최적화 + 서버 상세 오류 메시지 표시
+- PWA `sw.js` v30, 자동 테스트 18/18 통과
+
 ## [1.5.0] - 2026-12-23 (Persona Memory Vault + On-Demand Protagonist/Faction/NPC Injection)
 - **심화 페르소나 DNA 추출 (`js/ai.js`)**: 1회 추출 시 **👑 주인공 프로필(이름·신분·말투·능력·동기)**과 **📚 세계관 고유 용어집(`glossary`)**까지 함께 추출
 - **🧠 기억된 페르소나 보관함 (`js/studio.js`, `js/app.js`, `index.html`)**: 추출한 페르소나·인물·세력을 브라우저에 자동 기억(최대 12개), 재방문 시 소설 재업로드 없이 드롭다운으로 즉시 호출

@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.0';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.1';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,

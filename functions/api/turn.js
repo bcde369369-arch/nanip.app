@@ -13,35 +13,61 @@ function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel 
   return ['gemini-3.5-flash', 'gemini-2.5-flash'];
 }
 
+const FICTION_SAFETY_SETTINGS = [
+  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+];
+
 async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }) {
-  const generationConfig = { temperature: jsonMode ? 0.72 : 0.92 };
+  const generationConfig = {
+    temperature: jsonMode ? 0.65 : 0.9,
+    maxOutputTokens: 4096
+  };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let lastStatus = 502;
+  let lastReason = 'unknown';
 
-  for (const model of models) {
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    const timeoutMs = i === 0 ? 18000 : 12000;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          safetySettings: FICTION_SAFETY_SETTINGS,
           generationConfig
         })
       });
+      clearTimeout(timer);
       if (!res.ok) {
         lastStatus = res.status;
+        lastReason = `${model} HTTP ${res.status}`;
         continue;
       }
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cand = data?.candidates?.[0];
+      const parts = cand?.content?.parts || [];
+      const text =
+        parts.filter(p => !p.thought && p.text).map(p => p.text).join('').trim() ||
+        parts.map(p => p.text || '').join('').trim();
       if (text) return { ok: true, text, modelUsed: model, provider: 'gemini' };
-    } catch {
+      lastReason = `${model} empty (${cand?.finishReason || data?.promptFeedback?.blockReason || 'no_text'})`;
+    } catch (err) {
+      clearTimeout(timer);
+      lastReason = err?.name === 'AbortError' ? `${model} timeout (${timeoutMs}ms)` : `${model} fetch_err`;
       continue;
     }
   }
-  return { ok: false, status: lastStatus, error: `Gemini upstream error (${lastStatus})` };
+  return { ok: false, status: lastStatus, error: `Gemini 오류: ${lastReason}` };
 }
 
 async function callOpenAI({ apiKey, model, systemPrompt, userPrompt, jsonMode }) {
