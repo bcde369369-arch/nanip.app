@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.8.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -692,8 +692,58 @@
 
         <!-- STEP 3: AI 집필 & 세계관 RPG -->
         <div class="studio-pane hidden" data-pane="3">
+          <div class="chapter-bar">
+            <div class="chapter-bar-top">
+              <div id="studioChapterTabs" class="chapter-tabs"></div>
+              <div class="chapter-bar-actions">
+                <button id="addChapterBtn" type="button" class="pill-btn">+ 다음 화</button>
+                <button id="syncChapterMemoryBtn" type="button" class="pill-btn active-ai" title="현재 화의 사건·인물 상태·복선을 AI가 장편 기억장부에 자동 기록">✅ 이 화 기억장부 저장</button>
+              </div>
+            </div>
+            <div class="chapter-meta-row">
+              <input id="studioChapterTitle" type="text" placeholder="회차 소제목 (예: 제1화 검은 불꽃)" />
+              <span id="studioTotalCharsBadge" class="dna-tag">1화 · 0자</span>
+            </div>
+          </div>
+
+          <details id="storyBiblePanel" class="story-bible-box">
+            <summary>
+              <span>📖 장편 기억장부 (Story Bible — 100화 써도 설정 망각 방지)</span>
+              <span id="bibleSummaryBadge" class="dna-tag">비어 있음</span>
+            </summary>
+            <div class="story-bible-body">
+              <div class="bible-sec">
+                <div class="bible-sec-title">📚 회차별 줄거리 기억</div>
+                <div id="bibleSummariesList" class="bible-list"><span class="field-help" style="margin:0;">아직 기록된 회차 요약이 없습니다. 회차를 쓰고 [✅ 이 화 기억장부 저장]을 눌러보세요.</span></div>
+              </div>
+              <div class="bible-sec">
+                <div class="bible-sec-title">🛡️ 인물 생존 · 상태표 (사망 인물 재등장 자동 차단)</div>
+                <div id="bibleCharactersList" class="bible-list"></div>
+                <div class="bible-add-row">
+                  <input id="bibleAddCharName" type="text" placeholder="인물명" style="max-width:100px;" />
+                  <select id="bibleAddCharStatus" style="max-width:86px;">
+                    <option value="생존">생존</option>
+                    <option value="부상">부상</option>
+                    <option value="실종">실종</option>
+                    <option value="사망">사망</option>
+                  </select>
+                  <input id="bibleAddCharNote" type="text" placeholder="보유 아이템·위치·특이사항" />
+                  <button id="bibleAddCharBtn" type="button" class="rewrite-btn">+ 추가</button>
+                </div>
+              </div>
+              <div class="bible-sec">
+                <div class="bible-sec-title">🧩 미해결 복선 체크리스트 (클릭 시 회수 완료 토글)</div>
+                <div id="bibleCluesList" class="bible-list"></div>
+                <div class="bible-add-row">
+                  <input id="bibleAddClueInput" type="text" placeholder="새 복선 / 떡밥 직접 기록 (예: 3화에 나온 붉은 인장의 정체)" />
+                  <button id="bibleAddClueBtn" type="button" class="rewrite-btn">+ 추가</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">소설 1화 프롤로그 집필 & 세계관 RPG 변환</label>
+            <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">현재 회차 집필 & 세계관 RPG 변환</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <select id="studioStyleStrength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(223,192,138,0.1); border:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
                 <option value="strong">🔥 원작 문체 강하게 복제</option>
@@ -878,9 +928,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v172') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v180') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v172', '1');
+        localStorage.setItem('nanip_sw_reset_v180', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -900,6 +950,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.7.2"></script>
+  <script type="module" src="./js/app.js?v=1.8.0"></script>
 </body>
 </html>

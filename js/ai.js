@@ -373,19 +373,23 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     : '';
 
   const memoryLines = [];
+  if (options.longFormContext) {
+    memoryLines.push(options.longFormContext);
+  }
   if (Array.isArray(options.storyMemory?.summaries) && options.storyMemory.summaries.length) {
     memoryLines.push(`[지금까지의 핵심 전개 기억]\n- ${options.storyMemory.summaries.join('\n- ')}`);
   }
   if (Array.isArray(options.storyMemory?.foreshadowing) && options.storyMemory.foreshadowing.length) {
     memoryLines.push(`[미해결 복선 — 자연스럽게 암시하거나 회수하세요]\n- ${options.storyMemory.foreshadowing.join('\n- ')}`);
   }
-  const memoryBlock = memoryLines.length ? `\n\n${memoryLines.join('\n')}` : '';
+  const memoryBlock = memoryLines.length ? `\n\n${memoryLines.join('\n\n')}` : '';
 
   const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조]\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 돌발 갈등·위기 상승 → (3) 다음 장면이 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.`;
+  const chapterLabel = options.chapterTitle || `제${options.chapterNumber || 1}화`;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조]\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 돌발 갈등·위기 상승 → (3) 다음 장면이 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.`;
   const systemPrompt = (isContinue
-    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문의 흐름과 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면(공백 포함 450~700자)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
-    : `당신은 한국어 웹소설 전문 작가입니다. 원작에서 추출된 문체 페르소나 DNA와 레퍼런스 문단의 필체를 그대로 재현하여 소설 1화 프롤로그(공백 포함 450~700자)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
+    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면(공백 포함 450~700자)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
+    : `당신은 한국어 웹소설 전문 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문(공백 포함 450~700자)을 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
 
   const prevContext = isContinue
     ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
@@ -529,4 +533,33 @@ export async function requestAIPersonaFusion(personas = [], settings) {
   if (!res?.text) return null;
   const parsed = parseAIJson(res.text);
   return { ...parsed, _modelUsed: res.modelUsed || '' };
+}
+
+export async function requestAIChapterMemorySync(chapterNo, chapterTitle, chapterText, bible, settings) {
+  const text = (chapterText || '').trim();
+  if (!text) return null;
+  const openClues = (bible?.foreshadowing || []).filter(f => !f.resolved).map(f => f.text);
+
+  const systemPrompt = `당신은 장편 웹소설 설정 감수자(Story Bible 기록관)입니다. 제공된 회차 본문을 읽고, 다음 화 집필 시 절대 잊어서는 안 될 핵심 사건 요약, 등장인물 상태 변화(생존/부상/실종/사망, 위치, 아이템, 관계), 새로 깔린 복선, 회수된 기존 복선, 세계 변화를 간결하고 정확하게 JSON으로 추출하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "summary": "이번 화 핵심 사건 1~2문장 요약",
+  "characterUpdates": [
+    {"name": "인물명", "status": "생존 또는 부상 또는 실종 또는 사망", "note": "위치·보유 아이템·관계 변화 1줄"}
+  ],
+  "newForeshadowing": ["새로 등장한 미해결 복선/떡밥"],
+  "resolvedClues": ["이번 화에서 해결된 기존 복선 문구"],
+  "worldChanges": ["세계/세력에 일어난 중요한 변화"]
+}`;
+
+  const userPrompt = `[회차 정보] ${chapterNo}화 (${chapterTitle})
+[기존 미해결 복선 목록]
+${openClues.length ? openClues.map(c => `- ${c}`).join('\n') : '없음'}
+
+[이번 화 본문]
+${text.slice(0, 6000)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
 }

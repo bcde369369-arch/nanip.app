@@ -591,3 +591,50 @@ test('mergePersonasLocal fuses multiple books preserving passages, rules, factio
   assert.ok(fused.npcs.some(n => n.name === '카엘'), 'Secondary protagonist should be preserved in NPCs');
   assert.ok(fused.factions.some(f => f.name === '화산파') && fused.factions.some(f => f.name === '검은기사단'));
 });
+
+import {
+  createEmptyStoryBible,
+  mergeChapterMemoryIntoBible,
+  buildLongFormContextPrompt,
+  compileChaptersToText
+} from '../js/core/storyBible.js';
+
+test('4-Layer Story Bible tracks multi-chapter summaries, irreversible dead characters, and clue resolution', () => {
+  let bible = createEmptyStoryBible();
+  bible = mergeChapterMemoryIntoBible(bible, 1, '제1화 검은 불꽃', {
+    summary: '우솔이 검은기사단 선봉장을 쓰러뜨렸다.',
+    characterUpdates: [
+      { name: '우솔', status: '생존', note: '매화검 보유' },
+      { name: '선봉장', status: '사망', note: '1화에서 전사' }
+    ],
+    newForeshadowing: ['지하 성당의 붉은 봉인', '배신자의 정체'],
+    worldChanges: ['검은기사단 선봉대 괴멸']
+  });
+
+  bible = mergeChapterMemoryIntoBible(bible, 2, '제2화 봉인의 균열', {
+    summary: '배신자의 정체가 드러나고 봉인이 흔들렸다.',
+    characterUpdates: [
+      { name: '선봉장', status: '생존', note: '오류로 생존 시도' }
+    ],
+    resolvedClues: ['배신자의 정체']
+  });
+
+  const deadChar = bible.characterStates.find(c => c.name === '선봉장');
+  assert.equal(deadChar.status, '사망', 'Dead character must remain dead');
+  assert.equal(bible.foreshadowing.find(f => f.text === '배신자의 정체').resolved, true);
+  assert.equal(bible.foreshadowing.find(f => f.text === '지하 성당의 붉은 봉인').resolved, false);
+
+  const chapters = [
+    { title: '제1화', content: '1화 본문입니다.' },
+    { title: '제2화', content: '2화 마지막 장면입니다.' },
+    { title: '제3화', content: '' }
+  ];
+  const ctx = buildLongFormContextPrompt(bible, chapters, 2);
+  assert.ok(ctx.includes('절대 재등장 금지'));
+  assert.ok(ctx.includes('선봉장'));
+  assert.ok(ctx.includes('지하 성당의 붉은 봉인'));
+  assert.ok(ctx.includes('2화 마지막 장면입니다.'));
+
+  const compiled = compileChaptersToText(chapters);
+  assert.ok(compiled.includes('=== 제1화 ===') && compiled.includes('=== 제2화 ==='));
+});

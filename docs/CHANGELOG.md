@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.0] - 2026-12-23 (Long-Form Serial Studio & 4-Layer Story Bible Engine)
+- **📑 회차별 장편 연재 스튜디오 (`js/core/storyBible.js`, `js/app.js`, `index.html`)**:
+  - 3단계에 `[1화] [2화] ... [+ 다음 화]` 회차 탭 및 회차별 소제목·글자 수 표시, 브라우저 자동 임시저장(`nanip_serial_draft_v1`) 추가
+  - 출판·전자책 내보내기 시 모든 회차가 한 권으로 자동 합본(`compileChaptersToText`)
+- **📖 4층 장편 기억장부 (Story Bible)**:
+  - **`✅ 이 화 기억장부 저장`** (`requestAIChapterMemorySync`): AI가 회차 핵심 요약, 인물 생존/부상/실종/사망 상태, 신규/회수된 복선, 세계 변화를 자동 기록
+  - 작가가 인물 상태·복선을 직접 추가/회수 토글/삭제 가능
+  - 다음 화 집필 시 **[이전 회차 압축 요약 + 인물 생존·사망 금지표 + 미해결 복선 + 직전 화 마지막 1,500자]** 4층 기억 자동 주입
+- PWA `sw.js` v37, 자동 테스트 **22/22 통과**
+
 ## [1.7.2] - 2026-12-23 (Live QA Fix: Distinct Auto-Titles for Multi-Book Vault Entries)
 - **라이브 검수 중 발견한 보관함 덮어쓰기 UX 버그 수정 (`js/app.js`)**: 1단계에서 여러 소설 파일이나 본문을 연속으로 추출할 때 각 책의 파일명·첫 줄 제목·주인공명으로 자동 구분 저장되어 이전 책 페르소나를 덮어쓰지 않도록 개선
 - PWA `sw.js` v36, 자동 테스트 **21/21 통과**
