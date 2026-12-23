@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '3.7.0';
+export const NANIP_PLATFORM_VERSION = '3.8.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (17)' },
@@ -75,11 +75,11 @@ export const NANIP_ENGINES = [
   {
     id: 'destiny-multi-ending',
     category: 'game',
-    name: '6축 운명 나비효과 · 타임리프 분기 · 히든 결말 · 포스터 엔진',
-    version: 'v3.7.0',
+    name: '6축 운명 레이더 · 운명의 기로 · 3시대 연대기 · NG+ 계승 엔진',
+    version: 'v3.8.0',
     status: 'active',
     files: ['js/core/destinyEngine.js', 'js/ai.js'],
-    summary: '28,800+ 자연 결말 + 연속 운명 게이지 & 변곡점(Point of No Return) 경고 + 실제 타임라인 분기 저장/타임리프 복원 + 전설급 히든 시크릿 결말 5종 + 10K 세계 연동 + 고유 결말 포스터 카드(.svg) 다운로드 지원.',
+    summary: '28,800+ 자연 결말 + 실시간 육각형 6축 운명 레이더(SVG) + 변곡점 운명의 기로(수용/역행) 클라이맥스 + 10년·100년·1,000년 뒤 3시대 연대기 에필로그 + 결말 100년 뒤 제2부(NG+) 자동 계승 + 타임리프·히든 5종·포스터 카드 지원.',
     nextUpdate: '클라우드 동기화 기반 전 세계 독자별 엔딩 도달 비율(%) 통계'
   },
   {

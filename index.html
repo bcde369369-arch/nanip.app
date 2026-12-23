@@ -929,7 +929,7 @@
                 <button id="studioForkBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;" title="현재 원고·기억장부를 평행 우주 분기점으로 저장/복원">🌿 분기점</button>
                 <button id="studioWhatIfBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🔀 IF 평행 분기 3갈래</button>
                 <button id="studioOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🏆 엔딩 도감</button>
-                <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;">📜 현재 궤적 에필로그</button>
+                <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;" title="10년·100년·1,000년 뒤 3시대 연대기 에필로그 생성">⏳ 3시대 에필로그</button>
               </div>
             </div>
             <div id="studioDestinyDetail" style="font-size:0.74rem; color:var(--text-soft);"></div>
@@ -1234,9 +1234,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v370') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v380') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v370', '1');
+        localStorage.setItem('nanip_sw_reset_v380', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1256,6 +1256,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.7.0"></script>
+  <script type="module" src="./js/app.js?v=3.8.0"></script>
 </body>
 </html>

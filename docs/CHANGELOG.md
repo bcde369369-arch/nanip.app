@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.0] - 2026-12-24 (6-Axis Hexagonal Radar SVG, Destiny Crucible Climax, 3-Era Epilogue & NG+ Part 2 Inheritance)
+- **🕸️ 실시간 육각형 6축 운명 레이더 차트 (`renderDestinyRadarSvg`)**: 구원·패권·혼돈·심연·신세계·그림자 6축의 현재 밸런스를 TRPG 운명 패널에 실시간 SVG 도형으로 시각화
+- **⚡ 변곡점 `운명의 기로(Destiny Crucible)` 클라이맥스 (`buildDestinyCrucibleChoices`)**: 운명 축 75% 돌파 시 **`🔥 운명 수용`**(각성·고착) vs **`⚡ 운명 역행(대가)`**(체력 희생으로 궤도 강제 이탈) 결정적 기로 버튼 활성화
+- **⏳ 3시대 초장기 연대기 에필로그 (`requestAIEmergentEpilogue`)**: `10년 뒤(후일담) → 100년 뒤(역사서 평가) → 1,000년 뒤(왜곡·신격화된 전설)` 3시대 구조로 에필로그 스케일 확장
+- **🔁 뉴게임+ 제2부 계승 (`buildNewGamePlusSeed`)**: 엔딩 도감에서 **`🔁 2부(NG+) 시작`** 클릭 시 1부 결말이 100년 뒤 영구 고정 역사(Canon Pin)로 계승된 제2부 집필실이 즉시 오픈
+- PWA `sw.js` v63, 자동 테스트 **34/34 통과**
+
 ## [3.7.0] - 2026-12-24 (Timeline Fork & Rewind, Continuous Destiny Weights, 5 Hidden Secrets & Ending Poster Card)
 - **🌿 타임라인 분기점 저장 & 타임리프 복원 (`saveTimelineFork`, `loadTimelineForks`)**: 게임(TRPG)과 스튜디오 집필실 모두에서 현재 시점을 분기점으로 저장하고, 언제든 과거 분기로 `⏪ 타임리프`해 다른 평행 우주 결말을 전개 가능
 - **⚖️ 연속 운명 게이지(0~100%) & 변곡점 경고 (`computeDestinyWeights`)**: 특정 운명 축이 75%를 넘기 직전에 `⚠️ [변곡점 임박]` 경고를 표시해 선택의 긴장감 극대화

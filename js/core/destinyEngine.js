@@ -451,3 +451,89 @@ export function renderEndingPosterSvg(entry = {}) {
   <text x="300" y="750" text-anchor="middle" fill="#9ca3af" font-family="sans-serif" font-size="13">1 of 28,800+ Emergent Endings · https://nanip.app</text>
 </svg>`;
 }
+
+// 6-Axis Hexagonal Destiny Radar Chart SVG (v3.8.0)
+export function renderDestinyRadarSvg(weights = {}, size = 186) {
+  const axes = [
+    { key: 'salvation', label: '구원' },
+    { key: 'empire', label: '패권' },
+    { key: 'chaos', label: '혼돈' },
+    { key: 'abyss', label: '심연' },
+    { key: 'rebirth', label: '신세계' },
+    { key: 'shadow', label: '그림자' }
+  ];
+  const cx = size / 2;
+  const cy = size / 2;
+  const rMax = size * 0.34;
+  const pointAt = (idx, ratio) => {
+    const angle = (-Math.PI / 2) + (idx * Math.PI * 2) / 6;
+    return [cx + Math.cos(angle) * rMax * ratio, cy + Math.sin(angle) * rMax * ratio];
+  };
+  const ringPoly = (ratio) =>
+    axes.map((_, i) => pointAt(i, ratio).map(n => n.toFixed(1)).join(',')).join(' ');
+  const dataPoints = axes.map((a, i) => {
+    const v = Math.max(8, Math.min(100, Number(weights[a.key]) || 15)) / 100;
+    return pointAt(i, v);
+  });
+  const dataPoly = dataPoints.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+
+  const spokes = axes.map((_, i) => {
+    const [x, y] = pointAt(i, 1);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+  }).join('');
+
+  const labels = axes.map((a, i) => {
+    const [x, y] = pointAt(i, 1.24);
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" fill="#e5e7eb" font-size="10" font-family="sans-serif">${a.label}</text>`;
+  }).join('');
+
+  const dots = dataPoints.map(([x, y]) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="#f7e29c"/>`
+  ).join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block; margin:4px auto;">
+  <polygon points="${ringPoly(1)}" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+  <polygon points="${ringPoly(0.66)}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+  <polygon points="${ringPoly(0.33)}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+  ${spokes}
+  <polygon points="${dataPoly}" fill="rgba(167,139,250,0.32)" stroke="#dfc08a" stroke-width="1.8"/>
+  ${dots}
+  ${labels}
+</svg>`;
+}
+
+// Point-of-No-Return Destiny Crucible Climax Choices (v3.8.0)
+export function buildDestinyCrucibleChoices(destiny) {
+  const axisLabel = destiny?.pointOfNoReturn?.axisLabel || destiny?.axes?.worldFate?.label || '운명';
+  return {
+    accept: {
+      label: `🔥 운명 수용 (${axisLabel} 각성)`,
+      actionPrompt: `[⚡ 운명의 기로 — 수용과 각성] '${axisLabel}'의 흐름을 거부하지 않고 온몸으로 받아들여 돌이킬 수 없는 각성을 일으킨다!`,
+      hpDelta: 0,
+      divergenceDelta: 12
+    },
+    defy: {
+      label: `⚡ 운명 역행 (대가 지불 · 궤도 이탈)`,
+      actionPrompt: `[⚡ 운명의 기로 — 역행과 희생] 치명적인 대가(체력 소모와 희생)를 감수하고서라도 '${axisLabel}'로 굳어지려는 운명의 궤도를 정면으로 깨부순다!`,
+      hpDelta: -18,
+      divergenceDelta: -15
+    }
+  };
+}
+
+// New Game+ (Part 2 Sequel Inheritance) Seed Builder (v3.8.0)
+export function buildNewGamePlusSeed(entry = {}) {
+  const baseTitle = String(entry.sourceTitle || '운명의 연대기').replace(/\s*·\s*제2부.*$/, '');
+  const code = entry.endingCode || 'ENDING #00001';
+  const title = `${baseTitle} · 제2부 (NG+ 계승)`;
+  const epilogueShort = String(entry.epilogue || '').replace(/\s+/g, ' ').slice(0, 220);
+  return {
+    title,
+    premise: `[1부 결말 ${code} 계승] ${entry.worldFate || '격변'} 이후 100년, '${entry.dominantFaction || '승자 세력'}'이 지배하는 세계에서 새로운 주인공이 전설의 진실을 마주한다.`,
+    canonPins: [
+      `1부 공식 결말(${code}): ${entry.endingTitle || ''} — 세계:${entry.worldFate || ''} / 1부 주인공 업보:${entry.karma || ''}`,
+      `1부 최종 패권 세력: ${entry.dominantFaction || '미상'}`
+    ],
+    openingPrologue: `── [1부 결말 ${code} · ${entry.endingTitle || ''} 이후 100년] ──\n\n${epilogueShort ? `${epilogueShort}...\n\n` : ''}그로부터 한 세기가 흘렀다. 1부의 전설은 이제 빛바랜 역사서와 술집의 소문으로만 남아 있었지만, 그때 남겨진 균열의 씨앗이 오늘 밤 다시 고개를 들기 시작했다.`
+  };
+}

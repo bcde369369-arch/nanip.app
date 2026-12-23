@@ -46,7 +46,7 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.7.0';
+} from './ai.js?v=3.8.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -74,8 +74,11 @@ import {
   loadTimelineForks,
   saveTimelineFork,
   deleteTimelineFork,
-  renderEndingPosterSvg
-} from './core/destinyEngine.js?v=3.7.0';
+  renderEndingPosterSvg,
+  renderDestinyRadarSvg,
+  buildDestinyCrucibleChoices,
+  buildNewGamePlusSeed
+} from './core/destinyEngine.js?v=3.8.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -107,7 +110,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.7.0';
+} from './core/engineRegistry.js?v=3.8.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2413,14 +2416,36 @@ function renderGame() {
       ? `<div style="margin-top:4px; padding:3px 6px; border-radius:6px; background:rgba(212,175,55,0.18); color:#fde68a; font-size:0.7rem; font-weight:700;">🔮 히든 결말 해금: ${escapeHtml(dest.secretEnding.code)} ${escapeHtml(dest.secretEnding.title)}</div>`
       : '';
     const topPct = dest.pointOfNoReturn?.pct || 30;
+    const radarSvg = renderDestinyRadarSvg(dest.weights || {}, 166);
+    const crucibleHtml = dest.pointOfNoReturn?.active
+      ? `<div style="display:flex; gap:5px; margin-top:5px;">
+          <button id="crucibleAcceptBtn" type="button" class="rewrite-btn active-ai" style="flex:1; padding:3px 6px; font-size:0.68rem;">🔥 운명 수용</button>
+          <button id="crucibleDefyBtn" type="button" class="rewrite-btn" style="flex:1; padding:3px 6px; font-size:0.68rem; color:#fda4af; border-color:rgba(244,63,94,0.4);">⚡ 운명 역행(대가)</button>
+        </div>`
+      : '';
     destBox.innerHTML = `
       <div style="color:var(--gold-bright); font-weight:700;">${escapeHtml(dest.endingCode)} ${escapeHtml(dest.endingTitle)}</div>
-      <div class="bar-track" style="height:5px; margin:4px 0;"><div class="bar-fill" style="width:${topPct}%;"></div></div>
+      ${radarSvg}
+      <div class="bar-track" style="height:5px; margin:2px 0 4px;"><div class="bar-fill" style="width:${topPct}%;"></div></div>
       <div>세계: <b>${escapeHtml(a.worldFate.label)}</b> (${topPct}%) · 업보: <b>${escapeHtml(a.karma.label)}</b></div>
       <div>주도: ${escapeHtml(a.dominantFaction)} · 비밀: ${escapeHtml(a.secretToll.label)}</div>
       <div style="opacity:0.85;">인물: ${escapeHtml(a.npcFateSummary)}${a.world10kPulse ? ` · ${escapeHtml(a.world10kPulse)}` : ''}</div>
-      ${pnrHtml}${secretHtml}${bLogHtml}
+      ${pnrHtml}${crucibleHtml}${secretHtml}${bLogHtml}
     `;
+    if (dest.pointOfNoReturn?.active) {
+      const choices = buildDestinyCrucibleChoices(dest);
+      $('crucibleAcceptBtn')?.addEventListener('click', () => {
+        if (isBusy) return;
+        currentState.divergence = Math.min(100, (currentState.divergence || 0) + choices.accept.divergenceDelta);
+        handleAction(choices.accept.actionPrompt, { stat: 'ARC', dc: 14, tag: 'destiny' });
+      });
+      $('crucibleDefyBtn')?.addEventListener('click', () => {
+        if (isBusy) return;
+        currentState.hp = Math.max(10, (currentState.hp || 100) + choices.defy.hpDelta);
+        currentState.divergence = Math.max(0, (currentState.divergence || 0) + choices.defy.divergenceDelta);
+        handleAction(choices.defy.actionPrompt, { stat: 'VIT', dc: 15, tag: 'destiny' });
+      });
+    }
   }
 
   // Story Feed
@@ -4282,8 +4307,9 @@ function initEvents() {
       <div class="omen-box" style="margin:0; font-size:0.8rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong style="color:var(--gold-bright);">${escapeHtml(it.endingCode)} ${escapeHtml(it.endingTitle)}</strong>
-          <div style="display:flex; gap:5px;">
-            <button type="button" class="rewrite-btn active-ai" data-poster-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">🖼️ 포스터</button>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="rewrite-btn active-ai" data-ngplus-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;" title="이 결말 100년 뒤의 세계에서 제2부 소설 집필 시작">🔁 2부(NG+) 시작</button>
+            <button type="button" class="rewrite-btn" data-poster-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">🖼️ 포스터</button>
             <button type="button" class="rewrite-btn" data-copy-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">📋 복사</button>
             <button type="button" class="rewrite-btn" data-del-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
           </div>
@@ -4292,6 +4318,24 @@ function initEvents() {
         <div style="white-space:pre-wrap; line-height:1.6; max-height:160px; overflow-y:auto; font-size:0.78rem;">${escapeHtml(it.epilogue)}</div>
       </div>
     `).join('');
+    listEl.querySelectorAll('[data-ngplus-ending]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = items.find(x => x.endingNumber === Number(btn.dataset.ngplusEnding));
+        if (!found) return;
+        const seed = buildNewGamePlusSeed(found);
+        $('endingGalleryModal')?.classList.add('hidden');
+        openStudioModal(null);
+        if ($('studioTitle')) $('studioTitle').value = seed.title;
+        if ($('studioPremise')) $('studioPremise').value = seed.premise;
+        studioChapters = [{ title: '제1화 100년 뒤의 균열', content: seed.openingPrologue }];
+        studioCurrentChapterIdx = 0;
+        studioStoryBible = createEmptyStoryBible();
+        studioStoryBible.canonPins = [...seed.canonPins];
+        updateStudioStepUI(3);
+        saveSerialDraftToStorage();
+        showToast(`🔁 ${found.endingCode} 결말을 100년 뒤 역사로 계승한 제2부(NG+) 집필실이 열렸습니다!`);
+      });
+    });
     listEl.querySelectorAll('[data-poster-ending]').forEach(btn => {
       btn.addEventListener('click', () => {
         const found = items.find(x => x.endingNumber === Number(btn.dataset.posterEnding));

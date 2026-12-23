@@ -874,7 +874,10 @@ import {
   diffButterflyShift,
   computeWhatIfBranches,
   checkHiddenSecretEnding,
-  renderEndingPosterSvg
+  renderEndingPosterSvg,
+  renderDestinyRadarSvg,
+  buildDestinyCrucibleChoices,
+  buildNewGamePlusSeed
 } from '../js/core/destinyEngine.js';
 
 test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent endings for TRPG and Studio', () => {
@@ -928,4 +931,19 @@ test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent ending
     epilogue: '심연 너머에서 새로운 별이 떠올랐다.'
   });
   assert.ok(posterSvg.startsWith('<svg') && posterSvg.includes(cosmicPath.endingCode));
+
+  // Verify v3.8.0 6-Axis Hexagonal Radar SVG, Destiny Crucible & NG+ Part 2 Seed
+  const radarSvg = renderDestinyRadarSvg(cosmicPath.weights, 180);
+  assert.ok(radarSvg.startsWith('<svg') && radarSvg.includes('심연') && radarSvg.includes('<polygon'));
+  const crucible = buildDestinyCrucibleChoices(cosmicPath);
+  assert.ok(crucible.accept.actionPrompt.includes('수용') && crucible.defy.hpDelta < 0);
+  const ngPlus = buildNewGamePlusSeed({
+    endingCode: cosmicPath.endingCode,
+    endingTitle: cosmicPath.endingTitle,
+    worldFate: '심연·외신 강림',
+    karma: '마도·타락',
+    dominantFaction: '심해교단',
+    sourceTitle: '네오-강호'
+  });
+  assert.ok(ngPlus.title.includes('제2부') && ngPlus.canonPins.length >= 2 && ngPlus.openingPrologue.includes('100년'));
 });

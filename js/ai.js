@@ -3,7 +3,7 @@ import { formatWorldTime, getWorldLocations, getLocationById } from './core/worl
 import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
-import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.7.0';
+import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -839,15 +839,24 @@ ${text.slice(0, 6500)}`;
   return res?.text ? res.text.trim() : null;
 }
 
-export async function requestAIEmergentEpilogue(destiny, contextSummary, settings) {
+export async function requestAIEmergentEpilogue(destiny, contextSummary, settings, options = {}) {
   if (!destiny?.axes) return null;
   const a = destiny.axes;
-  const systemPrompt = `당신은 대한민국 최정상급 웹소설의 장대한 결말을 쓰는 에필로그 전담 작가입니다.
-제공된 [6축 운명 조합]을 바탕으로 세상에 단 하나뿐인 고유 결말 에필로그 연대기를 4개 소제목으로 나누어 깊이 있고 여운이 강하게 집필하세요:
+  const isMultiEra = options.multiEra !== false;
+  const structure = isMultiEra
+    ? `제공된 [6축 운명 조합]을 바탕으로 세상에 단 하나뿐인 **3시대 초장기 연대기 에필로그**를 아래 4개 소제목으로 깊이 있고 전율 돋게 집필하세요:
+1. [10년 뒤 · 생존자들의 후일담]
+2. [100년 뒤 · 역사서에 기록된 승자 세력과 진실]
+3. [1,000년 뒤 · 왜곡되고 신격화된 전설과 신화]
+4. [역사에 남은 마지막 한 줄]`
+    : `제공된 [6축 운명 조합]을 바탕으로 세상에 단 하나뿐인 고유 결말 에필로그 연대기를 4개 소제목으로 나누어 깊이 있고 여운이 강하게 집필하세요:
 1. [세계의 10년 뒤]
 2. [주인공의 최후와 전설]
 3. [주요 인물들의 후일담]
-4. [역사에 남은 마지막 한 줄]
+4. [역사에 남은 마지막 한 줄]`;
+
+  const systemPrompt = `당신은 대한민국 최정상급 웹소설의 장대한 결말을 쓰는 에필로그 전담 작가입니다.
+${structure}
 마크다운 기호(#, **) 없이 깔끔한 소설 문체로만 출력하세요.`;
 
   const userPrompt = `고유 결말 코드: ${destiny.endingCode} — ${destiny.endingTitle}
