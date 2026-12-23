@@ -2664,3 +2664,102 @@ body.viewer-zen .viewer-shell {
   padding: 2px 7px;
   border-radius: 6px;
 }
+
+/* Persona Memory Vault & Step 3 On-Demand Injection */
+.persona-vault-bar {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.persona-vault-bar label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.persona-vault-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.persona-vault-controls select {
+  flex: 1;
+  min-width: 0;
+}
+
+.memory-inject-box {
+  margin-bottom: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(223, 192, 138, 0.22);
+  background: rgba(223, 192, 138, 0.04);
+  overflow: hidden;
+}
+
+.memory-inject-box summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.memory-inject-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.memory-inject-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 10px;
+}
+
+.inject-group {
+  margin-bottom: 8px;
+}
+
+.inject-group-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.inject-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inject-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.inject-chip:hover {
+  border-color: rgba(223, 192, 138, 0.45);
+  color: #fff;
+}
+
+.inject-chip.selected {
+  border-color: var(--gold);
+  background: rgba(223, 192, 138, 0.22);
+  color: var(--gold-bright);
+}

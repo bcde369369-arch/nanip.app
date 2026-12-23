@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.4.6';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -49,12 +49,15 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.4.6';
+} from './core/storyDna.js?v=1.5.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
-  deletePublishedWorld
-} from './studio.js?v=1.3.3';
+  deletePublishedWorld,
+  loadSavedPersonas,
+  savePersonaToMemory,
+  deleteSavedPersona
+} from './studio.js?v=1.5.0';
 import {
   isSfxEnabled,
   setSfxEnabled,
@@ -86,6 +89,7 @@ let aiSettings = loadAISettings();
 let isBusy = false;
 let studioStep = 1;
 let studioExtractedPersona = extractPersonaFromNovel('');
+let studioInjectSelection = { protagonist: false, factions: new Set(), npcs: new Set() };
 let studioFullNovelText = '';
 let studioFullNovelMeta = '';
 let studioPaletteId = COVER_PALETTES[0].id;
@@ -472,6 +476,12 @@ function formatDnaReportMarkdown(p) {
     `- 대사 비중: ${p.dialogueStyle} | 분위기: ${p.mood}`,
     p.sampleLines?.[0] ? `\n> “${p.sampleLines[0]}”` : '',
     p.worldRules ? `\n## ⚡ 세계관 & 능력 체계\n${p.worldRules}` : '',
+    Array.isArray(p.glossary) && p.glossary.length
+      ? `\n## 📚 세계관 고유 용어집\n${p.glossary.map(g => `- ${g}`).join('\n')}`
+      : '',
+    p.protagonist?.name
+      ? `\n## 👑 주인공 프로필\n- **${p.protagonist.name}** (${p.protagonist.title || '주인공'})\n  - 말투: ${p.protagonist.speechStyle || '-'}\n  - 주력 능력: ${p.protagonist.ability || '-'}\n  - 동기: ${p.protagonist.motivation || '-'}`
+      : '',
     Array.isArray(p.writingTraits) && p.writingTraits.length
       ? `\n## ✍️ 문체 핵심 특징\n${p.writingTraits.map(t => `- ${t}`).join('\n')}`
       : '',
@@ -514,13 +524,30 @@ function renderExtractedPersonaCard() {
     ? `<blockquote class="dna-quote">“${escapeHtml(p.sampleLines[0])}”</blockquote>`
     : '';
 
-  const worldSection = (p.worldRules || (Array.isArray(p.writingTraits) && p.writingTraits.length))
+  const worldSection = (p.worldRules || (Array.isArray(p.writingTraits) && p.writingTraits.length) || (Array.isArray(p.glossary) && p.glossary.length))
     ? `<div class="dna-section">
-        <div class="dna-section-title">⚡ 세계관 & 문체 DNA</div>
+        <div class="dna-section-title">⚡ 세계관 · 용어 · 문체 DNA</div>
         ${p.worldRules ? `<div class="dna-detail-item">${escapeHtml(p.worldRules)}</div>` : ''}
+        ${Array.isArray(p.glossary) && p.glossary.length
+          ? `<div class="dna-trait-row">${p.glossary.map(g => `<span class="dna-tag">📚 ${escapeHtml(g)}</span>`).join('')}</div>`
+          : ''}
         ${Array.isArray(p.writingTraits) && p.writingTraits.length
           ? `<div class="dna-trait-row">${p.writingTraits.map(t => `<span class="dna-tag">✍️ ${escapeHtml(t)}</span>`).join('')}</div>`
           : ''}
+      </div>`
+    : '';
+
+  const protHtml = p.protagonist?.name
+    ? `<div class="dna-section">
+        <div class="dna-section-title">👑 주인공 프로필</div>
+        <div class="dna-detail-item">
+          <div class="dna-item-head"><b>${escapeHtml(p.protagonist.name)}</b>${p.protagonist.title ? `<span class="dna-tag">${escapeHtml(p.protagonist.title)}</span>` : ''}</div>
+          <div class="dna-item-desc">
+            ${p.protagonist.speechStyle ? `<div><span>말투</span> ${escapeHtml(p.protagonist.speechStyle)}</div>` : ''}
+            ${p.protagonist.ability ? `<div><span>능력</span> ${escapeHtml(p.protagonist.ability)}</div>` : ''}
+            ${p.protagonist.motivation ? `<div><span>동기</span> ${escapeHtml(p.protagonist.motivation)}</div>` : ''}
+          </div>
+        </div>
       </div>`
     : '';
 
@@ -575,6 +602,7 @@ function renderExtractedPersonaCard() {
       </div>
       ${sampleHtml}
       ${worldSection}
+      ${protHtml}
       ${facHtml}
       ${npcHtml}
     </div>
@@ -635,6 +663,128 @@ function renderCoverControlsAndPreview() {
   $('publishCoverPreview').innerHTML = svg;
 }
 
+function resetStudioInjectSelection() {
+  studioInjectSelection = { protagonist: false, factions: new Set(), npcs: new Set() };
+  if ($('injectSceneDirective')) $('injectSceneDirective').value = '';
+  if ($('injectOriginalAdapt')) $('injectOriginalAdapt').checked = false;
+  if ($('memoryInjectPanel')) $('memoryInjectPanel').open = false;
+}
+
+function renderSavedPersonaVaultSelect() {
+  const select = $('savedPersonaSelect');
+  const delBtn = $('deleteSavedPersonaBtn');
+  if (!select) return;
+  const list = loadSavedPersonas();
+  if (!list.length) {
+    select.innerHTML = '<option value="">저장된 페르소나 없음 (아래에서 소설을 올려 추출하세요)</option>';
+    if (delBtn) delBtn.classList.add('hidden');
+    return;
+  }
+  const activeId = studioExtractedPersona?.memoryId || '';
+  select.innerHTML =
+    `<option value="">— 기억된 페르소나 선택 (${list.length}개 보관 중) —</option>` +
+    list.map(p => {
+      const prot = p.protagonist?.name ? ` · 👑${p.protagonist.name}` : '';
+      const cnt = `세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}`;
+      return `<option value="${escapeHtml(p.memoryId)}" ${p.memoryId === activeId ? 'selected' : ''}>${escapeHtml(p.sourceTitle || p.label)} (${cnt}${prot})</option>`;
+    }).join('');
+  if (delBtn) delBtn.classList.toggle('hidden', !activeId);
+}
+
+function renderMemoryInjectPicker() {
+  const p = studioExtractedPersona;
+  const emptyNotice = $('injectEmptyNotice');
+  const wrap = $('injectPickerWrap');
+  const badge = $('injectSummaryBadge');
+  if (!emptyNotice || !wrap || !badge) return;
+
+  const hasData = p && !p.label.startsWith('미추출') && (p.protagonist?.name || p.factions?.length || p.npcs?.length);
+  emptyNotice.classList.toggle('hidden', Boolean(hasData));
+  wrap.classList.toggle('hidden', !hasData);
+
+  const count =
+    (studioInjectSelection.protagonist ? 1 : 0) +
+    studioInjectSelection.factions.size +
+    studioInjectSelection.npcs.size;
+  badge.textContent = count > 0 ? `${count}개 투입 예정` : '미선택';
+
+  if (!hasData) return;
+
+  const protBox = $('injectProtagonistChips');
+  protBox.innerHTML = '';
+  if (p.protagonist?.name) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `inject-chip ${studioInjectSelection.protagonist ? 'selected' : ''}`;
+    btn.textContent = `👑 ${p.protagonist.name}${p.protagonist.title ? ` (${p.protagonist.title})` : ''}`;
+    btn.addEventListener('click', () => {
+      studioInjectSelection.protagonist = !studioInjectSelection.protagonist;
+      renderMemoryInjectPicker();
+    });
+    protBox.appendChild(btn);
+  } else {
+    protBox.innerHTML = '<span class="field-help" style="margin:0;">추출된 주인공 정보 없음</span>';
+  }
+
+  const facBox = $('injectFactionChips');
+  facBox.innerHTML = '';
+  if (p.factions?.length) {
+    for (const f of p.factions) {
+      const name = typeof f === 'string' ? f : f.name;
+      if (!name) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `inject-chip ${studioInjectSelection.factions.has(name) ? 'selected' : ''}`;
+      btn.textContent = `🏛️ ${name}${typeof f !== 'string' && f.alignment ? ` · ${f.alignment}` : ''}`;
+      btn.addEventListener('click', () => {
+        if (studioInjectSelection.factions.has(name)) studioInjectSelection.factions.delete(name);
+        else studioInjectSelection.factions.add(name);
+        renderMemoryInjectPicker();
+      });
+      facBox.appendChild(btn);
+    }
+  } else {
+    facBox.innerHTML = '<span class="field-help" style="margin:0;">추출된 세력 없음</span>';
+  }
+
+  const npcBox = $('injectNpcChips');
+  npcBox.innerHTML = '';
+  if (p.npcs?.length) {
+    for (const n of p.npcs) {
+      if (!n?.name) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `inject-chip ${studioInjectSelection.npcs.has(n.name) ? 'selected' : ''}`;
+      btn.textContent = `👤 ${n.name}${n.role ? ` (${n.role})` : ''}`;
+      btn.addEventListener('click', () => {
+        if (studioInjectSelection.npcs.has(n.name)) studioInjectSelection.npcs.delete(n.name);
+        else studioInjectSelection.npcs.add(n.name);
+        renderMemoryInjectPicker();
+      });
+      npcBox.appendChild(btn);
+    }
+  } else {
+    npcBox.innerHTML = '<span class="field-help" style="margin:0;">추출된 인물 없음</span>';
+  }
+}
+
+function buildInjectOptions(mode = 'draft') {
+  const p = studioExtractedPersona || {};
+  const selectedFactions = (p.factions || []).filter(f => {
+    const name = typeof f === 'string' ? f : f.name;
+    return studioInjectSelection.factions.has(name);
+  });
+  const selectedNpcs = (p.npcs || []).filter(n => studioInjectSelection.npcs.has(n.name));
+  return {
+    mode,
+    includeProtagonist: studioInjectSelection.protagonist,
+    selectedFactions,
+    selectedNpcs,
+    sceneDirective: ($('injectSceneDirective')?.value || '').trim(),
+    originalAdapt: Boolean($('injectOriginalAdapt')?.checked)
+  };
+}
+
 function updateStudioStepUI(step) {
   studioStep = Math.max(1, Math.min(5, step));
   document.querySelectorAll('.studio-pane').forEach(pane => {
@@ -651,6 +801,7 @@ function updateStudioStepUI(step) {
   $('studioPublishBtn').classList.toggle('hidden', studioStep !== 5);
 
   if (studioStep === 3) {
+    renderMemoryInjectPicker();
     const d = getStudioDraftData();
     $('rpgPreviewBox').textContent = `세계관 RPG 상태: 지역 ${d.regions.length || 2}곳 · NPC ${d.npcs.length || 1}명 · 통합 6대 능력치 & D20 판정 자동 연결`;
   }
@@ -677,7 +828,9 @@ function openStudioModal(editingWorld = null) {
   $('studioWorldId').value = editingWorld?.id || '';
   $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
   $('studioPov').value = editingWorld?.pov || '3인칭';
-  studioExtractedPersona = editingWorld?.extractedPersona || extractPersonaFromNovel(editingWorld?.prologue || '');
+  const savedList = loadSavedPersonas();
+  studioExtractedPersona = editingWorld?.extractedPersona || savedList[0] || extractPersonaFromNovel(editingWorld?.prologue || '');
+  resetStudioInjectSelection();
   studioFullNovelText = editingWorld?.prologue || '';
   studioFullNovelMeta = '';
   studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
@@ -694,7 +847,9 @@ function openStudioModal(editingWorld = null) {
   $('studioPrologue').value = editingWorld?.prologue || '';
   $('studioSubtitle').value = editingWorld?.cover?.subtitle || 'ENTER THE STORY';
 
+  renderSavedPersonaVaultSelect();
   renderExtractedPersonaCard();
+  renderMemoryInjectPicker();
   renderCoverControlsAndPreview();
   updateStudioStepUI(1);
   $('studioModal').classList.remove('hidden');
@@ -1958,6 +2113,8 @@ function initEvents() {
       mood: aiDna?.mood || localPersona.mood,
       styleGuide: aiDna?.styleGuide || localPersona.styleGuide,
       worldRules: aiDna?.worldRules || '',
+      glossary: Array.isArray(aiDna?.glossary) ? aiDna.glossary : [],
+      protagonist: aiDna?.protagonist?.name ? aiDna.protagonist : null,
       writingTraits: Array.isArray(aiDna?.writingTraits) ? aiDna.writingTraits : [],
       coverageLabel: covLabel,
       label: `${aiDna?.mood || localPersona.mood} · ${aiDna?.pov || localPersona.pov}${aiDna ? ' (AI 정밀)' : ''}`,
@@ -1965,8 +2122,15 @@ function initEvents() {
       npcs: mergedNpcs
     };
 
+    const titleHint = $('studioTitle').value.trim() || studioFullNovelMeta.split('·')[0]?.trim() || studioExtractedPersona.protagonist?.name || '기억된 페르소나';
+    const saved = savePersonaToMemory(studioExtractedPersona, titleHint);
+    if (saved) studioExtractedPersona = saved;
+    resetStudioInjectSelection();
+
     $('studioPov').value = studioExtractedPersona.pov;
+    renderSavedPersonaVaultSelect();
     renderExtractedPersonaCard();
+    renderMemoryInjectPicker();
 
     if ($('autoFillFromNovel').checked) {
       const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactionNames, npcs: mergedNpcs } : localDna;
@@ -2026,16 +2190,50 @@ function initEvents() {
     showToast(`🎲 기획 초안 《${p.title}》이 채워졌습니다!`);
   });
 
-  $('aiDraftWriteBtn').addEventListener('click', async () => {
+  $('savedPersonaSelect').addEventListener('change', (e) => {
+    const id = e.target.value;
+    if (!id) return;
+    const found = loadSavedPersonas().find(p => p.memoryId === id);
+    if (!found) return;
+    studioExtractedPersona = found;
+    resetStudioInjectSelection();
+    $('studioPov').value = found.pov || '3인칭';
+    renderSavedPersonaVaultSelect();
+    renderExtractedPersonaCard();
+    renderMemoryInjectPicker();
+    showToast(`🧠 기억된 페르소나 《${found.sourceTitle || found.label}》을 불러왔습니다!`);
+  });
+
+  $('deleteSavedPersonaBtn').addEventListener('click', () => {
+    const id = $('savedPersonaSelect').value;
+    if (!id) return;
+    deleteSavedPersona(id);
+    const remain = loadSavedPersonas();
+    studioExtractedPersona = remain[0] || extractPersonaFromNovel('');
+    resetStudioInjectSelection();
+    renderSavedPersonaVaultSelect();
+    renderExtractedPersonaCard();
+    renderMemoryInjectPicker();
+    showToast('선택한 기억 페르소나를 삭제했습니다.');
+  });
+
+  async function runStudioAiWrite(mode = 'draft') {
     const d = getStudioDraftData();
-    const btn = $('aiDraftWriteBtn');
+    const isContinue = mode === 'continue';
+    if (isContinue && !d.prologue.trim()) {
+      showToast('먼저 앞부분 본문을 쓰거나 [✨ AI 집필]로 초안을 만들어 주세요.');
+      return;
+    }
+    const opts = buildInjectOptions(mode);
+    const btn = isContinue ? $('aiContinueSceneBtn') : $('aiDraftWriteBtn');
+    const origLabel = btn.textContent;
     btn.disabled = true;
-    btn.textContent = '✨ 집필 중...';
+    btn.textContent = isContinue ? '➕ 이어쓰는 중...' : '✨ 집필 중...';
     try {
       let text = null;
       if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
         try {
-          text = await requestAIDraftPrologue(d, aiSettings);
+          text = await requestAIDraftPrologue(d, aiSettings, opts);
         } catch (err) {
           showToast(`실시간 AI 집필 실패 → 페르소나 초안으로 생성 (${err.message})`);
         }
@@ -2043,13 +2241,25 @@ function initEvents() {
       if (!text) {
         text = generateDraftPrologue(d);
       }
-      $('studioPrologue').value = text;
-      showToast('✨ 프롤로그 초안이 집필되었습니다! 자유롭게 다듬어 보세요.');
+      $('studioPrologue').value = isContinue
+        ? `${d.prologue.trim()}\n\n${text.trim()}`
+        : text;
+      const injectedCount =
+        (opts.includeProtagonist ? 1 : 0) + opts.selectedFactions.length + opts.selectedNpcs.length;
+      const extraMsg = injectedCount > 0 ? ` (선택한 설정 ${injectedCount}개 투입 반영!)` : '';
+      showToast(
+        isContinue
+          ? `➕ 다음 장면이 이어졌습니다!${extraMsg}`
+          : `✨ 프롤로그 초안이 집필되었습니다!${extraMsg}`
+      );
     } finally {
       btn.disabled = false;
-      btn.textContent = '✨ AI 집필 (초안 생성)';
+      btn.textContent = origLabel;
     }
-  });
+  }
+
+  $('aiDraftWriteBtn').addEventListener('click', () => runStudioAiWrite('draft'));
+  $('aiContinueSceneBtn').addEventListener('click', () => runStudioAiWrite('continue'));
 
   $('analyzeStoryDnaBtn').addEventListener('click', () => {
     const raw = $('studioPrologue').value.trim();

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.4.6" />
+  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -615,6 +615,16 @@
             <p class="field-help">직접 창작했거나 이용 권한을 보유한 원고를 업로드해 주세요.</p>
           </div>
 
+          <div class="persona-vault-bar">
+            <label for="savedPersonaSelect">🧠 기억된 페르소나 보관함</label>
+            <div class="persona-vault-controls">
+              <select id="savedPersonaSelect">
+                <option value="">저장된 페르소나 없음 (아래에서 소설을 올려 추출하세요)</option>
+              </select>
+              <button id="deleteSavedPersonaBtn" type="button" class="pill-btn hidden" title="선택한 기억 삭제">삭제</button>
+            </div>
+          </div>
+
           <div id="extractedPersonaCard" class="omen-box" style="font-size:0.82rem;">
             <strong>추출된 문체 페르소나 DNA:</strong> 아직 추출 전입니다. 소설 원고를 넣고 추출 버튼을 눌러주세요.
           </div>
@@ -671,9 +681,42 @@
             <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">소설 1화 프롤로그 집필 & 세계관 RPG 변환</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
+              <button id="aiContinueSceneBtn" class="hero-roll-btn" type="button">➕ 다음 장면 이어쓰기</button>
               <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">🧬 세계관 RPG 변환</button>
             </div>
           </div>
+          <details id="memoryInjectPanel" class="memory-inject-box">
+            <summary>
+              <span>🧠 기억된 페르소나에서 주인공·인물·세력 투입하기 (원할 때만 선택)</span>
+              <span id="injectSummaryBadge" class="dna-tag">미선택</span>
+            </summary>
+            <div class="memory-inject-body">
+              <div id="injectEmptyNotice" class="field-help" style="margin:0;">
+                1단계에서 소설 페르소나를 1회 추출해 두면, 여기에서 원하는 주인공·세력·인물만 골라 글에 투입할 수 있습니다.
+              </div>
+              <div id="injectPickerWrap" class="hidden">
+                <div class="inject-group">
+                  <div class="inject-group-label">👑 주인공 투입</div>
+                  <div id="injectProtagonistChips" class="inject-chip-row"></div>
+                </div>
+                <div class="inject-group">
+                  <div class="inject-group-label">🏛️ 세력 투입</div>
+                  <div id="injectFactionChips" class="inject-chip-row"></div>
+                </div>
+                <div class="inject-group">
+                  <div class="inject-group-label">👤 주요 인물 투입</div>
+                  <div id="injectNpcChips" class="inject-chip-row"></div>
+                </div>
+                <div class="field" style="margin:8px 0 6px;">
+                  <input id="injectSceneDirective" type="text" placeholder="장면 요청 한 줄 (선택 · 예: 주인공이 검은기사단과 폐허에서 첫 대치하는 장면으로 써줘)" />
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.77rem; color:var(--text-soft); margin:0; cursor:pointer;">
+                  <input id="injectOriginalAdapt" type="checkbox" style="width:auto;" />
+                  🎭 성격·말투·구도는 유지하고 이름만 오리지널로 각색해서 투입
+                </label>
+              </div>
+            </div>
+          </details>
           <div class="field">
             <textarea
               id="studioPrologue"
@@ -805,9 +848,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v146') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v150') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v146', '1');
+        localStorage.setItem('nanip_sw_reset_v150', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -827,6 +870,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.4.6"></script>
+  <script type="module" src="./js/app.js?v=1.5.0"></script>
 </body>
 </html>

@@ -255,7 +255,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   if (!text) return null;
   const { excerpt, coverageLabel } = buildWholeBookExcerpt(text, 32000);
 
-  const systemPrompt = `당신은 웹소설 Story DNA 정밀 설정집 분석기입니다. 제공된 소설 원고를 정독하고 실제 고유명사(등장인물, 세력, 지역), 능력 체계, 문체 특징을 매우 구체적이고 정확하게 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
+  const systemPrompt = `당신은 웹소설 Story DNA 정밀 설정집 분석기입니다. 제공된 소설 원고를 정독하고 실제 고유명사(주인공, 등장인물, 세력, 지역), 능력 체계, 고유 용어, 문체 특징을 매우 구체적이고 정확하게 추출하세요. 동사·형용사·대명사를 인물이나 세력으로 오인식하지 마세요.
 반드시 아래 JSON 형식으로만 응답하세요:
 {
   "genreTheme": "fantasy 또는 murim 또는 apocalypse",
@@ -265,6 +265,14 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   "styleGuide": "원고 문체의 호흡·어조·서술 특징 1문장 요약",
   "writingTraits": ["문체·묘사 특징 1", "대사·호흡 특징 2", "분위기·전개 특징 3"],
   "worldRules": "이 소설의 능력 체계(무공/마법/시스템/경지 등)와 세계관 핵심 법칙 1~2문장",
+  "glossary": ["고유 용어 1: 뜻", "고유 용어 2: 뜻", "고유 용어 3: 뜻"],
+  "protagonist": {
+    "name": "주인공 실제 이름",
+    "title": "별호/신분/직업",
+    "speechStyle": "주인공의 말투·어조·대화 습관",
+    "ability": "주력 무공/마법/능력",
+    "motivation": "주인공의 핵심 목표 또는 동기 1줄"
+  },
   "premise": "작품 핵심 줄거리 1~2문장",
   "originalFate": "원작의 핵심 위기 및 타임라인 경고 1문장",
   "regions": ["실제 등장 지역 최대 5개"],
@@ -288,19 +296,70 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: res.modelUsed || '' };
 }
 
-export async function requestAIDraftPrologue(draftInput, settings) {
-  const samples = draftInput.extractedPersona?.sampleLines?.length
-    ? `\n참고 원고 문장 샘플:\n- ${draftInput.extractedPersona.sampleLines.join('\n- ')}`
+export async function requestAIDraftPrologue(draftInput, settings, options = {}) {
+  const persona = draftInput.extractedPersona || {};
+  const samples = persona.sampleLines?.length
+    ? `\n참고 원고 문장 샘플:\n- ${persona.sampleLines.join('\n- ')}`
     : '';
-  const systemPrompt = `당신은 한국어 웹소설 전문 작가입니다. 외부 원고에서 추출된 문체 페르소나 DNA와 세계관 기획을 충실히 재현하여 소설 1화 프롤로그(공백 포함 350~550자, 3~4문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
+  const traits = Array.isArray(persona.writingTraits) && persona.writingTraits.length
+    ? `\n문체 핵심 특징: ${persona.writingTraits.join(' / ')}`
+    : '';
+  const worldRules = persona.worldRules
+    ? `\n세계관 능력 체계: ${persona.worldRules}`
+    : '';
+  const glossary = Array.isArray(persona.glossary) && persona.glossary.length
+    ? `\n세계관 고유 용어: ${persona.glossary.join(', ')}`
+    : '';
+
+  // Opt-in memory injection (only included when user explicitly selected them)
+  const injectLines = [];
+  if (options.includeProtagonist && persona.protagonist?.name) {
+    const pr = persona.protagonist;
+    injectLines.push(
+      `- [주인공 투입] ${pr.name} (${pr.title || '주인공'}) | 말투: ${pr.speechStyle || '원작 어조'} | 능력: ${pr.ability || '특기'} | 동기: ${pr.motivation || ''}`
+    );
+  }
+  if (Array.isArray(options.selectedFactions) && options.selectedFactions.length) {
+    for (const f of options.selectedFactions) {
+      if (typeof f === 'string') injectLines.push(`- [세력 투입] ${f}`);
+      else injectLines.push(`- [세력 투입] ${f.name} (${f.alignment || '세력'}): ${f.summary || ''}`);
+    }
+  }
+  if (Array.isArray(options.selectedNpcs) && options.selectedNpcs.length) {
+    for (const n of options.selectedNpcs) {
+      injectLines.push(
+        `- [인물 투입] ${n.name} (${n.role || '인물'} · ${n.faction || '무소속'}) | 성격: ${n.personality || ''} | 목표: ${n.goal || ''}`
+      );
+    }
+  }
+  if (options.sceneDirective) {
+    injectLines.push(`- [장면 연출 지시] ${options.sceneDirective}`);
+  }
+  if (options.originalAdapt && injectLines.length) {
+    injectLines.push('- [각색 규칙] 투입된 인물·세력의 성격, 말투, 구도는 그대로 살리되 고유명사 이름만 자연스러운 오리지널 이름으로 각색하여 작성하세요.');
+  }
+
+  const injectBlock = injectLines.length
+    ? `\n\n[사용자가 이번 장면에 투입 요청한 기억 설정 — 반드시 자연스럽게 등장시키세요]\n${injectLines.join('\n')}`
+    : '';
+
+  const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
+  const systemPrompt = isContinue
+    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문의 흐름과 문체 페르소나 DNA를 자연스럽게 이어받아 다음 장면(공백 포함 400~650자, 3~5문단)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
+    : `당신은 한국어 웹소설 전문 작가입니다. 추출된 문체 페르소나 DNA와 세계관 기획을 충실히 재현하여 소설 1화 프롤로그(공백 포함 400~650자, 3~5문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
+
+  const prevContext = isContinue
+    ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
+    : '';
+
   const userPrompt = `제목: ${draftInput.title}
-추출된 문체 페르소나 DNA: ${draftInput.extractedPersona?.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${samples}
+추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${worldRules}${glossary}${samples}
 시점: ${draftInput.pov}
 장르: ${draftInput.genreLabel}
 소개: ${draftInput.premise}
 주요 지역: ${(draftInput.regions || []).join(', ')}
 주요 등장인물: ${(draftInput.npcs || []).map(n => `${n.name}(${n.role})`).join(', ')}
-원작 타임라인 경고: ${draftInput.originalFate}`;
+원작 타임라인 경고: ${draftInput.originalFate}${injectBlock}${prevContext}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;

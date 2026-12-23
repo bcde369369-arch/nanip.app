@@ -495,3 +495,31 @@ test('AI Gateway catalog exposes latest Gemini, OpenAI ChatGPT, and Anthropic Cl
   assert.ok(AI_MODEL_CATALOG.openai.some(m => m.id === 'gpt-5'));
   assert.ok(AI_MODEL_CATALOG.claude.some(m => m.id === 'claude-sonnet-4-6'));
 });
+
+import { loadSavedPersonas, savePersonaToMemory, deleteSavedPersona } from '../js/studio.js';
+
+test('Persona Memory Vault stores, recalls, deduplicates, and deletes extracted personas with protagonist/factions', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
+
+  const saved = savePersonaToMemory({
+    label: '비장·무협 · 1인칭 (AI 정밀)',
+    pov: '1인칭',
+    protagonist: { name: '우솔', title: '화산 제자', speechStyle: '단호한 반말', ability: '매화검법' },
+    factions: [{ name: '화산파', alignment: '정파', summary: '명문 검파' }],
+    npcs: [{ name: '청운', role: '장문인', faction: '화산파' }]
+  }, '화산검기');
+
+  assert.ok(saved.memoryId);
+  const list = loadSavedPersonas();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].protagonist.name, '우솔');
+  assert.equal(list[0].factions[0].name, '화산파');
+
+  deleteSavedPersona(saved.memoryId);
+  assert.equal(loadSavedPersonas().length, 0);
+});

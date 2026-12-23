@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0] - 2026-12-23 (Persona Memory Vault + On-Demand Protagonist/Faction/NPC Injection)
+- **심화 페르소나 DNA 추출 (`js/ai.js`)**: 1회 추출 시 **👑 주인공 프로필(이름·신분·말투·능력·동기)**과 **📚 세계관 고유 용어집(`glossary`)**까지 함께 추출
+- **🧠 기억된 페르소나 보관함 (`js/studio.js`, `js/app.js`, `index.html`)**: 추출한 페르소나·인물·세력을 브라우저에 자동 기억(최대 12개), 재방문 시 소설 재업로드 없이 드롭다운으로 즉시 호출
+- **3단계 `AI 집필` 선택 투입 (`🧠 기억된 페르소나에서 투입하기`)**:
+  - 기본 미선택(OFF) 유지 → 사용자가 원할 때만 주인공·세력·인물 칩 클릭 & 장면 지시 입력 시 해당 설정을 본문에 자연스럽게 투입
+  - **`➕ 다음 장면 이어쓰기`** 버튼 및 **`🎭 이름만 오리지널 각색`** 옵션 추가
+- PWA `sw.js` v29, 자동 테스트 통과
+
 ## [1.4.6] - 2026-12-23 (Story DNA Lorebook Card UI, Copy Button & Auto PWA Cache Reset)
 - **설정집(Lorebook) 카드 리포트 UI (`js/app.js`, `styles.css`)**:
   - 상단 **AI 분석 상태 배지**(`✨ AI 정밀 분석 완료` vs `⚠️ 로컬 분석`) + 실패 시 투명한 사유 표시
