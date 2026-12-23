@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.7.2] - 2026-12-23 (Live QA Fix: Distinct Auto-Titles for Multi-Book Vault Entries)
+- **라이브 검수 중 발견한 보관함 덮어쓰기 UX 버그 수정 (`js/app.js`)**: 1단계에서 여러 소설 파일이나 본문을 연속으로 추출할 때 각 책의 파일명·첫 줄 제목·주인공명으로 자동 구분 저장되어 이전 책 페르소나를 덮어쓰지 않도록 개선
+- PWA `sw.js` v36, 자동 테스트 **21/21 통과**
+
 ## [1.7.1] - 2026-12-23 (One-Click AI Optimal Synergy Auto-Fusion & Recipe Display)
 - **🧪 AI 최적 시너지 자동 융합 (`requestAIPersonaFusion`)**: 2~3권(예: 판타지·무협·공포)을 체크하고 버튼만 누르면 AI가 각 책의 최강 무기(호흡·액션 / 분위기·긴장감 / 대사·캐릭터 / 세계관·스케일)를 스스로 진단·배정하고, 서술 시점 통일 및 능력 체계 교통정리까지 자동 수행
 - **설정집 카드 `🧪 AI 최적 시너지 융합 레시피` 표시** 및 AI 집필 프롬프트 자동 연동

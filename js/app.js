@@ -105,6 +105,7 @@ let studioInjectSelection = { protagonist: false, factions: new Set(), npcs: new
 let studioStoryMemory = { summaries: [], foreshadowing: [] };
 let studioFullNovelText = '';
 let studioFullNovelMeta = '';
+let studioLastSourceTitle = '';
 let studioPaletteId = COVER_PALETTES[0].id;
 let studioEmblemId = COVER_EMBLEMS[0].id;
 let viewerBook = null;
@@ -2133,6 +2134,7 @@ function initEvents() {
       const imported = await importNovelFile(file);
       studioFullNovelText = imported.text;
       studioFullNovelMeta = `${imported.format} · 총 ${imported.fileCount}화 (${imported.text.length.toLocaleString()}자)`;
+      studioLastSourceTitle = imported.titleSuggestion || file.name.replace(/\.[^.]+$/, '');
       $('studioSourceNovel').value = imported.text.slice(0, 25000);
       if (!$('studioTitle').value.trim()) {
         $('studioTitle').value = imported.titleSuggestion;
@@ -2151,6 +2153,7 @@ function initEvents() {
     // If user manually edits/pastes into textarea, use textarea as full source
     studioFullNovelText = $('studioSourceNovel').value;
     studioFullNovelMeta = '';
+    studioLastSourceTitle = '';
   });
 
   $('extractPersonaBtn').addEventListener('click', async () => {
@@ -2218,7 +2221,14 @@ function initEvents() {
       npcs: mergedNpcs
     };
 
-    const titleHint = $('studioTitle').value.trim() || studioFullNovelMeta.split('·')[0]?.trim() || freshPersona.protagonist?.name || '기억된 페르소나';
+    const firstLineTitle = (raw.split(/\n/)[0] || '').replace(/^제?\s*\d+\s*[화장권편부]\s*/, '').trim();
+    const inferredPasteTitle = firstLineTitle.length >= 2 && firstLineTitle.length <= 24 ? firstLineTitle : '';
+    const titleHint =
+      studioLastSourceTitle ||
+      inferredPasteTitle ||
+      freshPersona.protagonist?.name ||
+      $('studioTitle').value.trim() ||
+      `소설 페르소나 ${loadSavedPersonas().length + 1}`;
     freshPersona.sourceTitle = titleHint;
 
     if (isCumulative) {
