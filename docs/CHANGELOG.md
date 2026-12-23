@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.0] - 2026-12-24 (Visual Persona Vault Cards & Custom Role/Weight Fusion Mixer)
+- **📚 카드형 비주얼 페르소나 보관함 (`#personaVaultCards`)**: 저장된 페르소나(최대 12권)를 한눈에 보이는 카드 그리드로 펼쳐 제목·시점·분위기·세력/인물 수·대표 문장을 바로 확인하고 원클릭 `적용` · `+ 조합 담기` · `삭제` 지원
+- **🎛️ 맞춤 역할·비중 조합 믹서 (`requestAIPersonaFusion`)**: 선택한 페르소나마다 역할(`🤖 AI 자동` · `⚔️ 문체·호흡` · `💬 대사·캐릭터` · `🏛️ 세계관·세력` · `🕯️ 분위기·긴장`)과 반영 비중 슬라이더(10~100)를 직접 조절해 실시간 레시피 미리보기 후 완전체 생성
+- **💾 페르소나 보관함 `.json` 백업·복원 (`exportPersonaVaultJson`, `importPersonaVaultJson`)**: 추출·조합한 페르소나 전체를 파일로 백업하고 다른 기기에서 즉시 복원
+- PWA `sw.js` v64, 자동 테스트 **35/35 통과**
+
 ## [3.8.0] - 2026-12-24 (6-Axis Hexagonal Radar SVG, Destiny Crucible Climax, 3-Era Epilogue & NG+ Part 2 Inheritance)
 - **🕸️ 실시간 육각형 6축 운명 레이더 차트 (`renderDestinyRadarSvg`)**: 구원·패권·혼돈·심연·신세계·그림자 6축의 현재 밸런스를 TRPG 운명 패널에 실시간 SVG 도형으로 시각화
 - **⚡ 변곡점 `운명의 기로(Destiny Crucible)` 클라이맥스 (`buildDestinyCrucibleChoices`)**: 운명 축 75% 돌파 시 **`🔥 운명 수용`**(각성·고착) vs **`⚡ 운명 역행(대가)`**(체력 희생으로 궤도 강제 이탈) 결정적 기로 버튼 활성화

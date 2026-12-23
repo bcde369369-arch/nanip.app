@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '3.8.0';
+export const NANIP_PLATFORM_VERSION = '3.9.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (17)' },
@@ -97,12 +97,12 @@ export const NANIP_ENGINES = [
   {
     id: 'story-dna',
     category: 'studio',
-    name: 'Story DNA & 다중 소설 AI 융합 엔진',
-    version: 'v1.7.2',
+    name: 'Story DNA · 비주얼 페르소나 보관함 & 맞춤 비율 조합 믹서',
+    version: 'v3.9.0',
     status: 'active',
-    files: ['js/core/storyDna.js', 'js/studio.js'],
-    summary: '외부 소설(.txt/.zip/.rar/.epub)에서 문체·주인공·세력·인물·용어집·실제 문단 Few-shot 샘플 정밀 추출, 기억 보관함(12권), 2~3권 AI 최적 시너지 자동 융합, 표지 SVG·전자책 HTML/PDF 출판.',
-    nextUpdate: '융합 비중 슬라이더(예: A책 70% + B책 30%) 및 공개 마켓플레이스 공유'
+    files: ['js/core/storyDna.js', 'js/studio.js', 'js/ai.js'],
+    summary: '외부 소설(.txt/.zip/.rar/.epub) 문체·인물·세력·Few-shot 정밀 추출, 카드형 비주얼 페르소나 보관함(12권), 책별 역할 지정(문체·대사·세계관·분위기) & 반영 비중(%) 맞춤 조합 믹서, 보관함 .json 백업·복원 지원.',
+    nextUpdate: '공개 페르소나 마켓플레이스 공유 및 1클릭 조합 프리셋 템플릿'
   },
   {
     id: 'story-bible-1000',

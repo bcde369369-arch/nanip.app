@@ -46,7 +46,7 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.8.0';
+} from './ai.js?v=3.9.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -110,7 +110,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.8.0';
+} from './core/engineRegistry.js?v=3.9.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -142,8 +142,10 @@ import {
   deletePublishedWorld,
   loadSavedPersonas,
   savePersonaToMemory,
-  deleteSavedPersona
-} from './studio.js?v=1.5.0';
+  deleteSavedPersona,
+  exportPersonaVaultJson,
+  importPersonaVaultJson
+} from './studio.js?v=3.9.0';
 import {
   isSfxEnabled,
   setSfxEnabled,
@@ -799,11 +801,35 @@ function resetStudioInjectSelection() {
   if ($('memoryInjectPanel')) $('memoryInjectPanel').open = false;
 }
 
+const studioFusionMixState = new Map();
+
+function updateFusionMixSummaryUI() {
+  const sumEl = $('fusionMixSummary');
+  if (!sumEl) return;
+  const rows = [...document.querySelectorAll('#fusionCheckboxList [data-mix-id]')];
+  const active = rows.filter(r => r.querySelector('input[type="checkbox"]')?.checked);
+  if (active.length < 2) {
+    sumEl.textContent = '조합할 페르소나를 2권 이상 체크해 주세요.';
+    return;
+  }
+  const roleMap = { auto: 'AI자동', style: '문체·호흡', dialogue: '대사·캐릭터', world: '세계관·세력', atmosphere: '분위기·긴장' };
+  const totalW = active.reduce((acc, r) => acc + (Number(r.querySelector('input[type="range"]')?.value) || 50), 0) || 100;
+  const parts = active.map(r => {
+    const title = r.dataset.mixTitle || '책';
+    const w = Number(r.querySelector('input[type="range"]')?.value) || 50;
+    const role = r.querySelector('select')?.value || 'auto';
+    const pct = Math.round((w / totalW) * 100);
+    return `${title} ${pct}% [${roleMap[role] || 'AI자동'}]`;
+  });
+  sumEl.textContent = `🎛️ 현재 조합 레시피: ${parts.join(' + ')}`;
+}
+
 function renderSavedPersonaVaultSelect() {
   const select = $('savedPersonaSelect');
   const delBtn = $('deleteSavedPersonaBtn');
   const fuseBtn = $('toggleFusionPanelBtn');
   const fuseList = $('fusionCheckboxList');
+  const cardsEl = $('personaVaultCards');
   if (!select) return;
   const list = loadSavedPersonas();
   if (!list.length) {
@@ -811,6 +837,7 @@ function renderSavedPersonaVaultSelect() {
     if (delBtn) delBtn.classList.add('hidden');
     if (fuseBtn) fuseBtn.classList.add('hidden');
     if ($('personaFusionPanel')) $('personaFusionPanel').classList.add('hidden');
+    if (cardsEl) cardsEl.innerHTML = '';
     return;
   }
   const activeId = studioExtractedPersona?.memoryId || '';
@@ -823,13 +850,125 @@ function renderSavedPersonaVaultSelect() {
     }).join('');
   if (delBtn) delBtn.classList.toggle('hidden', !activeId);
   if (fuseBtn) fuseBtn.classList.toggle('hidden', list.length < 2);
+
+  // Ensure default mix entries for top 2 books
+  list.forEach((p, idx) => {
+    if (!studioFusionMixState.has(p.memoryId)) {
+      studioFusionMixState.set(p.memoryId, { checked: idx < 2, role: 'auto', weight: 50 });
+    }
+  });
+
+  // Visual Persona Vault Cards (v3.9.0)
+  if (cardsEl) {
+    cardsEl.innerHTML = list.map(p => {
+      const isActive = p.memoryId === activeId;
+      const mix = studioFusionMixState.get(p.memoryId) || { checked: false, role: 'auto', weight: 50 };
+      const quote = (p.sampleLines?.[0] || p.styleGuide || '').slice(0, 48);
+      return `
+        <div class="omen-box" style="margin:0; padding:8px 10px; font-size:0.74rem; border-color:${isActive ? 'var(--gold-bright)' : 'rgba(255,255,255,0.12)'};">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <strong style="color:${isActive ? 'var(--gold-bright)' : 'var(--text)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.isFused ? '👑 ' : '📖 '}${escapeHtml(p.sourceTitle || p.label)}</strong>
+            <span class="dna-tag" style="font-size:0.64rem; padding:0 5px;">${escapeHtml(p.pov || '3인칭')}</span>
+          </div>
+          <div style="color:var(--text-soft); margin:3px 0; font-size:0.69rem;">${escapeHtml(p.mood || '일반')} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}</div>
+          ${quote ? `<div style="font-size:0.68rem; opacity:0.8; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">“${escapeHtml(quote)}”</div>` : ''}
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="rewrite-btn ${isActive ? 'active-ai' : ''}" data-vault-apply="${escapeHtml(p.memoryId)}" style="padding:2px 7px; font-size:0.68rem;">${isActive ? '✅ 적용중' : '적용'}</button>
+            <button type="button" class="rewrite-btn ${mix.checked ? 'active-ai' : ''}" data-vault-mix="${escapeHtml(p.memoryId)}" style="padding:2px 7px; font-size:0.68rem;">${mix.checked ? '🧬 조합됨' : '+ 조합 담기'}</button>
+            <button type="button" class="rewrite-btn" data-vault-del="${escapeHtml(p.memoryId)}" style="padding:2px 6px; font-size:0.68rem; margin-left:auto;">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    cardsEl.querySelectorAll('[data-vault-apply]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = loadSavedPersonas().find(x => x.memoryId === btn.dataset.vaultApply);
+        if (!found) return;
+        studioExtractedPersona = found;
+        resetStudioInjectSelection();
+        $('studioPov').value = found.pov || '3인칭';
+        renderSavedPersonaVaultSelect();
+        renderExtractedPersonaCard();
+        renderMemoryInjectPicker();
+        showToast(`✅ 《${found.sourceTitle || found.label}》 페르소나가 적용되었습니다!`);
+      });
+    });
+
+    cardsEl.querySelectorAll('[data-vault-mix]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.vaultMix;
+        const cur = studioFusionMixState.get(id) || { checked: false, role: 'auto', weight: 50 };
+        cur.checked = !cur.checked;
+        studioFusionMixState.set(id, cur);
+        if (list.length >= 2) $('personaFusionPanel')?.classList.remove('hidden');
+        renderSavedPersonaVaultSelect();
+      });
+    });
+
+    cardsEl.querySelectorAll('[data-vault-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.vaultDel;
+        deleteSavedPersona(id);
+        studioFusionMixState.delete(id);
+        const remain = loadSavedPersonas();
+        if (studioExtractedPersona?.memoryId === id) {
+          studioExtractedPersona = remain[0] || extractPersonaFromNovel('');
+          resetStudioInjectSelection();
+        }
+        renderSavedPersonaVaultSelect();
+        renderExtractedPersonaCard();
+        renderMemoryInjectPicker();
+        showToast('선택한 페르소나를 보관함에서 삭제했습니다.');
+      });
+    });
+  }
+
+  // Custom Role & Weight Fusion Mixer Rows (v3.9.0)
   if (fuseList) {
-    fuseList.innerHTML = list.map((p, idx) => `
-      <label class="fusion-check-item">
-        <input type="checkbox" value="${escapeHtml(p.memoryId)}" ${idx < 2 ? 'checked' : ''} />
-        <span><strong>${escapeHtml(p.sourceTitle || p.label)}</strong> · ${escapeHtml(p.pov)} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}</span>
-      </label>
-    `).join('');
+    fuseList.innerHTML = list.map(p => {
+      const m = studioFusionMixState.get(p.memoryId) || { checked: false, role: 'auto', weight: 50 };
+      return `
+        <div class="fusion-check-item" data-mix-id="${escapeHtml(p.memoryId)}" data-mix-title="${escapeHtml(p.sourceTitle || p.label)}" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; flex:1; min-width:140px;">
+            <input type="checkbox" value="${escapeHtml(p.memoryId)}" ${m.checked ? 'checked' : ''} style="width:auto;" />
+            <span><strong>${escapeHtml(p.sourceTitle || p.label)}</strong> <small style="opacity:0.75;">(${escapeHtml(p.pov)})</small></span>
+          </label>
+          <select data-mix-role="${escapeHtml(p.memoryId)}" style="padding:3px 6px; font-size:0.72rem; border-radius:6px; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.14);">
+            <option value="auto" ${m.role === 'auto' ? 'selected' : ''}>🤖 AI 자동 배분</option>
+            <option value="style" ${m.role === 'style' ? 'selected' : ''}>⚔️ 문체·호흡</option>
+            <option value="dialogue" ${m.role === 'dialogue' ? 'selected' : ''}>💬 대사·캐릭터</option>
+            <option value="world" ${m.role === 'world' ? 'selected' : ''}>🏛️ 세계관·세력</option>
+            <option value="atmosphere" ${m.role === 'atmosphere' ? 'selected' : ''}>🕯️ 분위기·긴장</option>
+          </select>
+          <div style="display:flex; align-items:center; gap:4px; min-width:105px;">
+            <input type="range" min="10" max="100" step="5" value="${m.weight}" data-mix-weight="${escapeHtml(p.memoryId)}" style="width:68px;" />
+            <span data-mix-wval="${escapeHtml(p.memoryId)}" style="font-size:0.7rem; color:var(--gold-bright); min-width:26px;">${m.weight}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    fuseList.querySelectorAll('[data-mix-id]').forEach(row => {
+      const id = row.dataset.mixId;
+      const cb = row.querySelector('input[type="checkbox"]');
+      const sel = row.querySelector('select');
+      const rng = row.querySelector('input[type="range"]');
+      const wval = row.querySelector(`[data-mix-wval="${CSS.escape(id)}"]`);
+      const sync = () => {
+        studioFusionMixState.set(id, {
+          checked: Boolean(cb?.checked),
+          role: sel?.value || 'auto',
+          weight: Number(rng?.value) || 50
+        });
+        if (wval && rng) wval.textContent = rng.value;
+        updateFusionMixSummaryUI();
+      };
+      cb?.addEventListener('change', sync);
+      sel?.addEventListener('change', sync);
+      rng?.addEventListener('input', sync);
+    });
+    updateFusionMixSummaryUI();
   }
 }
 
@@ -3360,25 +3499,68 @@ function initEvents() {
     $('personaFusionPanel')?.classList.toggle('hidden');
   });
 
+  $('exportPersonaVaultBtn')?.addEventListener('click', () => {
+    const list = loadSavedPersonas();
+    if (!list.length) {
+      showToast('백업할 저장된 페르소나가 아직 없습니다.');
+      return;
+    }
+    const json = exportPersonaVaultJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `NANIP_페르소나보관함_${list.length}권.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`💾 저장된 페르소나 ${list.length}권이 백업 파일(.json)로 저장되었습니다!`);
+  });
+
+  $('importPersonaVaultInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importPersonaVaultJson(text);
+      if (res.personas[0]) {
+        studioExtractedPersona = res.personas[0];
+        resetStudioInjectSelection();
+      }
+      renderSavedPersonaVaultSelect();
+      renderExtractedPersonaCard();
+      renderMemoryInjectPicker();
+      showToast(`📂 페르소나 ${res.added}권을 보관함으로 불러왔습니다! (총 ${res.total}권)`);
+    } catch (err) {
+      showToast(err.message || '페르소나 백업 파일 복원에 실패했습니다.');
+    }
+    e.target.value = '';
+  });
+
   $('runPersonaFusionBtn')?.addEventListener('click', async () => {
     const checkedIds = [...document.querySelectorAll('#fusionCheckboxList input[type="checkbox"]:checked')].map(el => el.value);
     if (checkedIds.length < 2) {
-      showToast('융합할 페르소나를 2개 이상 선택해 주세요.');
+      showToast('조합할 페르소나를 2개 이상 선택해 주세요.');
       return;
     }
     const all = loadSavedPersonas();
     const targets = checkedIds.map(id => all.find(p => p.memoryId === id)).filter(Boolean);
     if (targets.length < 2) return;
+    const mixPlan = targets.map(p => {
+      const m = studioFusionMixState.get(p.memoryId) || { role: 'auto', weight: 50 };
+      return { memoryId: p.memoryId, role: m.role || 'auto', weight: Number(m.weight) || 50 };
+    });
 
     const btn = $('runPersonaFusionBtn');
     const customName = ($('fusionMasterName')?.value || '').trim();
     btn.disabled = true;
-    btn.textContent = '✨ AI 융합 중...';
+    btn.textContent = '✨ 맞춤 조합 융합 중...';
     try {
       let fused = mergePersonasLocal(targets, customName);
       if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
         try {
-          const aiFuse = await requestAIPersonaFusion(targets, aiSettings);
+          const aiFuse = await requestAIPersonaFusion(targets, aiSettings, mixPlan);
           if (aiFuse) {
             fused = {
               ...fused,
@@ -3407,10 +3589,10 @@ function initEvents() {
       renderSavedPersonaVaultSelect();
       renderExtractedPersonaCard();
       renderMemoryInjectPicker();
-      showToast(`👑 ${targets.length}권의 장점이 결합된 완전체 페르소나가 생성되었습니다!`);
+      showToast(`👑 ${targets.length}권의 맞춤 비율이 결합된 완전체 페르소나가 생성되었습니다!`);
     } finally {
       btn.disabled = false;
-      btn.textContent = '✨ AI 최적 조합 융합';
+      btn.textContent = '✨ 선택한 비율로 조합 생성';
     }
   });
 

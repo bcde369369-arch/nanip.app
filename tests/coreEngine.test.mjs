@@ -947,3 +947,21 @@ test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent ending
   });
   assert.ok(ngPlus.title.includes('제2부') && ngPlus.canonPins.length >= 2 && ngPlus.openingPrologue.includes('100년'));
 });
+
+import { exportPersonaVaultJson, importPersonaVaultJson } from '../js/studio.js';
+
+test('Visual Persona Vault supports JSON backup export and restore round-trip', () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k)
+  };
+  savePersonaToMemory({ label: '무협 · 1인칭', pov: '1인칭', mood: '비장·무협' }, '화산검기');
+  savePersonaToMemory({ label: '코즈믹 · 3인칭', pov: '3인칭', mood: '심연·공포' }, '별의 심연');
+  const json = exportPersonaVaultJson();
+  mem.clear();
+  const res = importPersonaVaultJson(json);
+  assert.equal(res.added, 2);
+  assert.equal(loadSavedPersonas().length, 2);
+});

@@ -66,3 +66,41 @@ export function deleteSavedPersona(memoryId) {
   localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(next));
   return next;
 }
+
+export function exportPersonaVaultJson() {
+  const list = loadSavedPersonas();
+  return JSON.stringify({
+    format: 'NANIP_PERSONA_VAULT_V1',
+    exportedAt: new Date().toISOString(),
+    count: list.length,
+    personas: list
+  }, null, 2);
+}
+
+export function importPersonaVaultJson(jsonText) {
+  const parsed = JSON.parse(String(jsonText || '{}'));
+  const incoming = Array.isArray(parsed?.personas)
+    ? parsed.personas
+    : Array.isArray(parsed)
+    ? parsed
+    : [];
+  if (!incoming.length) {
+    throw new Error('가져올 유효한 페르소나 데이터가 없습니다.');
+  }
+  const existing = loadSavedPersonas();
+  const merged = [...existing];
+  let added = 0;
+  for (const item of incoming) {
+    if (!item || !item.label) continue;
+    const id = item.memoryId || `pm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const title = (item.sourceTitle || item.label || '가져온 페르소나').trim();
+    const existsIdx = merged.findIndex(p => p.memoryId === id || p.sourceTitle === title);
+    const normalized = { ...item, memoryId: id, sourceTitle: title };
+    if (existsIdx >= 0) merged[existsIdx] = normalized;
+    else merged.unshift(normalized);
+    added += 1;
+  }
+  const final = merged.slice(0, 12);
+  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(final));
+  return { added, total: final.length, personas: final };
+}

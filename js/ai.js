@@ -590,12 +590,25 @@ ${text}`;
   return res?.text ? res.text.trim() : null;
 }
 
-export async function requestAIPersonaFusion(personas = [], settings) {
+const FUSION_ROLE_LABELS = {
+  auto: '🤖 AI 자동 최적 배분',
+  style: '⚔️ 문체·액션 호흡 담당',
+  dialogue: '💬 대사·캐릭터 톤 담당',
+  world: '🏛️ 세계관·세력·법칙 담당',
+  atmosphere: '🕯️ 분위기·긴장감·공포감 담당'
+};
+
+export async function requestAIPersonaFusion(personas = [], settings, mixPlan = []) {
   if (!Array.isArray(personas) || personas.length < 2) return null;
+  const planById = new Map((mixPlan || []).map(m => [m.memoryId, m]));
+  const totalW = personas.reduce((acc, p) => acc + (Number(planById.get(p.memoryId)?.weight) || 50), 0) || 100;
   const profilesText = personas
     .map((p, idx) => {
       const passages = (p.samplePassages || p.sampleLines || []).slice(0, 2).join('\n');
-      return `[책 ${idx + 1}: ${p.sourceTitle || p.label}]
+      const m = planById.get(p.memoryId);
+      const roleLabel = FUSION_ROLE_LABELS[m?.role] || FUSION_ROLE_LABELS.auto;
+      const pct = Math.round(((Number(m?.weight) || 50) / totalW) * 100);
+      return `[책 ${idx + 1}: ${p.sourceTitle || p.label} — 작가 지정 역할: ${roleLabel} / 반영 비중: ${pct}%]
 - 시점: ${p.pov} | 호흡: ${p.pacing} | 분위기: ${p.mood}
 - 문체 가이드: ${p.styleGuide || ''}
 - 문체 특징: ${(p.writingTraits || []).join(', ')}
