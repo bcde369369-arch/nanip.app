@@ -708,12 +708,31 @@
 
           <details id="storyBiblePanel" class="story-bible-box">
             <summary>
-              <span>📖 장편 기억장부 (Story Bible — 100화 써도 설정 망각 방지)</span>
+              <span>📖 1,000화 대장편 기억장부 (권별 압축 · 과거 기억 자동 소환 · IndexedDB)</span>
               <span id="bibleSummaryBadge" class="dna-tag">비어 있음</span>
             </summary>
             <div class="story-bible-body">
+              <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                <button id="exportSerialJsonBtn" type="button" class="rewrite-btn">💾 장편 전체 백업 (.json)</button>
+                <label class="rewrite-btn" style="cursor:pointer; margin:0; position:relative;">
+                  📂 백업 복원
+                  <input id="importSerialJsonInput" type="file" accept=".json" class="sr-file-input" />
+                </label>
+              </div>
               <div class="bible-sec">
-                <div class="bible-sec-title">📚 회차별 줄거리 기억</div>
+                <div class="bible-sec-title">📌 영구 고정 설정 (Canon Pin — 1,000화가 지나도 불변)</div>
+                <div id="biblePinsList" class="bible-list"></div>
+                <div class="bible-add-row">
+                  <input id="bibleAddPinInput" type="text" placeholder="절대 변하면 안 되는 대원칙 (예: 주인공은 환생한 화산 검성, 마법과 내공은 공존)" />
+                  <button id="bibleAddPinBtn" type="button" class="rewrite-btn">+ 고정</button>
+                </div>
+              </div>
+              <div class="bible-sec">
+                <div class="bible-sec-title">🏛️ 권별 대요약 (10화마다 자동 압축 · 1,000화 지원)</div>
+                <div id="bibleArcsList" class="bible-list"><span class="field-help" style="margin:0;">10화 이상 기록되면 1권(1~10화), 2권(11~20화) 단위로 자동 압축됩니다.</span></div>
+              </div>
+              <div class="bible-sec">
+                <div class="bible-sec-title">📚 회차별 줄거리 기억 (과거 회차는 키워드로 자동 RAG 소환)</div>
                 <div id="bibleSummariesList" class="bible-list"><span class="field-help" style="margin:0;">아직 기록된 회차 요약이 없습니다. 회차를 쓰고 [✅ 이 화 기억장부 저장]을 눌러보세요.</span></div>
               </div>
               <div class="bible-sec">
@@ -928,9 +947,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v180') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v190') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v180', '1');
+        localStorage.setItem('nanip_sw_reset_v190', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -950,6 +969,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.8.0"></script>
+  <script type="module" src="./js/app.js?v=1.9.0"></script>
 </body>
 </html>

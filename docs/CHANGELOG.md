@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0] - 2026-12-23 (1,000-Chapter Memory Engine: Arc Compression, RAG Recall, Canon Pins & IndexedDB)
+- **🏛️ 10화 단위 권별 대요약 (`compressArcsIfNeeded`) + 🔍 과거 기억 키워드 자동 소환 RAG (`retrieveRelevantPastChapters`)**:
+  - 100화~1,000화 대장편에서도 10화마다 권별 대요약으로 자동 압축하고, 현재 장면 키워드와 일치하는 옛날 회차 기억 상위 5건을 자동으로 끌어와 AI에 주입
+- **📌 영구 고정 설정 (Canon Pin)**: 1,000화가 지나도 절대 변하면 안 되는 핵심 세계관·주인공 대원칙을 매 화 최상단에 영구 고정
+- **💾 `IndexedDB` 대용량 자동 저장 (`js/core/serialStorage.js`) + 원클릭 `.json` 백업/복원**: 5MB `localStorage` 한계를 넘어 수백 MB(1,000화+) 원고를 안전하게 저장하고 기기 간 이동 지원
+- PWA `sw.js` v38, 자동 테스트 **23/23 통과**
+
 ## [1.8.0] - 2026-12-23 (Long-Form Serial Studio & 4-Layer Story Bible Engine)
 - **📑 회차별 장편 연재 스튜디오 (`js/core/storyBible.js`, `js/app.js`, `index.html`)**:
   - 3단계에 `[1화] [2화] ... [+ 다음 화]` 회차 탭 및 회차별 소제목·글자 수 표시, 브라우저 자동 임시저장(`nanip_serial_draft_v1`) 추가

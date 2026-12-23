@@ -595,9 +595,12 @@ test('mergePersonasLocal fuses multiple books preserving passages, rules, factio
 import {
   createEmptyStoryBible,
   mergeChapterMemoryIntoBible,
+  compressArcsIfNeeded,
+  retrieveRelevantPastChapters,
   buildLongFormContextPrompt,
   compileChaptersToText
 } from '../js/core/storyBible.js';
+import { serializeProjectBackup, parseProjectBackup } from '../js/core/serialStorage.js';
 
 test('4-Layer Story Bible tracks multi-chapter summaries, irreversible dead characters, and clue resolution', () => {
   let bible = createEmptyStoryBible();
@@ -637,4 +640,35 @@ test('4-Layer Story Bible tracks multi-chapter summaries, irreversible dead char
 
   const compiled = compileChaptersToText(chapters);
   assert.ok(compiled.includes('=== 제1화 ===') && compiled.includes('=== 제2화 ==='));
+});
+
+test('1000-chapter engine compresses 10-chapter arcs, recalls old clues via RAG, preserves Canon Pins, and round-trips JSON backup', () => {
+  let bible = createEmptyStoryBible();
+  bible.canonPins.push('주인공 우솔은 환생한 화산 검성이다.');
+  bible = mergeChapterMemoryIntoBible(bible, 1, '제1화 붉은 인장', {
+    summary: '우솔이 지하 성당에서 붉은 인장을 발견했다.',
+    characterUpdates: [{ name: '흑기사단장', status: '사망', note: '1화 사망' }]
+  });
+  for (let ch = 2; ch <= 120; ch++) {
+    bible = mergeChapterMemoryIntoBible(bible, ch, `제${ch}화`, {
+      summary: `${ch}화에서 새로운 대륙 모험을 이어갔다.`
+    });
+  }
+
+  bible = compressArcsIfNeeded(bible, 10);
+  assert.equal(bible.arcSummaries.length, 12, '120 chapters should compress into 12 ten-chapter arcs');
+
+  const recalled = retrieveRelevantPastChapters(bible, '지하 성당의 붉은 인장이 다시 빛났다', 121, 5);
+  assert.ok(recalled.some(r => r.chapterNo === 1), 'Chapter 1 should be recalled via RAG at chapter 121');
+
+  const ctx = buildLongFormContextPrompt(bible, [], 120, '붉은 인장을 꺼내 들었다');
+  assert.ok(ctx.includes('주인공 우솔은 환생한 화산 검성이다.'));
+  assert.ok(ctx.includes('권별 대요약'));
+  assert.ok(ctx.includes('관련 과거 기억 자동 소환'));
+  assert.ok(ctx.includes('흑기사단장'));
+
+  const json = serializeProjectBackup({ title: '천화 대장편', chapters: [{ title: '1화', content: '본문' }], storyBible: bible });
+  const parsed = parseProjectBackup(json);
+  assert.equal(parsed.title, '천화 대장편');
+  assert.equal(parsed.storyBible.canonPins.length, 1);
 });

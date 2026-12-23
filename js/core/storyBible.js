@@ -3,6 +3,8 @@
 
 export function createEmptyStoryBible() {
   return {
+    canonPins: [],
+    arcSummaries: [],
     chapterSummaries: [],
     characterStates: [],
     foreshadowing: [],
@@ -13,6 +15,8 @@ export function createEmptyStoryBible() {
 export function normalizeStoryBible(raw) {
   if (!raw || typeof raw !== 'object') return createEmptyStoryBible();
   return {
+    canonPins: Array.isArray(raw.canonPins) ? [...raw.canonPins] : [],
+    arcSummaries: Array.isArray(raw.arcSummaries) ? [...raw.arcSummaries] : [],
     chapterSummaries: Array.isArray(raw.chapterSummaries) ? [...raw.chapterSummaries] : [],
     characterStates: Array.isArray(raw.characterStates) ? [...raw.characterStates] : [],
     foreshadowing: Array.isArray(raw.foreshadowing) ? [...raw.foreshadowing] : [],
@@ -92,23 +96,124 @@ export function mergeChapterMemoryIntoBible(prevBible, chapterNo, chapterTitle, 
     }
   }
 
+  return compressArcsIfNeeded(bible);
+}
+
+export function compressArcsIfNeeded(rawBible, arcSize = 10) {
+  const bible = normalizeStoryBible(rawBible);
+  if (bible.chapterSummaries.length < arcSize) return bible;
+
+  const maxChapter = Math.max(...bible.chapterSummaries.map(s => s.chapterNo || 0));
+  const completedArcs = Math.floor(maxChapter / arcSize);
+
+  for (let arcNo = 1; arcNo <= completedArcs; arcNo++) {
+    const startNo = (arcNo - 1) * arcSize + 1;
+    const endNo = arcNo * arcSize;
+    const slice = bible.chapterSummaries.filter(s => s.chapterNo >= startNo && s.chapterNo <= endNo);
+    if (slice.length < Math.min(5, arcSize)) continue;
+
+    const existing = bible.arcSummaries.find(a => a.arcNo === arcNo);
+    if (existing && existing.chapterCount === slice.length) continue;
+
+    // Pick first, middle, and climactic chapter highlights for compact 10-chapter arc memory
+    const picks = [slice[0], slice[Math.floor(slice.length / 2)], slice[slice.length - 1]]
+      .filter((v, i, arr) => v && arr.findIndex(x => x.chapterNo === v.chapterNo) === i);
+    const condensed = picks.map(p => `${p.chapterNo}화:${p.summary.slice(0, 55)}`).join(' → ');
+    const entry = {
+      arcNo,
+      range: `${startNo}~${endNo}화`,
+      chapterCount: slice.length,
+      summary: condensed
+    };
+    const idx = bible.arcSummaries.findIndex(a => a.arcNo === arcNo);
+    if (idx >= 0) bible.arcSummaries[idx] = entry;
+    else bible.arcSummaries.push(entry);
+  }
+
+  bible.arcSummaries.sort((a, b) => a.arcNo - b.arcNo);
   return bible;
 }
 
-export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex = 0) {
+const RAG_STOPWORDS = new Set([
+  '그리고', '하지만', '그러나', '그래서', '그때', '다시', '모든', '자신', '그녀', '그들',
+  '우리', '지금', '오늘', '여기', '저기', '이것', '저것', '위해', '통해', '대한', '것이다'
+]);
+
+export function retrieveRelevantPastChapters(rawBible, queryText = '', currentNo = 1, topK = 5) {
   const bible = normalizeStoryBible(rawBible);
+  const cutoff = currentNo - 10;
+  if (cutoff <= 1) return [];
+
+  const older = bible.chapterSummaries.filter(s => s.chapterNo < cutoff);
+  if (!older.length) return [];
+
+  const tokens = (String(queryText || '').match(/[가-힣A-Za-z0-9]{2,}/g) || [])
+    .map(t => t.replace(/(?:은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만)$/, ''))
+    .filter(t => t.length >= 2 && !RAG_STOPWORDS.has(t));
+
+  const uniqueTokens = [...new Set(tokens)];
+  if (!uniqueTokens.length) return [];
+
+  const scored = older
+    .map(item => {
+      const hay = `${item.title} ${item.summary}`;
+      let score = 0;
+      for (const tok of uniqueTokens) {
+        if (hay.includes(tok)) score += tok.length >= 3 ? 3 : 2;
+      }
+      return { item, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.item.chapterNo - a.item.chapterNo)
+    .slice(0, topK)
+    .map(x => x.item);
+
+  return scored.sort((a, b) => a.chapterNo - b.chapterNo);
+}
+
+export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex = 0, queryHint = '') {
+  const bible = compressArcsIfNeeded(rawBible);
   const currentNo = currentIndex + 1;
   const sections = [];
 
-  // Layer 1: Compressed past episode summaries (before current chapter)
-  const pastSummaries = bible.chapterSummaries.filter(s => s.chapterNo < currentNo);
-  if (pastSummaries.length) {
-    const recent = pastSummaries.slice(-15);
-    const lines = recent.map(s => `- ${s.chapterNo}화(${s.title}): ${s.summary}`);
-    sections.push(`[장편 줄거리 기억 (1화~${currentNo - 1}화 핵심 요약)]\n${lines.join('\n')}`);
+  // Layer 0: Immutable Canon Pins (permanent across 1,000+ chapters)
+  if (bible.canonPins.length) {
+    sections.push(
+      `[영구 고정 설정 (Canon Pin — 1,000화가 지나도 절대 위배 금지)]\n${bible.canonPins.map(p => `- ${p}`).join('\n')}`
+    );
   }
 
-  // Layer 2: Character survival & state sheet (strict dead-character guard)
+  // Layer 1: 10-Chapter Arc Summaries (scales cleanly to 1,000+ chapters)
+  const pastArcs = bible.arcSummaries.filter(a => a.arcNo * 10 < currentNo);
+  if (pastArcs.length) {
+    const arcSlice = pastArcs.slice(-20);
+    sections.push(
+      `[장편 권별 대요약 (10화 단위 압축 기억)]\n${arcSlice.map(a => `- ${a.arcNo}권(${a.range}): ${a.summary}`).join('\n')}`
+    );
+  }
+
+  // Layer 2: Keyword RAG Recall from older chapters (10+ chapters ago)
+  const currentContent = (chapters[currentIndex]?.content || '').trim();
+  const prevChapter = currentIndex > 0 ? chapters[currentIndex - 1] : null;
+  const ragQuery = `${queryHint} ${currentContent.slice(-600)} ${(prevChapter?.content || '').slice(-400)}`;
+  const recalled = retrieveRelevantPastChapters(bible, ragQuery, currentNo, 5);
+  if (recalled.length) {
+    sections.push(
+      `[관련 과거 기억 자동 소환 (RAG)]\n${recalled.map(s => `- ${s.chapterNo}화(${s.title}): ${s.summary}`).join('\n')}`
+    );
+  }
+
+  // Layer 3: Recent 10 chapters detailed summaries
+  const recentSummaries = bible.chapterSummaries
+    .filter(s => s.chapterNo < currentNo)
+    .slice(-10);
+  if (recentSummaries.length) {
+    sections.push(
+      `[최근 회차 상세 줄거리]\n${recentSummaries.map(s => `- ${s.chapterNo}화(${s.title}): ${s.summary}`).join('\n')}`
+    );
+  }
+
+  // Layer 4: Character survival & state sheet (strict dead-character guard)
   if (bible.characterStates.length) {
     const dead = bible.characterStates.filter(c => c.status === '사망');
     const alive = bible.characterStates.filter(c => c.status !== '사망');
@@ -124,7 +229,7 @@ export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex
     sections.push(`[인물 생존 · 상태 장부]\n${lines.join('\n')}`);
   }
 
-  // Layer 3: Unresolved foreshadowing & world changes
+  // Layer 5: Unresolved foreshadowing & world changes
   const openClues = bible.foreshadowing.filter(f => !f.resolved);
   if (openClues.length) {
     sections.push(
@@ -132,12 +237,10 @@ export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex
     );
   }
   if (bible.worldChanges.length) {
-    sections.push(`[세계관 주요 변화 기록]\n- ${bible.worldChanges.slice(-6).join('\n- ')}`);
+    sections.push(`[세계관 주요 변화 기록]\n- ${bible.worldChanges.slice(-8).join('\n- ')}`);
   }
 
-  // Layer 4: Immediate continuity anchor (end of previous chapter when starting a new chapter)
-  const currentContent = (chapters[currentIndex]?.content || '').trim();
-  const prevChapter = currentIndex > 0 ? chapters[currentIndex - 1] : null;
+  // Layer 6: Immediate continuity anchor (end of previous chapter when starting a new chapter)
   if (!currentContent && prevChapter?.content?.trim()) {
     sections.push(
       `[직전 회차(${currentNo - 1}화 · ${prevChapter.title}) 마지막 장면 — 이 바로 뒤로 자연스럽게 이어 쓰세요]\n${prevChapter.content.trim().slice(-1500)}`

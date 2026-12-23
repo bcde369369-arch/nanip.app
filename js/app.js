@@ -42,9 +42,16 @@ import {
   createEmptyStoryBible,
   normalizeStoryBible,
   mergeChapterMemoryIntoBible,
+  compressArcsIfNeeded,
   buildLongFormContextPrompt,
   compileChaptersToText
-} from './core/storyBible.js?v=1.8.0';
+} from './core/storyBible.js?v=1.9.0';
+import {
+  saveSerialProject,
+  loadSerialProject,
+  serializeProjectBackup,
+  parseProjectBackup
+} from './core/serialStorage.js?v=1.9.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -880,17 +887,14 @@ function syncCurrentChapterFromDom() {
 }
 
 function saveSerialDraftToStorage() {
-  try {
-    syncCurrentChapterFromDom();
-    localStorage.setItem(
-      SERIAL_DRAFT_KEY,
-      JSON.stringify({
-        chapters: studioChapters,
-        currentIdx: studioCurrentChapterIdx,
-        storyBible: studioStoryBible
-      })
-    );
-  } catch {}
+  syncCurrentChapterFromDom();
+  saveSerialProject({
+    title: $('studioTitle')?.value?.trim() || '',
+    chapters: studioChapters,
+    currentIdx: studioCurrentChapterIdx,
+    storyBible: studioStoryBible,
+    persona: studioExtractedPersona
+  }).catch(() => {});
 }
 
 function renderStudioChaptersUI() {
@@ -926,21 +930,55 @@ function renderStudioChaptersUI() {
 }
 
 function renderStoryBibleUI() {
-  const b = normalizeStoryBible(studioStoryBible);
+  const b = compressArcsIfNeeded(studioStoryBible);
   studioStoryBible = b;
   const openClues = b.foreshadowing.filter(f => !f.resolved).length;
   const badge = $('bibleSummaryBadge');
   if (badge) {
     badge.textContent =
-      b.chapterSummaries.length || b.characterStates.length || b.foreshadowing.length
-        ? `요약 ${b.chapterSummaries.length}화 · 인물 ${b.characterStates.length}명 · 복선 ${openClues}건`
+      b.canonPins.length || b.chapterSummaries.length || b.characterStates.length || b.foreshadowing.length
+        ? `고정 ${b.canonPins.length} · ${b.arcSummaries.length}권 · ${b.chapterSummaries.length}화 · 인물 ${b.characterStates.length} · 복선 ${openClues}`
         : '비어 있음';
+  }
+
+  const pinBox = $('biblePinsList');
+  if (pinBox) {
+    pinBox.innerHTML = '';
+    if (!b.canonPins.length) {
+      pinBox.innerHTML = '<span class="field-help" style="margin:0;">고정된 불변 설정이 없습니다.</span>';
+    } else {
+      b.canonPins.forEach((pin, idx) => {
+        const row = document.createElement('div');
+        row.className = 'bible-row';
+        row.innerHTML = `<span>📌 ${escapeHtml(pin)}</span>`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'rewrite-btn';
+        del.style.padding = '1px 6px';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          studioStoryBible.canonPins.splice(idx, 1);
+          renderStoryBibleUI();
+          saveSerialDraftToStorage();
+        });
+        row.appendChild(del);
+        pinBox.appendChild(row);
+      });
+    }
+  }
+
+  const arcBox = $('bibleArcsList');
+  if (arcBox) {
+    arcBox.innerHTML = b.arcSummaries.length
+      ? b.arcSummaries.map(a => `<div class="bible-row"><span><strong>${a.arcNo}권 (${escapeHtml(a.range)})</strong>: ${escapeHtml(a.summary)}</span></div>`).join('')
+      : '<span class="field-help" style="margin:0;">10화 이상 기록되면 1권(1~10화), 2권(11~20화) 단위로 자동 압축됩니다.</span>';
   }
 
   const sumBox = $('bibleSummariesList');
   if (sumBox) {
-    sumBox.innerHTML = b.chapterSummaries.length
-      ? b.chapterSummaries.map(s => `<div class="bible-row"><span><strong>${s.chapterNo}화</strong> (${escapeHtml(s.title)}): ${escapeHtml(s.summary)}</span></div>`).join('')
+    const recentSums = b.chapterSummaries.slice(-15);
+    sumBox.innerHTML = recentSums.length
+      ? recentSums.map(s => `<div class="bible-row"><span><strong>${s.chapterNo}화</strong> (${escapeHtml(s.title)}): ${escapeHtml(s.summary)}</span></div>`).join('')
       : '<span class="field-help" style="margin:0;">아직 기록된 회차 요약이 없습니다. 회차를 쓰고 [✅ 이 화 기억장부 저장]을 눌러보세요.</span>';
   }
 
@@ -1014,17 +1052,24 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
   });
   const selectedNpcs = (p.npcs || []).filter(n => studioInjectSelection.npcs.has(n.name));
   const curCh = studioChapters[studioCurrentChapterIdx] || { title: `제${studioCurrentChapterIdx + 1}화`, content: '' };
+  const directive = directiveOverride || ($('injectSceneDirective')?.value || '').trim();
+  const ragHint = [
+    directive,
+    studioInjectSelection.protagonist && p.protagonist?.name ? p.protagonist.name : '',
+    ...selectedFactions.map(f => (typeof f === 'string' ? f : f.name)),
+    ...selectedNpcs.map(n => n.name)
+  ].filter(Boolean).join(' ');
   return {
     mode,
     chapterNumber: studioCurrentChapterIdx + 1,
     chapterTitle: curCh.title || `제${studioCurrentChapterIdx + 1}화`,
-    longFormContext: buildLongFormContextPrompt(studioStoryBible, studioChapters, studioCurrentChapterIdx),
+    longFormContext: buildLongFormContextPrompt(studioStoryBible, studioChapters, studioCurrentChapterIdx, ragHint),
     styleStrength: $('studioStyleStrength')?.value || 'strong',
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,
     selectedNpcs,
-    sceneDirective: directiveOverride || ($('injectSceneDirective')?.value || '').trim(),
+    sceneDirective: directive,
     originalAdapt: Boolean($('injectOriginalAdapt')?.checked)
   };
 }
@@ -1087,17 +1132,17 @@ function openStudioModal(editingWorld = null) {
     studioCurrentChapterIdx = 0;
     studioStoryBible = createEmptyStoryBible();
   } else {
-    let restored = null;
-    try { restored = JSON.parse(localStorage.getItem(SERIAL_DRAFT_KEY) || 'null'); } catch {}
-    if (restored?.chapters?.length) {
+    studioChapters = [{ title: '제1화', content: '' }];
+    studioCurrentChapterIdx = 0;
+    studioStoryBible = createEmptyStoryBible();
+    loadSerialProject().then(restored => {
+      if (!restored?.chapters?.length || $('studioWorldId').value) return;
       studioChapters = restored.chapters;
       studioCurrentChapterIdx = Math.min(restored.currentIdx || 0, studioChapters.length - 1);
       studioStoryBible = normalizeStoryBible(restored.storyBible);
-    } else {
-      studioChapters = [{ title: '제1화', content: '' }];
-      studioCurrentChapterIdx = 0;
-      studioStoryBible = createEmptyStoryBible();
-    }
+      renderStudioChaptersUI();
+      renderStoryBibleUI();
+    }).catch(() => {});
   }
   if ($('plotSuggestionsBox')) {
     $('plotSuggestionsBox').classList.add('hidden');
@@ -2734,6 +2779,66 @@ function initEvents() {
     if ($('bibleAddCharNote')) $('bibleAddCharNote').value = '';
     renderStoryBibleUI();
     saveSerialDraftToStorage();
+  });
+
+  $('bibleAddPinBtn')?.addEventListener('click', () => {
+    const text = ($('bibleAddPinInput')?.value || '').trim();
+    if (!text) return;
+    if (!studioStoryBible.canonPins.includes(text)) {
+      studioStoryBible.canonPins.push(text);
+    }
+    if ($('bibleAddPinInput')) $('bibleAddPinInput').value = '';
+    renderStoryBibleUI();
+    saveSerialDraftToStorage();
+    showToast('📌 영구 고정 설정(Canon Pin)이 등록되었습니다.');
+  });
+
+  $('exportSerialJsonBtn')?.addEventListener('click', () => {
+    syncCurrentChapterFromDom();
+    const title = $('studioTitle')?.value?.trim() || 'nanip-serial';
+    const json = serializeProjectBackup({
+      title,
+      chapters: studioChapters,
+      storyBible: studioStoryBible,
+      persona: studioExtractedPersona
+    });
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.replace(/[\\/:*?"<>|]/g, '_')}_${studioChapters.length}화_장편백업.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`💾 총 ${studioChapters.length}화 원고와 기억장부가 백업 파일(.json)로 저장되었습니다!`);
+  });
+
+  $('importSerialJsonInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const restored = parseProjectBackup(text);
+      if (restored.title && $('studioTitle')) $('studioTitle').value = restored.title;
+      studioChapters = restored.chapters;
+      studioCurrentChapterIdx = studioChapters.length - 1;
+      studioStoryBible = normalizeStoryBible(restored.storyBible);
+      if (restored.persona && !restored.persona.label?.startsWith('미추출')) {
+        const saved = savePersonaToMemory(restored.persona, restored.persona.sourceTitle || restored.title);
+        studioExtractedPersona = saved || restored.persona;
+        renderSavedPersonaVaultSelect();
+        renderExtractedPersonaCard();
+        renderMemoryInjectPicker();
+      }
+      renderStudioChaptersUI();
+      renderStoryBibleUI();
+      saveSerialDraftToStorage();
+      showToast(`📂 백업 복원 완료! (총 ${studioChapters.length}화 · 기억장부 및 페르소나 복구)`);
+    } catch (err) {
+      showToast(err.message || '백업 파일 복원에 실패했습니다.');
+    }
+    e.target.value = '';
   });
 
   $('bibleAddClueBtn')?.addEventListener('click', () => {
