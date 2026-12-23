@@ -1,9 +1,9 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
-import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.5.0';
-import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.5.0';
-import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.5.0';
+import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
+import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
+import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.6.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 

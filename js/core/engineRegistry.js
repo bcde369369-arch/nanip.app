@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '3.5.0';
+export const NANIP_PLATFORM_VERSION = '3.6.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (17)' },
@@ -75,12 +75,12 @@ export const NANIP_ENGINES = [
   {
     id: 'destiny-multi-ending',
     category: 'game',
-    name: '6축 운명 나비효과 & 수만 개 멀티 엔딩 엔진',
-    version: 'v3.5.0',
+    name: '6축 운명 나비효과 · IF 분기 · 멀티버스 엔딩 도감',
+    version: 'v3.6.0',
     status: 'active',
     files: ['js/core/destinyEngine.js', 'js/ai.js'],
-    summary: '세계 운명(6) × 주인공 업보(6) × 주도 세력(5) × NPC 생사·관계(10) × 이탈도(4) × 비밀의 귀결(4) = 28,800+ 자연 수렴 결말을 실시간 계산해 서사에 자동 반영하고, 고유 엔딩 코드(ENDING #NNNNN)와 4단 에필로그 연대기를 생성.',
-    nextUpdate: '수집한 고유 엔딩 도감(Ending Gallery) 및 평행 우주 분기점 트리 시각화'
+    summary: '28,800+ 자연 수렴 결말 + 10,000 NPC 세계 사망·복수극 실시간 연동 + 나비효과 변곡점 자동 추적(Butterfly Chain) + 원클릭 3갈래 IF 평행 분기 + 수집형 멀티버스 엔딩 도감(Ending Gallery) 지원.',
+    nextUpdate: '수집한 평행 우주 분기점 트리 시각화 및 독자 엔딩 공유 카드 이미지 생성'
   },
   {
     id: 'memory-pipeline',

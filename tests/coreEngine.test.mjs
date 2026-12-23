@@ -869,7 +869,9 @@ import {
   TOTAL_ENDING_COMBINATIONS,
   evaluateGameDestiny,
   evaluateStudioDestiny,
-  buildDestinyPromptDirective
+  buildDestinyPromptDirective,
+  diffButterflyShift,
+  computeWhatIfBranches
 } from '../js/core/destinyEngine.js';
 
 test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent endings for TRPG and Studio', () => {
@@ -896,4 +898,16 @@ test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent ending
 
   const stDest = evaluateStudioDestiny([{ title: '1화', content: '심연의 외신이 깨어났다.' }], null, { genreLabel: 'COSMIC HORROR' });
   assert.equal(stDest.axes.worldFate.id, 'abyss');
+
+  // Verify v3.6.0 Butterfly Shift Tracker, 10K World Coupling & 3-Way What-If Branches
+  const shift = diffButterflyShift(heroPath, cosmicPath, '12턴');
+  assert.ok(shift && shift.includes('12턴') && shift.includes('심연·외신 강림'));
+
+  const chaosBy10k = evaluateGameDestiny({ turn: 5, hp: 90, divergence: 20, npcs: [] }, {}, { deadCount: 55, vendettaCount: 12 });
+  assert.equal(chaosBy10k.axes.worldFate.id, 'chaos');
+  assert.ok(chaosBy10k.axes.world10kPulse.includes('55'));
+
+  const whatIfs = computeWhatIfBranches(heroPath);
+  assert.equal(whatIfs.length, 3);
+  assert.equal(new Set(whatIfs.map(b => b.endingNumber)).size, 3);
 });

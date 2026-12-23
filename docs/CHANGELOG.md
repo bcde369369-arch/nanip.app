@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.0] - 2026-12-24 (Butterfly Chain, 3-Way What-If Parallel Branching, 10K World Coupling & Multiverse Ending Gallery)
+- **🦋 나비효과 연쇄 로그 (`diffButterflyShift`)**: 매 턴 운명 축이 바뀔 때마다 *"세계 운명 '구원·황금기' → '혼돈·붕괴'"* 같은 변곡점을 자동 기록해 선택의 인과를 실시간 시각화
+- **🔀 원클릭 `IF 평행 분기 3갈래` (`computeWhatIfBranches`)**: 스튜디오에서 `✨ 구원·영웅` · `🩸 패왕·지배` · `👁️ 심연·코즈믹` 3가지 대안 결말(`ENDING #NNNNN`)을 비교하고, 클릭 1번으로 작가 메모에 분기 방향을 자동 세팅
+- **🏆 수집형 `나의 멀티버스 엔딩 도감` (`#endingGalleryModal`)**: 생성한 고유 에필로그를 영구 수집(`N / 28,800`), 언제든 다시 열람·복사·관리 가능
+- **🌐 10,000 NPC 세계 운명 연동**: 10,000명 세계의 전사자·복수극 폭증이 세계 운명(`혼돈·붕괴`, `패권 제국`)에 실시간 반영
+- PWA `sw.js` v61, 자동 테스트 **34/34 통과**
+
 ## [3.5.0] - 2026-12-24 (6-Axis Emergent Multi-Ending & Butterfly Destiny Engine — 28,800+ Endings)
 - **🌌 6축 운명 수렴 엔진 (`js/core/destinyEngine.js`)**: `세계 운명(6) × 주인공 업보(6) × 주도 세력(5) × NPC 생사·관계(10) × 원작 이탈도(4) × 비밀의 귀결(4) = 28,800가지 이상`의 자연 수렴 결말을 매 턴·매 화 실시간 계산
 - **🦋 나비효과 서사 자동 유도 (`buildDestinyPromptDirective`)**: 게임 TRPG와 스튜디오 소설 집필 프롬프트에 현재 수렴 중인 운명 궤적을 자동 주입해 중반부터 결말로 자연스럽게 흘러가도록 연출

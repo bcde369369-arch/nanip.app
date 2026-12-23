@@ -47,7 +47,7 @@ function computeEndingNumber(wIdx, kIdx, fIdx, npcPatternIdx, dIdx, sIdx) {
   return Math.max(1, Math.min(TOTAL_ENDING_COMBINATIONS, num));
 }
 
-export function evaluateGameDestiny(state = {}, world = {}) {
+export function evaluateGameDestiny(state = {}, world = {}, sim10k = null) {
   const div = Math.max(0, Math.min(100, Number(state.divergence) || 0));
   const npcs = Array.isArray(state.npcs) ? state.npcs : [];
   const aliveNpcs = npcs.filter(n => n.isAlive);
@@ -59,14 +59,16 @@ export function evaluateGameDestiny(state = {}, world = {}) {
   const isCosmicHit = /외신|심연|광기|금서|인식|별의|공허|촉수/.test(memText + ' ' + (world.genreLabel || ''));
   const isShadowHit = /암살|암시장|거래|배신|음모|밀수|그림자/.test(memText);
   const isCombatHit = /처단|학살|복수|격전|파괴|전쟁/.test(memText);
+  const world10kDead = Number(sim10k?.deadCount) || 0;
+  const world10kVendetta = Number(sim10k?.vendettaCount) || 0;
 
-  // 1. World Fate (0..5)
+  // 1. World Fate (0..5) — coupled with Living World 10K carnage & vendettas
   let wIdx = 0;
   if (isCosmicHit && div >= 45) wIdx = 3; // 심연·외신 강림
-  else if (deadNpcs.length >= 3 || (state.hp || 100) <= 20) wIdx = 2; // 혼돈·붕괴
+  else if (deadNpcs.length >= 3 || (state.hp || 100) <= 20 || world10kDead >= 40) wIdx = 2; // 혼돈·붕괴
   else if (div >= 80 && loyalNpcs.length >= 1) wIdx = 4; // 신세계 창조
   else if (isShadowHit) wIdx = 5; // 그림자 지배
-  else if (isCombatHit || hostileNpcs.length >= 2) wIdx = 1; // 패권 제국
+  else if (isCombatHit || hostileNpcs.length >= 2 || world10kVendetta >= 25) wIdx = 1; // 패권 제국
   else wIdx = 0; // 구원·황금기
 
   // 2. Protagonist Karma (0..5)
@@ -116,7 +118,8 @@ export function evaluateGameDestiny(state = {}, world = {}) {
       dominantFaction,
       npcFateSummary,
       divergenceTier,
-      secretToll
+      secretToll,
+      world10kPulse: sim10k ? `10K 세계: 사망 ${world10kDead} · 복수추적 ${world10kVendetta}` : ''
     },
     npcEpilogues: npcs.slice(0, 6).map(n => ({
       name: n.name,
@@ -181,4 +184,111 @@ export function buildDestinyPromptDirective(destiny) {
     `- 비밀의 귀결: ${a.secretToll.label} (${a.secretToll.desc})\n` +
     `- 연출 지침: 결말을 억지로 서두르거나 스포일러하지 말고, 지금 기울어진 운명 궤적의 징조·분위기·인물 태도 변화가 서사 속에 물 흐르듯 자연스럽게 스며들게 하세요.`
   );
+}
+
+// Butterfly Effect Shift Tracker (v3.6.0)
+export function diffButterflyShift(prevDestiny, nextDestiny, momentLabel = '') {
+  if (!prevDestiny?.axes || !nextDestiny?.axes) return null;
+  const pa = prevDestiny.axes;
+  const na = nextDestiny.axes;
+  const changes = [];
+  if (pa.worldFate.id !== na.worldFate.id) {
+    changes.push(`세계 운명 '${pa.worldFate.label}' → '${na.worldFate.label}'`);
+  }
+  if (pa.karma.id !== na.karma.id) {
+    changes.push(`주인공 업보 '${pa.karma.label}' → '${na.karma.label}'`);
+  }
+  if (pa.dominantFaction !== na.dominantFaction) {
+    changes.push(`주도 세력 '${pa.dominantFaction}' → '${na.dominantFaction}'`);
+  }
+  if (pa.secretToll.id !== na.secretToll.id) {
+    changes.push(`비밀 귀결 '${pa.secretToll.label}' → '${na.secretToll.label}'`);
+  }
+  if (!changes.length) return null;
+  const tag = momentLabel ? `[${momentLabel}] ` : '';
+  return `🦋 ${tag}${changes.join(' · ')} (${nextDestiny.endingCode})`;
+}
+
+// 3-Way What-If Parallel Branching Simulator (v3.6.0)
+export function computeWhatIfBranches(destiny) {
+  const dom = destiny?.axes?.dominantFaction || '운명의 세력';
+  const fIdx = Math.abs(dom.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 5;
+  const presets = [
+    {
+      kind: '✨ 구원·영웅 분기',
+      wIdx: 0, kIdx: 0, npcIdx: 2, dIdx: 1, sIdx: 1,
+      steerDirective: `[IF 평행 분기: 구원·영웅 루트] 동료와의 신뢰를 지키고 희생을 막으며, 세계의 진실을 밝혀 구원과 재건의 방향으로 서사를 자연스럽게 이끌어 주세요.`
+    },
+    {
+      kind: '🩸 패왕·지배 분기',
+      wIdx: 1, kIdx: 1, npcIdx: 6, dIdx: 2, sIdx: 0,
+      steerDirective: `[IF 평행 분기: 냉혈 패왕 루트] 적대 세력을 무력으로 압도하고 타협 없는 결단으로 패권을 장악하는 비정하고 압도적인 전개로 이끌어 주세요.`
+    },
+    {
+      kind: '👁️ 심연·코즈믹 분기',
+      wIdx: 3, kIdx: 3, npcIdx: 8, dIdx: 3, sIdx: 2,
+      steerDirective: `[IF 평행 분기: 심연·외신 루트] 금기의 진실과 심연의 힘에 손을 대며, 주인공의 이성이 서서히 침식되고 세계의 법칙이 기괴하게 뒤틀리는 전개로 이끌어 주세요.`
+    }
+  ];
+  return presets.map(p => {
+    const num = computeEndingNumber(p.wIdx, p.kIdx, fIdx, p.npcIdx, p.dIdx, p.sIdx);
+    const wf = WORLD_FATES[p.wIdx];
+    const km = PROTAGONIST_KARMAS[p.kIdx];
+    return {
+      kind: p.kind,
+      endingNumber: num,
+      endingCode: `ENDING #${String(num).padStart(5, '0')}`,
+      endingTitle: `《${wf.titleAdj} ${dom}, ${km.titleRole}》`,
+      summary: `${wf.label} · ${km.label}`,
+      steerDirective: p.steerDirective
+    };
+  });
+}
+
+// Multiverse Ending Gallery Persistence (v3.6.0)
+const ENDING_GALLERY_KEY = 'nanip_ending_gallery_v1';
+
+export function loadEndingGallery() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(ENDING_GALLERY_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveEndingToGallery(destiny, epilogueText = '', sourceTitle = '') {
+  if (!destiny?.endingNumber) return loadEndingGallery();
+  const list = loadEndingGallery().filter(item => item.endingNumber !== destiny.endingNumber);
+  list.unshift({
+    endingNumber: destiny.endingNumber,
+    endingCode: destiny.endingCode,
+    endingTitle: destiny.endingTitle,
+    worldFate: destiny.axes?.worldFate?.label || '',
+    karma: destiny.axes?.karma?.label || '',
+    dominantFaction: destiny.axes?.dominantFaction || '',
+    sourceTitle: sourceTitle || 'NANIP 평행 우주',
+    epilogue: String(epilogueText || '').slice(0, 4000),
+    savedAt: new Date().toISOString()
+  });
+  const trimmed = list.slice(0, 100);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ENDING_GALLERY_KEY, JSON.stringify(trimmed));
+    }
+  } catch {}
+  return trimmed;
+}
+
+export function deleteEndingFromGallery(endingNumber) {
+  const next = loadEndingGallery().filter(item => item.endingNumber !== Number(endingNumber));
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ENDING_GALLERY_KEY, JSON.stringify(next));
+    }
+  } catch {}
+  return next;
 }

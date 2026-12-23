@@ -46,7 +46,7 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.5.0';
+} from './ai.js?v=3.6.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -55,16 +55,22 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=3.5.0';
+} from './core/storyBible.js?v=3.6.0';
 import {
   loadAuthorImprint,
   saveAuthorImprint,
   analyzeHumanScore
-} from './core/humanizerEngine.js?v=3.5.0';
+} from './core/humanizerEngine.js?v=3.6.0';
 import {
+  TOTAL_ENDING_COMBINATIONS,
   evaluateGameDestiny,
-  evaluateStudioDestiny
-} from './core/destinyEngine.js?v=3.5.0';
+  evaluateStudioDestiny,
+  diffButterflyShift,
+  computeWhatIfBranches,
+  loadEndingGallery,
+  saveEndingToGallery,
+  deleteEndingFromGallery
+} from './core/destinyEngine.js?v=3.6.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -96,7 +102,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.5.0';
+} from './core/engineRegistry.js?v=3.6.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2379,16 +2385,28 @@ function renderGame() {
   // Omen
   $('omenText').textContent = s.currentOmen;
 
-  // 6-Axis Emergent Multi-Ending Destiny Box (v3.5.0)
+  // 6-Axis Emergent Multi-Ending Destiny Box + Butterfly Chain + 10K Coupling (v3.6.0)
   const destBox = $('gameDestinyBox');
   if (destBox) {
-    const dest = evaluateGameDestiny(s, w);
+    const dest = evaluateGameDestiny(s, w, livingWorld10k);
+    if (!s._lastDestiny) s._lastDestiny = dest;
+    if (!Array.isArray(s._butterflyLog)) s._butterflyLog = [];
+    const shift = diffButterflyShift(s._lastDestiny, dest, `${s.turn || 1}턴`);
+    if (shift && s._butterflyLog[0] !== shift) {
+      s._butterflyLog.unshift(shift);
+      s._butterflyLog = s._butterflyLog.slice(0, 4);
+    }
+    s._lastDestiny = dest;
     const a = dest.axes;
+    const bLogHtml = s._butterflyLog.length
+      ? `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.1); font-size:0.68rem; color:#c4b5fd;">${s._butterflyLog.map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`
+      : '';
     destBox.innerHTML = `
       <div style="color:var(--gold-bright); font-weight:700;">${escapeHtml(dest.endingCode)} ${escapeHtml(dest.endingTitle)}</div>
       <div>세계: <b>${escapeHtml(a.worldFate.label)}</b> · 업보: <b>${escapeHtml(a.karma.label)}</b></div>
       <div>주도: ${escapeHtml(a.dominantFaction)} · 비밀: ${escapeHtml(a.secretToll.label)}</div>
-      <div style="opacity:0.85;">인물: ${escapeHtml(a.npcFateSummary)}</div>
+      <div style="opacity:0.85;">인물: ${escapeHtml(a.npcFateSummary)}${a.world10kPulse ? ` · ${escapeHtml(a.world10kPulse)}` : ''}</div>
+      ${bLogHtml}
     `;
   }
 
@@ -4173,6 +4191,93 @@ function initEvents() {
     }
   });
 
+  const renderEndingGalleryModal = () => {
+    const items = loadEndingGallery();
+    const badge = $('endingGalleryCountBadge');
+    if (badge) badge.textContent = `${items.length} / ${TOTAL_ENDING_COMBINATIONS.toLocaleString()} 수집`;
+    const listEl = $('endingGalleryList');
+    if (!listEl) return;
+    if (!items.length) {
+      listEl.innerHTML = '<div class="omen-box" style="margin:0;">아직 수집된 고유 결말이 없습니다. 게임 사이드바나 스튜디오에서 [📜 에필로그]를 생성하면 나만의 평행 우주 결말이 이곳에 영구 수집됩니다!</div>';
+      return;
+    }
+    listEl.innerHTML = items.map(it => `
+      <div class="omen-box" style="margin:0; font-size:0.8rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="color:var(--gold-bright);">${escapeHtml(it.endingCode)} ${escapeHtml(it.endingTitle)}</strong>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="rewrite-btn" data-copy-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">📋 복사</button>
+            <button type="button" class="rewrite-btn" data-del-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
+          </div>
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-soft); margin:3px 0 6px;">${escapeHtml(it.sourceTitle)} · 세계: ${escapeHtml(it.worldFate)} · 업보: ${escapeHtml(it.karma)} · 주도: ${escapeHtml(it.dominantFaction)}</div>
+        <div style="white-space:pre-wrap; line-height:1.6; max-height:160px; overflow-y:auto; font-size:0.78rem;">${escapeHtml(it.epilogue)}</div>
+      </div>
+    `).join('');
+    listEl.querySelectorAll('[data-copy-ending]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const found = items.find(x => x.endingNumber === Number(btn.dataset.copyEnding));
+        if (!found) return;
+        try {
+          await navigator.clipboard.writeText(`${found.endingCode} ${found.endingTitle}\n\n${found.epilogue}`);
+          showToast('📋 고유 엔딩 에필로그가 복사되었습니다!');
+        } catch {}
+      });
+    });
+    listEl.querySelectorAll('[data-del-ending]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        deleteEndingFromGallery(Number(btn.dataset.delEnding));
+        renderEndingGalleryModal();
+      });
+    });
+  };
+
+  const openEndingGallery = () => {
+    renderEndingGalleryModal();
+    $('endingGalleryModal')?.classList.remove('hidden');
+  };
+  $('gameOpenGalleryBtn')?.addEventListener('click', openEndingGallery);
+  $('studioOpenGalleryBtn')?.addEventListener('click', openEndingGallery);
+  $('closeEndingGalleryModal')?.addEventListener('click', () => $('endingGalleryModal')?.classList.add('hidden'));
+
+  $('studioWhatIfBtn')?.addEventListener('click', () => {
+    const box = $('studioWhatIfBox');
+    if (!box) return;
+    if (!box.classList.contains('hidden')) {
+      box.classList.add('hidden');
+      return;
+    }
+    const d = getStudioDraftData();
+    const curDest = evaluateStudioDestiny(studioChapters, studioStoryBible, d);
+    const branches = computeWhatIfBranches(curDest);
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="plot-cards-head">
+        <span>🔀 클릭하면 해당 IF 평행 우주 결말 방향이 작가 메모에 자동 세팅됩니다</span>
+        <button id="closeWhatIfBtn" type="button" class="rewrite-btn" style="padding:1px 6px; font-size:0.68rem;">닫기</button>
+      </div>
+      <div class="plot-cards-grid">
+        ${branches.map((b, i) => `
+          <button type="button" class="plot-card" data-whatif-idx="${i}">
+            <span class="plot-card-type">${escapeHtml(b.kind)} · ${escapeHtml(b.endingCode)}</span>
+            <span class="plot-card-title">${escapeHtml(b.endingTitle)}</span>
+            <span class="plot-card-pitch">${escapeHtml(b.summary)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    $('closeWhatIfBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+    box.querySelectorAll('[data-whatif-idx]').forEach(card => {
+      card.addEventListener('click', () => {
+        const b = branches[Number(card.dataset.whatifIdx)];
+        if (!b) return;
+        if ($('authorDirectionNote')) $('authorDirectionNote').value = b.steerDirective;
+        box.classList.add('hidden');
+        showToast(`🔀 ${b.endingCode} (${b.kind}) 방향이 작가 메모에 세팅되었습니다! 이제 AI 집필을 눌러보세요.`);
+      });
+    });
+  });
+
   $('previewGameEpilogueBtn')?.addEventListener('click', async () => {
     if (!currentState || !currentWorld) return;
     const btn = $('previewGameEpilogueBtn');
@@ -4180,10 +4285,11 @@ function initEvents() {
     btn.disabled = true;
     btn.textContent = '📜 작성 중...';
     try {
-      const dest = evaluateGameDestiny(currentState, currentWorld);
+      const dest = evaluateGameDestiny(currentState, currentWorld, livingWorld10k);
       const summary = (currentState.log || []).slice(-6).map(l => l.text).join('\n');
       const epilogue = await requestAIEmergentEpilogue(dest, summary, aiSettings);
       if (epilogue) {
+        saveEndingToGallery(dest, epilogue, currentWorld.title);
         currentState.log.push({
           type: 'narrator',
           turn: currentState.turn,
@@ -4191,7 +4297,7 @@ function initEvents() {
         });
         saveWorldState(currentState);
         renderGame();
-        showToast(`🌌 ${dest.endingCode} 고유 에필로그가 스토리에 기록되었습니다!`);
+        showToast(`🌌 ${dest.endingCode} 고유 에필로그가 스토리와 엔딩 도감에 수집되었습니다!`);
       } else {
         showToast('실시간 AI 모드에서 고유 에필로그 연대기를 생성할 수 있습니다.');
       }
@@ -4218,6 +4324,7 @@ function initEvents() {
         showToast('실시간 AI 모드에서 고유 결말 에필로그를 생성할 수 있습니다.');
         return;
       }
+      saveEndingToGallery(dest, epilogue, d.title || '내 연재 소설');
       pushStudioUndoSnapshot();
       const ta = $('studioPrologue');
       const cur = ta.value.trim();
@@ -4227,7 +4334,7 @@ function initEvents() {
       syncCurrentChapterFromDom();
       renderStudioChaptersUI();
       saveSerialDraftToStorage();
-      showToast(`🌌 ${dest.endingCode} 고유 결말 에필로그가 본문에 추가되었습니다!`);
+      showToast(`🌌 ${dest.endingCode} 고유 결말이 본문과 엔딩 도감에 수집되었습니다!`);
     } catch (err) {
       showToast(`에필로그 생성 실패 (${err.message})`);
     } finally {
