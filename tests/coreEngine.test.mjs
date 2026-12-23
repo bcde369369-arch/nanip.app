@@ -845,3 +845,15 @@ test('Living World 10K exposes 50+ professions, random character generator, and 
   const found = queryNpcs10k(sim, { query: '천마교 암살자', limit: 5 });
   assert.equal(found[0]?.name, '혈영');
 });
+
+import { NPC_PERSONALITIES_10K, NPC_SPEECH_STYLES_10K } from '../js/core/livingWorld10k.js';
+
+test('Dark Villain & Supernatural Entity engine provides 70 roles, 24 personalities, 20 speech styles, and dark randomizer', () => {
+  assert.equal(NPC_ROLES_10K.length, 70);
+  assert.equal(NPC_PERSONALITIES_10K.length, 24);
+  assert.equal(NPC_SPEECH_STYLES_10K.length, 20);
+  const darkChar = generateRandomCharacterSpec({ darkMode: true });
+  assert.ok(NPC_ROLES_10K.slice(54).includes(darkChar.role));
+  assert.ok(darkChar.speechIdx >= 12);
+  assert.ok(darkChar.instantBark.length >= 10);
+});

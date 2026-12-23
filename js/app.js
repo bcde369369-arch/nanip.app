@@ -85,13 +85,13 @@ import {
   generateRandomCharacterSpec,
   addCustomNpcTo10k,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=3.2.0';
+} from './core/livingWorld10k.js?v=3.3.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.2.0';
+} from './core/engineRegistry.js?v=3.3.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2599,11 +2599,11 @@ function initEvents() {
     if (box) box.textContent = `“${generateNpc10kInstantBark(spec)}”`;
   };
 
-  const fillRandomCharCreator = () => {
+  const fillRandomCharCreator = (darkMode = false) => {
     initCharCreatorSelects();
     const factions = livingWorld10k?.factionNames || ['화산파', '암영 길드', '자유 상단', '무소속'];
     const regions = livingWorld10k?.regionNames || ['중앙 광장'];
-    const rnd = generateRandomCharacterSpec({ factions, regions });
+    const rnd = generateRandomCharacterSpec({ factions, regions, darkMode });
     if ($('ccName')) $('ccName').value = rnd.name;
     if ($('ccFaction')) $('ccFaction').value = rnd.faction;
     if ($('ccRoleSelect')) $('ccRoleSelect').value = rnd.role;
@@ -2617,7 +2617,7 @@ function initEvents() {
   };
 
   const openCharCreatorModal = () => {
-    fillRandomCharCreator();
+    fillRandomCharCreator(false);
     if ($('ccAddToGameBtn')) {
       $('ccAddToGameBtn').classList.toggle('hidden', !livingWorld10k);
     }
@@ -2627,7 +2627,8 @@ function initEvents() {
   $('openCharCreatorFromGameBtn')?.addEventListener('click', openCharCreatorModal);
   $('openCharCreatorFromStudioBtn')?.addEventListener('click', openCharCreatorModal);
   $('closeCharCreatorModal')?.addEventListener('click', () => $('charCreatorModal')?.classList.add('hidden'));
-  $('rollRandomCharBtn')?.addEventListener('click', fillRandomCharCreator);
+  $('rollRandomCharBtn')?.addEventListener('click', () => fillRandomCharCreator(false));
+  $('rollDarkCharBtn')?.addEventListener('click', () => fillRandomCharCreator(true));
   ['ccName', 'ccFaction', 'ccRoleSelect', 'ccCustomRole', 'ccPersonality', 'ccSpeech', 'ccCatchphrase', 'ccValue', 'ccSecret'].forEach(id => {
     $(id)?.addEventListener('input', updateCharCreatorPreview);
     $(id)?.addEventListener('change', updateCharCreatorPreview);

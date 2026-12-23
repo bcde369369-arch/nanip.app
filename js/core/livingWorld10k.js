@@ -8,7 +8,7 @@
 
 export const POPULATION_10K = 10000;
 
-// 54 Multi-Genre Professions (무협 · 판타지 · 뒷골목/생활 · 현대/SF)
+// 70 Multi-Genre + Dark/Supernatural Professions & Entities (v3.3.0)
 export const NPC_ROLES_10K = [
   // 기본 12종 (호환 유지)
   '무사', '상인', '약초상', '마법사', '기사', '정보상',
@@ -24,7 +24,11 @@ export const NPC_ROLES_10K = [
   '요리사', '뱃사공', '현상금 사냥꾼', '거리의 악사', '암시장 경매사',
   // 현대 · SF 확장 (8종)
   '사이버 해커', '기계 정비공', '드론 파일럿', '암시장 브로커',
-  '헌터 길드장', '정보 분석가', '용병 대장', '유적 탐사가'
+  '헌터 길드장', '정보 분석가', '용병 대장', '유적 탐사가',
+  // 다크 악역 · 인외 · 초자연 (16종: indices 54..69)
+  '마왕', '대악마', '원령(귀신)', '떠도는 유령', '심연의 괴물', '식인 마수',
+  '저주받은 인형', '고대 사신', '흡혈귀 군주', '타락 천사',
+  '냉혈 사이코패스', '연쇄 살인귀', '광신도 교주', '암흑가 보스', '무자비한 약탈자', '심문·고문관'
 ];
 
 export const NPC_STATES_10K = [
@@ -43,11 +47,14 @@ export const NPC_EMOTIONS_10K = [
   '평온', '야망', '경계', '분노', '공포'
 ];
 
-// 6-Axis Combinatorial Personality & Voice Genome (v3.1.0)
-// 16 x 12 x 12 x 10 x 10 = 230,400 unique combinations (50KB RAM for 10,000 NPCs)
+// 6-Axis Combinatorial Personality & Voice Genome (v3.3.0)
+// 24 x 20 x 18 x 10 x 10 = 864,000 unique combinations (50KB RAM for 10,000 NPCs)
 export const NPC_PERSONALITIES_10K = [
   '냉철한', '다혈질', '교활한', '의리파', '염세적', '쾌활한', '편집증적', '허세꾼',
-  '과묵한', '야심가', '낭만주의자', '속물적', '경건한', '냉소적', '호기심 많은', '겁쟁이'
+  '과묵한', '야심가', '낭만주의자', '속물적', '경건한', '냉소적', '호기심 많은', '겁쟁이',
+  // 다크 · 인외 전용 성격 (8종: indices 16..23)
+  '공감 결여(사이코패스)', '광기 어린', '오만한 절대자', '원한에 사무친',
+  '기괴하고 섬뜩한', '포식자 본능', '냉혹한 가학성', '허무적 파괴자'
 ];
 
 export const NPC_SPEECH_STYLES_10K = [
@@ -62,12 +69,22 @@ export const NPC_SPEECH_STYLES_10K = [
   { label: '무인·병사 보고체', rule: '군더더기 없는 딱딱한 보고체(~합니다! ~이상!)', end: '합니다!' },
   { label: '신비주의 비유형', rule: '은유와 비유를 섞는 몽환적 어조(~의 그림자가 드리웠군)', end: '군.' },
   { label: '소심한 더듬체', rule: '눈치를 보며 더듬거리는 소심한 말투(저, 저기... ~해요)', end: '해요...' },
-  { label: '귀족 명령체', rule: '상대를 내려다보는 오만한 지시체(~하도록 해, ~거라)', end: '거라.' }
+  { label: '귀족 명령체', rule: '상대를 내려다보는 오만한 지시체(~하도록 해, ~거라)', end: '거라.' },
+  // 다크 · 인외 전용 특수 말투 (8종: indices 12..19)
+  { label: '무감정·소름 경어체', rule: '감정이 완전히 비어 있는 지나치게 정중한 경어체(사이코패스 톤)', end: '군요.' },
+  { label: '압도적 고어·하대체', rule: '마왕·군주처럼 필멸자를 깔보는 위압적 고어체(~느냐, ~지어다)', end: '지어다.' },
+  { label: '끊기는 원한·반복체', rule: '귀신·원령처럼 단어가 끊기고 원한을 되뇌는 기괴한 말투(...왜...)', end: '...왜...' },
+  { label: '공허한 메아리체', rule: '유령·망령처럼 멀리서 울리는 듯 공허하고 서늘한 속삭임', end: '...이미 늦었어...' },
+  { label: '짐승 포효·파편체', rule: '괴물·마수처럼 의성어와 짧은 단어 파편을 뱉는 포식자 말투', end: '...찢는다!' },
+  { label: '히스테릭 조롱체', rule: '광기 어린 웃음과 함께 상대를 비웃으며 몰아붙이는 말투', end: '하하하!' },
+  { label: '나른한 협박체', rule: '암흑가 보스처럼 힘 빼고 나른하게 목숨을 위협하는 구어체', end: '텐데.' },
+  { label: '초월적 기괴체', rule: '고대 신·인외 존재처럼 인간을 찰나의 존재로 보는 초월적 어조', end: '되리라.' }
 ];
 
 export const NPC_CATCHPHRASES_10K = [
   '흥,', '솔직히,', '어허,', '젠장,', '쉿,', '딱 잘라 말하지.',
-  '글쎄...', '하긴,', '맙소사,', '내 말은,', '허허,', '잠깐,'
+  '글쎄...', '하긴,', '맙소사,', '내 말은,', '허허,', '잠깐,',
+  '어라,', '크르르...', '하하하!', '추워...', '미천한 것,', '기억나니...?'
 ];
 
 export const NPC_CORE_VALUES_10K = [
@@ -176,7 +193,10 @@ export function createLivingWorld10k({
   for (let i = 0; i < count; i++) {
     regionIdx[i] = Math.floor(rng() * rLen);
     factionIdx[i] = Math.floor(rng() * fLen);
-    const role = Math.floor(rng() * roleLen);
+    const isDarkEntity = rng() < 0.08;
+    const role = isDarkEntity
+      ? 54 + Math.floor(rng() * (roleLen - 54))
+      : Math.floor(rng() * 54);
     roleIdx[i] = role;
     stateIdx[i] = Math.floor(rng() * 6);
     hp[i] = 65 + Math.floor(rng() * 36);
@@ -194,10 +214,10 @@ export function createLivingWorld10k({
     else if (role === 5 || role === 8 || role === 10) goalIdx[i] = 4; // 비밀 탐색
     else goalIdx[i] = rng() < 0.5 ? 5 : 0; // 생존·은신 / 거상
 
-    emotionIdx[i] = traitIdx[i] === 1 || traitIdx[i] === 3 ? 1 : 0; // 야망 / 평온
-    personalityIdx[i] = Math.floor(rng() * persLen);
-    speechIdx[i] = Math.floor(rng() * speechLen);
-    catchphraseIdx[i] = Math.floor(rng() * catchLen);
+    emotionIdx[i] = isDarkEntity ? 3 : (traitIdx[i] === 1 || traitIdx[i] === 3 ? 1 : 0);
+    personalityIdx[i] = isDarkEntity ? (16 + Math.floor(rng() * (persLen - 16))) : Math.floor(rng() * 16);
+    speechIdx[i] = isDarkEntity ? (12 + Math.floor(rng() * (speechLen - 12))) : Math.floor(rng() * 12);
+    catchphraseIdx[i] = isDarkEntity ? (12 + Math.floor(rng() * (catchLen - 12))) : Math.floor(rng() * 12);
     valueIdx[i] = Math.floor(rng() * valLen);
     secretIdx[i] = Math.floor(rng() * secLen);
   }
@@ -549,7 +569,19 @@ export function tickLivingWorld10k(sim, steps = 1) {
 export function generateNpc10kInstantBark(profile) {
   if (!profile) return '';
   const cp = profile.catchphrase || '';
-  const style = NPC_SPEECH_STYLES_10K[profile.speechIdx || 0] || NPC_SPEECH_STYLES_10K[0];
+  const sIdx = profile.speechIdx || 0;
+  const style = NPC_SPEECH_STYLES_10K[sIdx] || NPC_SPEECH_STYLES_10K[0];
+
+  // Dedicated eerie / terrifying / inhuman speech templates (indices 12..19)
+  if (sIdx === 12) return `${cp} 아직 숨이 붙어 계시네요? 겁에 질린 눈동자가 참 흥미롭${style.end}`;
+  if (sIdx === 13) return `${cp} 감히 내 앞에서 고개를 들었느냐. ${profile.region || '이 땅'}의 모든 것이 곧 내 발아래 무릎 꿇을 ${style.end}`;
+  if (sIdx === 14) return `${cp} 아파... 돌아와... 왜 나만 여기에 두고 갔어${style.end}`;
+  if (sIdx === 15) return `${cp} 차가운 어둠이 ${profile.region || '이곳'}을 덮고 있어... 너도 곧 이쪽 편이 될 거야${style.end}`;
+  if (sIdx === 16) return `${cp} 피... 냄새... 살아있는... 살점... 산 채로${style.end}`;
+  if (sIdx === 17) return `${cp} 그 절망한 표정 좀 봐! 진짜 예술인데? 한 번 더 발버둥 쳐보라고, ${style.end}`;
+  if (sIdx === 18) return `${cp} 계산을 잘못했어. ${profile.coreValue || '대가'}을 못 치르면 오늘 밤 손가락 하나로 안 끝날 ${style.end}`;
+  if (sIdx === 19) return `${cp} 필멸자의 시간은 찰나. 너희가 지키는 모든 것은 곧 빈 껍질이 ${style.end}`;
+
   let core = '';
   if (profile.emotion === '분노' && profile.rivalName) {
     core = `${profile.rivalName} 그 녀석 목을 따기 전엔 못 멈춘`;
@@ -622,25 +654,30 @@ export function getNpc10kProfile(sim, id) {
   return profile;
 }
 
-export function generateRandomCharacterSpec({ factions = ['자유 상단', '무소속'], regions = ['중앙 광장'] } = {}) {
+export function generateRandomCharacterSpec({ factions = ['자유 상단', '무소속'], regions = ['중앙 광장'], darkMode = false } = {}) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const speechIdx = Math.floor(Math.random() * NPC_SPEECH_STYLES_10K.length);
+  const rolePool = darkMode ? NPC_ROLES_10K.slice(54) : NPC_ROLES_10K;
+  const persPool = darkMode ? NPC_PERSONALITIES_10K.slice(16) : NPC_PERSONALITIES_10K;
+  const speechIdx = darkMode
+    ? 12 + Math.floor(Math.random() * (NPC_SPEECH_STYLES_10K.length - 12))
+    : Math.floor(Math.random() * NPC_SPEECH_STYLES_10K.length);
+  const catchPool = darkMode ? NPC_CATCHPHRASES_10K.slice(12) : NPC_CATCHPHRASES_10K;
   const speechObj = NPC_SPEECH_STYLES_10K[speechIdx];
   const spec = {
     name: getNpc10kName(seed),
-    role: pick(NPC_ROLES_10K),
-    faction: pick(factions.length ? factions : ['무소속']),
+    role: pick(rolePool),
+    faction: darkMode ? pick(['심연 교단', '마왕군', '암흑가', '저주받은 영지', ...factions]) : pick(factions.length ? factions : ['무소속']),
     region: pick(regions.length ? regions : ['중앙 광장']),
-    personality: pick(NPC_PERSONALITIES_10K),
+    personality: pick(persPool),
     speechIdx,
     speechStyle: speechObj.label,
     speechRule: speechObj.rule,
-    catchphrase: pick(NPC_CATCHPHRASES_10K),
+    catchphrase: pick(catchPool),
     coreValue: pick(NPC_CORE_VALUES_10K),
     secret: pick(NPC_SECRETS_10K),
-    goal: pick(NPC_GOALS_10K),
-    emotion: '평온'
+    goal: darkMode ? pick(['복수 추적', '세력 확장', '비밀 탐색']) : pick(NPC_GOALS_10K),
+    emotion: darkMode ? '분노' : '평온'
   };
   spec.voiceGuide = `${spec.personality} 성격 · ${spec.speechStyle} (${spec.speechRule}) · 말버릇 "${spec.catchphrase}"`;
   spec.instantBark = generateNpc10kInstantBark(spec);

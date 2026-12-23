@@ -1117,8 +1117,9 @@
           <span class="eyebrow">CUSTOM & RANDOM CHARACTER STUDIO</span>
           <h3>🎭 커스텀 · 랜덤 캐릭터 생성기</h3>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button id="rollRandomCharBtn" type="button" class="pill-btn active-ai">🎲 전체 랜덤 생성</button>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button id="rollRandomCharBtn" type="button" class="pill-btn active-ai">🎲 전체 랜덤</button>
+          <button id="rollDarkCharBtn" type="button" class="pill-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">👹 다크·괴물 랜덤</button>
           <button id="closeCharCreatorModal" class="icon-btn" type="button" aria-label="닫기">✕</button>
         </div>
       </div>
@@ -1135,7 +1136,7 @@
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin:0;">
-            <label for="ccRoleSelect">직업 선택 (54종 전 장르)</label>
+            <label for="ccRoleSelect">직업 · 존재 선택 (70종 · 마왕/귀신/괴물 포함)</label>
             <select id="ccRoleSelect"></select>
           </div>
           <div class="field" style="margin:0;">
@@ -1145,11 +1146,11 @@
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin:0;">
-            <label for="ccPersonality">성격 원형 (16종)</label>
+            <label for="ccPersonality">성격 원형 (24종 · 광기/사이코패스 포함)</label>
             <select id="ccPersonality"></select>
           </div>
           <div class="field" style="margin:0;">
-            <label for="ccSpeech">고유 말투 (12종)</label>
+            <label for="ccSpeech">고유 말투 (20종 · 인외/원령/마왕 포함)</label>
             <select id="ccSpeech"></select>
           </div>
         </div>
@@ -1184,9 +1185,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v320') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v330') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v320', '1');
+        localStorage.setItem('nanip_sw_reset_v330', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1206,6 +1207,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.2.0"></script>
+  <script type="module" src="./js/app.js?v=3.3.0"></script>
 </body>
 </html>
