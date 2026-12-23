@@ -419,3 +419,19 @@ export function compileChaptersToText(chapters = []) {
     .map((c, idx) => `=== ${c.title || `제${idx + 1}화`} ===\n\n${c.content.trim()}`)
     .join('\n\n\n');
 }
+
+// One-Click Web-Novel Paragraph & Dialogue Formatter (v4.0.0)
+export function formatWebNovelParagraphs(rawText = '') {
+  let text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!text) return '';
+  // Normalize trailing spaces on each line
+  text = text.split('\n').map(l => l.trim()).join('\n');
+  // Put standalone dialogues on their own breathing paragraphs when glued to prose
+  text = text.replace(/([.!?…다요까])\s*(["“][^"”\n]{2,}["”])/g, '$1\n\n$2');
+  text = text.replace(/(["“][^"”\n]{2,}["”])\s*([^\s\n"“”])/g, '$1\n\n$2');
+  // Collapse 3+ blank lines to clean double newline
+  text = text.replace(/\n{3,}/g, '\n\n');
+  // Ensure single newlines between regular paragraphs become clean double-line web-novel spacing
+  const blocks = text.split(/\n+/).map(b => b.trim()).filter(Boolean);
+  return blocks.join('\n\n');
+}

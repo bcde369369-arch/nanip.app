@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.0.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -367,7 +367,12 @@
   </main>
 
   <!-- Game Play View -->
-  <main id="gameView" class="game-shell hidden">
+  <main id="gameView" class="game-shell hidden" data-mobile-tab="story">
+    <nav id="mobileGameTabs" class="mobile-game-tabs" aria-label="모바일 게임 화면 전환">
+      <button type="button" class="mgtab active" data-gtab="story">📖 스토리</button>
+      <button type="button" class="mgtab" data-gtab="status">⚔️ 상태·운명</button>
+      <button type="button" class="mgtab" data-gtab="npc10k">🌐 10K NPC</button>
+    </nav>
     <aside class="sidebar">
       <div class="panel divergence-box">
         <div class="panel-title">
@@ -998,7 +1003,24 @@
             <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
             <button id="aiChainStopBtn" type="button" class="rewrite-btn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">⏹️ 중지</button>
           </div>
-          <div class="field">
+          <div id="writerComfortBar" class="writer-comfort-bar" role="toolbar" aria-label="쾌적 집필 도구">
+            <button type="button" class="punct-btn" data-punct="quote" title="대사 큰따옴표 (커서 안쪽 자동 배치)">“ ”</button>
+            <button type="button" class="punct-btn" data-punct="single" title="속마음 작은따옴표">‘ ’</button>
+            <button type="button" class="punct-btn" data-punct="ellipsis" title="말줄임표">……</button>
+            <button type="button" class="punct-btn" data-punct="dash" title="대시">—</button>
+            <button type="button" class="punct-btn" data-punct="bracket" title="시스템창 괄호">「 」</button>
+            <button type="button" class="punct-btn" data-punct="scene" title="장면 전환 구분선">* * *</button>
+            <span class="comfort-sep"></span>
+            <button id="editorFontMinus" type="button" class="punct-btn" title="글자 작게">A-</button>
+            <button id="editorFontPlus" type="button" class="punct-btn" title="글자 크게">A+</button>
+            <button id="editorFontFamilyBtn" type="button" class="punct-btn" title="명조/고딕 전환">명조</button>
+            <button id="editorThemeBtn" type="button" class="punct-btn" title="다크/종이(세피아) 배경 전환">📜 종이</button>
+            <button id="editorAutoFormatBtn" type="button" class="punct-btn" title="대사 앞뒤 줄바꿈 및 웹소설 문단 자동 정리">🧹 줄바꿈</button>
+            <button id="editorVoiceBtn" type="button" class="punct-btn" title="마이크로 말해서 한국어 소설 받아쓰기">🎤 말로 쓰기</button>
+            <button id="editorZenBtn" type="button" class="punct-btn active-ai" title="화면 전체를 순수 집필실로 전환">⛶ 몰입 집필</button>
+          </div>
+          <div class="field editor-field-wrap">
+            <button id="exitEditorZenBtn" type="button" class="pill-btn zen-editor-exit hidden">✕ 몰입 집필 종료 (ESC)</button>
             <textarea
               id="studioPrologue"
               rows="10"
@@ -1245,9 +1267,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v390') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v400') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v390', '1');
+        localStorage.setItem('nanip_sw_reset_v400', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1267,6 +1289,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.9.0"></script>
+  <script type="module" src="./js/app.js?v=4.0.0"></script>
 </body>
 </html>

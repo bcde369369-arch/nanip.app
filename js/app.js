@@ -54,8 +54,9 @@ import {
   compressArcsIfNeeded,
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
-  compileChaptersToText
-} from './core/storyBible.js?v=3.6.0';
+  compileChaptersToText,
+  formatWebNovelParagraphs
+} from './core/storyBible.js?v=4.0.0';
 import {
   loadAuthorImprint,
   saveAuthorImprint,
@@ -110,7 +111,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.9.0';
+} from './core/engineRegistry.js?v=4.0.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -3796,6 +3797,162 @@ function initEvents() {
   });
 
   $('authorGoalTarget')?.addEventListener('change', () => updateAuthorMetrics());
+
+  // ===== v4.0.0 Mobile TRPG 3-Tab Switcher =====
+  document.querySelectorAll('#mobileGameTabs .mgtab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.gtab || 'story';
+      const gv = $('gameView');
+      if (gv) gv.dataset.mobileTab = target;
+      document.querySelectorAll('#mobileGameTabs .mgtab').forEach(b => {
+        b.classList.toggle('active', b.dataset.gtab === target);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // ===== v4.0.0 Pro Writer Comfort Toolbar (Punctuation, Font/Theme, Auto-Format, Voice Dictation, Zen Mode) =====
+  let editorFontPx = Number(localStorage.getItem('nanip_editor_font_px')) || 16;
+  let editorSerif = localStorage.getItem('nanip_editor_serif') !== '0';
+  let editorPaper = localStorage.getItem('nanip_editor_paper') === '1';
+
+  const applyEditorComfortPrefs = () => {
+    const ta = $('studioPrologue');
+    if (!ta) return;
+    ta.style.fontSize = `${editorFontPx}px`;
+    ta.classList.toggle('serif-font', editorSerif);
+    ta.classList.toggle('paper-theme', editorPaper);
+    if ($('editorFontFamilyBtn')) $('editorFontFamilyBtn').textContent = editorSerif ? '명조' : '고딕';
+    if ($('editorThemeBtn')) $('editorThemeBtn').textContent = editorPaper ? '🌙 다크' : '📜 종이';
+  };
+  applyEditorComfortPrefs();
+
+  $('editorFontMinus')?.addEventListener('click', () => {
+    editorFontPx = Math.max(13, editorFontPx - 1);
+    localStorage.setItem('nanip_editor_font_px', String(editorFontPx));
+    applyEditorComfortPrefs();
+  });
+  $('editorFontPlus')?.addEventListener('click', () => {
+    editorFontPx = Math.min(24, editorFontPx + 1);
+    localStorage.setItem('nanip_editor_font_px', String(editorFontPx));
+    applyEditorComfortPrefs();
+  });
+  $('editorFontFamilyBtn')?.addEventListener('click', () => {
+    editorSerif = !editorSerif;
+    localStorage.setItem('nanip_editor_serif', editorSerif ? '1' : '0');
+    applyEditorComfortPrefs();
+  });
+  $('editorThemeBtn')?.addEventListener('click', () => {
+    editorPaper = !editorPaper;
+    localStorage.setItem('nanip_editor_paper', editorPaper ? '1' : '0');
+    applyEditorComfortPrefs();
+  });
+
+  const PUNCT_INSERTS = {
+    quote: { open: '“', close: '”' },
+    single: { open: '‘', close: '’' },
+    ellipsis: { open: '……', close: '' },
+    dash: { open: '—', close: '' },
+    bracket: { open: '「', close: '」' },
+    scene: { open: '\n\n* * *\n\n', close: '' }
+  };
+  document.querySelectorAll('#writerComfortBar [data-punct]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ta = $('studioPrologue');
+      const spec = PUNCT_INSERTS[btn.dataset.punct];
+      if (!ta || !spec) return;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const selected = ta.value.slice(start, end);
+      const inserted = `${spec.open}${selected}${spec.close}`;
+      ta.value = ta.value.slice(0, start) + inserted + ta.value.slice(end);
+      const nextCaret = selected ? start + inserted.length : start + spec.open.length;
+      ta.focus();
+      ta.setSelectionRange(nextCaret, nextCaret);
+      syncCurrentChapterFromDom();
+      updateAuthorMetrics();
+    });
+  });
+
+  $('editorAutoFormatBtn')?.addEventListener('click', () => {
+    const ta = $('studioPrologue');
+    if (!ta || !ta.value.trim()) {
+      showToast('정리할 본문이 없습니다.');
+      return;
+    }
+    pushStudioUndoSnapshot();
+    ta.value = formatWebNovelParagraphs(ta.value);
+    syncCurrentChapterFromDom();
+    renderStudioChaptersUI();
+    saveSerialDraftToStorage();
+    showToast('🧹 대사 앞뒤 줄바꿈과 웹소설 문단 간격을 깔끔하게 정리했습니다!');
+  });
+
+  let voiceRec = null;
+  let isVoiceRecording = false;
+  $('editorVoiceBtn')?.addEventListener('click', () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('이 브라우저에서는 음성 받아쓰기를 지원하지 않습니다. (Chrome 권장)');
+      return;
+    }
+    const btn = $('editorVoiceBtn');
+    if (isVoiceRecording && voiceRec) {
+      voiceRec.stop();
+      return;
+    }
+    voiceRec = new SpeechRec();
+    voiceRec.lang = 'ko-KR';
+    voiceRec.continuous = true;
+    voiceRec.interimResults = false;
+    voiceRec.onstart = () => {
+      isVoiceRecording = true;
+      btn.classList.add('voice-recording');
+      btn.textContent = '⏹️ 녹음 중...';
+      showToast('🎤 말씀하시면 커서 위치에 실시간으로 소설이 입력됩니다.');
+    };
+    voiceRec.onresult = (ev) => {
+      const ta = $('studioPrologue');
+      if (!ta) return;
+      let spoken = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) spoken += ev.results[i][0].transcript;
+      }
+      if (!spoken.trim()) return;
+      const pos = ta.selectionEnd ?? ta.value.length;
+      const spacer = pos > 0 && !/\s$/.test(ta.value.slice(0, pos)) ? ' ' : '';
+      ta.value = ta.value.slice(0, pos) + spacer + spoken.trim() + ta.value.slice(pos);
+      const nextPos = pos + spacer.length + spoken.trim().length;
+      ta.setSelectionRange(nextPos, nextPos);
+      syncCurrentChapterFromDom();
+      updateAuthorMetrics();
+      saveSerialDraftToStorage();
+    };
+    voiceRec.onerror = () => {
+      isVoiceRecording = false;
+      btn.classList.remove('voice-recording');
+      btn.textContent = '🎤 말로 쓰기';
+    };
+    voiceRec.onend = () => {
+      isVoiceRecording = false;
+      btn.classList.remove('voice-recording');
+      btn.textContent = '🎤 말로 쓰기';
+    };
+    voiceRec.start();
+  });
+
+  const setEditorZen = (on) => {
+    document.body.classList.toggle('editor-zen-active', Boolean(on));
+    $('exitEditorZenBtn')?.classList.toggle('hidden', !on);
+    if (on) $('studioPrologue')?.focus();
+  };
+  $('editorZenBtn')?.addEventListener('click', () => setEditorZen(!document.body.classList.contains('editor-zen-active')));
+  $('exitEditorZenBtn')?.addEventListener('click', () => setEditorZen(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('editor-zen-active')) {
+      setEditorZen(false);
+    }
+  });
 
   $('undoChapterBtn')?.addEventListener('click', () => {
     const snap = studioUndoStack.pop();

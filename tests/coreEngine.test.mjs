@@ -602,7 +602,8 @@ import {
   CLIFFHANGER_STYLES,
   buildProseCraftDirective,
   runLocalConsistencyAudit,
-  compileChaptersToText
+  compileChaptersToText,
+  formatWebNovelParagraphs
 } from '../js/core/storyBible.js';
 import { serializeProjectBackup, parseProjectBackup } from '../js/core/serialStorage.js';
 
@@ -964,4 +965,11 @@ test('Visual Persona Vault supports JSON backup export and restore round-trip', 
   const res = importPersonaVaultJson(json);
   assert.equal(res.added, 2);
   assert.equal(loadSavedPersonas().length, 2);
+});
+
+test('Web-Novel Auto Paragraph Formatter separates glued dialogues and normalizes blank lines', () => {
+  const messy = '우솔이 검을 뽑았다. "여기서 끝내자." 상대가 웃었다.\n\n\n\n"그럴 수 있을까?"';
+  const formatted = formatWebNovelParagraphs(messy);
+  assert.ok(formatted.includes('뽑았다.\n\n"여기서 끝내자."\n\n상대가 웃었다.'));
+  assert.ok(!formatted.includes('\n\n\n'));
 });
