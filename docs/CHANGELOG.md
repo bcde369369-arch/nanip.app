@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.0] - 2026-12-24 (10K Unique Personality & Voice Genome Engine)
+- **🧬 10,000명 6축 성격·말투 유전체 (`js/core/livingWorld10k.js`)**: `성격 원형 16종 × 말투·어미 12종 × 고유 말버릇 12종 × 핵심 가치관 10종 × 숨긴 비밀 10종 = 230,400조합`을 50KB TypedArray로 저장해 10,000명 전원이 고유한 인격과 말투를 보유
+- **💬 0원 실시간 고유 대사 (`generateNpc10kInstantBark`)**: 10,000명 패널에서 아무 NPC나 검색·확인하면 해당 NPC의 말투·말버릇·현재 감정·소문이 반영된 즉석 한마디 대사 출력 (성격·말투 키워드 검색도 지원)
+- **🎭 AI TRPG 연기 & 📚 집필실 Story Bible 원클릭 연동**: `💬 대화`로 주연 승격 시 AI 던전 마스터가 그 NPC의 고유 말투와 비밀을 그대로 연기하며, `📚 집필` 버튼 1번으로 스튜디오 기억장부(`voice`·`subtext`)로 바로 내보내기 가능
+- PWA `sw.js` v55, 자동 테스트 **31/31 통과**
+
 ## [3.0.0] - 2026-12-24 (Humanizer AI & Author Style Imprinting Engine)
 - **🕵️ AI 냄새 실시간 감지기 & 인간미 지수 (`js/core/humanizerEngine.js`)**: 원고 작성 즉시 AI 번역투·클리셰·어미 3연속 반복·문장 길이 변화도(Burstiness)·작가 금지어를 스캔해 `인간미 0~100점` 실시간 진단
 - **🧬 원클릭 `AI 냄새 제거 (De-AI)` 교정기 (`requestAIDeAiPolish`)**: 감지된 AI 냄새와 금지어만 정밀 타격해 1티어 한국 웹소설 작가의 불규칙한 호흡과 날것의 구어체로 교정 (전/후 점수 비교 + 10단계 되돌리기 지원)

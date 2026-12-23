@@ -29,6 +29,43 @@ export const NPC_EMOTIONS_10K = [
   '평온', '야망', '경계', '분노', '공포'
 ];
 
+// 6-Axis Combinatorial Personality & Voice Genome (v3.1.0)
+// 16 x 12 x 12 x 10 x 10 = 230,400 unique combinations (50KB RAM for 10,000 NPCs)
+export const NPC_PERSONALITIES_10K = [
+  '냉철한', '다혈질', '교활한', '의리파', '염세적', '쾌활한', '편집증적', '허세꾼',
+  '과묵한', '야심가', '낭만주의자', '속물적', '경건한', '냉소적', '호기심 많은', '겁쟁이'
+];
+
+export const NPC_SPEECH_STYLES_10K = [
+  { label: '단호한 반말', rule: '짧고 단호한 반말(~다, ~해라)로 결론부터 말함', end: '다.' },
+  { label: '고풍 하오체', rule: '점잖은 하오체(~하오, ~그려)로 격식을 갖춤', end: '하오.' },
+  { label: '비꼬는 존댓말', rule: '겉은 존댓말이지만 비아냥거리는 어조(~하시죠, ~신가요?)', end: '하시죠.' },
+  { label: '거친 장터체', rule: '거칠고 직설적인 구어체(~야, ~임마, ~라고)', end: '임마!' },
+  { label: '속삭이는 단답형', rule: '말수가 극도로 적고 말끝을 흐리는 단답형(...그래, ...글쎄)', end: '...' },
+  { label: '장황한 학자체', rule: '논리적이고 설명조의 학자 말투(~라 볼 수 있소)', end: '라 볼 수 있소.' },
+  { label: '유쾌한 감탄형', rule: '호탕하고 감탄사가 많은 말투(허허! ~라네)', end: '라네!' },
+  { label: '경박한 말장난형', rule: '가볍고 농담 섞인 반말(~잖아?, ~거든?)', end: '잖아?' },
+  { label: '무인·병사 보고체', rule: '군더더기 없는 딱딱한 보고체(~합니다! ~이상!)', end: '합니다!' },
+  { label: '신비주의 비유형', rule: '은유와 비유를 섞는 몽환적 어조(~의 그림자가 드리웠군)', end: '군.' },
+  { label: '소심한 더듬체', rule: '눈치를 보며 더듬거리는 소심한 말투(저, 저기... ~해요)', end: '해요...' },
+  { label: '귀족 명령체', rule: '상대를 내려다보는 오만한 지시체(~하도록 해, ~거라)', end: '거라.' }
+];
+
+export const NPC_CATCHPHRASES_10K = [
+  '흥,', '솔직히,', '어허,', '젠장,', '쉿,', '딱 잘라 말하지.',
+  '글쎄...', '하긴,', '맙소사,', '내 말은,', '허허,', '잠깐,'
+];
+
+export const NPC_CORE_VALUES_10K = [
+  '황금(돈)', '명예', '복수', '가족·혈연', '자유', '권력', '금지된 지식', '생존', '신앙', '비밀 사랑'
+];
+
+export const NPC_SECRETS_10K = [
+  '몰락 가문의 마지막 후예', '이중 스파이', '거액의 빚을 숨김', '금지된 비급을 몰래 소지',
+  '과거 동료를 배신한 전과', '원수의 가족을 몰래 보호 중', '불치의 내상을 감춤',
+  '가짜 신분으로 위장 중', '암시장 밀거래 주모자', '고대 유물의 열쇠를 가짐'
+];
+
 const SURNAMES = [
   '강', '고', '곽', '구', '권', '김', '남', '노', '류', '문', '민', '박', '배', '백', '서',
   '석', '선', '설', '성', '손', '송', '신', '심', '안', '양', '엄', '연', '오', '우', '유',
@@ -105,10 +142,22 @@ export function createLivingWorld10k({
   const allyId = new Int32Array(count).fill(-1);
   const rumorId = new Int16Array(count).fill(-1);
 
+  // 6-Axis Personality & Voice Genome Arrays (v3.1.0 — 50KB total)
+  const personalityIdx = new Uint8Array(count);
+  const speechIdx = new Uint8Array(count);
+  const catchphraseIdx = new Uint8Array(count);
+  const valueIdx = new Uint8Array(count);
+  const secretIdx = new Uint8Array(count);
+
   const rLen = regionNames.length;
   const fLen = factionNames.length;
   const roleLen = NPC_ROLES_10K.length;
   const traitLen = NPC_TRAITS_10K.length;
+  const persLen = NPC_PERSONALITIES_10K.length;
+  const speechLen = NPC_SPEECH_STYLES_10K.length;
+  const catchLen = NPC_CATCHPHRASES_10K.length;
+  const valLen = NPC_CORE_VALUES_10K.length;
+  const secLen = NPC_SECRETS_10K.length;
 
   for (let i = 0; i < count; i++) {
     regionIdx[i] = Math.floor(rng() * rLen);
@@ -132,6 +181,11 @@ export function createLivingWorld10k({
     else goalIdx[i] = rng() < 0.5 ? 5 : 0; // 생존·은신 / 거상
 
     emotionIdx[i] = traitIdx[i] === 1 || traitIdx[i] === 3 ? 1 : 0; // 야망 / 평온
+    personalityIdx[i] = Math.floor(rng() * persLen);
+    speechIdx[i] = Math.floor(rng() * speechLen);
+    catchphraseIdx[i] = Math.floor(rng() * catchLen);
+    valueIdx[i] = Math.floor(rng() * valLen);
+    secretIdx[i] = Math.floor(rng() * secLen);
   }
 
   // Pair up allies & seed a few initial rivalries among Notables so dynamic drama starts alive
@@ -183,6 +237,11 @@ export function createLivingWorld10k({
     rivalId,
     allyId,
     rumorId,
+    personalityIdx,
+    speechIdx,
+    catchphraseIdx,
+    valueIdx,
+    secretIdx,
     rumors: initialRumors,
     personalLogs: new Map(),
     worldFeed: [],
@@ -471,13 +530,44 @@ export function tickLivingWorld10k(sim, steps = 1) {
   };
 }
 
+export function generateNpc10kInstantBark(profile) {
+  if (!profile) return '';
+  const cp = profile.catchphrase || '';
+  const style = NPC_SPEECH_STYLES_10K[profile.speechIdx || 0] || NPC_SPEECH_STYLES_10K[0];
+  let core = '';
+  if (profile.emotion === '분노' && profile.rivalName) {
+    core = `${profile.rivalName} 그 녀석 목을 따기 전엔 못 멈춘`;
+  } else if (profile.emotion === '공포') {
+    core = `지금은 몸을 사려야 할 때`;
+  } else if (profile.knownRumor) {
+    core = `"${profile.knownRumor.slice(0, 26)}" 얘기 들었는가 모르겠`;
+  } else if (profile.goal === '거상 등극') {
+    core = `${profile.coreValue}만 확실하다면 거래는 얼마든지 가능하`;
+  } else if (profile.goal === '경지 돌파') {
+    core = `${profile.region}의 기운이 심상치 않으니 수련을 늦출 수 없`;
+  } else if (profile.goal === '비밀 탐색') {
+    core = `${profile.region} 뒷골목에 숨겨진 진실이 분명 있`;
+  } else {
+    core = `${profile.faction} 소속 ${profile.role}으로서 ${profile.coreValue}만큼은 절대 포기 못 하`;
+  }
+  const prefix = style.label === '소심한 더듬체' ? '저, 저기... ' : '';
+  return `${prefix}${cp} ${core}${style.end}`.replace(/\s+/g, ' ').trim();
+}
+
 export function getNpc10kProfile(sim, id) {
   if (!sim || id < 0 || id >= sim.count) return null;
   const alive = sim.hp[id] > 0;
   const rId = sim.rivalId[id];
   const aId = sim.allyId[id];
   const rmId = sim.rumorId[id];
-  return {
+  const sIdx = sim.speechIdx ? sim.speechIdx[id] : 0;
+  const speechObj = NPC_SPEECH_STYLES_10K[sIdx] || NPC_SPEECH_STYLES_10K[0];
+  const personality = sim.personalityIdx ? NPC_PERSONALITIES_10K[sim.personalityIdx[id]] : NPC_TRAITS_10K[sim.traitIdx[id]];
+  const catchphrase = sim.catchphraseIdx ? NPC_CATCHPHRASES_10K[sim.catchphraseIdx[id]] : '음,';
+  const coreValue = sim.valueIdx ? NPC_CORE_VALUES_10K[sim.valueIdx[id]] : '생존';
+  const secret = sim.secretIdx ? NPC_SECRETS_10K[sim.secretIdx[id]] : '';
+
+  const profile = {
     id,
     name: getNpc10kName(sim.nameSeed[id]),
     role: NPC_ROLES_10K[sim.roleIdx[id]],
@@ -486,6 +576,14 @@ export function getNpc10kProfile(sim, id) {
     region: sim.regionNames[sim.regionIdx[id] % sim.regionNames.length],
     state: NPC_STATES_10K[sim.stateIdx[id]],
     trait: NPC_TRAITS_10K[sim.traitIdx[id]],
+    personality,
+    speechIdx: sIdx,
+    speechStyle: speechObj.label,
+    speechRule: speechObj.rule,
+    catchphrase,
+    coreValue,
+    secret,
+    voiceGuide: `${personality} 성격 · ${speechObj.label} (${speechObj.rule}) · 말버릇 "${catchphrase}"`,
     goal: NPC_GOALS_10K[sim.goalIdx[id]],
     emotion: NPC_EMOTIONS_10K[sim.emotionIdx[id]],
     rivalId: rId,
@@ -502,6 +600,8 @@ export function getNpc10kProfile(sim, id) {
     tierLabel: sim.tier[id] === 1 ? '1계층·주연' : sim.tier[id] === 2 ? '2계층·네임드' : '3계층·시민',
     history: sim.personalLogs.get(id) || []
   };
+  profile.instantBark = generateNpc10kInstantBark(profile);
+  return profile;
 }
 
 export function promoteNpc10kToActiveStage(sim, id) {
@@ -531,7 +631,9 @@ export function queryNpcs10k(sim, { regionIdx = -1, query = '', limit = 12 } = {
       const role = NPC_ROLES_10K[sim.roleIdx[i]];
       const fac = sim.factionNames[sim.factionIdx[i] % sim.factionNames.length];
       const goal = NPC_GOALS_10K[sim.goalIdx[i]];
-      if (!name.includes(q) && !role.includes(q) && !fac.includes(q) && !goal.includes(q) && String(i) !== q) continue;
+      const pers = sim.personalityIdx ? NPC_PERSONALITIES_10K[sim.personalityIdx[i]] : '';
+      const sp = sim.speechIdx ? (NPC_SPEECH_STYLES_10K[sim.speechIdx[i]]?.label || '') : '';
+      if (!name.includes(q) && !role.includes(q) && !fac.includes(q) && !goal.includes(q) && !pers.includes(q) && !sp.includes(q) && String(i) !== q) continue;
     }
     out.push(getNpc10kProfile(sim, i));
   }

@@ -45,7 +45,7 @@ import {
   requestAIBetaReaders,
   requestAIDeAiPolish,
   mergeStoryMemory
-} from './ai.js?v=3.0.0';
+} from './ai.js?v=3.1.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -78,13 +78,13 @@ import {
   promoteNpc10kToActiveStage,
   injectPlayerRumor,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=2.3.0';
+} from './core/livingWorld10k.js?v=3.1.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=2.4.0';
+} from './core/engineRegistry.js?v=3.1.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1493,10 +1493,14 @@ function renderLivingWorld10kUI() {
         const rumorBadge = npc.knownRumor ? ' · 🗣️소문' : '';
         row.innerHTML = `
           <div class="sim10k-npc-info">
-            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)} · ${escapeHtml(npc.emotion)}</span></div>
+            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)} · ${escapeHtml(npc.personality)} · ${escapeHtml(npc.speechStyle)}</span></div>
             <div>🎯${escapeHtml(npc.goal)}${rivalBadge}${rumorBadge} · ⚔️${npc.power} · 💰${npc.gold}G</div>
+            <div style="font-size:0.69rem; color:var(--gold-bright); opacity:0.9; margin-top:2px;">“${escapeHtml(npc.instantBark || '')}”</div>
           </div>
         `;
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText = 'display:flex; flex-direction:column; gap:3px; flex-shrink:0;';
+
         const talkBtn = document.createElement('button');
         talkBtn.type = 'button';
         talkBtn.className = 'rewrite-btn';
@@ -1508,6 +1512,8 @@ function renderLivingWorld10kUI() {
           const promoted = promoteNpc10kToActiveStage(sim, npc.id);
           if (!promoted || !currentState) return;
           const mindFacts = [
+            `성격·말투: ${promoted.voiceGuide}`,
+            `가치관: ${promoted.coreValue}`,
             `장기 목표: ${promoted.goal}`,
             `현재 감정: ${promoted.emotion}`,
             promoted.rivalName ? `원수: ${promoted.rivalName}` : '',
@@ -1524,18 +1530,44 @@ function renderLivingWorld10kUI() {
               locationId: currentState.locationId,
               trust: promoted.emotion === '분노' || promoted.emotion === '경계' ? 30 : 48,
               isAlive: true,
-              goal: `${promoted.goal} (${promoted.trait}·${promoted.emotion} / 전투력 ${promoted.power}, 자산 ${promoted.gold}G)`,
+              voice: promoted.voiceGuide,
+              secret: promoted.secret,
+              goal: `${promoted.goal} (${promoted.personality}·${promoted.emotion} / 전투력 ${promoted.power}, 자산 ${promoted.gold}G)`,
               knownFacts: mindFacts
             });
           }
           renderLivingWorld10kUI();
           const mindPrompt = mindFacts.slice(0, 4).join(', ');
           handleAction(
-            `[지능형 NPC 주연 승격] 현장의 ${promoted.faction} 소속 ${promoted.role} '${promoted.name}'(성향: ${promoted.trait} / ${mindPrompt})에게 다가가 말을 건다.`,
+            `[지능형 NPC 주연 승격] 현장의 ${promoted.faction} 소속 ${promoted.role} '${promoted.name}'(${mindPrompt})에게 다가가 말을 건다.`,
             { stat: 'INF', dc: 12, tag: 'trust' }
           );
         });
-        row.appendChild(talkBtn);
+
+        const exportBtn = document.createElement('button');
+        exportBtn.type = 'button';
+        exportBtn.className = 'rewrite-btn';
+        exportBtn.style.padding = '2px 6px';
+        exportBtn.style.fontSize = '0.66rem';
+        exportBtn.textContent = '📚 집필';
+        exportBtn.title = '이 NPC의 고유 말투와 숨긴 비밀을 스튜디오 장편 기억장부(Story Bible)로 내보내기';
+        exportBtn.addEventListener('click', () => {
+          studioStoryBible = mergeChapterMemoryIntoBible(studioStoryBible, studioCurrentChapterIdx + 1, '', {
+            characterUpdates: [{
+              name: npc.name,
+              status: '생존',
+              note: `${npc.faction} ${npc.role} · 목표:${npc.goal} · 가치관:${npc.coreValue}`,
+              voice: `${npc.personality} / ${npc.speechStyle} (말버릇 "${npc.catchphrase}")`,
+              subtext: npc.secret
+            }]
+          });
+          saveSerialDraftToStorage();
+          showToast(`📚 '${npc.name}'의 고유 말투(${npc.speechStyle})와 비밀이 집필실 기억장부에 등록되었습니다!`);
+        });
+
+        btnWrap.appendChild(talkBtn);
+        btnWrap.appendChild(exportBtn);
+        row.appendChild(btnWrap);
         box.appendChild(row);
       }
     }

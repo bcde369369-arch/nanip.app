@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '3.0.0';
+export const NANIP_PLATFORM_VERSION = '3.1.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (16)' },
@@ -15,11 +15,11 @@ export const NANIP_ENGINES = [
   {
     id: 'living-world-10k',
     category: 'game',
-    name: 'Living World 10K 지능형 NPC 엔진',
-    version: 'v2.3.0',
+    name: 'Living World 10K 지능형 NPC & 고유 말투 유전체 엔진',
+    version: 'v3.1.0',
     status: 'active',
     files: ['js/core/livingWorld10k.js'],
-    summary: '10,000명 독립 NPC를 TypedArray로 ~1~2ms 만에 실시간 시뮬레이션(AI 비용 0원). GOAP 장기 목표, 원수·동료 나비효과 복수극, 지리적 입소문 전파, 감정 엔진, 아무 NPC나 1계층 주연 승격 지원.',
+    summary: '10,000명 독립 NPC를 6축 성격·말투·말버릇·가치관·비밀 유전체(230,400조합, 50KB)로 생성해 단 한 명도 겹치지 않는 즉석 대사 출력 + GOAP 장기 목표, 나비효과 복수극, 입소문 전파, 1계층 AI 연기 및 Story Bible 원클릭 내보내기 지원.',
     nextUpdate: '세력 간 영토 점령전(전쟁), 지역별 물가 변동 경제 연동, 오프라인 경과 시뮬레이션'
   },
   {

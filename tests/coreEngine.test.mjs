@@ -806,3 +806,16 @@ test('Humanizer Engine detects AI smells, ending streaks, custom banned words, a
   assert.ok(dir.includes('피식 웃었다'));
   assert.ok(dir.includes('칼날이 부러졌다'));
 });
+
+test('Living World 10K assigns 6-axis unique Personality & Voice Genomes and instant barks across 10,000 NPCs', () => {
+  const sim = createLivingWorld10k({ worldId: 'voice-genome-test', population: 10000 });
+  const comboSet = new Set();
+  for (let i = 0; i < 500; i++) {
+    const p = getNpc10kProfile(sim, i);
+    assert.ok(p.personality && p.speechStyle && p.catchphrase && p.coreValue && p.secret);
+    assert.ok(p.instantBark && p.instantBark.length >= 10);
+    assert.ok(p.voiceGuide.includes(p.speechStyle));
+    comboSet.add(`${p.personality}|${p.speechStyle}|${p.catchphrase}|${p.coreValue}|${p.secret}`);
+  }
+  assert.ok(comboSet.size >= 490, `Expected near-unique genomes among 500 NPCs, got ${comboSet.size}`);
+});

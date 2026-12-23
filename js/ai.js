@@ -169,7 +169,14 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId);
   const deadNpcs = (state.npcs || []).filter(n => !n.isAlive).map(n => n.name);
-  const npcText = localNpcs.map(n => `${n.name}(${n.faction || n.role}, 신뢰도 ${n.trust}/100, 목표:${n.goal})`).join(', ') || '현재 현장 NPC 없음';
+  const npcText = localNpcs.map(n => {
+    const voicePart = n.voice ? `, 말투:${n.voice}` : '';
+    const secretPart = n.secret ? `, 숨긴비밀:${n.secret}` : '';
+    return `${n.name}(${n.faction || n.role}, 신뢰도 ${n.trust}/100, 목표:${n.goal}${voicePart}${secretPart})`;
+  }).join(', ') || '현재 현장 NPC 없음';
+  const npcVoiceRule = localNpcs.some(n => n.voice)
+    ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하고, 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.'
+    : '';
   const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
   const topMems = retrieveRelevantMemories(state.memories || [], {
     queryText: userAction,
@@ -199,7 +206,7 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
 플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 골드 ${state.gold || 0}G)
 통합 6대 능력치: ${statText}
 현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
-현장 NPC: ${npcText}
+현장 NPC: ${npcText}${npcVoiceRule}
 절대 재등장 금지(사망 NPC): ${deadNpcs.join(', ') || '없음'}
 관련 장기 기억(Memory Brain):
 ${memoryText}
