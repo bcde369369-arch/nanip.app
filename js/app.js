@@ -36,7 +36,7 @@ import {
   requestAIRewriteText,
   requestAIPersonaFusion,
   mergeStoryMemory
-} from './ai.js?v=1.7.0';
+} from './ai.js?v=1.7.1';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -488,6 +488,10 @@ function formatDnaReportMarkdown(p) {
     `- 서술 시점: ${p.pov} | 문장 호흡: ${p.pacing}`,
     `- 대사 비중: ${p.dialogueStyle} | 분위기: ${p.mood}`,
     p.sampleLines?.[0] ? `\n> “${p.sampleLines[0]}”` : '',
+    p.synergySummary ? `\n## 🧪 AI 최적 시너지 융합 레시피\n${p.synergySummary}` : '',
+    Array.isArray(p.fusionRecipe) && p.fusionRecipe.length
+      ? p.fusionRecipe.map(r => `- **${r.book}** [${r.role}]: ${r.adopted}`).join('\n')
+      : '',
     p.worldRules ? `\n## ⚡ 세계관 & 능력 체계\n${p.worldRules}` : '',
     Array.isArray(p.glossary) && p.glossary.length
       ? `\n## 📚 세계관 고유 용어집\n${p.glossary.map(g => `- ${g}`).join('\n')}`
@@ -538,6 +542,19 @@ function renderExtractedPersonaCard() {
 
   const sampleHtml = p.sampleLines?.length
     ? `<blockquote class="dna-quote">“${escapeHtml(p.sampleLines[0])}”</blockquote>`
+    : '';
+
+  const fusionRecipeHtml = Array.isArray(p.fusionRecipe) && p.fusionRecipe.length
+    ? `<div class="dna-section">
+        <div class="dna-section-title">🧪 AI 최적 시너지 융합 레시피</div>
+        ${p.synergySummary ? `<div class="dna-detail-item" style="margin-bottom:6px; border-color:rgba(157,107,255,0.35);">${escapeHtml(p.synergySummary)}</div>` : ''}
+        <div class="dna-detail-list">${p.fusionRecipe.map(r => `
+          <div class="dna-detail-item">
+            <div class="dna-item-head"><b>📖 ${escapeHtml(r.book)}</b><span class="dna-tag">${escapeHtml(r.role)}</span></div>
+            <div class="dna-item-desc">${escapeHtml(r.adopted)}</div>
+          </div>
+        `).join('')}</div>
+      </div>`
     : '';
 
   const worldSection = (p.worldRules || (Array.isArray(p.writingTraits) && p.writingTraits.length) || (Array.isArray(p.glossary) && p.glossary.length))
@@ -623,6 +640,7 @@ function renderExtractedPersonaCard() {
         <div class="dna-meta-cell"><span>분위기</span><b>${escapeHtml(p.mood)}</b></div>
       </div>
       ${sampleHtml}
+      ${fusionRecipeHtml}
       ${worldSection}
       ${protHtml}
       ${facHtml}
@@ -2216,6 +2234,8 @@ function initEvents() {
               pov: aiFuse.pov || fused.pov,
               mood: aiFuse.mood || fused.mood,
               styleGuide: aiFuse.styleGuide || fused.styleGuide,
+              synergySummary: aiFuse.synergySummary || '',
+              fusionRecipe: Array.isArray(aiFuse.fusionRecipe) ? aiFuse.fusionRecipe : [],
               writingTraits: aiFuse.writingTraits?.length ? aiFuse.writingTraits : fused.writingTraits,
               styleRules: aiFuse.styleRules?.length ? aiFuse.styleRules : fused.styleRules,
               worldRules: aiFuse.worldRules || fused.worldRules
@@ -2356,6 +2376,8 @@ function initEvents() {
               pov: aiFuse.pov || fused.pov,
               mood: aiFuse.mood || fused.mood,
               styleGuide: aiFuse.styleGuide || fused.styleGuide,
+              synergySummary: aiFuse.synergySummary || '',
+              fusionRecipe: Array.isArray(aiFuse.fusionRecipe) ? aiFuse.fusionRecipe : [],
               writingTraits: aiFuse.writingTraits?.length ? aiFuse.writingTraits : fused.writingTraits,
               styleRules: aiFuse.styleRules?.length ? aiFuse.styleRules : fused.styleRules,
               worldRules: aiFuse.worldRules || fused.worldRules

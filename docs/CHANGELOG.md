@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.1] - 2026-12-23 (One-Click AI Optimal Synergy Auto-Fusion & Recipe Display)
+- **🧪 AI 최적 시너지 자동 융합 (`requestAIPersonaFusion`)**: 2~3권(예: 판타지·무협·공포)을 체크하고 버튼만 누르면 AI가 각 책의 최강 무기(호흡·액션 / 분위기·긴장감 / 대사·캐릭터 / 세계관·스케일)를 스스로 진단·배정하고, 서술 시점 통일 및 능력 체계 교통정리까지 자동 수행
+- **설정집 카드 `🧪 AI 최적 시너지 융합 레시피` 표시** 및 AI 집필 프롬프트 자동 연동
+- PWA `sw.js` v35, 자동 테스트 **21/21 통과**
+
 ## [1.7.0] - 2026-12-23 (Multi-Book Persona Fusion & Cumulative Learning)
 - **다중 소설 페르소나 융합 (`mergePersonasLocal`, `requestAIPersonaFusion`)**:
   - 보관함에 저장된 2권 이상의 소설 페르소나를 체크해 **AI 완전체 마스터 페르소나**로 융합

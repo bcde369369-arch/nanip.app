@@ -631,11 +631,11 @@
               <button id="deleteSavedPersonaBtn" type="button" class="pill-btn hidden" title="선택한 기억 삭제">삭제</button>
             </div>
             <div id="personaFusionPanel" class="fusion-panel hidden">
-              <div class="fusion-panel-title">🧬 다중 소설 페르소나 융합 (2개 이상 선택해 완전체 필체 생성)</div>
+              <div class="fusion-panel-title">🧪 다중 소설 AI 최적 시너지 융합 (2~3권 체크 → AI가 각 책의 최강 무기 자동 배정)</div>
               <div id="fusionCheckboxList" class="fusion-check-list"></div>
               <div class="persona-vault-controls" style="margin-top:8px;">
-                <input id="fusionMasterName" type="text" placeholder="융합 이름 (선택 · 예: 나만의 완전체 무협·판타지 문체)" />
-                <button id="runPersonaFusionBtn" type="button" class="btn btn-primary" style="flex:0 0 auto; padding:7px 12px; font-size:0.78rem;">✨ 완전체 융합</button>
+                <input id="fusionMasterName" type="text" placeholder="융합 이름 (선택 · 예: 다크 괴담 무협 판타지)" />
+                <button id="runPersonaFusionBtn" type="button" class="btn btn-primary" style="flex:0 0 auto; padding:7px 12px; font-size:0.78rem;">✨ AI 최적 조합 융합</button>
               </div>
             </div>
           </div>
@@ -878,9 +878,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v170') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v171') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v170', '1');
+        localStorage.setItem('nanip_sw_reset_v171', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -900,6 +900,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.7.0"></script>
+  <script type="module" src="./js/app.js?v=1.7.1"></script>
 </body>
 </html>

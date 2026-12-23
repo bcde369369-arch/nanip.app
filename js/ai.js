@@ -326,6 +326,9 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
   const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
     ? `\n작가 고유 문체 복제 규칙:\n- ${persona.styleRules.join('\n- ')}`
     : '';
+  const fusionHint = Array.isArray(persona.fusionRecipe) && persona.fusionRecipe.length
+    ? `\n[AI 최적 시너지 역할 배분]\n${persona.fusionRecipe.map(r => `- ${r.role}: ${r.adopted}`).join('\n')}`
+    : '';
   const worldRules = persona.worldRules
     ? `\n세계관 능력 체계: ${persona.worldRules}`
     : '';
@@ -389,7 +392,7 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     : '';
 
   const userPrompt = `제목: ${draftInput.title}
-추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${styleRules}${worldRules}${glossary}${passages}
+추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${styleRules}${fusionHint}${worldRules}${glossary}${passages}
 시점: ${draftInput.pov}
 장르: ${draftInput.genreLabel}
 소개: ${draftInput.premise}
@@ -504,15 +507,21 @@ export async function requestAIPersonaFusion(personas = [], settings) {
     })
     .join('\n\n');
 
-  const systemPrompt = `당신은 웹소설 문체 페르소나 융합 마스터입니다. 제공된 여러 책의 문체 DNA와 강점을 충돌 없이 하나로 융합해, 최상급 오리지널 '완전체 작가 페르소나'를 설계하세요.
+  const systemPrompt = `당신은 베스트셀러 웹소설 문체 페르소나 융합 디렉터입니다.
+제공된 여러 책(예: 판타지, 무협, 공포 등)의 문체 DNA와 샘플을 정밀 비교하여, 각 책에서 가장 뛰어난 무기(예: ⚡ 호흡·액션 / 🕯️ 분위기·긴장감 / 💬 대사·캐릭터 / 🏰 세계관·스케일)를 스스로 진단하고 자동으로 최적의 역할을 배분하세요.
+서로 다른 장르나 시점이 충돌하지 않도록 시점을 하나로 통일하고, 이질적인 능력 체계도 하나의 자연스러운 통합 법칙으로 교통정리하여 최상급 오리지널 '완전체 작가 페르소나'를 설계하세요.
 반드시 아래 JSON 형식으로만 응답하세요:
 {
-  "pov": "1인칭 또는 3인칭",
-  "mood": "융합된 분위기 키워드 (예: 비장·무협 · 치밀한 심리)",
+  "pov": "1인칭 또는 3인칭 (이 조합에 가장 잘 어울리는 통일 시점)",
+  "mood": "융합된 분위기 키워드 (예: 다크·괴담 무협 · 웅장한 판타지)",
+  "synergySummary": "이 책들의 조합이 왜 최상의 시너지를 내는지 1문장 요약",
+  "fusionRecipe": [
+    {"book": "책 이름", "role": "자동 배정 역할 (예: ⚡ 호흡·액션)", "adopted": "이 책에서 채택한 핵심 강점 1줄"}
+  ],
   "styleGuide": "각 책의 장점만 결합한 완전체 문체 핵심 가이드 1~2문장",
   "writingTraits": ["융합 문체 특징 1", "융합 문체 특징 2", "융합 문체 특징 3", "융합 문체 특징 4"],
   "styleRules": ["완전체 집필 규칙 1", "완전체 집필 규칙 2", "완전체 집필 규칙 3", "완전체 집필 규칙 4"],
-  "worldRules": "융합된 세계관 능력 체계 및 핵심 법칙 요약 1~2문장"
+  "worldRules": "서로 다른 장르의 능력 체계를 충돌 없이 하나로 통합한 세계관 핵심 법칙 1~2문장"
 }`;
 
   const userPrompt = `[융합 대상 페르소나 ${personas.length}종]\n${profilesText}`;
