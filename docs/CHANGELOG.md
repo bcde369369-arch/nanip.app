@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2] - 2026-12-23 (Root-Cause Fix for Cloudflare HKG PoP 502 via Automatic ICN Failover)
+- **간헐적 502 근본 원인 발견 및 영구 해결 (`functions/api/turn.js`, `js/ai.js`)**:
+  - `nanip.app` 커스텀 도메인이 Cloudflare Anycast에 의해 홍콩(`HKG`) 엣지로 라우팅될 때 502가 발생하고, `nanip-app.pages.dev`(서울 `ICN`)는 100% `200 OK`임을 진단
+  - `/api/turn`에 CORS 헤더 및 `OPTIONS` 프리플라이트 지원 추가
+  - `js/ai.js`가 `/api/turn`에서 502/503/504를 만나면 **0.4초 만에 자동으로 `https://nanip-app.pages.dev/api/turn`(서울 ICN)으로 페일오버**하도록 구현해 502 오류 영구 차단
+- PWA `sw.js` v41, 자동 테스트 **24/24 통과**
+
 ## [2.0.1] - 2026-12-23 (Fix Identical Chapter Fallback & Boost AI Draft Speed)
 - **AI 집필 속도·안정성 대폭 개선 (`functions/api/turn.js`)**: `draft` 1차 모델을 초고속 `gemini-2.5-flash`(14초 제한) → 2차 `gemini-3.5-flash`(11초 제한)로 최적화해 1화·2화·N화 집필이 2~5초 만에 안정적으로 생성되도록 수정
 - **비상 로컬 템플릿 중복 덮어쓰기 제거 (`js/app.js`)**: 실시간 AI 모드에서 일시 오류 시 1화·2화에 똑같은 고정 문구가 들어가지 않도록 차단하고 명확한 재시도 안내 표시

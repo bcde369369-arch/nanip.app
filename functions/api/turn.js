@@ -1,6 +1,20 @@
 // Cloudflare Pages Function: POST /api/turn
 // Unified Multi-AI Gateway: Google Gemini, OpenAI (ChatGPT), Anthropic (Claude)
-// Supports both server environment secrets and stateless BYOK proxy (solves Claude browser CORS).
+// Supports both server environment secrets and stateless BYOK proxy + cross-origin failover.
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
+
+function jsonRes(data, status = 200) {
+  return Response.json(data, { status, headers: CORS_HEADERS });
+}
+
+export async function onRequestOptions() {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
 
 function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel = '', envModel = '') {
   if (requestedModel) return [requestedModel, 'gemini-2.5-flash'];
@@ -131,7 +145,7 @@ export async function onRequestPost(context) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
+    return jsonRes({ error: 'Invalid JSON body' }, 400);
   }
 
   const {
@@ -146,7 +160,7 @@ export async function onRequestPost(context) {
   } = body || {};
 
   if (!systemPrompt || !userPrompt) {
-    return Response.json({ error: 'Missing prompt fields' }, { status: 400 });
+    return jsonRes({ error: 'Missing prompt fields' }, 400);
   }
 
   // 1) Stateless BYOK Relay (supports Gemini, OpenAI, and Claude with zero CORS issues)
@@ -160,38 +174,38 @@ export async function onRequestPost(context) {
       const models = resolveGeminiModelChain(tier, task, model, '');
       out = await callGemini({ apiKey: userApiKey, models, systemPrompt, userPrompt, jsonMode });
     }
-    if (!out.ok) return Response.json({ error: out.error }, { status: 502 });
-    return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (!out.ok) return jsonRes({ error: out.error }, 502);
+    return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
 
   // 2) Server Environment Secrets (respect requested provider if configured, else auto-fallback)
   if (provider === 'claude' && env.ANTHROPIC_API_KEY) {
     const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: model || env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
   if (provider === 'openai' && env.OPENAI_API_KEY) {
     const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: model || env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
   if (env.GEMINI_API_KEY) {
     const models = resolveGeminiModelChain(tier, task, model, env.GEMINI_MODEL || '');
     const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
     if (!env.OPENAI_API_KEY && !env.ANTHROPIC_API_KEY) {
-      return Response.json({ error: out.error }, { status: 502 });
+      return jsonRes({ error: out.error }, 502);
     }
   }
   if (env.ANTHROPIC_API_KEY) {
     const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
   if (env.OPENAI_API_KEY) {
     const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return Response.json({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
 
-  return Response.json(
+  return jsonRes(
     { error: 'No server AI key configured (set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY)' },
-    { status: 503 }
+    503
   );
 }

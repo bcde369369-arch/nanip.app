@@ -37,7 +37,7 @@ import {
   requestAIPersonaFusion,
   requestAIChapterMemorySync,
   mergeStoryMemory
-} from './ai.js?v=1.8.0';
+} from './ai.js?v=2.0.2';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,

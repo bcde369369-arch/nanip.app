@@ -58,10 +58,11 @@ function parseAIJson(text) {
 async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task = 'turn', settings }) {
   if (!settings || settings.mode === 'demo') return null;
 
-  // 1) Server Mode (Cloudflare Pages Secrets) with automatic fast-tier retry on transient 502/503/504
+  // 1) Server Mode (Cloudflare Pages Secrets) with automatic pages.dev ICN failover on HKG/edge 502
   if (settings.mode === 'server') {
-    const callServer = (tierOverride) =>
-      fetch('/api/turn', {
+    const BACKUP_TURN_URL = 'https://nanip-app.pages.dev/api/turn';
+    const callEndpoint = (url, tierOverride) =>
+      fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -74,9 +75,12 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
         })
       });
 
-    let res = await callServer();
+    let res = await callEndpoint('/api/turn');
     if (!res.ok && [502, 503, 504].includes(res.status)) {
-      res = await callServer('fast');
+      res = await callEndpoint(BACKUP_TURN_URL);
+    }
+    if (!res.ok && [502, 503, 504].includes(res.status)) {
+      res = await callEndpoint(BACKUP_TURN_URL, 'fast');
     }
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
