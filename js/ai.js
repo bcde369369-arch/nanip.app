@@ -1,6 +1,7 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
+import { TENSION_CURVES } from './core/storyBible.js';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -447,7 +448,10 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 
   const combatDetailRule = `\n[⚔️ 고밀도 전투 · 액션 · 대치 연출 규칙 (요약 절대 금지)]\n- "치열하게 싸웠다", "수십 합을 겨뤘다", "금세 제압했다" 같은 요약 문장을 절대 쓰지 마세요.\n- 전투·대치 장면에서는 반드시 (1) 보법과 거리 재기 → (2) 내공·마력·기운의 응집과 파동 → (3) 무기·초식·마법의 궤적과 파열음 → (4) 상대의 방어·회피·반격·지형 활용 → (5) 타격감·부상·거친 호흡·심리전까지 한 합 한 합 영화처럼 구체적으로 묘사하세요.`;
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${combatDetailRule}`;
+  const tensionSpec = TENSION_CURVES[options.tensionCurve] || TENSION_CURVES.wave;
+  const causalAndTensionRule = `\n[📈 긴장감 곡선 (${tensionSpec.label}) & 🔗 인과관계 추론 규칙]\n- ${tensionSpec.directive}\n- 이전 화의 사건과 인물들의 욕망이 이번 화의 선택과 갈등으로 논리적 인과관계를 이루며 자연스럽게 이어지게 설계하세요.`;
+
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${combatDetailRule}`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
     : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
@@ -619,6 +623,60 @@ ${openClues.length ? openClues.map(c => `- ${c}`).join('\n') : '없음'}
 
 [이번 화 본문]
 ${text.slice(0, 6000)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}
+
+export async function requestAISelfReflectionPolish(draftText, draftInput, settings) {
+  const text = (draftText || '').trim();
+  if (!text) return null;
+  const persona = draftInput.extractedPersona || {};
+  const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
+    ? `\n작가 고유 문체 규칙: ${persona.styleRules.join(' / ')}`
+    : '';
+  const refPassage = persona.samplePassages?.[0]
+    ? `\n[원작 문체 레퍼런스]\n${persona.samplePassages[0].slice(0, 380)}`
+    : '';
+
+  const systemPrompt = `당신은 대한민국 최정상급 웹소설 수석 편집자입니다. 아래 1차 초안을 (1) 사건 인과관계·개연성, (2) 긴장감과 전투·대사 생동감, (3) 원작 문체 페르소나 싱크로, (4) AI 상투어·중복 문장 제거 관점에서 스스로 비평한 뒤, 분량을 줄이지 말고 한 단계 더 날카롭고 몰입감 있는 최종 완성본으로 전면 퇴고하세요.
+마크다운이나 비평 해설 없이 오직 최종 완성된 소설 본문만 출력하세요.`;
+
+  const userPrompt = `제목: ${draftInput.title} | 시점: ${draftInput.pov}
+문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}
+
+[1차 초안 — 자가 비평 후 최종본으로 끌어올리세요]
+${text.slice(0, 7500)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
+}
+
+export async function requestAIConsistencyAudit(chapterText, bible, draftInput, settings) {
+  const text = (chapterText || '').trim();
+  if (!text) return null;
+  const deadList = (bible?.characterStates || []).filter(c => c.status === '사망').map(c => c.name);
+  const pins = (bible?.canonPins || []).join(' / ') || '없음';
+  const recentSums = (bible?.chapterSummaries || []).slice(-6).map(s => `${s.chapterNo}화: ${s.summary}`).join('\n') || '없음';
+
+  const systemPrompt = `당신은 장편 웹소설 설정 모순·개연성 전문 감수자입니다. 제공된 회차 본문을 장편 기억장부(Story Bible)와 비교해 개연성, 긴장감, 문체 밀도, 설정 일관성을 냉정하게 채점하고, 발견된 모순·캐릭터 붕괴·반복 표현과 구체적 수정안을 JSON으로 보고하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "overallScore": 0에서 100 사이 정수,
+  "scores": {"causality": 0~100, "tension": 0~100, "style": 0~100, "consistency": 0~100},
+  "issues": [
+    {"severity": "error 또는 warn", "title": "문제 요약", "detail": "구체적 원인", "fix": "추천 수정 방향 1줄"}
+  ],
+  "strengths": ["잘 쓰인 장점 1", "장점 2"]
+}`;
+
+  const userPrompt = `[영구 고정 설정] ${pins}
+[사망 인물 (재등장 금지)] ${deadList.join(', ') || '없음'}
+[최근 회차 요약]
+${recentSums}
+[검수할 현재 화 본문]
+${text.slice(0, 6500)}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;

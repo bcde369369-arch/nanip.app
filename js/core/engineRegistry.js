@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '2.5.0';
+export const NANIP_PLATFORM_VERSION = '2.6.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (15)' },
@@ -107,11 +107,11 @@ export const NANIP_ENGINES = [
   {
     id: 'ai-coauthor-10k',
     category: 'studio',
-    name: '1만 자 4막 연쇄 집필 & AI 공동작가',
-    version: 'v2.1.1',
+    name: '1만 자 4막 연쇄 집필 & Story Brain AI 공동작가',
+    version: 'v2.6.0',
     status: 'active',
-    files: ['js/ai.js'],
-    summary: '버튼 1번으로 4막(+보너스 막) 자동 연쇄 집필해 최소 1만 자 완성, 합 단위 고밀도 전투 연출, 다음 전개 3갈래 추천, AI 편집자 4종 퇴고(긴장감·대사·묘사·문체).',
+    files: ['js/ai.js', 'js/core/storyBible.js'],
+    summary: '버튼 1번으로 1만 자 4막 연쇄 집필 + 고밀도 전투 공방 연출, 작가 집중 직접 집필실 & 메모 최우선 반영, 자가 비평 2단 퇴고 루프(Self-Reflection), 긴장감 곡선 4종, 설정 모순·개연성 자동 검수기, 다음 전개 3갈래 추천.',
     nextUpdate: '선택 문단 인라인 비교(수정 전/후 Diff) 및 대사 톤 전용 보정'
   },
   {

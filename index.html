@@ -825,6 +825,16 @@
                 <option value="standard">📖 표준 1화 (2,200~3,000자)</option>
                 <option value="short">⚡ 짧은 장면 (900~1,300자)</option>
               </select>
+              <select id="studioTensionCurve" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.32); color:#6ee7b7;" title="긴장감 곡선 선택">
+                <option value="wave">🌊 정석 완급 (이완→위기→절정)</option>
+                <option value="storm">🔥 폭풍 액션 (고긴장 연속)</option>
+                <option value="mystery">🕵️ 미스터리·복선 빌드업</option>
+                <option value="emotion">💔 감정·인물 심화</option>
+              </select>
+              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:var(--gold-bright); margin:0; cursor:pointer;" title="초안 작성 후 수석 편집자 AI가 스스로 채점·개선하는 2단 사고 루프">
+                <input id="selfReflectionCheck" type="checkbox" style="width:auto;" />
+                🧠 자가 비평 2단 퇴고
+              </label>
               <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
               <button id="aiContinueSceneBtn" class="hero-roll-btn" type="button">➕ 다음 장면 이어쓰기</button>
               <button id="aiSuggestPlotsBtn" class="hero-roll-btn" type="button">💡 다음 전개 3갈래</button>
@@ -904,7 +914,9 @@
               <button type="button" class="rewrite-btn" data-rewrite="dialogue">💬 대사 살리기</button>
               <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 묘사 확장</button>
               <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체 다듬기</button>
+              <button id="auditConsistencyBtn" type="button" class="rewrite-btn active-ai" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
             </div>
+            <div id="consistencyAuditBox" class="story-memory-bar hidden" style="margin-top:8px;"></div>
             <p class="field-help" style="margin:4px 0 0;">팁: 본문 일부를 드래그해 선택하고 퇴고 버튼을 누르면 해당 구간만, 선택하지 않으면 마지막 장면을 다듬어 줍니다.</p>
           </div>
           <div id="rpgPreviewBox" class="omen-box" style="font-size:0.8rem;">
@@ -1028,9 +1040,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v250') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v260') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v250', '1');
+        localStorage.setItem('nanip_sw_reset_v260', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1050,6 +1062,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.5.0"></script>
+  <script type="module" src="./js/app.js?v=2.6.0"></script>
 </body>
 </html>

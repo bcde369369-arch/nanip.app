@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.0] - 2026-12-24 (Story Brain Upgrade: Self-Reflection Critic Loop, Tension Curve & Consistency Validator)
+- **🧠 자가 비평 2단 자동 퇴고 루프 (`requestAISelfReflectionPolish`)**: `🧠 자가 비평 2단 퇴고` 체크 시 1차 초안 작성 후 수석 편집자 AI가 개연성·긴장감·원작 문체·중복 표현을 스스로 채점하고 최종 완성본으로 끌어올림
+- **📈 긴장감 곡선 4종 (`TENSION_CURVES`) + 🔗 인과관계 추론 규칙**: `🌊 정석 완급` · `🔥 폭풍 액션` · `🕵️ 미스터리·복선` · `💔 감정·인물 심화` 선택 지원
+- **🔍 설정 모순 · 개연성 자동 검수기 (`runLocalConsistencyAudit`, `requestAIConsistencyAudit`)**: 장편 기억장부(Story Bible)와 비교해 사망 인물 재등장, 캐붕, AI 상투어를 자동 채점·리포트
+- PWA `sw.js` v50, 자동 테스트 **28/28 통과**
+
 ## [2.5.0] - 2026-12-24 (Author Focused Writing Desk & Direct Author Note Injection)
 - **✍️ 작가 직접 집필실 (`🤖 AI 협업 집필` ↔ `✍️ 작가 직접 집필실` 전환 탭)**:
   - 집중 모드 클릭 시 복잡한 AI 패널을 숨기고 명조체 대형 직접 집필 공간으로 전환 (공백 포함/제외 글자 수 · 200자 원고지 매수 · 예상 읽기 시간 실시간 표시)

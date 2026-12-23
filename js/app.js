@@ -37,16 +37,19 @@ import {
   requestAIRewriteText,
   requestAIPersonaFusion,
   requestAIChapterMemorySync,
+  requestAISelfReflectionPolish,
+  requestAIConsistencyAudit,
   mergeStoryMemory
-} from './ai.js?v=2.5.0';
+} from './ai.js?v=2.6.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
   mergeChapterMemoryIntoBible,
   compressArcsIfNeeded,
   buildLongFormContextPrompt,
+  runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=1.9.0';
+} from './core/storyBible.js?v=2.6.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -1115,6 +1118,8 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     longFormContext: buildLongFormContextPrompt(studioStoryBible, studioChapters, studioCurrentChapterIdx, ragHint),
     styleStrength: $('studioStyleStrength')?.value || 'strong',
     draftLength: $('studioDraftLength')?.value || 'standard',
+    tensionCurve: $('studioTensionCurve')?.value || 'wave',
+    selfReflection: Boolean($('selfReflectionCheck')?.checked),
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,
@@ -3090,6 +3095,13 @@ function initEvents() {
           showToast('⚠️ AI 응답이 비어 있습니다. 다시 한 번 눌러주세요.');
           return;
         }
+        if (opts.selfReflection) {
+          btn.textContent = '🧠 자가 비평 2단 퇴고 중...';
+          try {
+            const polished = await requestAISelfReflectionPolish(text, chapterDraft, aiSettings);
+            if (polished && polished.length >= text.length * 0.6) text = polished;
+          } catch {}
+        }
       } else {
         text = generateDraftPrologue(chapterDraft);
       }
@@ -3129,6 +3141,59 @@ function initEvents() {
   $('directContinueAiBtn')?.addEventListener('click', () => runStudioAiWrite('continue'));
   $('directPolishAiBtn')?.addEventListener('click', () => {
     document.querySelector('.rewrite-btn[data-rewrite="style"]')?.click();
+  });
+
+  $('auditConsistencyBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const ch = studioChapters[studioCurrentChapterIdx];
+    const text = (ch?.content || '').trim();
+    if (!text) {
+      showToast('먼저 검수할 본문을 쓰거나 AI 집필을 실행해 주세요.');
+      return;
+    }
+    const btn = $('auditConsistencyBtn');
+    const box = $('consistencyAuditBox');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '🔍 개연성·모순 분석 중...';
+    try {
+      const localAudit = runLocalConsistencyAudit(text, studioStoryBible);
+      let aiAudit = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          aiAudit = await requestAIConsistencyAudit(text, studioStoryBible, getStudioDraftData(), aiSettings);
+        } catch {}
+      }
+      const overall = aiAudit?.overallScore ?? localAudit.score;
+      const mergedIssues = [...(localAudit.issues || []), ...(aiAudit?.issues || [])];
+      const scoresRow = aiAudit?.scores
+        ? `<div style="color:var(--gold-bright);">개연성 ${aiAudit.scores.causality} · 긴장감 ${aiAudit.scores.tension} · 문체 ${aiAudit.scores.style} · 설정 일관성 ${aiAudit.scores.consistency}</div>`
+        : '';
+      const issuesHtml = mergedIssues.length
+        ? mergedIssues.map(it => `<div class="bible-row"><span>${it.severity === 'error' ? '🚨' : '⚠️'} <b>${escapeHtml(it.title)}</b> — ${escapeHtml(it.detail)}${it.fix ? ` <i>(해결: ${escapeHtml(it.fix)})</i>` : ''}</span></div>`).join('')
+        : '<div class="bible-row"><span>✅ 설정 모순이나 치명적 개연성 오류가 발견되지 않았습니다!</span></div>';
+      const strengthsHtml = aiAudit?.strengths?.length
+        ? `<div style="margin-top:4px; color:#6ee7b7;">👍 강점: ${aiAudit.strengths.map(s => escapeHtml(s)).join(' / ')}</div>`
+        : '';
+
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="story-memory-head">
+            <span>🔍 Story Brain 검수 리포트 — 종합 ${overall}점 / 100점</span>
+            <button id="closeAuditBoxBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+          </div>
+          ${scoresRow}
+          ${issuesHtml}
+          ${strengthsHtml}
+        `;
+        $('closeAuditBoxBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+      }
+      showToast(`🔍 설정 모순·개연성 검수 완료! (종합 ${overall}점)`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
   });
 
   $('studioPrologue').addEventListener('input', () => {

@@ -598,6 +598,8 @@ import {
   compressArcsIfNeeded,
   retrieveRelevantPastChapters,
   buildLongFormContextPrompt,
+  TENSION_CURVES,
+  runLocalConsistencyAudit,
   compileChaptersToText
 } from '../js/core/storyBible.js';
 import { serializeProjectBackup, parseProjectBackup } from '../js/core/serialStorage.js';
@@ -735,4 +737,16 @@ test('Admin Engine Registry catalogs all 15 active core engines and exports mark
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
+});
+
+test('Story Brain Consistency Validator detects dead character reappearance and AI cliches', () => {
+  assert.equal(Object.keys(TENSION_CURVES).length, 4);
+  const bible = mergeChapterMemoryIntoBible(createEmptyStoryBible(), 1, '1화', {
+    characterUpdates: [{ name: '흑기사단장', status: '사망', note: '1화 사망' }]
+  });
+  const badDraft = '흑기사단장이 웃으며 검을 뽑았다. 순간 정적이 흘렀다. 알 수 없는 기운이 감돌았다.';
+  const audit = runLocalConsistencyAudit(badDraft, bible);
+  assert.ok(audit.score < 80);
+  assert.ok(audit.issues.some(i => i.severity === 'error' && i.title.includes('흑기사단장')));
+  assert.ok(audit.issues.some(i => i.title.includes('AI 상투적 표현')));
 });

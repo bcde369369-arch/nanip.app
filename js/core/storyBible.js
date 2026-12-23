@@ -250,6 +250,81 @@ export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex
   return sections.join('\n\n');
 }
 
+export const TENSION_CURVES = {
+  wave: {
+    label: '🌊 정석 완급 (이완→위기→절정)',
+    directive: '초반에는 차분한 분위기와 대사로 숨을 고른 뒤, 중반부터 불길한 징조와 갈등을 계단식으로 끌어올리고 후반에 강한 절정과 절단신공으로 마무리하세요.'
+  },
+  storm: {
+    label: '🔥 폭풍 액션 (고긴장 연속)',
+    directive: '첫 문장부터 숨 돌릴 틈 없는 위기와 격전으로 몰아붙이세요. 빠른 호흡, 연속된 공방, 치명적 변수와 역전으로 독자의 심박수를 끝까지 끌어올리세요.'
+  },
+  mystery: {
+    label: '🕵️ 미스터리·복선 빌드업',
+    directive: '직접적인 싸움보다 엇갈리는 증언, 숨겨진 단서, 인물들의 속내와 심리전에 집중하세요. 겉과 속이 다른 복선을 촘촘히 깔고 마지막에 소름 돋는 반전을 배치하세요.'
+  },
+  emotion: {
+    label: '💔 감정·인물 심화',
+    directive: '인물 간의 갈등, 과거의 상처, 신뢰와 배신의 미묘한 감정선을 깊은 대사와 시선·침묵 묘사로 섬세하게 파고들어 여운이 남게 쓰세요.'
+  }
+};
+
+const AI_CLICHE_PATTERNS = [
+  '순간 정적이 흘렀다',
+  '알 수 없는 기운',
+  '심장이 두근거렸다',
+  '인 듯했다',
+  '형언할 수 없는'
+];
+
+export function runLocalConsistencyAudit(chapterText = '', rawBible = null) {
+  const text = String(chapterText || '').trim();
+  const bible = normalizeStoryBible(rawBible);
+  const issues = [];
+  let score = 100;
+
+  // 1. Dead character reappearance check
+  const deadChars = bible.characterStates.filter(c => c.status === '사망');
+  for (const dc of deadChars) {
+    if (!dc.name) continue;
+    const hitRe = new RegExp(`${dc.name}[이가은는]\\s*(?:말했|말하|외쳤|외치|웃었|웃으|검을|공격|다가|나타|서\\s*있)`);
+    if (hitRe.test(text)) {
+      issues.push({
+        severity: 'error',
+        title: `사망 인물 재등장 의심: ${dc.name}`,
+        detail: `기억장부에 '${dc.name}'은(는) ${dc.updatedChapter || '?'}화에서 사망 처리되어 있습니다. 회상 장면이 아니라면 수정이 필요합니다.`
+      });
+      score -= 22;
+    }
+  }
+
+  // 2. AI cliché & repetition check
+  const foundCliches = AI_CLICHE_PATTERNS.filter(p => text.includes(p));
+  if (foundCliches.length >= 2) {
+    issues.push({
+      severity: 'warn',
+      title: `AI 상투적 표현 감지 (${foundCliches.length}종)`,
+      detail: `감지된 표현: ${foundCliches.join(', ')} — 감각적·구체적 행동 묘사로 바꾸면 필력이 확 올라갑니다.`
+    });
+    score -= foundCliches.length * 5;
+  }
+
+  // 3. Very short draft warning
+  if (text.length > 0 && text.length < 400) {
+    issues.push({
+      severity: 'warn',
+      title: '회차 분량 부족',
+      detail: `현재 ${text.length}자입니다. [➕ 다음 장면 이어쓰기]나 [🔥 1만 자 풀 1화] 모드로 장면을 확장해 보세요.`
+    });
+    score -= 8;
+  }
+
+  return {
+    score: Math.max(20, Math.min(100, score)),
+    issues
+  };
+}
+
 export function compileChaptersToText(chapters = []) {
   const list = (chapters || []).filter(c => (c?.content || '').trim().length > 0);
   if (!list.length) return '';
