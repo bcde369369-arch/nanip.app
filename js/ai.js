@@ -316,6 +316,39 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: res.modelUsed || '' };
 }
 
+export const ACT_BLUEPRINTS_10K = [
+  {
+    actNo: 1,
+    totalActs: 4,
+    label: '1막 · 도입·발단',
+    instruction: '배경의 오감각 묘사, 주인공의 현재 상황과 목표, 불길한 징조와 첫 조우를 깊이 있게 전개하세요. 아직 사건을 끝내지 말고 긴장을 끌어올리며 다음 막으로 넘기세요.'
+  },
+  {
+    actNo: 2,
+    totalActs: 4,
+    label: '2막 · 전개·대치·전초전',
+    instruction: '등장인물 간의 팽팽한 대사 티키타카, 단서·음모 파악, 적대 세력과의 첫 대치 및 전초전(탐색 공방)을 구체적으로 묘사하세요. 아직 결말을 내지 마세요.'
+  },
+  {
+    actNo: 3,
+    totalActs: 4,
+    label: '3막 · 본격 격전·초식 공방',
+    instruction: '본격적인 격전과 위기를 한 합 한 합 슬로우 모션처럼 세밀하게 전개하세요. 보법·거리·기운/마력 응집·무기 궤적·파열음·회피·부상·거친 호흡·심리전을 절대 요약하지 말고 극대화해 묘사하세요.'
+  },
+  {
+    actNo: 4,
+    totalActs: 4,
+    label: '4막 · 결착·반전·절단신공',
+    instruction: '결정적 반전과 필살기/기지로 전투나 위기를 극적으로 결착 짓고, 여파와 대가, 그리고 다음 화를 누르지 않고는 못 배기는 강렬한 절단신공(클리프행어)으로 회차를 마무리하세요.'
+  },
+  {
+    actNo: 5,
+    totalActs: 5,
+    label: '보너스 막 · 여파·새 떡밥',
+    instruction: '직전 결착의 여파를 수습하는 인물들의 대사·심리 변화, 숨겨진 진실의 단서, 그리고 더 거대한 다음 위기를 암시하는 소름 돋는 엔딩 훅으로 분량을 풍성하게 완성하세요.'
+  }
+];
+
 export async function requestAIDraftPrologue(draftInput, settings, options = {}) {
   const persona = draftInput.extractedPersona || {};
   const styleStrength = options.styleStrength || 'strong';
@@ -391,14 +424,22 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
   const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
   const chapterLabel = options.chapterTitle || `제${options.chapterNumber || 1}화`;
   const lengthMode = options.draftLength || 'standard';
+  const actPlan = options.actPlan || null;
   const lengthSpec =
-    lengthMode === 'long'
-      ? { label: '공백 포함 3,800~5,000자 (최소 3,500자 이상, 18~28문단)', detail: '장면 전환, 대화 티키타카, 심리·감각·액션 묘사를 아끼지 말고 진짜 상업 연재 웹소설 1화 분량으로 아주 길고 풍성하게 집필하세요. 절대로 요약하거나 일찍 끝내지 마세요.' }
+    actPlan
+      ? {
+          label: '공백 포함 2,600~3,400자 (최소 2,400자 이상, 18~26문단)',
+          detail: `[연쇄 집필 ${actPlan.label}] ${actPlan.instruction} 절대로 짧게 요약하거나 일찍 끝내지 마세요.`
+        }
+      : lengthMode === 'long'
+      ? { label: '공백 포함 3,800~5,000자 (최소 3,500자 이상, 20~30문단)', detail: '장면 전환, 대화 티키타카, 심리·감각·전투 공방 묘사를 아끼지 말고 상업 연재 웹소설 1화 분량으로 아주 길고 풍성하게 집필하세요. 절대로 요약하거나 일찍 끝내지 마세요.' }
       : lengthMode === 'short'
       ? { label: '공백 포함 900~1,300자 (6~9문단)', detail: '밀도 있고 속도감 있게 한 장면을 완성하세요.' }
-      : { label: '공백 포함 2,000~2,800자 (최소 1,800자 이상, 12~18문단)', detail: '도입 → 탐색/대화 → 갈등 심화 → 클라이맥스·절단신공까지 충분한 호흡과 대사, 감각 묘사를 담아 상업 웹소설 1화답게 풍성하게 집필하세요. 절대로 1,000자 미만으로 짧게 끝내지 마세요.' };
+      : { label: '공백 포함 2,200~3,000자 (최소 2,000자 이상, 14~20문단)', detail: '도입 → 탐색/대화 → 갈등 심화 → 클라이맥스·절단신공까지 충분한 호흡과 대사, 감각 묘사를 담아 상업 웹소설 1화답게 풍성하게 집필하세요.' };
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 인물 간 대사와 갈등·위기 상승 → (3) 다음 화가 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.`;
+  const combatDetailRule = `\n[⚔️ 고밀도 전투 · 액션 · 대치 연출 규칙 (요약 절대 금지)]\n- "치열하게 싸웠다", "수십 합을 겨뤘다", "금세 제압했다" 같은 요약 문장을 절대 쓰지 마세요.\n- 전투·대치 장면에서는 반드시 (1) 보법과 거리 재기 → (2) 내공·마력·기운의 응집과 파동 → (3) 무기·초식·마법의 궤적과 파열음 → (4) 상대의 방어·회피·반격·지형 활용 → (5) 타격감·부상·거친 호흡·심리전까지 한 합 한 합 영화처럼 구체적으로 묘사하세요.`;
+
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${combatDetailRule}`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
     : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;

@@ -781,8 +781,9 @@
                 <option value="balanced">🌿 자연스럽게 참고</option>
               </select>
               <select id="studioDraftLength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(157,107,255,0.12); border:1px solid rgba(157,107,255,0.35); color:#e9d5ff;">
-                <option value="standard">📖 표준 1화 (2,000~2,800자)</option>
-                <option value="long">📚 대장편 풀 1화 (4,000~5,000자)</option>
+                <option value="epic10k">🔥 1만 자 풀 1화 (4막 연쇄 · 전투 디테일)</option>
+                <option value="long">📚 장편 1화 (3,500~5,000자)</option>
+                <option value="standard">📖 표준 1화 (2,200~3,000자)</option>
                 <option value="short">⚡ 짧은 장면 (900~1,300자)</option>
               </select>
               <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
@@ -825,6 +826,10 @@
               </div>
             </div>
           </details>
+          <div id="aiChainStatusBar" class="story-memory-bar hidden" style="flex-direction:row; justify-content:space-between; align-items:center;">
+            <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
+            <button id="aiChainStopBtn" type="button" class="rewrite-btn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">⏹️ 중지</button>
+          </div>
           <div class="field">
             <textarea
               id="studioPrologue"
@@ -964,9 +969,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v203') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v210') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v203', '1');
+        localStorage.setItem('nanip_sw_reset_v210', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -986,6 +991,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.0.3"></script>
+  <script type="module" src="./js/app.js?v=2.1.0"></script>
 </body>
 </html>

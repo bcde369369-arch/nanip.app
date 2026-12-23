@@ -474,7 +474,7 @@ test('Korean NLP extractor rejects false positives (아파, 이끌어줄, 보이
   assert.ok(names.includes('우솔'), 'Real character name 우솔 should be extracted');
 });
 
-import { buildWholeBookExcerpt, AI_MODEL_CATALOG, mergeStoryMemory } from '../js/ai.js';
+import { buildWholeBookExcerpt, AI_MODEL_CATALOG, ACT_BLUEPRINTS_10K, mergeStoryMemory } from '../js/ai.js';
 
 test('Whole-book Story DNA sampler reads 100% of medium novels and samples 8 uniform segments of huge novels', () => {
   const shortBook = '가'.repeat(12000);
@@ -682,4 +682,10 @@ test('Viewport-aware reader pagination scales cleanly between mobile phone and d
 
   assert.ok(mobileBudget >= 180 && mobileBudget < pcSingle, 'Mobile page budget should be smaller than desktop');
   assert.ok(pcLargeFont < pcSingle, 'Larger font and wider margin should reduce characters per page');
+});
+
+test('10,000-char 4-act chaining blueprint defines 도입, 전개/전초전, 본격 격전, 결착, and bonus act', () => {
+  assert.equal(ACT_BLUEPRINTS_10K.length, 5);
+  assert.ok(ACT_BLUEPRINTS_10K[2].instruction.includes('보법'));
+  assert.ok(ACT_BLUEPRINTS_10K[3].instruction.includes('절단신공'));
 });

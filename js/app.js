@@ -27,6 +27,7 @@ import {
 } from './engine.js?v=1.3.3';
 import {
   AI_MODEL_CATALOG,
+  ACT_BLUEPRINTS_10K,
   loadAISettings,
   saveAISettings,
   requestAITurn,
@@ -37,7 +38,7 @@ import {
   requestAIPersonaFusion,
   requestAIChapterMemorySync,
   mergeStoryMemory
-} from './ai.js?v=2.0.3';
+} from './ai.js?v=2.1.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -2784,6 +2785,12 @@ function initEvents() {
     }
   });
 
+  let studioWriteAbortFlag = false;
+  $('aiChainStopBtn')?.addEventListener('click', () => {
+    studioWriteAbortFlag = true;
+    showToast('⏹️ 현재 막이 끝나는 대로 연쇄 집필을 중지합니다.');
+  });
+
   async function runStudioAiWrite(mode = 'draft', directiveOverride = '') {
     const d = getStudioDraftData();
     const curChapterText = $('studioPrologue').value.trim();
@@ -2794,13 +2801,60 @@ function initEvents() {
       return;
     }
     const opts = buildInjectOptions(mode, directiveOverride);
+    const useLiveAi = aiSettings.mode === 'byok' || aiSettings.mode === 'server';
+    const isEpic10k = !isContinue && opts.draftLength === 'epic10k' && useLiveAi;
+
     const btn = isContinue ? $('aiContinueSceneBtn') : $('aiDraftWriteBtn');
     const origLabel = btn.textContent;
     btn.disabled = true;
-    btn.textContent = isContinue ? '➕ 이어쓰는 중...' : '✨ 집필 중...';
+    btn.textContent = isEpic10k ? '🔥 1만 자 연쇄 집필 중...' : isContinue ? '➕ 이어쓰는 중...' : '✨ 집필 중...';
+    studioWriteAbortFlag = false;
+
     try {
+      if (isEpic10k) {
+        const bar = $('aiChainStatusBar');
+        const barText = $('aiChainStatusText');
+        if (bar) bar.classList.remove('hidden');
+        let accText = '';
+        const chNo = studioCurrentChapterIdx + 1;
+
+        for (let i = 0; i < ACT_BLUEPRINTS_10K.length; i++) {
+          if (studioWriteAbortFlag) break;
+          // Act 5 is an automatic bonus act only if we haven't reached 10,000 chars yet
+          if (i === 4 && accText.length >= 10000) break;
+
+          const act = ACT_BLUEPRINTS_10K[i];
+          if (barText) {
+            barText.textContent = `🎬 제${chNo}화 [${act.label}] 집필 중... (현재 ${accText.length.toLocaleString()} / 10,000자)`;
+          }
+          const actOpts = {
+            ...opts,
+            mode: i === 0 ? 'draft' : 'continue',
+            actPlan: act
+          };
+          const actDraft = { ...chapterDraft, prologue: accText.slice(-1800) };
+          let chunk = null;
+          try {
+            chunk = await requestAIDraftPrologue(actDraft, aiSettings, actOpts);
+          } catch (err) {
+            showToast(`⚠️ ${act.label} 집필 중 오류 (${err.message}) — 지금까지 작성된 ${accText.length.toLocaleString()}자를 유지합니다.`);
+            break;
+          }
+          if (!chunk) break;
+          accText = accText ? `${accText}\n\n${chunk.trim()}` : chunk.trim();
+          $('studioPrologue').value = accText;
+          syncCurrentChapterFromDom();
+          renderStudioChaptersUI();
+          saveSerialDraftToStorage();
+        }
+        if (bar) bar.classList.add('hidden');
+        if (accText) {
+          showToast(`🔥 제${chNo}화 연쇄 집필 완료! (총 ${accText.length.toLocaleString()}자)`);
+        }
+        return;
+      }
+
       let text = null;
-      const useLiveAi = aiSettings.mode === 'byok' || aiSettings.mode === 'server';
       if (useLiveAi) {
         try {
           text = await requestAIDraftPrologue(chapterDraft, aiSettings, opts);
@@ -2828,9 +2882,10 @@ function initEvents() {
       showToast(
         isContinue
           ? `➕ 제${chNo}화 다음 장면이 이어졌습니다!${extraMsg}`
-          : `✨ 제${chNo}화 AI 집필이 완료되었습니다!${extraMsg}`
+          : `✨ 제${chNo}화 AI 집필이 완료되었습니다! (${text.length.toLocaleString()}자)${extraMsg}`
       );
     } finally {
+      if ($('aiChainStatusBar')) $('aiChainStatusBar').classList.add('hidden');
       btn.disabled = false;
       btn.textContent = origLabel;
     }
