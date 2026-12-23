@@ -44,16 +44,20 @@ export function mergeChapterMemoryIntoBible(prevBible, chapterNo, chapterTitle, 
       if (!name) continue;
       const status = ['생존', '부상', '실종', '사망'].includes(u.status) ? u.status : '생존';
       const note = String(u.note || '').trim();
+      const voice = String(u.voice || '').trim();
+      const subtext = String(u.subtext || '').trim();
       const idx = bible.characterStates.findIndex(c => c.name === name);
       if (idx >= 0) {
         bible.characterStates[idx] = {
           name,
           status: bible.characterStates[idx].status === '사망' ? '사망' : status,
           note: note || bible.characterStates[idx].note,
+          voice: voice || bible.characterStates[idx].voice || '',
+          subtext: subtext || bible.characterStates[idx].subtext || '',
           updatedChapter: chapterNo
         };
       } else {
-        bible.characterStates.push({ name, status, note, updatedChapter: chapterNo });
+        bible.characterStates.push({ name, status, note, voice, subtext, updatedChapter: chapterNo });
       }
     }
   }
@@ -227,6 +231,14 @@ export function buildLongFormContextPrompt(rawBible, chapters = [], currentIndex
       );
     }
     sections.push(`[인물 생존 · 상태 장부]\n${lines.join('\n')}`);
+
+    const voiced = alive.filter(c => c.voice || c.subtext);
+    if (voiced.length) {
+      sections.push(
+        `[🎭 캐릭터별 고유 말투 & 속내 규칙 — 대사 작성 시 캐릭터별 말투를 명확히 구분하세요]\n` +
+        voiced.map(c => `- ${c.name}: 말투(${c.voice || '기본'})${c.subtext ? ` / 숨겨진 속내(${c.subtext})` : ''}`).join('\n')
+      );
+    }
   }
 
   // Layer 5: Unresolved foreshadowing & world changes

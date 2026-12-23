@@ -749,4 +749,11 @@ test('Story Brain Consistency Validator detects dead character reappearance and 
   assert.ok(audit.score < 80);
   assert.ok(audit.issues.some(i => i.severity === 'error' && i.title.includes('흑기사단장')));
   assert.ok(audit.issues.some(i => i.title.includes('AI 상투적 표현')));
+
+  // Verify Character Voice & Subtext prompt injection
+  const voicedBible = mergeChapterMemoryIntoBible(bible, 1, '1화', {
+    characterUpdates: [{ name: '우솔', status: '생존', note: '화산 검성', voice: '짧고 단호한 반말', subtext: '복수심을 숨기고 있음' }]
+  });
+  const voiceCtx = buildLongFormContextPrompt(voicedBible, [{ title: '1화', content: '본문' }], 0);
+  assert.ok(voiceCtx.includes('캐릭터별 고유 말투') && voiceCtx.includes('짧고 단호한 반말'));
 });

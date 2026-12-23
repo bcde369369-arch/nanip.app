@@ -610,7 +610,7 @@ export async function requestAIChapterMemorySync(chapterNo, chapterTitle, chapte
 {
   "summary": "이번 화 핵심 사건 1~2문장 요약",
   "characterUpdates": [
-    {"name": "인물명", "status": "생존 또는 부상 또는 실종 또는 사망", "note": "위치·보유 아이템·관계 변화 1줄"}
+    {"name": "인물명", "status": "생존 또는 부상 또는 실종 또는 사망", "note": "위치·보유 아이템·관계 변화 1줄", "voice": "이 인물의 고유 말투 특징 (예: 단호한 반말, 차분한 존댓말)", "subtext": "숨겨진 속내나 욕망 1줄"}
   ],
   "newForeshadowing": ["새로 등장한 미해결 복선/떡밥"],
   "resolvedClues": ["이번 화에서 해결된 기존 복선 문구"],
@@ -725,6 +725,62 @@ export async function requestAINextSentenceHints(chapterText, draftInput, settin
   const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}
 [현재 글 마지막 부분]
 ${tail || '(새 화의 첫 문장 3가지를 제안하세요)'}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}
+
+export async function requestAIBeatSheetPlan(draftInput, settings, options = {}) {
+  const persona = draftInput.extractedPersona || {};
+  const tensionSpec = TENSION_CURVES[options.tensionCurve] || TENSION_CURVES.wave;
+
+  const systemPrompt = `당신은 베스트셀러 웹소설 수석 플롯 설계자입니다. 이번 화를 집필하기 전, 작가가 검토하고 수정할 수 있도록 [1막 도입 → 2막 전개·대치 → 3막 본격 격전·위기 → 4막 결착·절단신공] 4막 설계도(Beat Sheet)를 구체적으로 설계하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "episodeTitle": "이번 화 추천 소제목 (15자 이내)",
+  "foreshadowingToWeave": "이번 화에 자연스럽게 깔거나 회수할 핵심 복선 1줄",
+  "acts": [
+    {"actNo": 1, "label": "1막 · 도입·발단", "plan": "구체적인 장소·인물 행동·갈등의 시작 1~2문장"},
+    {"actNo": 2, "label": "2막 · 전개·대치·전초전", "plan": "인물 대사 대립·단서·탐색 공방 1~2문장"},
+    {"actNo": 3, "label": "3막 · 본격 격전·위기", "plan": "구체적 전투 공방·변수·절체절명의 위기 1~2문장"},
+    {"actNo": 4, "label": "4막 · 결착·반전·절단신공", "plan": "필살기/반전 결착과 다음 화를 누르게 만드는 클리프행어 1~2문장"}
+  ]
+}`;
+
+  const userPrompt = `제목: ${draftInput.title} | 회차: ${options.chapterTitle || `제${options.chapterNumber || 1}화`}
+장르: ${draftInput.genreLabel} | 시점: ${draftInput.pov}
+긴장감 곡선: ${tensionSpec.label}
+작품 소개: ${draftInput.premise}
+작가 직접 지시/메모: ${options.authorNote || options.sceneDirective || '없음'}
+문체 DNA: ${persona.styleGuide || '웹소설 문체'}
+${options.longFormContext || ''}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}
+
+export async function requestAIBetaReaders(chapterText, draftInput, settings) {
+  const text = (chapterText || '').trim();
+  if (!text) return null;
+
+  const systemPrompt = `당신은 웹소설 연재 플랫폼(문피아·카카오페이지)의 각기 다른 성향을 가진 열혈 베타 독자 3명입니다. 제공된 회차 원고를 읽고 실제 독자처럼 솔직하고 구체적인 별점(1~5), 댓글, 최고의 몰입 포인트, 지루하거나 하차 위험이 있는 구간을 JSON으로 평가하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "avgRating": 4.3,
+  "readers": [
+    {"persona": "⚔️ 사이다·전투파 독자", "rating": 5, "comment": "실제 웹소설 댓글 스타일 솔직 반응 1~2문장", "dropoffRisk": "지루하거나 아쉬운 점 1줄 (없으면 '없음')"},
+    {"persona": "🕵️ 설정·떡밥 추리파 독자", "rating": 4, "comment": "복선·개연성·세계관 관점 댓글 1~2문장", "dropoffRisk": "아쉬운 점 1줄"},
+    {"persona": "💖 캐릭터·감정선파 독자", "rating": 4, "comment": "인물 매력·대사 맛·관계성 댓글 1~2문장", "dropoffRisk": "아쉬운 점 1줄"}
+  ],
+  "cliffhangerScore": 85,
+  "nextEpisodeHookTip": "다음 화 클릭률을 더 높이기 위한 1줄 조언"
+}`;
+
+  const userPrompt = `작품: ${draftInput.title} (${draftInput.genreLabel})
+[독자들이 읽을 현재 화 본문]
+${text.slice(0, 7000)}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;

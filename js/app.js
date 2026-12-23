@@ -41,8 +41,10 @@ import {
   requestAIConsistencyAudit,
   requestAIAutoFixFromAudit,
   requestAINextSentenceHints,
+  requestAIBeatSheetPlan,
+  requestAIBetaReaders,
   mergeStoryMemory
-} from './ai.js?v=2.7.0';
+} from './ai.js?v=2.8.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -51,7 +53,7 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=2.6.0';
+} from './core/storyBible.js?v=2.8.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -1068,7 +1070,8 @@ function renderStoryBibleUI() {
         const row = document.createElement('div');
         row.className = 'bible-row';
         const cls = c.status === '사망' ? 'bible-status-dead' : 'bible-status-alive';
-        row.innerHTML = `<span><b>${escapeHtml(c.name)}</b> <span class="${cls}">${escapeHtml(c.status)}</span> ${escapeHtml(c.note || '')}</span>`;
+        const voiceTag = c.voice ? ` <span class="dna-tag" style="padding:0 5px; font-size:0.68rem;">🗣️ ${escapeHtml(c.voice)}</span>` : '';
+        row.innerHTML = `<span><b>${escapeHtml(c.name)}</b> <span class="${cls}">${escapeHtml(c.status)}</span>${voiceTag} ${escapeHtml(c.note || '')}</span>`;
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'rewrite-btn';
@@ -3041,9 +3044,77 @@ function initEvents() {
   });
 
   let studioWriteAbortFlag = false;
+  let studioCustomActs = null;
   $('aiChainStopBtn')?.addEventListener('click', () => {
     studioWriteAbortFlag = true;
     showToast('⏹️ 현재 막이 끝나는 대로 연쇄 집필을 중지합니다.');
+  });
+
+  $('aiBeatSheetBtn')?.addEventListener('click', async () => {
+    const d = getStudioDraftData();
+    const btn = $('aiBeatSheetBtn');
+    const box = $('beatSheetBox');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '🗺️ 설계도 구상 중...';
+    try {
+      let sheet = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          sheet = await requestAIBeatSheetPlan(d, aiSettings, buildInjectOptions('draft'));
+        } catch (err) {
+          showToast(`설계도 생성 실패 (${err.message})`);
+        }
+      }
+      if (!sheet?.acts?.length) {
+        sheet = {
+          episodeTitle: `제${studioCurrentChapterIdx + 1}화 새로운 국면`,
+          foreshadowingToWeave: '숨겨진 배후의 단서 암시',
+          acts: ACT_BLUEPRINTS_10K.slice(0, 4).map(a => ({ actNo: a.actNo, label: a.label, plan: a.instruction }))
+        };
+      }
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="plot-cards-head">
+            <span>🗺️ 4막 장면 설계도 (원하는 막을 직접 수정한 뒤 바로 집필하세요!)</span>
+            <button id="closeBeatSheetBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+          </div>
+          ${sheet.foreshadowingToWeave ? `<div style="font-size:0.74rem; color:var(--gold-bright); margin-bottom:6px;">🧩 반영 복선: ${escapeHtml(sheet.foreshadowingToWeave)}</div>` : ''}
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${sheet.acts.slice(0, 4).map((a, idx) => `
+              <div>
+                <div style="font-size:0.72rem; font-weight:700; color:#e9d5ff; margin-bottom:2px;">${escapeHtml(a.label || `${idx + 1}막`)}</div>
+                <textarea id="beatActInput_${idx}" rows="2" class="free-input" style="width:100%; font-size:0.78rem; padding:6px 8px;">${escapeHtml(a.plan || '')}</textarea>
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+            <button id="runFromBeatSheetBtn" type="button" class="btn btn-primary" style="flex:0 0 auto; padding:7px 14px; font-size:0.8rem;">🚀 이 설계도대로 집필 시작</button>
+          </div>
+        `;
+        $('closeBeatSheetBtn')?.addEventListener('click', () => { box.classList.add('hidden'); studioCustomActs = null; });
+        $('runFromBeatSheetBtn')?.addEventListener('click', async () => {
+          const editedActs = [0, 1, 2, 3].map(idx => ({
+            ...ACT_BLUEPRINTS_10K[idx],
+            instruction: ($('beatActInput_' + idx)?.value || ACT_BLUEPRINTS_10K[idx].instruction).trim()
+          }));
+          if (sheet.episodeTitle && $('studioChapterTitle') && /^제\d+화$/.test($('studioChapterTitle').value.trim())) {
+            $('studioChapterTitle').value = `제${studioCurrentChapterIdx + 1}화 ${sheet.episodeTitle}`;
+            syncCurrentChapterFromDom();
+          }
+          studioCustomActs = [...editedActs, ACT_BLUEPRINTS_10K[4]];
+          box.classList.add('hidden');
+          const summaryDirective = editedActs.map(a => `[${a.label}] ${a.instruction}`).join(' / ');
+          await runStudioAiWrite('draft', summaryDirective);
+          studioCustomActs = null;
+        });
+      }
+      showToast('🗺️ 4막 설계도가 준비되었습니다! 수정 후 [🚀 이 설계도대로 집필 시작]을 눌러주세요.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
   });
 
   async function runStudioAiWrite(mode = 'draft', directiveOverride = '') {
@@ -3074,12 +3145,13 @@ function initEvents() {
         let accText = '';
         const chNo = studioCurrentChapterIdx + 1;
 
-        for (let i = 0; i < ACT_BLUEPRINTS_10K.length; i++) {
+        const blueprints = studioCustomActs || ACT_BLUEPRINTS_10K;
+        for (let i = 0; i < blueprints.length; i++) {
           if (studioWriteAbortFlag) break;
           // Act 5 is an automatic bonus act only if we haven't reached 10,000 chars yet
           if (i === 4 && accText.length >= 10000) break;
 
-          const act = ACT_BLUEPRINTS_10K[i];
+          const act = blueprints[i];
           if (barText) {
             barText.textContent = `🎬 제${chNo}화 [${act.label}] 집필 중... (현재 ${accText.length.toLocaleString()} / 10,000자)`;
           }
@@ -3456,16 +3528,71 @@ function initEvents() {
     }
   });
 
+  $('betaReaderBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const text = ($('studioPrologue')?.value || '').trim();
+    if (!text) {
+      showToast('먼저 베타 독자에게 보여줄 본문을 작성하거나 AI 집필을 실행해 주세요.');
+      return;
+    }
+    const btn = $('betaReaderBtn');
+    const box = $('betaReaderBox');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '👀 독자 반응 수집 중...';
+    try {
+      let data = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          data = await requestAIBetaReaders(text, getStudioDraftData(), aiSettings);
+        } catch (err) {
+          showToast(`베타 독자 시뮬레이션 실패 (${err.message})`);
+        }
+      }
+      if (!data?.readers?.length) {
+        showToast('실시간 AI 모드에서 베타 독자 반응을 확인할 수 있습니다.');
+        return;
+      }
+      if (box) {
+        box.classList.remove('hidden');
+        const stars = (n) => '⭐'.repeat(Math.max(1, Math.min(5, Math.round(Number(n) || 4))));
+        box.innerHTML = `
+          <div class="plot-cards-head">
+            <span>👀 가상 베타 독자 3인 반응 — 평균 ${Number(data.avgRating || 4.2).toFixed(1)}점 · 절단신공 ${data.cliffhangerScore || 80}점</span>
+            <button id="closeBetaReaderBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+          </div>
+          <div class="plot-cards-grid">
+            ${data.readers.slice(0, 3).map(r => `
+              <div class="plot-card" style="cursor:default;">
+                <span class="plot-card-type">${escapeHtml(r.persona || '독자')} · ${stars(r.rating)}</span>
+                <span class="plot-card-pitch">“${escapeHtml(r.comment || '')}”</span>
+                ${r.dropoffRisk && r.dropoffRisk !== '없음' ? `<span class="plot-card-hook" style="color:#fca5a5;">⚠️ 아쉬운 점: ${escapeHtml(r.dropoffRisk)}</span>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          ${data.nextEpisodeHookTip ? `<div style="margin-top:6px; font-size:0.74rem; color:#6ee7b7;">💡 다음 화 클릭률 팁: ${escapeHtml(data.nextEpisodeHookTip)}</div>` : ''}
+        `;
+        $('closeBetaReaderBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+      }
+      showToast('👀 베타 독자 3인의 솔직한 반응이 도착했습니다!');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
   $('bibleAddCharBtn')?.addEventListener('click', () => {
     const name = ($('bibleAddCharName')?.value || '').trim();
     const status = $('bibleAddCharStatus')?.value || '생존';
     const note = ($('bibleAddCharNote')?.value || '').trim();
+    const voice = ($('bibleAddCharVoice')?.value || '').trim();
     if (!name) return;
     studioStoryBible = mergeChapterMemoryIntoBible(studioStoryBible, studioCurrentChapterIdx + 1, '', {
-      characterUpdates: [{ name, status, note }]
+      characterUpdates: [{ name, status, note, voice }]
     });
     if ($('bibleAddCharName')) $('bibleAddCharName').value = '';
     if ($('bibleAddCharNote')) $('bibleAddCharNote').value = '';
+    if ($('bibleAddCharVoice')) $('bibleAddCharVoice').value = '';
     renderStoryBibleUI();
     saveSerialDraftToStorage();
   });

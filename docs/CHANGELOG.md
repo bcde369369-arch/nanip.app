@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.8.0] - 2026-12-24 (Writers' Room AI: Editable 4-Act Beat Sheet, Character Voice Engine & 3 Beta Readers)
+- **🗺️ 집필 전 `4막 설계도(Beat Sheet)` 편집 후 집필 (`requestAIBeatSheetPlan`)**: 1만 자 연쇄 집필 전에 4막 설계도를 먼저 생성해 작가가 원하는 막을 직접 수정하고 **`🚀 이 설계도대로 집필 시작`** 가능
+- **🎭 캐릭터별 고유 말투 & 속내 엔진 (`js/core/storyBible.js`)**: 기억장부에 캐릭터별 `🗣️ 말투`와 `속내`를 자동·수동 기록해 대사 작성 시 캐릭터별 말투가 명확히 구분되도록 강화
+- **👀 가상 베타 독자 3인 반응 시뮬레이터 (`requestAIBetaReaders`)**: 사이다·액션파 / 설정·추리파 / 캐릭터·감정선파 3인 독자의 별점·솔직 댓글·하차 위험 구간·절단신공 점수 분석 제공
+- PWA `sw.js` v52, 자동 테스트 **28/28 통과**
+
 ## [2.7.0] - 2026-12-24 (Pro Writer Studio: 1-Click Audit Auto-Fix, 10-Step Undo, Sentence Hints & Goal Gauge)
 - **✨ 검수 리포트 원클릭 AI 자동 수정 (`requestAIAutoFixFromAudit`)**: `🔍 설정 모순·개연성 검수`에서 적발된 모순·상투어·개선점을 버튼 1번으로 본문에 자동 반영
 - **↩️ 10단계 원고 되돌리기 (`#undoChapterBtn`)**: AI 집필·퇴고·자동 수정·문장 힌트 적용 직전 원고를 최대 10단계 자동 백업해 언제든 안전하게 원복
