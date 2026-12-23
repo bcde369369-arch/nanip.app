@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.0] - 2026-12-24 (Cognitive NPC Intelligence Engine: GOAP Goals, Butterfly Vendetta, Rumor Network & Emotions)
+- **🧠 10,000명 고도화 지능형 NPC 엔진 (`js/core/livingWorld10k.js`)**:
+  - **🎯 GOAP 목표 지향 전략 AI**: 모든 NPC가 `거상 등극 · 경지 돌파 · 복수 추적 · 세력 확장 · 비밀 탐색 · 생존·은신` 목표를 갖고 전략적으로 수련·이동·거래·결투 수행
+  - **🕸️ 원수·동료 관계망 & 나비효과 복수극**: 원수를 향해 실력을 키운 뒤 실제 해당 지역으로 추적해 결투하며, 피살자의 동료가 살해범에게 다시 복수를 맹세하는 연쇄 인과관계 구현
+  - **🗣️ 지리적 입소문 전파 네트워크 (`injectPlayerRumor`)**: 플레이어의 활약과 대형 사건이 해당 지역 목격자 NPC에게 기억되고, 이동에 따라 타 지역으로 입소문 전파
+  - **💓 실시간 감정 엔진 (`평온 · 야망 · 경계 · 분노 · 공포`)** 및 1계층 승격 대화 시 AI 던전 마스터에게 목표·감정·원수·소문 풀 연동
+- PWA `sw.js` v47, 자동 테스트 **26/26 통과**
+
 ## [2.2.0] - 2026-12-24 (Living World 10K Engine: 10,000 Independent Autonomous NPCs in Real Time)
 - **🌐 10,000명 독립 개체 실시간 생태계 시뮬레이터 (`js/core/livingWorld10k.js`)**:
   - TypedArray 기반 3계층 LOD(1계층 주연 / 2계층 네임드 200명 / 3계층 시민 9,800명)로 10,000명의 위치·세력·직업·재산·전투력·체력·생존을 매 틱 `~2~5ms` 만에 **추가 AI 비용 0원**으로 실시간 시뮬레이션

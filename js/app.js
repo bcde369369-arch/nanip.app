@@ -63,8 +63,9 @@ import {
   createLivingWorld10k,
   tickLivingWorld10k,
   promoteNpc10kToActiveStage,
+  injectPlayerRumor,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=2.2.0';
+} from './core/livingWorld10k.js?v=2.3.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1329,7 +1330,7 @@ function renderLivingWorld10kUI() {
 
   const statsEl = $('sim10kStats');
   if (statsEl) {
-    statsEl.textContent = `생존 ${sim.aliveCount.toLocaleString()} · 사망 ${sim.deadCount.toLocaleString()} · 교전 ${sim.activeCombats.toLocaleString()} · #${sim.tick} (${sim.lastTickMs}ms)`;
+    statsEl.textContent = `생존 ${sim.aliveCount.toLocaleString()} · 사망 ${sim.deadCount.toLocaleString()} · 복수추적 ${sim.vendettaCount || 0} · #${sim.tick} (${sim.lastTickMs}ms)`;
   }
 
   const q = ($('sim10kSearchInput')?.value || '').trim();
@@ -1346,10 +1347,12 @@ function renderLivingWorld10kUI() {
       for (const npc of list) {
         const row = document.createElement('div');
         row.className = 'sim10k-npc-row';
+        const rivalBadge = npc.rivalName ? ` · 🩸원수:${escapeHtml(npc.rivalName)}` : '';
+        const rumorBadge = npc.knownRumor ? ' · 🗣️소문' : '';
         row.innerHTML = `
           <div class="sim10k-npc-info">
-            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)}</span></div>
-            <div>${escapeHtml(npc.faction)} · ${escapeHtml(npc.state)} · ⚔️${npc.power} · 💰${npc.gold}G</div>
+            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)} · ${escapeHtml(npc.emotion)}</span></div>
+            <div>🎯${escapeHtml(npc.goal)}${rivalBadge}${rumorBadge} · ⚔️${npc.power} · 💰${npc.gold}G</div>
           </div>
         `;
         const talkBtn = document.createElement('button');
@@ -1362,6 +1365,14 @@ function renderLivingWorld10kUI() {
         talkBtn.addEventListener('click', () => {
           const promoted = promoteNpc10kToActiveStage(sim, npc.id);
           if (!promoted || !currentState) return;
+          const mindFacts = [
+            `장기 목표: ${promoted.goal}`,
+            `현재 감정: ${promoted.emotion}`,
+            promoted.rivalName ? `원수: ${promoted.rivalName}` : '',
+            promoted.allyName ? `동료: ${promoted.allyName}` : '',
+            promoted.knownRumor ? `알고 있는 소문: ${promoted.knownRumor}` : '',
+            ...promoted.history
+          ].filter(Boolean);
           if (!currentState.npcs.some(n => n.name === promoted.name)) {
             currentState.npcs.push({
               id: `npc10k-${promoted.id}`,
@@ -1369,16 +1380,16 @@ function renderLivingWorld10kUI() {
               role: promoted.role,
               faction: promoted.faction,
               locationId: currentState.locationId,
-              trust: 45,
+              trust: promoted.emotion === '분노' || promoted.emotion === '경계' ? 30 : 48,
               isAlive: true,
-              goal: `${promoted.trait} 성향의 ${promoted.role} (자산 ${promoted.gold}G, 전투력 ${promoted.power})`,
-              knownFacts: promoted.history
+              goal: `${promoted.goal} (${promoted.trait}·${promoted.emotion} / 전투력 ${promoted.power}, 자산 ${promoted.gold}G)`,
+              knownFacts: mindFacts
             });
           }
           renderLivingWorld10kUI();
-          const histNote = promoted.history.length ? ` 최근 이력: ${promoted.history[promoted.history.length - 1]}` : '';
+          const mindPrompt = mindFacts.slice(0, 4).join(', ');
           handleAction(
-            `[10,000 NPC 주연 승격] 현장의 ${promoted.faction} 소속 ${promoted.role} '${promoted.name}'(성향: ${promoted.trait}, 상태: ${promoted.state}, 전투력 ${promoted.power}, 자산 ${promoted.gold}G)에게 다가가 말을 건다.${histNote}`,
+            `[지능형 NPC 주연 승격] 현장의 ${promoted.faction} 소속 ${promoted.role} '${promoted.name}'(성향: ${promoted.trait} / ${mindPrompt})에게 다가가 말을 건다.`,
             { stat: 'INF', dc: 12, tag: 'trust' }
           );
         });
@@ -2247,6 +2258,12 @@ async function handleAction(actionText, choiceMeta = null) {
       result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
     currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId, choiceMeta?.skillId || null);
+    if (livingWorld10k && currentWorld) {
+      const locs = getWorldLocations(currentWorld);
+      const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
+      const locName = locs[curLocIdx]?.name || '현장';
+      injectPlayerRumor(livingWorld10k, curLocIdx, `${currentState.playerName}이(가) ${locName}에서 "${actionText.slice(0, 26)}" 행동을 벌였다는 소문`);
+    }
     if (getCloudUser()) {
       syncCampaignToCloud(currentState).catch(() => {});
     }

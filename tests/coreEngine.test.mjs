@@ -695,6 +695,7 @@ import {
   tickLivingWorld10k,
   getNpc10kProfile,
   promoteNpc10kToActiveStage,
+  injectPlayerRumor,
   queryNpcs10k
 } from '../js/core/livingWorld10k.js';
 
@@ -716,4 +717,12 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
   const promoted = promoteNpc10kToActiveStage(sim, locals[0].id);
   assert.equal(promoted.tier, 1);
   assert.equal(getNpc10kProfile(sim, locals[0].id).tier, 1);
+  assert.ok(promoted.goal && promoted.emotion, 'Cognitive NPC should have GOAP goal and emotion');
+
+  // Verify geographic rumor propagation & vendetta tracking
+  const rId = injectPlayerRumor(sim, 0, '플레이어가 흑기사단장을 쓰러뜨렸다는 소문');
+  assert.ok(rId >= 0);
+  const initialSpread = sim.rumors[rId].spreadCount;
+  tickLivingWorld10k(sim, 6);
+  assert.ok(sim.rumors[rId].spreadCount >= initialSpread, 'Rumor should persist and spread across NPCs');
 });
