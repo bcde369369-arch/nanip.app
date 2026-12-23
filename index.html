@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.1.1" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -709,6 +709,9 @@
               <div id="studioChapterTabs" class="chapter-tabs"></div>
               <div class="chapter-bar-actions">
                 <button id="addChapterBtn" type="button" class="pill-btn">+ 다음 화</button>
+                <button id="deleteChapterBtn" type="button" class="pill-btn" title="현재 선택된 회차 삭제 (1화만 있을 땐 본문 비우기)">🗑️ 삭제</button>
+                <button id="toggleWideEditorBtn" type="button" class="pill-btn" title="긴 글을 편하게 수정하도록 에디터 넓히기">⛶ 넓게 편집</button>
+                <button id="copyChapterBtn" type="button" class="pill-btn" title="현재 회차 본문 복사">📋 복사</button>
                 <button id="syncChapterMemoryBtn" type="button" class="pill-btn active-ai" title="현재 화의 사건·인물 상태·복선을 AI가 장편 기억장부에 자동 기록">✅ 이 화 기억장부 저장</button>
               </div>
             </div>
@@ -969,9 +972,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v210') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v211') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v210', '1');
+        localStorage.setItem('nanip_sw_reset_v211', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -991,6 +994,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.1.0"></script>
+  <script type="module" src="./js/app.js?v=2.1.1"></script>
 </body>
 </html>

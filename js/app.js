@@ -2919,6 +2919,56 @@ function initEvents() {
     showToast(`📑 제${nextNo}화가 추가되었습니다! [✨ AI 집필]을 누르면 이전 화와 기억장부를 이어서 집필합니다.`);
   });
 
+  $('deleteChapterBtn')?.addEventListener('click', () => {
+    syncCurrentChapterFromDom();
+    const chNo = studioCurrentChapterIdx + 1;
+    const ch = studioChapters[studioCurrentChapterIdx];
+    if (studioChapters.length <= 1) {
+      if (!window.confirm('1화만 남아 있습니다. 현재 제1화의 본문을 깨끗하게 비울까요?')) return;
+      studioChapters[0].content = '';
+      studioStoryBible.chapterSummaries = studioStoryBible.chapterSummaries.filter(s => s.chapterNo !== 1);
+      renderStudioChaptersUI();
+      renderStoryBibleUI();
+      saveSerialDraftToStorage();
+      showToast('🧹 제1화 본문을 비웠습니다.');
+      return;
+    }
+    if (!window.confirm(`제${chNo}화 (${ch?.title || `제${chNo}화`})를 삭제할까요?`)) return;
+    studioChapters.splice(studioCurrentChapterIdx, 1);
+    studioStoryBible.chapterSummaries = studioStoryBible.chapterSummaries
+      .filter(s => s.chapterNo !== chNo)
+      .map(s => (s.chapterNo > chNo ? { ...s, chapterNo: s.chapterNo - 1 } : s));
+    studioCurrentChapterIdx = Math.min(studioCurrentChapterIdx, studioChapters.length - 1);
+    renderStudioChaptersUI();
+    renderStoryBibleUI();
+    saveSerialDraftToStorage();
+    showToast(`🗑️ 제${chNo}화가 삭제되었습니다. (남은 회차: ${studioChapters.length}화)`);
+  });
+
+  $('toggleWideEditorBtn')?.addEventListener('click', () => {
+    const ta = $('studioPrologue');
+    const btn = $('toggleWideEditorBtn');
+    if (!ta || !btn) return;
+    const isWide = ta.classList.toggle('studio-editor-wide');
+    btn.classList.toggle('active-ai', isWide);
+    btn.textContent = isWide ? '🗗 기본 크기' : '⛶ 넓게 편집';
+  });
+
+  $('copyChapterBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const ch = studioChapters[studioCurrentChapterIdx];
+    if (!ch?.content?.trim()) {
+      showToast('복사할 본문이 없습니다.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${ch.title}\n\n${ch.content.trim()}`);
+      showToast(`📋 ${ch.title} 본문(${ch.content.length.toLocaleString()}자)이 복사되었습니다!`);
+    } catch {
+      showToast('클립보드 복사에 실패했습니다.');
+    }
+  });
+
   $('syncChapterMemoryBtn')?.addEventListener('click', async () => {
     syncCurrentChapterFromDom();
     const ch = studioChapters[studioCurrentChapterIdx];

@@ -3448,3 +3448,11 @@ body.reader-active #viewerView {
     display: none;
   }
 }
+
+/* Wide Editing Mode for 10,000-Char Chapters */
+.studio-editor-wide {
+  min-height: 58vh !important;
+  font-size: 0.96rem !important;
+  line-height: 1.88 !important;
+  padding: 16px 18px !important;
+}
