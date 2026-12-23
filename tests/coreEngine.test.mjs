@@ -733,9 +733,10 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
-test('Admin Engine Registry catalogs all 15 active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 15);
+test('Admin Engine Registry catalogs all 16 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 16);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
@@ -781,4 +782,27 @@ test('Prose Craft Directive builds Show-Dont-Tell, POV Lock, Act-1 Baton Pass, a
     actNo: 4
   });
   assert.ok(act4.includes('화말 절단신공') && act4.includes('의미심장한 대사 컷'));
+});
+
+import { analyzeHumanScore, buildHumanizerPromptDirective } from '../js/core/humanizerEngine.js';
+
+test('Humanizer Engine detects AI smells, ending streaks, custom banned words, and builds imprint directives', () => {
+  const roboticText = '순간 정적이 흘렀다. 그의 눈빛이 날카롭게 빛났다. 피식 웃었다. 그는 검을 들었다. 그는 앞으로 걸었다. 그는 숨을 내쉬었다.';
+  const rep = analyzeHumanScore(roboticText, ['피식 웃었다']);
+  assert.ok(rep.humanScore < 75, `Expected low human score, got ${rep.humanScore}`);
+  assert.ok(rep.aiSmellHits.length >= 2);
+  assert.ok(rep.bannedHits.some(b => b.word === '피식 웃었다'));
+  assert.ok(rep.endingStreakCount >= 1);
+
+  const dir = buildHumanizerPromptDirective({
+    bannedWords: ['피식 웃었다'],
+    signatureSamples: ['칼날이 부러졌다. 그래도 멈출 수 없었다.'],
+    costAndStakes: true,
+    subtextMode: true,
+    chapterCostNote: '승리하지만 오른팔에 치명상'
+  });
+  assert.ok(dir.includes('대가와 실패의 법칙') && dir.includes('오른팔에 치명상'));
+  assert.ok(dir.includes('서브텍스트'));
+  assert.ok(dir.includes('피식 웃었다'));
+  assert.ok(dir.includes('칼날이 부러졌다'));
 });

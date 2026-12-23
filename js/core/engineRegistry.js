@@ -1,12 +1,12 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '2.9.0';
+export const NANIP_PLATFORM_VERSION = '3.0.0';
 
 export const ENGINE_CATEGORIES = [
-  { id: 'all', label: '전체 (15)' },
+  { id: 'all', label: '전체 (16)' },
   { id: 'game', label: '🎮 게임 · NPC (7)' },
-  { id: 'studio', label: '✍️ 집필 · 스튜디오 (4)' },
+  { id: 'studio', label: '✍️ 집필 · 스튜디오 (5)' },
   { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
 ];
 
@@ -113,6 +113,16 @@ export const NANIP_ENGINES = [
     files: ['js/ai.js', 'js/core/storyBible.js'],
     summary: '4막 설계도(Beat Sheet) 편집 후 1만 자 연쇄 집필, 화말 절단신공 5종 + 다음 화 바통 터치, Show-Don\'t-Tell 감각 밀도, 시점 잠금(POV Lock), 캐릭터별 말투·속내, 드래그 부분 수술 5종, 자가 비평 2단 퇴고, 설정 모순 자동 검수·원클릭 수정, 베타 독자 3인 시뮬레이션.',
     nextUpdate: '수정 전/후 나란히 비교(Diff) 뷰 및 회차별 독자 이탈 히트맵'
+  },
+  {
+    id: 'humanizer-imprint',
+    category: 'studio',
+    name: '휴머나이저(De-AI) & 작가 필체 각인 엔진',
+    version: 'v3.0.0',
+    status: 'active',
+    files: ['js/core/humanizerEngine.js', 'js/ai.js'],
+    summary: 'AI 번역투·어미 3연속 반복·문장 리듬(Burstiness)을 실시간 분석해 인간미 지수(0~100점) 표시, 원클릭 De-AI 교정, 대가·실패 & 악역 철학, 서브텍스트 심리전, 내 금지어 사전, 작가 본인 필체 3문단 각인 지원.',
+    nextUpdate: '회차별 인간미 점수 추이 그래프 및 수정 전/후 문장별 Diff 하이라이트'
   },
   {
     id: 'serial-storage',

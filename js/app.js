@@ -43,8 +43,9 @@ import {
   requestAINextSentenceHints,
   requestAIBeatSheetPlan,
   requestAIBetaReaders,
+  requestAIDeAiPolish,
   mergeStoryMemory
-} from './ai.js?v=2.9.0';
+} from './ai.js?v=3.0.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -53,7 +54,12 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=2.9.0';
+} from './core/storyBible.js?v=3.0.0';
+import {
+  loadAuthorImprint,
+  saveAuthorImprint,
+  analyzeHumanScore
+} from './core/humanizerEngine.js?v=3.0.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -949,6 +955,49 @@ function updateUndoBtnUI() {
   btn.textContent = studioUndoStack.length ? `↩️ 되돌리기 (${studioUndoStack.length})` : '↩️ 되돌리기';
 }
 
+let studioAuthorImprint = loadAuthorImprint();
+
+function renderAuthorImprintUI() {
+  if ($('costStakesCheck')) $('costStakesCheck').checked = studioAuthorImprint.costAndStakes !== false;
+  if ($('subtextModeCheck')) $('subtextModeCheck').checked = studioAuthorImprint.subtextMode !== false;
+
+  const bannedEl = $('bannedWordsList');
+  if (bannedEl) {
+    bannedEl.innerHTML = studioAuthorImprint.bannedWords.length
+      ? studioAuthorImprint.bannedWords.map((w, idx) => `
+          <button type="button" class="inject-chip selected" data-del-banned="${idx}" title="클릭하여 금지어 삭제">🚫 ${escapeHtml(w)} ×</button>
+        `).join('')
+      : '<span class="npc-role">등록된 금지어가 없습니다. 싫어하는 AI 클리셰를 추가해 보세요.</span>';
+    bannedEl.querySelectorAll('[data-del-banned]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        studioAuthorImprint.bannedWords.splice(Number(btn.dataset.delBanned), 1);
+        saveAuthorImprint(studioAuthorImprint);
+        renderAuthorImprintUI();
+        updateAuthorMetrics();
+      });
+    });
+  }
+
+  const samplesEl = $('imprintSamplesList');
+  if (samplesEl) {
+    samplesEl.innerHTML = studioAuthorImprint.signatureSamples.length
+      ? studioAuthorImprint.signatureSamples.map((s, idx) => `
+          <div class="bible-row">
+            <span>🧬 <b>내 필체 ${idx + 1}:</b> ${escapeHtml(s.slice(0, 75))}${s.length > 75 ? '…' : ''}</span>
+            <button type="button" class="rewrite-btn" data-del-sample="${idx}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
+          </div>
+        `).join('')
+      : '<span class="npc-role">아직 각인된 내 필체 문단이 없습니다. 직접 쓴 문단을 드래그한 뒤 [✨ 내 필체로 각인]을 눌러보세요.</span>';
+    samplesEl.querySelectorAll('[data-del-sample]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        studioAuthorImprint.signatureSamples.splice(Number(btn.dataset.delSample), 1);
+        saveAuthorImprint(studioAuthorImprint);
+        renderAuthorImprintUI();
+      });
+    });
+  }
+}
+
 function updateAuthorMetrics() {
   const bar = $('authorMetricsBar');
   const ta = $('studioPrologue');
@@ -964,6 +1013,24 @@ function updateAuthorMetrics() {
   const pct = Math.min(100, Math.round((withSpaces / Math.max(1, goalTarget)) * 100));
   if ($('authorGoalFill')) $('authorGoalFill').style.width = `${pct}%`;
   if ($('authorGoalPct')) $('authorGoalPct').textContent = `${pct}%`;
+
+  const human = analyzeHumanScore(text, studioAuthorImprint.bannedWords);
+  if ($('humanScoreBadge')) {
+    $('humanScoreBadge').textContent = withSpaces > 0 ? `인간미 ${human.humanScore}점` : '인간미 대기';
+  }
+  if ($('humanScoreDetail')) {
+    if (!withSpaces) {
+      $('humanScoreDetail').textContent = '원고를 작성하면 AI 냄새·번역투·어미 반복·문장 리듬을 실시간 분석합니다.';
+    } else {
+      const smellSummary = human.aiSmellHits.length
+        ? `AI 냄새 ${human.aiSmellHits.map(h => `"${h.pattern}"`).slice(0, 3).join(', ')}`
+        : 'AI 번역투 미감지';
+      const banSummary = human.bannedHits.length
+        ? ` · 🚫 금지어 ${human.bannedHits.map(b => `"${b.word}"`).join(', ')}`
+        : '';
+      $('humanScoreDetail').textContent = `${human.verdict} (호흡 변화도 ${human.burstiness} · 어미 3연속 ${human.endingStreakCount}곳 · ${smellSummary}${banSummary})`;
+    }
+  }
 }
 
 function updateWriteModeUI() {
@@ -1154,6 +1221,8 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     povCharacter: ($('studioPovLockInput')?.value || '').trim(),
     showDontTell: $('showDontTellCheck') ? Boolean($('showDontTellCheck').checked) : true,
     lastChapterEnding,
+    authorImprint: studioAuthorImprint,
+    chapterCostNote: ($('chapterCostNote')?.value || '').trim(),
     selfReflection: Boolean($('selfReflectionCheck')?.checked),
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
@@ -1183,6 +1252,7 @@ function updateStudioStepUI(step) {
   if (studioStep === 3) {
     renderStudioChaptersUI();
     renderStoryBibleUI();
+    renderAuthorImprintUI();
     renderMemoryInjectPicker();
     const d = getStudioDraftData();
     $('rpgPreviewBox').textContent = `세계관 RPG 상태: 총 ${studioChapters.length}화 · 지역 ${d.regions.length || 2}곳 · NPC ${d.npcs.length || 1}명 · 통합 6대 능력치 & D20 판정 자동 연결`;
@@ -3784,6 +3854,84 @@ function initEvents() {
         btn.textContent = origLabel;
       }
     });
+  });
+
+  $('costStakesCheck')?.addEventListener('change', (e) => {
+    studioAuthorImprint.costAndStakes = Boolean(e.target.checked);
+    saveAuthorImprint(studioAuthorImprint);
+  });
+  $('subtextModeCheck')?.addEventListener('change', (e) => {
+    studioAuthorImprint.subtextMode = Boolean(e.target.checked);
+    saveAuthorImprint(studioAuthorImprint);
+  });
+  $('addBannedWordBtn')?.addEventListener('click', () => {
+    const val = ($('bannedWordInput')?.value || '').trim();
+    if (!val) return;
+    if (!studioAuthorImprint.bannedWords.includes(val)) {
+      studioAuthorImprint.bannedWords.push(val);
+      saveAuthorImprint(studioAuthorImprint);
+      renderAuthorImprintUI();
+      updateAuthorMetrics();
+      showToast(`🚫 "${val}" 표현을 내 금지어 사전에 등록했습니다.`);
+    }
+    if ($('bannedWordInput')) $('bannedWordInput').value = '';
+  });
+  $('imprintSelectionBtn')?.addEventListener('click', () => {
+    const ta = $('studioPrologue');
+    const full = ta?.value || '';
+    const start = ta?.selectionStart ?? 0;
+    const end = ta?.selectionEnd ?? 0;
+    const picked = (end > start ? full.slice(start, end) : full.slice(-400)).trim();
+    if (picked.length < 25) {
+      showToast('내 필체로 각인할 문단을 25자 이상 작성하거나 드래그해 선택해 주세요.');
+      return;
+    }
+    studioAuthorImprint.signatureSamples = [picked.slice(0, 420), ...studioAuthorImprint.signatureSamples].slice(0, 3);
+    saveAuthorImprint(studioAuthorImprint);
+    renderAuthorImprintUI();
+    showToast('🧬 작가님 고유의 문체 샘플이 각인되었습니다! 다음 AI 집필부터 최우선 반영됩니다.');
+  });
+
+  $('deAiPolishBtn')?.addEventListener('click', async () => {
+    const ta = $('studioPrologue');
+    const full = ta?.value || '';
+    if (!full.trim()) {
+      showToast('먼저 교정할 소설 본문을 쓰거나 [✨ AI 집필]을 눌러주세요.');
+      return;
+    }
+    const start = ta.selectionStart ?? 0;
+    const end = ta.selectionEnd ?? 0;
+    const hasSelection = end > start && full.slice(start, end).trim().length >= 15;
+    const targetStart = hasSelection ? start : Math.max(0, full.length - 3500);
+    const targetEnd = hasSelection ? end : full.length;
+    const targetText = full.slice(targetStart, targetEnd);
+    const beforeReport = analyzeHumanScore(targetText, studioAuthorImprint.bannedWords);
+
+    const btn = $('deAiPolishBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '🧬 AI 냄새 제거 중...';
+    try {
+      const polished = await requestAIDeAiPolish(targetText, beforeReport, getStudioDraftData(), aiSettings, studioAuthorImprint);
+      if (!polished) {
+        showToast('실시간 AI 모드에서만 De-AI 인간미 교정을 사용할 수 있습니다.');
+        return;
+      }
+      pushStudioUndoSnapshot();
+      ta.value = full.slice(0, targetStart) + polished + full.slice(targetEnd);
+      syncCurrentChapterFromDom();
+      renderStudioChaptersUI();
+      saveSerialDraftToStorage();
+      ta.focus();
+      ta.setSelectionRange(targetStart, targetStart + polished.length);
+      const afterReport = analyzeHumanScore(polished, studioAuthorImprint.bannedWords);
+      showToast(`🧬 인간미 교정 완료! (${beforeReport.humanScore}점 → ${afterReport.humanScore}점)`);
+    } catch (err) {
+      showToast(`De-AI 교정 실패 (${err.message})`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
   });
 
   $('analyzeStoryDnaBtn').addEventListener('click', () => {

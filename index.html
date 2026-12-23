@@ -902,6 +902,42 @@
             ></textarea>
           </div>
 
+          <details id="humanizerPanel" class="memory-inject-box ai-mode-only" style="margin-bottom:10px;">
+            <summary>
+              <span>🧬 휴머나이저 · 대가/서브텍스트 · 내 필체 각인 & 금지어</span>
+              <span id="humanScoreBadge" class="dna-tag">인간미 100점</span>
+            </summary>
+            <div class="memory-inject-body" style="display:flex; flex-direction:column; gap:8px;">
+              <div id="humanScoreDetail" style="font-size:0.75rem; color:var(--text-soft);">원고를 작성하면 AI 냄새·번역투·어미 반복·문장 리듬을 실시간 분석합니다.</div>
+              <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                <label style="display:flex; align-items:center; gap:5px; font-size:0.76rem; color:var(--gold-bright); margin:0; cursor:pointer;" title="주인공 승리에도 반드시 대가/손실이 따르게 하고 악역에게 정당한 논리를 부여">
+                  <input id="costStakesCheck" type="checkbox" checked style="width:auto;" />
+                  ⚖️ 대가·실패 & 악역 철학
+                </label>
+                <label style="display:flex; align-items:center; gap:5px; font-size:0.76rem; color:#c4b5fd; margin:0; cursor:pointer;" title="속마음을 직설적으로 말하지 않고 침묵·시선·행동으로 암시">
+                  <input id="subtextModeCheck" type="checkbox" checked style="width:auto;" />
+                  🎭 서브텍스트(겉과 속) 심리전
+                </label>
+                <input id="chapterCostNote" type="text" placeholder="⚖️ 이번 화의 대가/악역 논리 (선택 · 예: 승리하지만 검이 부러짐)" style="flex:1; min-width:200px; padding:5px 8px; font-size:0.75rem;" />
+              </div>
+              <div class="bible-sec" style="margin:0;">
+                <div class="bible-sec-title">🚫 내 금지어 사전 (등록한 표현은 AI 집필·교정에서 영구 차단)</div>
+                <div id="bannedWordsList" class="inject-chip-row" style="margin-bottom:5px;"></div>
+                <div class="bible-add-row">
+                  <input id="bannedWordInput" type="text" placeholder="싫어하는 클리셰 입력 (예: 피식 웃었다, 눈동자가 흔들렸다)" />
+                  <button id="addBannedWordBtn" type="button" class="rewrite-btn">+ 금지어 추가</button>
+                </div>
+              </div>
+              <div class="bible-sec" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <div class="bible-sec-title" style="margin:0;">🧬 내 필체 각인 (최대 3문단 — 내가 직접 쓴 문장을 AI가 최우선 학습)</div>
+                  <button id="imprintSelectionBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.72rem;">✨ 현재 선택/최근 문단을 내 필체로 각인</button>
+                </div>
+                <div id="imprintSamplesList" class="bible-list"></div>
+              </div>
+            </div>
+          </details>
+
           <div class="direct-mode-bar direct-mode-only hidden">
             <span class="direct-mode-label">✍️ 작가 집중 집필실 — 자유롭게 직접 쓰세요 (자동 저장 중)</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -943,7 +979,8 @@
               <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 오감 확장</button>
               <button type="button" class="rewrite-btn" data-rewrite="tighten">✂️ 군더더기 압축</button>
               <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체</button>
-              <button id="auditConsistencyBtn" type="button" class="rewrite-btn active-ai" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
+              <button id="deAiPolishBtn" type="button" class="rewrite-btn active-ai" title="감지된 AI 번역투·어미 반복·금지어를 제거하고 1티어 인간 작가 리듬으로 전면 교정">🧬 AI 냄새 제거 (De-AI)</button>
+              <button id="auditConsistencyBtn" type="button" class="rewrite-btn" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
               <button id="betaReaderBtn" type="button" class="rewrite-btn" title="사이다파·추리파·감정선파 가상 독자 3명의 솔직한 댓글 반응 시뮬레이션">👀 베타 독자 3인 반응</button>
             </div>
             <div id="consistencyAuditBox" class="story-memory-bar hidden" style="margin-top:8px;"></div>
@@ -1071,9 +1108,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v290') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v300') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v290', '1');
+        localStorage.setItem('nanip_sw_reset_v300', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1093,6 +1130,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.9.0"></script>
+  <script type="module" src="./js/app.js?v=3.0.0"></script>
 </body>
 </html>

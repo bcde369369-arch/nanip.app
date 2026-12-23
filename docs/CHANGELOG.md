@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.0] - 2026-12-24 (Humanizer AI & Author Style Imprinting Engine)
+- **🕵️ AI 냄새 실시간 감지기 & 인간미 지수 (`js/core/humanizerEngine.js`)**: 원고 작성 즉시 AI 번역투·클리셰·어미 3연속 반복·문장 길이 변화도(Burstiness)·작가 금지어를 스캔해 `인간미 0~100점` 실시간 진단
+- **🧬 원클릭 `AI 냄새 제거 (De-AI)` 교정기 (`requestAIDeAiPolish`)**: 감지된 AI 냄새와 금지어만 정밀 타격해 1티어 한국 웹소설 작가의 불규칙한 호흡과 날것의 구어체로 교정 (전/후 점수 비교 + 10단계 되돌리기 지원)
+- **⚖️ 대가와 실패의 법칙 + 악역의 철학 & 🎭 서브텍스트 심리전**: 주인공의 편의주의 승리를 차단하고 승리에도 대가/손실과 입체적 악역 논리를 부여하며, 겉대사와 속내의 어긋남을 연출
+- **🚫 내 금지어 사전 & 🧬 내 필체 각인 (Author Style Imprint)**: 작가 개인 금지어 영구 차단 + 작가 본인이 직접 쓴 문단 최대 3개를 최우선 문체 샘플로 각인
+- 관리자 페이지 코어 엔진 현황판 **16개 엔진** 등록, PWA `sw.js` v54, 자동 테스트 **30/30 통과**
+
 ## [2.9.0] - 2026-12-24 (Pro Prose Direction: Cliffhanger + Baton Pass, Show-Don't-Tell, POV Lock & Drag-Select Precision Rewrite)
 - **✂️ 화말 절단신공 5종 + 다음 화 바통 터치 (`CLIFFHANGER_STYLES`, `buildProseCraftDirective`)**: 4막 결착부에서 `⚡ 충격 반전 컷` · `🔥 절체절명 위기 컷` · `💬 의미심장한 대사 컷` · `🎭 정체 폭로 컷` 중 선택해 맥빠진 마무리를 금지하고, 직전 화 마지막 장면을 다음 화 1막 첫 문장으로 매끄럽게 이어받음
 - **🎨 Show, Don't Tell 감각 밀도 & 웹소설 호흡 리듬 (`#showDontTellCheck`)**: 추상 감정 요약 금지 → 신체 반응·행동·오감 묘사 강제 및 긴박 구간 1~2줄 단문 리듬 적용

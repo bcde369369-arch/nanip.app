@@ -2,6 +2,7 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js';
+import { buildHumanizerPromptDirective } from './core/humanizerEngine.js';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -457,8 +458,12 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     actNo: actPlan?.actNo || 0,
     lastChapterEnding: !isContinue ? (options.lastChapterEnding || '') : ''
   });
+  const humanizerRule = buildHumanizerPromptDirective({
+    ...(options.authorImprint || {}),
+    chapterCostNote: options.chapterCostNote || ''
+  });
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${combatDetailRule}`;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${humanizerRule}${combatDetailRule}`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
     : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
@@ -799,4 +804,27 @@ ${text.slice(0, 7000)}`;
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;
   return parseAIJson(res.text);
+}
+
+export async function requestAIDeAiPolish(targetText, humanReport, draftInput, settings, authorImprint = {}) {
+  const text = (targetText || '').trim();
+  if (!text) return null;
+  const smellList = (humanReport?.aiSmellHits || []).map(h => `"${h.pattern}"(${h.count}회)`).join(', ') || '일반 AI 번역투·균일한 문장 호흡';
+  const bannedList = (humanReport?.bannedHits || []).map(h => `"${h.word}"`).join(', ');
+  const humanizerDir = buildHumanizerPromptDirective(authorImprint);
+
+  const systemPrompt = `당신은 대한민국 최정상급 웹소설 '인간미 교정(De-AI)' 전문 수석 편집자입니다.
+아래 원고에서 AI 특유의 번역투, 상투적 감정 요약, 같은 종결 어미 연속 반복, 단조로운 문장 길이를 모두 제거하고, 실제 1티어 인간 웹소설 작가가 직접 쓴 듯한 날것의 구어체·불규칙한 단문/장문 호흡·서브텍스트로 전면 교정하세요.
+- 사건·인물·분량은 유지하되 문장의 결만 완전히 사람답게 바꾸세요.
+- 마크다운이나 해설 없이 교정된 소설 본문만 출력하세요.${humanizerDir}`;
+
+  const userPrompt = `시점: ${draftInput.pov}
+[감지된 AI 냄새] ${smellList}${bannedList ? `\n[감지된 작가 금지어 — 반드시 제거] ${bannedList}` : ''}
+[어미 3연속 반복 구간] ${humanReport?.endingStreakCount || 0}곳 | 현재 문장 호흡 변화도: ${humanReport?.burstiness || 0}
+
+[인간미 교정할 원문]
+${text.slice(0, 6500)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
 }
