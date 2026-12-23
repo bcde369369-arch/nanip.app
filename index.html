@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.4.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.5.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -734,7 +734,12 @@
         </div>
 
         <!-- STEP 3: AI 집필 & 세계관 RPG -->
-        <div class="studio-pane hidden" data-pane="3">
+        <div id="studioStep3Pane" class="studio-pane hidden" data-pane="3">
+          <div class="write-mode-tabs">
+            <button type="button" class="write-mode-btn active" data-wmode="ai">🤖 AI 협업 집필</button>
+            <button type="button" class="write-mode-btn" data-wmode="direct">✍️ 작가 직접 집필실 (집중 모드)</button>
+          </div>
+
           <div class="chapter-bar">
             <div class="chapter-bar-top">
               <div id="studioChapterTabs" class="chapter-tabs"></div>
@@ -752,7 +757,7 @@
             </div>
           </div>
 
-          <details id="storyBiblePanel" class="story-bible-box">
+          <details id="storyBiblePanel" class="story-bible-box ai-mode-only">
             <summary>
               <span>📖 1,000화 대장편 기억장부 (권별 압축 · 과거 기억 자동 소환 · IndexedDB)</span>
               <span id="bibleSummaryBadge" class="dna-tag">비어 있음</span>
@@ -807,7 +812,7 @@
             </div>
           </details>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <div class="ai-mode-only" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
             <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">현재 회차 집필 & 세계관 RPG 변환</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
               <select id="studioStyleStrength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(223,192,138,0.1); border:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
@@ -826,9 +831,9 @@
               <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">🧬 세계관 RPG 변환</button>
             </div>
           </div>
-          <div id="plotSuggestionsBox" class="plot-cards-wrap hidden"></div>
-          <div id="storyMemoryBar" class="story-memory-bar hidden"></div>
-          <details id="memoryInjectPanel" class="memory-inject-box">
+          <div id="plotSuggestionsBox" class="plot-cards-wrap hidden ai-mode-only"></div>
+          <div id="storyMemoryBar" class="story-memory-bar hidden ai-mode-only"></div>
+          <details id="memoryInjectPanel" class="memory-inject-box ai-mode-only">
             <summary>
               <span>🧠 기억된 페르소나에서 주인공·인물·세력 투입하기 (원할 때만 선택)</span>
               <span id="injectSummaryBadge" class="dna-tag">미선택</span>
@@ -860,6 +865,25 @@
               </div>
             </div>
           </details>
+          <div class="author-note-box ai-mode-only">
+            <label for="authorDirectionNote">📝 작가 직접 지시 · 필수 대사 메모 (AI 집필·이어쓰기 시 최우선 반영)</label>
+            <textarea
+              id="authorDirectionNote"
+              rows="2"
+              class="free-input"
+              style="width:100%; resize:vertical; font-size:0.82rem; line-height:1.55;"
+              placeholder="직접 넣고 싶은 전개 아이디어, 행동, 필수 대사를 자유롭게 적어두세요. 예: 주인공이 검을 버리고 맨손으로 반격하며 '칼 따윈 필요 없어'라고 외치는 장면"
+            ></textarea>
+          </div>
+
+          <div class="direct-mode-bar direct-mode-only hidden">
+            <span class="direct-mode-label">✍️ 작가 집중 집필실 — 자유롭게 직접 쓰세요 (자동 저장 중)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="directContinueAiBtn" type="button" class="pill-btn active-ai">➕ 여기서부터 AI 이어쓰기</button>
+              <button id="directPolishAiBtn" type="button" class="pill-btn">🖋️ 선택/최근 문단 다듬기</button>
+            </div>
+          </div>
+
           <div id="aiChainStatusBar" class="story-memory-bar hidden" style="flex-direction:row; justify-content:space-between; align-items:center;">
             <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
             <button id="aiChainStopBtn" type="button" class="rewrite-btn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">⏹️ 중지</button>
@@ -867,12 +891,13 @@
           <div class="field">
             <textarea
               id="studioPrologue"
-              rows="7"
+              rows="10"
               class="free-input"
-              style="width:100%; resize:vertical; line-height:1.7;"
-              placeholder="[✨ AI 집필]을 눌러 기획 기반 초안을 바로 생성하거나, 직접 쓴 소설 본문을 붙여넣고 [🧬 세계관 RPG 변환]을 눌러주세요."
+              style="width:100%; resize:vertical; line-height:1.8;"
+              placeholder="여기에 소설을 직접 자유롭게 쓰거나, [✨ AI 집필] · [➕ 이어쓰기]로 AI와 함께 완성해 보세요. 작성한 내용은 즉시 자동 저장됩니다."
               required
             ></textarea>
+            <div id="authorMetricsBar" class="author-metrics-bar">공백 포함 0자 · 공백 제외 0자 · 200자 원고지 0.0매 · 예상 읽기 1분</div>
             <div class="editor-rewrite-bar">
               <span class="editor-rewrite-label">✍️ AI 편집자 퇴고:</span>
               <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 긴장감 강화</button>
@@ -1003,9 +1028,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v240') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v250') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v240', '1');
+        localStorage.setItem('nanip_sw_reset_v250', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1025,6 +1050,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.4.0"></script>
+  <script type="module" src="./js/app.js?v=2.5.0"></script>
 </body>
 </html>

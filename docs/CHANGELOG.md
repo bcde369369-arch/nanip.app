@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0] - 2026-12-24 (Author Focused Writing Desk & Direct Author Note Injection)
+- **✍️ 작가 직접 집필실 (`🤖 AI 협업 집필` ↔ `✍️ 작가 직접 집필실` 전환 탭)**:
+  - 집중 모드 클릭 시 복잡한 AI 패널을 숨기고 명조체 대형 직접 집필 공간으로 전환 (공백 포함/제외 글자 수 · 200자 원고지 매수 · 예상 읽기 시간 실시간 표시)
+  - 직접 쓰다가 막힐 때 즉시 `➕ 여기서부터 AI 이어쓰기` · `🖋️ 선택/최근 문단 다듬기` 호출 가능
+- **📝 작가 직접 지시 · 필수 대사 메모 칸 (`#authorDirectionNote`)**: 작가가 직접 적어둔 전개 의도나 대사를 AI 집필·이어쓰기 프롬프트 및 과거 기억 RAG 검색에 최우선 반영
+- PWA `sw.js` v49, 자동 테스트 **27/27 통과**
+
 ## [2.4.0] - 2026-12-24 (Admin Page Core Engine Registry & Update Center)
 - **⚙️ 관리자 페이지 `NANIP 코어 엔진 현황판` (`js/core/engineRegistry.js`, `index.html`, `js/app.js`, `styles.css`)**:
   - 사이트에 탑재된 전체 **15개 코어 엔진**(게임/NPC 7종 · 집필/스튜디오 4종 · 뷰어/AI/인프라 4종)의 버전, 파일 경로, 기능 설명, 다음 업데이트 추천 포인트를 카드 형태로 시각화

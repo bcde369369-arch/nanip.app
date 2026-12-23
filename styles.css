@@ -3617,3 +3617,88 @@ body.reader-active #viewerView {
   color: #c4b5fd;
   line-height: 1.45;
 }
+
+/* Author Focused Writing Desk & Direct Author Note (v2.5.0) */
+.write-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.write-mode-btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.write-mode-btn.active {
+  border-color: var(--gold);
+  background: rgba(223, 192, 138, 0.16);
+  color: var(--gold-bright);
+}
+
+.author-note-box {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(223, 192, 138, 0.05);
+  border: 1px solid rgba(223, 192, 138, 0.22);
+}
+
+.author-note-box label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 5px;
+}
+
+.direct-mode-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.direct-mode-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.studio-pane.direct-write-mode .ai-mode-only {
+  display: none !important;
+}
+
+.studio-pane.direct-write-mode .direct-mode-only {
+  display: flex !important;
+}
+
+.studio-pane.direct-write-mode #studioPrologue {
+  min-height: 52vh !important;
+  font-family: var(--font-serif);
+  font-size: 1rem !important;
+  line-height: 1.95 !important;
+  padding: 18px 20px !important;
+  background: rgba(14, 13, 19, 0.96);
+}
+
+.author-metrics-bar {
+  margin-top: 5px;
+  font-size: 0.73rem;
+  color: var(--muted);
+  text-align: right;
+}

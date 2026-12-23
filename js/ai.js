@@ -403,6 +403,9 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
       );
     }
   }
+  if (options.authorNote) {
+    injectLines.push(`- [✍️ 작가 직접 집필 지시 & 필수 대사 — 최우선 반영] ${options.authorNote}`);
+  }
   if (options.sceneDirective) {
     injectLines.push(`- [장면 연출 지시] ${options.sceneDirective}`);
   }

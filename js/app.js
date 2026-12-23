@@ -38,7 +38,7 @@ import {
   requestAIPersonaFusion,
   requestAIChapterMemorySync,
   mergeStoryMemory
-} from './ai.js?v=2.1.2';
+} from './ai.js?v=2.5.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -138,6 +138,7 @@ let bonusPoints = 5;
 let aiSettings = loadAISettings();
 let isBusy = false;
 let studioStep = 1;
+let studioWriteMode = 'ai'; // 'ai' | 'direct'
 let studioExtractedPersona = extractPersonaFromNovel('');
 let studioInjectSelection = { protagonist: false, factions: new Set(), npcs: new Set() };
 let studioStoryMemory = { summaries: [], foreshadowing: [] };
@@ -922,6 +923,26 @@ function saveSerialDraftToStorage() {
   }).catch(() => {});
 }
 
+function updateAuthorMetrics() {
+  const bar = $('authorMetricsBar');
+  const ta = $('studioPrologue');
+  if (!bar || !ta) return;
+  const text = ta.value || '';
+  const withSpaces = text.length;
+  const noSpaces = text.replace(/\s+/g, '').length;
+  const manuscriptPages = (withSpaces / 200).toFixed(1);
+  const readMins = Math.max(1, Math.round(withSpaces / 500));
+  bar.textContent = `공백 포함 ${withSpaces.toLocaleString()}자 · 공백 제외 ${noSpaces.toLocaleString()}자 · 200자 원고지 ${manuscriptPages}매 · 예상 읽기 ${readMins}분`;
+}
+
+function updateWriteModeUI() {
+  const pane = $('studioStep3Pane');
+  if (pane) pane.classList.toggle('direct-write-mode', studioWriteMode === 'direct');
+  document.querySelectorAll('.write-mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.wmode === studioWriteMode);
+  });
+}
+
 function renderStudioChaptersUI() {
   const tabs = $('studioChapterTabs');
   const titleEl = $('studioChapterTitle');
@@ -952,6 +973,7 @@ function renderStudioChaptersUI() {
   if (badge) {
     badge.textContent = `총 ${studioChapters.length}화 · 현재 ${(ch.content || '').length.toLocaleString()}자 (전체 ${totalChars.toLocaleString()}자)`;
   }
+  updateAuthorMetrics();
 }
 
 function renderStoryBibleUI() {
@@ -1078,7 +1100,9 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
   const selectedNpcs = (p.npcs || []).filter(n => studioInjectSelection.npcs.has(n.name));
   const curCh = studioChapters[studioCurrentChapterIdx] || { title: `제${studioCurrentChapterIdx + 1}화`, content: '' };
   const directive = directiveOverride || ($('injectSceneDirective')?.value || '').trim();
+  const authorNote = ($('authorDirectionNote')?.value || '').trim();
   const ragHint = [
+    authorNote,
     directive,
     studioInjectSelection.protagonist && p.protagonist?.name ? p.protagonist.name : '',
     ...selectedFactions.map(f => (typeof f === 'string' ? f : f.name)),
@@ -1095,6 +1119,7 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,
     selectedNpcs,
+    authorNote,
     sceneDirective: directive,
     originalAdapt: Boolean($('injectOriginalAdapt')?.checked)
   };
@@ -3093,6 +3118,19 @@ function initEvents() {
   $('aiDraftWriteBtn').addEventListener('click', () => runStudioAiWrite('draft'));
   $('aiContinueSceneBtn').addEventListener('click', () => runStudioAiWrite('continue'));
 
+  document.querySelectorAll('.write-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      studioWriteMode = btn.dataset.wmode === 'direct' ? 'direct' : 'ai';
+      updateWriteModeUI();
+      if (studioWriteMode === 'direct') $('studioPrologue')?.focus();
+    });
+  });
+
+  $('directContinueAiBtn')?.addEventListener('click', () => runStudioAiWrite('continue'));
+  $('directPolishAiBtn')?.addEventListener('click', () => {
+    document.querySelector('.rewrite-btn[data-rewrite="style"]')?.click();
+  });
+
   $('studioPrologue').addEventListener('input', () => {
     syncCurrentChapterFromDom();
     const totalChars = studioChapters.reduce((sum, c) => sum + (c.content || '').length, 0);
@@ -3100,6 +3138,7 @@ function initEvents() {
     if ($('studioTotalCharsBadge')) {
       $('studioTotalCharsBadge').textContent = `총 ${studioChapters.length}화 · 현재 ${curLen.toLocaleString()}자 (전체 ${totalChars.toLocaleString()}자)`;
     }
+    updateAuthorMetrics();
     saveSerialDraftToStorage();
   });
 
