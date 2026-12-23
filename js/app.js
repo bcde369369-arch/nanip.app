@@ -25,7 +25,17 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.2';
+import {
+  AI_MODEL_CATALOG,
+  loadAISettings,
+  saveAISettings,
+  requestAITurn,
+  requestAIDraftPrologue,
+  requestAIStoryDnaExtraction,
+  requestAIPlotSuggestions,
+  requestAIRewriteText,
+  mergeStoryMemory
+} from './ai.js?v=1.6.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -90,6 +100,7 @@ let isBusy = false;
 let studioStep = 1;
 let studioExtractedPersona = extractPersonaFromNovel('');
 let studioInjectSelection = { protagonist: false, factions: new Set(), npcs: new Set() };
+let studioStoryMemory = { summaries: [], foreshadowing: [] };
 let studioFullNovelText = '';
 let studioFullNovelMeta = '';
 let studioPaletteId = COVER_PALETTES[0].id;
@@ -777,7 +788,35 @@ function renderMemoryInjectPicker() {
   }
 }
 
-function buildInjectOptions(mode = 'draft') {
+function renderStoryMemoryBar() {
+  const bar = $('storyMemoryBar');
+  if (!bar) return;
+  const { summaries = [], foreshadowing = [] } = studioStoryMemory || {};
+  if (!summaries.length && !foreshadowing.length) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    <div class="story-memory-head">
+      <span>🧠 스토리 기억 & 복선 추적 (${summaries.length}건 요약 · ${foreshadowing.length}건 복선)</span>
+      <button id="clearStoryMemoryBtn" type="button" class="rewrite-btn" style="padding:2px 7px; font-size:0.7rem;">기억 비우기</button>
+    </div>
+    ${summaries.length ? `<div><strong>최근 전개:</strong> ${escapeHtml(summaries.slice(-2).join(' → '))}</div>` : ''}
+    ${foreshadowing.length ? `<div><strong>미해결 복선:</strong> ${foreshadowing.map(f => `<span class="dna-tag">🧩 ${escapeHtml(f)}</span>`).join(' ')}</div>` : ''}
+  `;
+  const clearBtn = $('clearStoryMemoryBtn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      studioStoryMemory = { summaries: [], foreshadowing: [] };
+      renderStoryMemoryBar();
+      showToast('스토리 기억과 복선 기록을 초기화했습니다.');
+    });
+  }
+}
+
+function buildInjectOptions(mode = 'draft', directiveOverride = '') {
   const p = studioExtractedPersona || {};
   const selectedFactions = (p.factions || []).filter(f => {
     const name = typeof f === 'string' ? f : f.name;
@@ -787,10 +826,11 @@ function buildInjectOptions(mode = 'draft') {
   return {
     mode,
     styleStrength: $('studioStyleStrength')?.value || 'strong',
+    storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,
     selectedNpcs,
-    sceneDirective: ($('injectSceneDirective')?.value || '').trim(),
+    sceneDirective: directiveOverride || ($('injectSceneDirective')?.value || '').trim(),
     originalAdapt: Boolean($('injectOriginalAdapt')?.checked)
   };
 }
@@ -841,6 +881,12 @@ function openStudioModal(editingWorld = null) {
   const savedList = loadSavedPersonas();
   studioExtractedPersona = editingWorld?.extractedPersona || savedList[0] || extractPersonaFromNovel(editingWorld?.prologue || '');
   resetStudioInjectSelection();
+  studioStoryMemory = { summaries: [], foreshadowing: [] };
+  if ($('plotSuggestionsBox')) {
+    $('plotSuggestionsBox').classList.add('hidden');
+    $('plotSuggestionsBox').innerHTML = '';
+  }
+  renderStoryMemoryBar();
   studioFullNovelText = editingWorld?.prologue || '';
   studioFullNovelMeta = '';
   studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
@@ -2228,14 +2274,14 @@ function initEvents() {
     showToast('선택한 기억 페르소나를 삭제했습니다.');
   });
 
-  async function runStudioAiWrite(mode = 'draft') {
+  async function runStudioAiWrite(mode = 'draft', directiveOverride = '') {
     const d = getStudioDraftData();
     const isContinue = mode === 'continue';
     if (isContinue && !d.prologue.trim()) {
       showToast('먼저 앞부분 본문을 쓰거나 [✨ AI 집필]로 초안을 만들어 주세요.');
       return;
     }
-    const opts = buildInjectOptions(mode);
+    const opts = buildInjectOptions(mode, directiveOverride);
     const btn = isContinue ? $('aiContinueSceneBtn') : $('aiDraftWriteBtn');
     const origLabel = btn.textContent;
     btn.disabled = true;
@@ -2271,6 +2317,107 @@ function initEvents() {
 
   $('aiDraftWriteBtn').addEventListener('click', () => runStudioAiWrite('draft'));
   $('aiContinueSceneBtn').addEventListener('click', () => runStudioAiWrite('continue'));
+
+  $('aiSuggestPlotsBtn').addEventListener('click', async () => {
+    const d = getStudioDraftData();
+    const btn = $('aiSuggestPlotsBtn');
+    const box = $('plotSuggestionsBox');
+    btn.disabled = true;
+    btn.textContent = '💡 전개 구상 중...';
+    try {
+      let plan = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          plan = await requestAIPlotSuggestions(d, aiSettings, buildInjectOptions('continue'));
+        } catch (err) {
+          showToast(`AI 전개 추천 실패 (${err.message})`);
+        }
+      }
+      if (!plan?.branches?.length) {
+        plan = {
+          summaryUpdate: d.prologue.trim() ? d.prologue.trim().slice(0, 60) + '...' : '새로운 사건의 막이 열렸다.',
+          foreshadowing: ['숨겨진 배후의 존재'],
+          branches: [
+            { type: '액션·충돌', title: '예상치 못한 기습', pitch: '적대 세력의 선봉대가 갑자기 나타나 정면 충돌이 벌어진다.', hook: '압도적인 위기 속 반격의 실마리' },
+            { type: '반전·음모', title: '숨겨진 배신자의 흔적', pitch: '현장에서 아군 내부의 배신을 암시하는 결정적 증거를 발견한다.', hook: '믿었던 인물이 적이 되는 순간' },
+            { type: '인물·심리', title: '위험한 동맹 제안', pitch: '이해관계가 얽힌 핵심 인물이 비밀 거래를 제안하며 갈등이 깊어진다.', hook: '선택에 따라 운명이 갈리는 거래' }
+          ]
+        };
+      }
+      studioStoryMemory = mergeStoryMemory(studioStoryMemory, plan);
+      renderStoryMemoryBar();
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="plot-cards-head">
+          <span>💡 AI 공동작가 추천 — 원하는 전개를 클릭하면 바로 집필합니다</span>
+          <button id="closePlotBoxBtn" type="button" class="rewrite-btn" style="padding:2px 7px; font-size:0.7rem;">닫기</button>
+        </div>
+        <div class="plot-cards-grid">
+          ${plan.branches.slice(0, 3).map((b, i) => `
+            <button type="button" class="plot-card" data-plot-idx="${i}">
+              <span class="plot-card-type">${escapeHtml(b.type || `방향 ${i + 1}`)}</span>
+              <span class="plot-card-title">${escapeHtml(b.title || '')}</span>
+              <span class="plot-card-pitch">${escapeHtml(b.pitch || '')}</span>
+              ${b.hook ? `<span class="plot-card-hook">⚡ ${escapeHtml(b.hook)}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      `;
+      $('closePlotBoxBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+      box.querySelectorAll('.plot-card').forEach(card => {
+        card.addEventListener('click', async () => {
+          const b = plan.branches[Number(card.dataset.plotIdx)];
+          if (!b) return;
+          const dir = `[${b.type}] ${b.title}: ${b.pitch} (긴장/반전 포인트: ${b.hook || ''})`;
+          box.classList.add('hidden');
+          const mode = $('studioPrologue').value.trim() ? 'continue' : 'draft';
+          await runStudioAiWrite(mode, dir);
+        });
+      });
+      showToast('💡 3가지 다음 전개와 복선 기억이 준비되었습니다!');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '💡 다음 전개 3갈래';
+    }
+  });
+
+  document.querySelectorAll('.rewrite-btn[data-rewrite]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ta = $('studioPrologue');
+      const full = ta.value;
+      if (!full.trim()) {
+        showToast('먼저 퇴고할 소설 본문을 쓰거나 [✨ AI 집필]을 눌러주세요.');
+        return;
+      }
+      const mode = btn.dataset.rewrite;
+      const start = ta.selectionStart ?? 0;
+      const end = ta.selectionEnd ?? 0;
+      const hasSelection = end > start && full.slice(start, end).trim().length >= 10;
+      const targetStart = hasSelection ? start : Math.max(0, full.length - 1200);
+      const targetEnd = hasSelection ? end : full.length;
+      const targetText = full.slice(targetStart, targetEnd);
+
+      const origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '✍️ 퇴고 중...';
+      try {
+        const d = getStudioDraftData();
+        const rewritten = await requestAIRewriteText(targetText, mode, d, aiSettings);
+        if (!rewritten) {
+          showToast('실시간 AI 모드에서만 편집자 퇴고를 사용할 수 있습니다.');
+          return;
+        }
+        ta.value = full.slice(0, targetStart) + rewritten + full.slice(targetEnd);
+        showToast(hasSelection ? '✍️ 선택한 구간이 퇴고되었습니다!' : '✍️ 최근 장면이 프로 편집자 스타일로 퇴고되었습니다!');
+      } catch (err) {
+        showToast(`AI 퇴고 실패 (${err.message})`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+    });
+  });
 
   $('analyzeStoryDnaBtn').addEventListener('click', () => {
     const raw = $('studioPrologue').value.trim();

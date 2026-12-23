@@ -363,10 +363,20 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     ? `\n\n[사용자가 이번 장면에 투입 요청한 기억 설정 — 반드시 자연스럽게 등장시키세요]\n${injectLines.join('\n')}`
     : '';
 
+  const memoryLines = [];
+  if (Array.isArray(options.storyMemory?.summaries) && options.storyMemory.summaries.length) {
+    memoryLines.push(`[지금까지의 핵심 전개 기억]\n- ${options.storyMemory.summaries.join('\n- ')}`);
+  }
+  if (Array.isArray(options.storyMemory?.foreshadowing) && options.storyMemory.foreshadowing.length) {
+    memoryLines.push(`[미해결 복선 — 자연스럽게 암시하거나 회수하세요]\n- ${options.storyMemory.foreshadowing.join('\n- ')}`);
+  }
+  const memoryBlock = memoryLines.length ? `\n\n${memoryLines.join('\n')}` : '';
+
   const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조]\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 돌발 갈등·위기 상승 → (3) 다음 장면이 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문의 흐름과 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면(공백 포함 450~700자)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
-    : `당신은 한국어 웹소설 전문 작가입니다. 원작에서 추출된 문체 페르소나 DNA와 레퍼런스 문단의 필체를 그대로 재현하여 소설 1화 프롤로그(공백 포함 450~700자)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + strongStyleDirective;
+    : `당신은 한국어 웹소설 전문 작가입니다. 원작에서 추출된 문체 페르소나 DNA와 레퍼런스 문단의 필체를 그대로 재현하여 소설 1화 프롤로그(공백 포함 450~700자)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
 
   const prevContext = isContinue
     ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
@@ -379,7 +389,95 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 소개: ${draftInput.premise}
 주요 지역: ${(draftInput.regions || []).join(', ')}
 주요 등장인물: ${(draftInput.npcs || []).map(n => `${n.name}(${n.role})`).join(', ')}
-원작 타임라인 경고: ${draftInput.originalFate}${injectBlock}${prevContext}`;
+원작 타임라인 경고: ${draftInput.originalFate}${memoryBlock}${injectBlock}${prevContext}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
+}
+
+export function mergeStoryMemory(prev = { summaries: [], foreshadowing: [] }, update = {}) {
+  const summaries = [...(prev.summaries || [])];
+  const foreshadowing = [...(prev.foreshadowing || [])];
+  if (update.summaryUpdate && typeof update.summaryUpdate === 'string') {
+    const clean = update.summaryUpdate.trim();
+    if (clean && !summaries.includes(clean)) summaries.push(clean);
+  }
+  if (Array.isArray(update.foreshadowing)) {
+    for (const f of update.foreshadowing) {
+      const clean = String(f || '').trim();
+      if (clean && !foreshadowing.includes(clean)) foreshadowing.push(clean);
+    }
+  }
+  return {
+    summaries: summaries.slice(-6),
+    foreshadowing: foreshadowing.slice(-6)
+  };
+}
+
+export async function requestAIPlotSuggestions(draftInput, settings, options = {}) {
+  const persona = draftInput.extractedPersona || {};
+  const currentText = (draftInput.prologue || '').trim().slice(-2000);
+  const selectedNames = [
+    options.includeProtagonist && persona.protagonist?.name ? `주인공:${persona.protagonist.name}` : '',
+    ...(options.selectedFactions || []).map(f => `세력:${typeof f === 'string' ? f : f.name}`),
+    ...(options.selectedNpcs || []).map(n => `인물:${n.name}`)
+  ].filter(Boolean).join(', ');
+
+  const systemPrompt = `당신은 베스트셀러 웹소설 공동작가이자 플롯 디렉터입니다. 현재 집필 중인 소설의 흐름을 분석하고, 앞 사건 1줄 요약과 미해결 복선, 그리고 다음으로 이어갈 수 있는 매력적인 전개 방향 3갈래(① 액션·충돌 ② 반전·음모 ③ 인물·심리)를 제안하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "summaryUpdate": "현재 본문 핵심 사건 1줄 요약",
+  "foreshadowing": ["미해결 복선 또는 떡밥 1", "미해결 복선 2"],
+  "branches": [
+    {"type": "액션·충돌", "title": "전개 제목 (15자 이내)", "pitch": "구체적인 다음 장면 전개 방향 1~2문장", "hook": "독자를 붙잡을 긴장/반전 포인트 1줄"},
+    {"type": "반전·음모", "title": "전개 제목 (15자 이내)", "pitch": "구체적인 다음 장면 전개 방향 1~2문장", "hook": "독자를 붙잡을 긴장/반전 포인트 1줄"},
+    {"type": "인물·심리", "title": "전개 제목 (15자 이내)", "pitch": "구체적인 다음 장면 전개 방향 1~2문장", "hook": "독자를 붙잡을 긴장/반전 포인트 1줄"}
+  ]
+}`;
+
+  const userPrompt = `제목: ${draftInput.title}
+장르: ${draftInput.genreLabel} | 시점: ${draftInput.pov}
+세계관 소개: ${draftInput.premise}
+능력 체계: ${persona.worldRules || '일반'}
+투입 선택된 설정: ${selectedNames || '없음'}
+기존 기억 요약: ${(options.storyMemory?.summaries || []).join(' / ') || '없음'}
+기존 미해결 복선: ${(options.storyMemory?.foreshadowing || []).join(' / ') || '없음'}
+[현재까지 쓴 본문]
+${currentText || '(아직 본문 없음 — 1화 오프닝 3갈래를 제안하세요)'}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}
+
+const REWRITE_MODE_PROMPTS = {
+  tension: '긴장감과 위기감을 2배로 끌어올리세요. 문장을 더 날카롭고 속도감 있게 다듬고, 서스펜스와 압박감을 극대화하세요.',
+  dialogue: '인물들의 대사에 생동감과 개성(말투, 숨은 의도, 티키타카)을 불어넣고, 설명적인 지문을 줄여 대사 맛을 살리세요.',
+  sensory: '시각·청각·후각·촉각 등 감각적 디테일과 액션/표정 묘사를 풍부하게 확장해 영화처럼 눈앞에 그려지게 만드세요.',
+  style: '사건과 의미는 유지하되, 원작 문체 페르소나 DNA와 레퍼런스 문단의 호흡·줄바꿈·어미 리듬에 맞춰 프로 작가 필체로 전면 퇴고하세요.'
+};
+
+export async function requestAIRewriteText(targetText, rewriteMode, draftInput, settings) {
+  const text = (targetText || '').trim();
+  if (!text) return null;
+  const persona = draftInput.extractedPersona || {};
+  const modeRule = REWRITE_MODE_PROMPTS[rewriteMode] || REWRITE_MODE_PROMPTS.style;
+  const refPassage = persona.samplePassages?.[0]
+    ? `\n[원작 문체 레퍼런스 문단]\n${persona.samplePassages[0].slice(0, 420)}`
+    : '';
+  const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
+    ? `\n작가 고유 문체 규칙: ${persona.styleRules.join(' / ')}`
+    : '';
+
+  const systemPrompt = `당신은 베스트셀러 웹소설 수석 편집자입니다. 아래 편집 지침에 따라 원문을 수준 높게 퇴고하세요.
+- 편집 지침: ${modeRule}
+- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼") 금지.
+- 원본의 사건과 인물은 유지하고, 마크다운이나 해설 없이 퇴고된 소설 본문만 출력하세요.`;
+
+  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}
+
+[퇴고할 원문]
+${text}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;

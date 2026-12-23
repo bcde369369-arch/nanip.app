@@ -473,7 +473,7 @@ test('Korean NLP extractor rejects false positives (아파, 이끌어줄, 보이
   assert.ok(names.includes('우솔'), 'Real character name 우솔 should be extracted');
 });
 
-import { buildWholeBookExcerpt, AI_MODEL_CATALOG } from '../js/ai.js';
+import { buildWholeBookExcerpt, AI_MODEL_CATALOG, mergeStoryMemory } from '../js/ai.js';
 
 test('Whole-book Story DNA sampler reads 100% of medium novels and samples 8 uniform segments of huge novels', () => {
   const shortBook = '가'.repeat(12000);
@@ -538,4 +538,18 @@ test('extractStylePassages captures real multi-paragraph prose passages for Few-
   assert.ok(!passages[0].includes('제1화 시작'), 'Chapter header should be skipped');
   assert.ok(passages.join('\n').includes('새까만 연기'));
   assert.ok(passages.join('\n').length <= 900);
+});
+
+test('mergeStoryMemory deduplicates and retains recent summaries and foreshadowing', () => {
+  let mem = mergeStoryMemory(undefined, {
+    summaryUpdate: '주인공이 검은기사단의 추격을 따돌렸다.',
+    foreshadowing: ['부러진 은빛 검의 문양', '지하 성당의 봉인']
+  });
+  mem = mergeStoryMemory(mem, {
+    summaryUpdate: '주인공이 검은기사단의 추격을 따돌렸다.',
+    foreshadowing: ['지하 성당의 봉인', '배신자의 정체']
+  });
+  assert.equal(mem.summaries.length, 1);
+  assert.equal(mem.foreshadowing.length, 3);
+  assert.ok(mem.foreshadowing.includes('배신자의 정체'));
 });
