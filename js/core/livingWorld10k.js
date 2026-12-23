@@ -8,9 +8,23 @@
 
 export const POPULATION_10K = 10000;
 
+// 54 Multi-Genre Professions (무협 · 판타지 · 뒷골목/생활 · 현대/SF)
 export const NPC_ROLES_10K = [
+  // 기본 12종 (호환 유지)
   '무사', '상인', '약초상', '마법사', '기사', '정보상',
-  '대장장이', '용병', '학자', '성직자', '모험가', '시민'
+  '대장장이', '용병', '학자', '성직자', '모험가', '시민',
+  // 무협 확장 (12종)
+  '검객', '암살자', '의원', '표사', '객잔 주모', '점소이',
+  '문파 장로', '도사', '거지 방주', '독사', '화타 제자', '무림 낭인',
+  // 판타지 확장 (12종)
+  '연금술사', '음유시인', '궁수', '네크로맨서', '이단심문관', '왕실 집사',
+  '길드 접수원', '보석 세공사', '점성술사', '사냥꾼', '정령사', '마도 공학자',
+  // 뒷골목 · 생활 (10종)
+  '도박사', '밀수업자', '고물상', '사채업자', '유물 감정사',
+  '요리사', '뱃사공', '현상금 사냥꾼', '거리의 악사', '암시장 경매사',
+  // 현대 · SF 확장 (8종)
+  '사이버 해커', '기계 정비공', '드론 파일럿', '암시장 브로커',
+  '헌터 길드장', '정보 분석가', '용병 대장', '유적 탐사가'
 ];
 
 export const NPC_STATES_10K = [
@@ -244,6 +258,8 @@ export function createLivingWorld10k({
     secretIdx,
     rumors: initialRumors,
     personalLogs: new Map(),
+    customProfiles: new Map(),
+    customIds: [],
     worldFeed: [],
     lastTickMs: 0,
     aliveCount: count,
@@ -567,24 +583,25 @@ export function getNpc10kProfile(sim, id) {
   const coreValue = sim.valueIdx ? NPC_CORE_VALUES_10K[sim.valueIdx[id]] : '생존';
   const secret = sim.secretIdx ? NPC_SECRETS_10K[sim.secretIdx[id]] : '';
 
+  const custom = sim.customProfiles?.get(id) || null;
   const profile = {
     id,
-    name: getNpc10kName(sim.nameSeed[id]),
-    role: NPC_ROLES_10K[sim.roleIdx[id]],
-    faction: sim.factionNames[sim.factionIdx[id] % sim.factionNames.length],
+    name: custom?.name || getNpc10kName(sim.nameSeed[id]),
+    role: custom?.role || NPC_ROLES_10K[sim.roleIdx[id] % NPC_ROLES_10K.length],
+    faction: custom?.faction || sim.factionNames[sim.factionIdx[id] % sim.factionNames.length],
     regionIdx: sim.regionIdx[id],
     region: sim.regionNames[sim.regionIdx[id] % sim.regionNames.length],
     state: NPC_STATES_10K[sim.stateIdx[id]],
     trait: NPC_TRAITS_10K[sim.traitIdx[id]],
-    personality,
-    speechIdx: sIdx,
-    speechStyle: speechObj.label,
-    speechRule: speechObj.rule,
-    catchphrase,
-    coreValue,
-    secret,
-    voiceGuide: `${personality} 성격 · ${speechObj.label} (${speechObj.rule}) · 말버릇 "${catchphrase}"`,
-    goal: NPC_GOALS_10K[sim.goalIdx[id]],
+    personality: custom?.personality || personality,
+    speechIdx: custom?.speechIdx ?? sIdx,
+    speechStyle: custom?.speechStyle || speechObj.label,
+    speechRule: custom?.speechRule || speechObj.rule,
+    catchphrase: custom?.catchphrase || catchphrase,
+    coreValue: custom?.coreValue || coreValue,
+    secret: custom?.secret ?? secret,
+    voiceGuide: custom?.voiceGuide || `${personality} 성격 · ${speechObj.label} (${speechObj.rule}) · 말버릇 "${catchphrase}"`,
+    goal: custom?.goal || NPC_GOALS_10K[sim.goalIdx[id]],
     emotion: NPC_EMOTIONS_10K[sim.emotionIdx[id]],
     rivalId: rId,
     rivalName: rId >= 0 ? getNpc10kName(sim.nameSeed[rId]) : '',
@@ -597,11 +614,84 @@ export function getNpc10kProfile(sim, id) {
     power: sim.power[id],
     age: sim.age[id],
     tier: sim.tier[id],
+    isCustom: Boolean(custom),
     tierLabel: sim.tier[id] === 1 ? '1계층·주연' : sim.tier[id] === 2 ? '2계층·네임드' : '3계층·시민',
     history: sim.personalLogs.get(id) || []
   };
   profile.instantBark = generateNpc10kInstantBark(profile);
   return profile;
+}
+
+export function generateRandomCharacterSpec({ factions = ['자유 상단', '무소속'], regions = ['중앙 광장'] } = {}) {
+  const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const speechIdx = Math.floor(Math.random() * NPC_SPEECH_STYLES_10K.length);
+  const speechObj = NPC_SPEECH_STYLES_10K[speechIdx];
+  const spec = {
+    name: getNpc10kName(seed),
+    role: pick(NPC_ROLES_10K),
+    faction: pick(factions.length ? factions : ['무소속']),
+    region: pick(regions.length ? regions : ['중앙 광장']),
+    personality: pick(NPC_PERSONALITIES_10K),
+    speechIdx,
+    speechStyle: speechObj.label,
+    speechRule: speechObj.rule,
+    catchphrase: pick(NPC_CATCHPHRASES_10K),
+    coreValue: pick(NPC_CORE_VALUES_10K),
+    secret: pick(NPC_SECRETS_10K),
+    goal: pick(NPC_GOALS_10K),
+    emotion: '평온'
+  };
+  spec.voiceGuide = `${spec.personality} 성격 · ${spec.speechStyle} (${spec.speechRule}) · 말버릇 "${spec.catchphrase}"`;
+  spec.instantBark = generateNpc10kInstantBark(spec);
+  return spec;
+}
+
+export function addCustomNpcTo10k(sim, spec = {}, regionIdx = 0) {
+  if (!sim) return null;
+  const slot = Math.max(0, sim.count - 1 - (sim.customIds?.length || 0));
+  const rIdx = Math.max(0, Math.min(sim.regionNames.length - 1, Number(regionIdx) || 0));
+  const speechIdx = typeof spec.speechIdx === 'number'
+    ? spec.speechIdx
+    : Math.max(0, NPC_SPEECH_STYLES_10K.findIndex(s => s.label === spec.speechStyle));
+  const speechObj = NPC_SPEECH_STYLES_10K[speechIdx] || NPC_SPEECH_STYLES_10K[0];
+
+  sim.regionIdx[slot] = rIdx;
+  sim.hp[slot] = 100;
+  sim.tier[slot] = 1;
+  sim.power[slot] = Math.max(55, Number(spec.power) || 68);
+  sim.gold[slot] = Math.max(200, Number(spec.gold) || 500);
+  sim.speechIdx[slot] = speechIdx;
+
+  const personality = String(spec.personality || NPC_PERSONALITIES_10K[0]).trim();
+  const catchphrase = String(spec.catchphrase || NPC_CATCHPHRASES_10K[0]).trim();
+  const customObj = {
+    name: String(spec.name || getNpc10kName(sim.nameSeed[slot])).trim(),
+    role: String(spec.role || NPC_ROLES_10K[0]).trim(),
+    faction: String(spec.faction || sim.factionNames[0] || '무소속').trim(),
+    personality,
+    speechIdx,
+    speechStyle: speechObj.label,
+    speechRule: speechObj.rule,
+    catchphrase,
+    coreValue: String(spec.coreValue || NPC_CORE_VALUES_10K[0]).trim(),
+    secret: String(spec.secret || '').trim(),
+    goal: String(spec.goal || NPC_GOALS_10K[0]).trim(),
+    voiceGuide: `${personality} 성격 · ${speechObj.label} (${speechObj.rule}) · 말버릇 "${catchphrase}"`
+  };
+  sim.customProfiles.set(slot, customObj);
+  if (!sim.customIds.includes(slot)) sim.customIds.unshift(slot);
+  recordPersonalLog(sim, slot, `[틱 ${sim.tick}] 작가 커스텀 캐릭터로 ${sim.regionNames[rIdx]}에 합류함.`);
+  sim.worldFeed.unshift({
+    tick: sim.tick,
+    kind: 'custom',
+    npcId: slot,
+    npcName: customObj.name,
+    region: sim.regionNames[rIdx],
+    text: `✨ [신규 합류] ${sim.regionNames[rIdx]}에 ${customObj.faction} ${customObj.role} '${customObj.name}'(${customObj.personality}·${customObj.speechStyle}) 등장!`
+  });
+  sim.worldFeed = sim.worldFeed.slice(0, 25);
+  return getNpc10kProfile(sim, slot);
 }
 
 export function promoteNpc10kToActiveStage(sim, id) {
@@ -623,19 +713,33 @@ export function getRegionPopulationSummary(sim) {
 export function queryNpcs10k(sim, { regionIdx = -1, query = '', limit = 12 } = {}) {
   const q = String(query || '').trim();
   const out = [];
-  for (let i = 0; i < sim.count && out.length < limit; i++) {
-    if (sim.hp[i] === 0) continue;
-    if (regionIdx >= 0 && sim.regionIdx[i] !== regionIdx) continue;
-    if (q) {
-      const name = getNpc10kName(sim.nameSeed[i]);
-      const role = NPC_ROLES_10K[sim.roleIdx[i]];
-      const fac = sim.factionNames[sim.factionIdx[i] % sim.factionNames.length];
-      const goal = NPC_GOALS_10K[sim.goalIdx[i]];
-      const pers = sim.personalityIdx ? NPC_PERSONALITIES_10K[sim.personalityIdx[i]] : '';
-      const sp = sim.speechIdx ? (NPC_SPEECH_STYLES_10K[sim.speechIdx[i]]?.label || '') : '';
-      if (!name.includes(q) && !role.includes(q) && !fac.includes(q) && !goal.includes(q) && !pers.includes(q) && !sp.includes(q) && String(i) !== q) continue;
+  const seen = new Set();
+
+  const matches = (i) => {
+    if (sim.hp[i] === 0) return false;
+    if (regionIdx >= 0 && sim.regionIdx[i] !== regionIdx) return false;
+    if (!q) return true;
+    const custom = sim.customProfiles?.get(i);
+    const name = custom?.name || getNpc10kName(sim.nameSeed[i]);
+    const role = custom?.role || NPC_ROLES_10K[sim.roleIdx[i] % NPC_ROLES_10K.length];
+    const fac = custom?.faction || sim.factionNames[sim.factionIdx[i] % sim.factionNames.length];
+    const goal = custom?.goal || NPC_GOALS_10K[sim.goalIdx[i]];
+    const pers = custom?.personality || (sim.personalityIdx ? NPC_PERSONALITIES_10K[sim.personalityIdx[i]] : '');
+    const sp = custom?.speechStyle || (sim.speechIdx ? (NPC_SPEECH_STYLES_10K[sim.speechIdx[i]]?.label || '') : '');
+    return name.includes(q) || role.includes(q) || fac.includes(q) || goal.includes(q) || pers.includes(q) || sp.includes(q) || String(i) === q;
+  };
+
+  // Show user-created custom NPCs at the top so they are immediately visible
+  for (const cid of (sim.customIds || [])) {
+    if (out.length >= limit) break;
+    if (matches(cid)) {
+      seen.add(cid);
+      out.push(getNpc10kProfile(sim, cid));
     }
-    out.push(getNpc10kProfile(sim, i));
+  }
+  for (let i = 0; i < sim.count && out.length < limit; i++) {
+    if (seen.has(i)) continue;
+    if (matches(i)) out.push(getNpc10kProfile(sim, i));
   }
   return out;
 }

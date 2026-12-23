@@ -73,18 +73,25 @@ import {
   calculatePageCharBudget
 } from './core/readerStorage.js?v=2.0.0';
 import {
+  NPC_ROLES_10K,
+  NPC_PERSONALITIES_10K,
+  NPC_SPEECH_STYLES_10K,
+  NPC_CORE_VALUES_10K,
   createLivingWorld10k,
   tickLivingWorld10k,
   promoteNpc10kToActiveStage,
   injectPlayerRumor,
+  generateNpc10kInstantBark,
+  generateRandomCharacterSpec,
+  addCustomNpcTo10k,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=3.1.0';
+} from './core/livingWorld10k.js?v=3.2.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.1.0';
+} from './core/engineRegistry.js?v=3.2.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2516,6 +2523,162 @@ function initEvents() {
   });
 
   $('sim10kSearchInput')?.addEventListener('input', () => renderLivingWorld10kUI());
+
+  // Custom & Random Character Creator Modal (v3.2.0)
+  const initCharCreatorSelects = () => {
+    const roleSel = $('ccRoleSelect');
+    if (roleSel && !roleSel.options.length) {
+      NPC_ROLES_10K.forEach(r => {
+        const o = document.createElement('option');
+        o.value = r;
+        o.textContent = r;
+        roleSel.appendChild(o);
+      });
+    }
+    const persSel = $('ccPersonality');
+    if (persSel && !persSel.options.length) {
+      NPC_PERSONALITIES_10K.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p;
+        o.textContent = p;
+        persSel.appendChild(o);
+      });
+    }
+    const spSel = $('ccSpeech');
+    if (spSel && !spSel.options.length) {
+      NPC_SPEECH_STYLES_10K.forEach((s, idx) => {
+        const o = document.createElement('option');
+        o.value = String(idx);
+        o.textContent = `${s.label} — ${s.rule.slice(0, 18)}`;
+        spSel.appendChild(o);
+      });
+    }
+    const valSel = $('ccValue');
+    if (valSel && !valSel.options.length) {
+      NPC_CORE_VALUES_10K.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        valSel.appendChild(o);
+      });
+    }
+  };
+
+  const readCharCreatorSpec = () => {
+    const speechIdx = Number($('ccSpeech')?.value || 0);
+    const speechObj = NPC_SPEECH_STYLES_10K[speechIdx] || NPC_SPEECH_STYLES_10K[0];
+    const customRole = ($('ccCustomRole')?.value || '').trim();
+    const role = customRole || $('ccRoleSelect')?.value || NPC_ROLES_10K[0];
+    const personality = $('ccPersonality')?.value || NPC_PERSONALITIES_10K[0];
+    const catchphrase = ($('ccCatchphrase')?.value || '').trim() || '흥,';
+    const faction = ($('ccFaction')?.value || '').trim() || '무소속';
+    const coreValue = $('ccValue')?.value || NPC_CORE_VALUES_10K[0];
+    const secret = ($('ccSecret')?.value || '').trim();
+    const name = ($('ccName')?.value || '').trim();
+    return {
+      name,
+      role,
+      faction,
+      personality,
+      speechIdx,
+      speechStyle: speechObj.label,
+      speechRule: speechObj.rule,
+      catchphrase,
+      coreValue,
+      secret,
+      region: '이곳',
+      goal: '비밀 탐색',
+      emotion: '평온',
+      voiceGuide: `${personality} 성격 · ${speechObj.label} (${speechObj.rule}) · 말버릇 "${catchphrase}"`
+    };
+  };
+
+  const updateCharCreatorPreview = () => {
+    const spec = readCharCreatorSpec();
+    const box = $('ccPreviewBark');
+    if (box) box.textContent = `“${generateNpc10kInstantBark(spec)}”`;
+  };
+
+  const fillRandomCharCreator = () => {
+    initCharCreatorSelects();
+    const factions = livingWorld10k?.factionNames || ['화산파', '암영 길드', '자유 상단', '무소속'];
+    const regions = livingWorld10k?.regionNames || ['중앙 광장'];
+    const rnd = generateRandomCharacterSpec({ factions, regions });
+    if ($('ccName')) $('ccName').value = rnd.name;
+    if ($('ccFaction')) $('ccFaction').value = rnd.faction;
+    if ($('ccRoleSelect')) $('ccRoleSelect').value = rnd.role;
+    if ($('ccCustomRole')) $('ccCustomRole').value = '';
+    if ($('ccPersonality')) $('ccPersonality').value = rnd.personality;
+    if ($('ccSpeech')) $('ccSpeech').value = String(rnd.speechIdx);
+    if ($('ccCatchphrase')) $('ccCatchphrase').value = rnd.catchphrase;
+    if ($('ccValue')) $('ccValue').value = rnd.coreValue;
+    if ($('ccSecret')) $('ccSecret').value = rnd.secret;
+    updateCharCreatorPreview();
+  };
+
+  const openCharCreatorModal = () => {
+    fillRandomCharCreator();
+    if ($('ccAddToGameBtn')) {
+      $('ccAddToGameBtn').classList.toggle('hidden', !livingWorld10k);
+    }
+    $('charCreatorModal')?.classList.remove('hidden');
+  };
+
+  $('openCharCreatorFromGameBtn')?.addEventListener('click', openCharCreatorModal);
+  $('openCharCreatorFromStudioBtn')?.addEventListener('click', openCharCreatorModal);
+  $('closeCharCreatorModal')?.addEventListener('click', () => $('charCreatorModal')?.classList.add('hidden'));
+  $('rollRandomCharBtn')?.addEventListener('click', fillRandomCharCreator);
+  ['ccName', 'ccFaction', 'ccRoleSelect', 'ccCustomRole', 'ccPersonality', 'ccSpeech', 'ccCatchphrase', 'ccValue', 'ccSecret'].forEach(id => {
+    $(id)?.addEventListener('input', updateCharCreatorPreview);
+    $(id)?.addEventListener('change', updateCharCreatorPreview);
+  });
+
+  $('ccAddToStudioBtn')?.addEventListener('click', () => {
+    const spec = readCharCreatorSpec();
+    const finalName = spec.name || generateRandomCharacterSpec().name;
+    studioStoryBible = mergeChapterMemoryIntoBible(studioStoryBible, studioCurrentChapterIdx + 1, '', {
+      characterUpdates: [{
+        name: finalName,
+        status: '생존',
+        note: `${spec.faction} ${spec.role} · 가치관:${spec.coreValue}`,
+        voice: `${spec.personality} / ${spec.speechStyle} (말버릇 "${spec.catchphrase}")`,
+        subtext: spec.secret
+      }]
+    });
+    renderStoryBibleUI();
+    saveSerialDraftToStorage();
+    $('charCreatorModal')?.classList.add('hidden');
+    showToast(`📚 '${finalName}' (${spec.role} · ${spec.speechStyle}) 캐릭터가 집필실 기억장부에 등록되었습니다!`);
+  });
+
+  $('ccAddToGameBtn')?.addEventListener('click', () => {
+    if (!livingWorld10k) {
+      showToast('게임 세계관에 입장한 상태에서 투입할 수 있습니다.');
+      return;
+    }
+    const spec = readCharCreatorSpec();
+    const locs = currentWorld ? getWorldLocations(currentWorld) : [];
+    const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState?.locationId));
+    const created = addCustomNpcTo10k(livingWorld10k, spec, curLocIdx);
+    if (created && currentState && !currentState.npcs.some(n => n.name === created.name)) {
+      currentState.npcs.push({
+        id: `npc10k-${created.id}`,
+        name: created.name,
+        role: created.role,
+        faction: created.faction,
+        locationId: currentState.locationId,
+        trust: 50,
+        isAlive: true,
+        voice: created.voiceGuide,
+        secret: created.secret,
+        goal: `${created.goal} (${created.personality} · 가치관:${created.coreValue})`,
+        knownFacts: [`성격·말투: ${created.voiceGuide}`, `직업: ${created.role}`, created.secret ? `비밀: ${created.secret}` : ''].filter(Boolean)
+      });
+    }
+    renderLivingWorld10kUI();
+    $('charCreatorModal')?.classList.add('hidden');
+    showToast(`🌐 '${created?.name}' (${created?.role} · ${created?.speechStyle}) 캐릭터가 현재 지역에 투입되었습니다!`);
+  });
 
   const heroAiBtn = $('heroAiBtn');
   if (heroAiBtn) {

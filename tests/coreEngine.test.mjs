@@ -819,3 +819,29 @@ test('Living World 10K assigns 6-axis unique Personality & Voice Genomes and ins
   }
   assert.ok(comboSet.size >= 490, `Expected near-unique genomes among 500 NPCs, got ${comboSet.size}`);
 });
+
+import { NPC_ROLES_10K, generateRandomCharacterSpec, addCustomNpcTo10k } from '../js/core/livingWorld10k.js';
+
+test('Living World 10K exposes 50+ professions, random character generator, and custom NPC injection', () => {
+  assert.ok(NPC_ROLES_10K.length >= 50, `Expected 50+ professions, got ${NPC_ROLES_10K.length}`);
+  const rnd = generateRandomCharacterSpec({ factions: ['화산파'], regions: ['객잔'] });
+  assert.ok(rnd.name && rnd.role && rnd.personality && rnd.speechStyle && rnd.instantBark);
+
+  const sim = createLivingWorld10k({ worldId: 'custom-npc-test', population: 1000 });
+  const custom = addCustomNpcTo10k(sim, {
+    name: '혈영',
+    role: '천마교 암살자',
+    faction: '천마교',
+    personality: '냉철한',
+    speechStyle: '속삭이는 단답형',
+    catchphrase: '쉿,',
+    coreValue: '복수',
+    secret: '원수의 가족을 몰래 보호 중'
+  }, 0);
+  assert.equal(custom.name, '혈영');
+  assert.equal(custom.role, '천마교 암살자');
+  assert.equal(custom.isCustom, true);
+  assert.ok(custom.instantBark.includes('쉿,'));
+  const found = queryNpcs10k(sim, { query: '천마교 암살자', limit: 5 });
+  assert.equal(found[0]?.name, '혈영');
+});
