@@ -682,3 +682,51 @@ ${text.slice(0, 6500)}`;
   if (!res?.text) return null;
   return parseAIJson(res.text);
 }
+
+export async function requestAIAutoFixFromAudit(chapterText, issues = [], draftInput, settings) {
+  const text = (chapterText || '').trim();
+  if (!text) return null;
+  const persona = draftInput.extractedPersona || {};
+  const issueLines = (issues || [])
+    .map((it, idx) => `${idx + 1}. [${it.title}] ${it.detail}${it.fix ? ` -> 수정 지침: ${it.fix}` : ''}`)
+    .join('\n');
+
+  const systemPrompt = `당신은 대한민국 최정상급 웹소설 수석 편집자입니다. 아래 [검수 지적 사항]의 설정 모순, 공간 단절, AI 상투어, 문체 약점을 빠짐없이 해결하여 원문을 완성도 높게 수정하세요.
+- 원래 사건의 핵심 흐름과 분량은 유지하거나 더 풍성하게 다듬으세요.
+- 마크다운이나 설명 없이 수정된 소설 본문만 출력하세요.`;
+
+  const userPrompt = `제목: ${draftInput.title} | 시점: ${draftInput.pov}
+문체 DNA: ${persona.styleGuide || '웹소설 문체'}
+
+[검수 지적 사항 — 모두 해결하세요]
+${issueLines || '상투적 표현을 제거하고 문체 밀도와 개연성을 높이세요.'}
+
+[원문]
+${text.slice(0, 7500)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
+}
+
+export async function requestAINextSentenceHints(chapterText, draftInput, settings) {
+  const tail = (chapterText || '').trim().slice(-1200);
+  const persona = draftInput.extractedPersona || {};
+
+  const systemPrompt = `당신은 웹소설 작가의 옆에서 막힌 문장을 뚫어주는 문체 코치입니다. 현재 글의 마지막 문장 바로 뒤에 자연스럽게 이어질 수 있는 매력적인 다음 문장/대사 후보 3가지를 JSON으로 제안하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "hints": [
+    {"kind": "행동·묘사", "text": "감각적이고 생생한 행동·배경 묘사 1~2문장"},
+    {"kind": "인물 대사", "text": "\\"캐릭터 성격이 살아있는 대사 1~2문장\\""},
+    {"kind": "긴장·반전", "text": "분위기를 확 바꾸는 날카로운 긴장·반전 1~2문장"}
+  ]
+}`;
+
+  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}
+[현재 글 마지막 부분]
+${tail || '(새 화의 첫 문장 3가지를 제안하세요)'}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}

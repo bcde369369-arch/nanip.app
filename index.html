@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2.5.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.7.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -745,6 +745,7 @@
               <div id="studioChapterTabs" class="chapter-tabs"></div>
               <div class="chapter-bar-actions">
                 <button id="addChapterBtn" type="button" class="pill-btn">+ 다음 화</button>
+                <button id="undoChapterBtn" type="button" class="pill-btn" disabled title="AI 수정/퇴고 직전 원고로 되돌리기 (최대 10단계)">↩️ 되돌리기</button>
                 <button id="deleteChapterBtn" type="button" class="pill-btn" title="현재 선택된 회차 삭제 (1화만 있을 땐 본문 비우기)">🗑️ 삭제</button>
                 <button id="toggleWideEditorBtn" type="button" class="pill-btn" title="긴 글을 편하게 수정하도록 에디터 넓히기">⛶ 넓게 편집</button>
                 <button id="copyChapterBtn" type="button" class="pill-btn" title="현재 회차 본문 복사">📋 복사</button>
@@ -889,10 +890,12 @@
           <div class="direct-mode-bar direct-mode-only hidden">
             <span class="direct-mode-label">✍️ 작가 집중 집필실 — 자유롭게 직접 쓰세요 (자동 저장 중)</span>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="directHintSentencesBtn" type="button" class="pill-btn">💡 다음 문장 3개 힌트</button>
               <button id="directContinueAiBtn" type="button" class="pill-btn active-ai">➕ 여기서부터 AI 이어쓰기</button>
               <button id="directPolishAiBtn" type="button" class="pill-btn">🖋️ 선택/최근 문단 다듬기</button>
             </div>
           </div>
+          <div id="sentenceHintsBox" class="plot-cards-wrap hidden"></div>
 
           <div id="aiChainStatusBar" class="story-memory-bar hidden" style="flex-direction:row; justify-content:space-between; align-items:center;">
             <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
@@ -908,6 +911,16 @@
               required
             ></textarea>
             <div id="authorMetricsBar" class="author-metrics-bar">공백 포함 0자 · 공백 제외 0자 · 200자 원고지 0.0매 · 예상 읽기 1분</div>
+            <div class="goal-gauge-row">
+              <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">🎯 목표</span>
+              <select id="authorGoalTarget" style="padding:2px 6px; font-size:0.72rem; border-radius:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); color:var(--text-soft);">
+                <option value="3000">3,000자</option>
+                <option value="5000">5,000자</option>
+                <option value="10000" selected>10,000자</option>
+              </select>
+              <div class="bar-track" style="flex:1; height:6px;"><div id="authorGoalFill" class="bar-fill" style="width:0%;"></div></div>
+              <span id="authorGoalPct" style="font-size:0.72rem; color:var(--gold-bright); font-weight:700; min-width:34px; text-align:right;">0%</span>
+            </div>
             <div class="editor-rewrite-bar">
               <span class="editor-rewrite-label">✍️ AI 편집자 퇴고:</span>
               <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 긴장감 강화</button>
@@ -1040,9 +1053,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v260') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v270') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v260', '1');
+        localStorage.setItem('nanip_sw_reset_v270', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1062,6 +1075,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.6.0"></script>
+  <script type="module" src="./js/app.js?v=2.7.0"></script>
 </body>
 </html>

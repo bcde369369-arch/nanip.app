@@ -39,8 +39,10 @@ import {
   requestAIChapterMemorySync,
   requestAISelfReflectionPolish,
   requestAIConsistencyAudit,
+  requestAIAutoFixFromAudit,
+  requestAINextSentenceHints,
   mergeStoryMemory
-} from './ai.js?v=2.6.0';
+} from './ai.js?v=2.7.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -148,6 +150,7 @@ let studioStoryMemory = { summaries: [], foreshadowing: [] };
 let studioChapters = [{ title: '제1화', content: '' }];
 let studioCurrentChapterIdx = 0;
 let studioStoryBible = createEmptyStoryBible();
+let studioUndoStack = [];
 let studioFullNovelText = '';
 let studioFullNovelMeta = '';
 let studioLastSourceTitle = '';
@@ -926,6 +929,24 @@ function saveSerialDraftToStorage() {
   }).catch(() => {});
 }
 
+function pushStudioUndoSnapshot() {
+  const ta = $('studioPrologue');
+  if (!ta) return;
+  const content = ta.value || '';
+  const last = studioUndoStack[studioUndoStack.length - 1];
+  if (last && last.chapterIdx === studioCurrentChapterIdx && last.content === content) return;
+  studioUndoStack.push({ chapterIdx: studioCurrentChapterIdx, content });
+  if (studioUndoStack.length > 10) studioUndoStack.shift();
+  updateUndoBtnUI();
+}
+
+function updateUndoBtnUI() {
+  const btn = $('undoChapterBtn');
+  if (!btn) return;
+  btn.disabled = studioUndoStack.length === 0;
+  btn.textContent = studioUndoStack.length ? `↩️ 되돌리기 (${studioUndoStack.length})` : '↩️ 되돌리기';
+}
+
 function updateAuthorMetrics() {
   const bar = $('authorMetricsBar');
   const ta = $('studioPrologue');
@@ -936,6 +957,11 @@ function updateAuthorMetrics() {
   const manuscriptPages = (withSpaces / 200).toFixed(1);
   const readMins = Math.max(1, Math.round(withSpaces / 500));
   bar.textContent = `공백 포함 ${withSpaces.toLocaleString()}자 · 공백 제외 ${noSpaces.toLocaleString()}자 · 200자 원고지 ${manuscriptPages}매 · 예상 읽기 ${readMins}분`;
+
+  const goalTarget = Number($('authorGoalTarget')?.value || 10000);
+  const pct = Math.min(100, Math.round((withSpaces / Math.max(1, goalTarget)) * 100));
+  if ($('authorGoalFill')) $('authorGoalFill').style.width = `${pct}%`;
+  if ($('authorGoalPct')) $('authorGoalPct').textContent = `${pct}%`;
 }
 
 function updateWriteModeUI() {
@@ -3040,6 +3066,7 @@ function initEvents() {
     studioWriteAbortFlag = false;
 
     try {
+      pushStudioUndoSnapshot();
       if (isEpic10k) {
         const bar = $('aiChainStatusBar');
         const barText = $('aiChainStatusText');
@@ -3143,6 +3170,83 @@ function initEvents() {
     document.querySelector('.rewrite-btn[data-rewrite="style"]')?.click();
   });
 
+  $('authorGoalTarget')?.addEventListener('change', () => updateAuthorMetrics());
+
+  $('undoChapterBtn')?.addEventListener('click', () => {
+    const snap = studioUndoStack.pop();
+    if (!snap) return;
+    if (studioChapters[snap.chapterIdx]) {
+      studioCurrentChapterIdx = snap.chapterIdx;
+      studioChapters[snap.chapterIdx].content = snap.content;
+      renderStudioChaptersUI();
+      saveSerialDraftToStorage();
+    }
+    updateUndoBtnUI();
+    showToast('↩️ 이전 원고 상태로 안전하게 되돌렸습니다.');
+  });
+
+  $('directHintSentencesBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const text = $('studioPrologue')?.value || '';
+    const btn = $('directHintSentencesBtn');
+    const box = $('sentenceHintsBox');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '💡 힌트 생성 중...';
+    try {
+      let res = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          res = await requestAINextSentenceHints(text, getStudioDraftData(), aiSettings);
+        } catch {}
+      }
+      const hints = res?.hints?.length
+        ? res.hints
+        : [
+            { kind: '행동·묘사', text: '차가운 공기가 폐부를 찔렀다. 손끝에 감기는 묵직한 감각이 묘한 긴장감을 불러일으켰다.' },
+            { kind: '인물 대사', text: '"여기서 물러설 생각이었다면 애초에 발을 들이지도 않았어."' },
+            { kind: '긴장·반전', text: '바로 그 순간, 어둠 너머에서 낯익은 발소리가 천천히 가까워지기 시작했다.' }
+          ];
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="plot-cards-head">
+            <span>💡 클릭하면 현재 문장 바로 뒤에 쏙 들어갑니다</span>
+            <button id="closeHintsBoxBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+          </div>
+          <div class="plot-cards-grid">
+            ${hints.slice(0, 3).map((h, i) => `
+              <button type="button" class="plot-card" data-hint-idx="${i}">
+                <span class="plot-card-type">${escapeHtml(h.kind || `힌트 ${i + 1}`)}</span>
+                <span class="plot-card-pitch">${escapeHtml(h.text || '')}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        $('closeHintsBoxBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+        box.querySelectorAll('.plot-card[data-hint-idx]').forEach(card => {
+          card.addEventListener('click', () => {
+            const h = hints[Number(card.dataset.hintIdx)];
+            if (!h?.text) return;
+            pushStudioUndoSnapshot();
+            const ta = $('studioPrologue');
+            const cur = ta.value.trimEnd();
+            ta.value = cur ? `${cur}\n\n${h.text}` : h.text;
+            syncCurrentChapterFromDom();
+            renderStudioChaptersUI();
+            saveSerialDraftToStorage();
+            box.classList.add('hidden');
+            ta.focus();
+            showToast('💡 선택한 문장이 본문에 추가되었습니다!');
+          });
+        });
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
   $('auditConsistencyBtn')?.addEventListener('click', async () => {
     syncCurrentChapterFromDom();
     const ch = studioChapters[studioCurrentChapterIdx];
@@ -3178,16 +3282,46 @@ function initEvents() {
 
       if (box) {
         box.classList.remove('hidden');
+        const autoFixBtnHtml = mergedIssues.length
+          ? `<button id="autoFixAuditBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.72rem;">✨ 지적된 문제 AI 원클릭 자동 수정</button>`
+          : '';
         box.innerHTML = `
           <div class="story-memory-head">
             <span>🔍 Story Brain 검수 리포트 — 종합 ${overall}점 / 100점</span>
-            <button id="closeAuditBoxBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${autoFixBtnHtml}
+              <button id="closeAuditBoxBtn" type="button" class="rewrite-btn" style="padding:1px 7px; font-size:0.7rem;">닫기</button>
+            </div>
           </div>
           ${scoresRow}
           ${issuesHtml}
           ${strengthsHtml}
         `;
         $('closeAuditBoxBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+        $('autoFixAuditBtn')?.addEventListener('click', async () => {
+          const fixBtn = $('autoFixAuditBtn');
+          fixBtn.disabled = true;
+          fixBtn.textContent = '✨ 모순·문체 자동 수정 중...';
+          try {
+            pushStudioUndoSnapshot();
+            const fixed = await requestAIAutoFixFromAudit(text, mergedIssues, getStudioDraftData(), aiSettings);
+            if (!fixed) {
+              showToast('실시간 AI 모드에서 자동 수정을 사용할 수 있습니다.');
+              return;
+            }
+            $('studioPrologue').value = fixed;
+            syncCurrentChapterFromDom();
+            renderStudioChaptersUI();
+            saveSerialDraftToStorage();
+            box.classList.add('hidden');
+            showToast('✨ 검수 지적 사항이 모두 반영되어 자동 수정되었습니다! (마음에 안 들면 ↩️ 되돌리기 가능)');
+          } catch (err) {
+            showToast(`자동 수정 실패 (${err.message})`);
+          } finally {
+            fixBtn.disabled = false;
+            fixBtn.textContent = '✨ 지적된 문제 AI 원클릭 자동 수정';
+          }
+        });
       }
       showToast(`🔍 설정 모순·개연성 검수 완료! (종합 ${overall}점)`);
     } finally {
@@ -3497,7 +3631,11 @@ function initEvents() {
           showToast('실시간 AI 모드에서만 편집자 퇴고를 사용할 수 있습니다.');
           return;
         }
+        pushStudioUndoSnapshot();
         ta.value = full.slice(0, targetStart) + rewritten + full.slice(targetEnd);
+        syncCurrentChapterFromDom();
+        renderStudioChaptersUI();
+        saveSerialDraftToStorage();
         showToast(hasSelection ? '✍️ 선택한 구간이 퇴고되었습니다!' : '✍️ 최근 장면이 프로 편집자 스타일로 퇴고되었습니다!');
       } catch (err) {
         showToast(`AI 퇴고 실패 (${err.message})`);

@@ -3702,3 +3702,10 @@ body.reader-active #viewerView {
   color: var(--muted);
   text-align: right;
 }
+
+.goal-gauge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}

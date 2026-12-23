@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.7.0] - 2026-12-24 (Pro Writer Studio: 1-Click Audit Auto-Fix, 10-Step Undo, Sentence Hints & Goal Gauge)
+- **✨ 검수 리포트 원클릭 AI 자동 수정 (`requestAIAutoFixFromAudit`)**: `🔍 설정 모순·개연성 검수`에서 적발된 모순·상투어·개선점을 버튼 1번으로 본문에 자동 반영
+- **↩️ 10단계 원고 되돌리기 (`#undoChapterBtn`)**: AI 집필·퇴고·자동 수정·문장 힌트 적용 직전 원고를 최대 10단계 자동 백업해 언제든 안전하게 원복
+- **💡 다음 문장·대사 3개 힌트 (`requestAINextSentenceHints`) + 🎯 목표 글자 수 게이지**: 직접 집필실에서 막힐 때 3가지 문장/대사 후보를 클릭 1번으로 삽입 + 3,000/5,000/10,000자 달성률 게이지 표시
+- PWA `sw.js` v51, 자동 테스트 **28/28 통과**
+
 ## [2.6.0] - 2026-12-24 (Story Brain Upgrade: Self-Reflection Critic Loop, Tension Curve & Consistency Validator)
 - **🧠 자가 비평 2단 자동 퇴고 루프 (`requestAISelfReflectionPolish`)**: `🧠 자가 비평 2단 퇴고` 체크 시 1차 초안 작성 후 수석 편집자 AI가 개연성·긴장감·원작 문체·중복 표현을 스스로 채점하고 최종 완성본으로 끌어올림
 - **📈 긴장감 곡선 4종 (`TENSION_CURVES`) + 🔗 인과관계 추론 규칙**: `🌊 정석 완급` · `🔥 폭풍 액션` · `🕵️ 미스터리·복선` · `💔 감정·인물 심화` 선택 지원
