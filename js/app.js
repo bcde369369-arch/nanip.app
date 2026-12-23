@@ -37,7 +37,7 @@ import {
   requestAIPersonaFusion,
   requestAIChapterMemorySync,
   mergeStoryMemory
-} from './ai.js?v=2.0.2';
+} from './ai.js?v=2.0.3';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -1072,6 +1072,7 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     chapterTitle: curCh.title || `제${studioCurrentChapterIdx + 1}화`,
     longFormContext: buildLongFormContextPrompt(studioStoryBible, studioChapters, studioCurrentChapterIdx, ragHint),
     styleStrength: $('studioStyleStrength')?.value || 'strong',
+    draftLength: $('studioDraftLength')?.value || 'standard',
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,

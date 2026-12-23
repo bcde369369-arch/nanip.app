@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3] - 2026-12-23 (Full Web-Novel Episode Length: 2,000~5,000 Chars & 8192 Token Output)
+- **상업 웹소설 1화 분량 대폭 확대 (`js/ai.js`, `functions/api/turn.js`, `index.html`)**:
+  - 기존 짧은 초안(450~700자)에서 **`📖 표준 1화 (2,000~2,800자)`**를 기본값으로 대폭 상향
+  - 3단계에 분량 선택기 추가: `📖 표준 1화 (2,000~2,800자)` / `📚 대장편 풀 1화 (4,000~5,000자)` / `⚡ 짧은 장면 (900~1,300자)`
+  - 서버 출력 토큰 한도를 `8192`로 상향해 장문 집필 중 잘림 방지
+- PWA `sw.js` v42, 자동 테스트 **24/24 통과**
+
 ## [2.0.2] - 2026-12-23 (Root-Cause Fix for Cloudflare HKG PoP 502 via Automatic ICN Failover)
 - **간헐적 502 근본 원인 발견 및 영구 해결 (`functions/api/turn.js`, `js/ai.js`)**:
   - `nanip.app` 커스텀 도메인이 Cloudflare Anycast에 의해 홍콩(`HKG`) 엣지로 라우팅될 때 502가 발생하고, `nanip-app.pages.dev`(서울 `ICN`)는 100% `200 OK`임을 진단

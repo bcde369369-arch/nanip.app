@@ -37,7 +37,7 @@ const FICTION_SAFETY_SETTINGS = [
 async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }) {
   const generationConfig = {
     temperature: jsonMode ? 0.65 : 0.9,
-    maxOutputTokens: 4096
+    maxOutputTokens: 8192
   };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let lastStatus = 502;
@@ -45,7 +45,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const timeoutMs = i === 0 ? 14000 : 11000;
+    const timeoutMs = i === 0 ? 18000 : 12000;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

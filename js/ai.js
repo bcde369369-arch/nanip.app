@@ -390,10 +390,18 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 
   const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
   const chapterLabel = options.chapterTitle || `제${options.chapterNumber || 1}화`;
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조]\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 돌발 갈등·위기 상승 → (3) 다음 장면이 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.`;
+  const lengthMode = options.draftLength || 'standard';
+  const lengthSpec =
+    lengthMode === 'long'
+      ? { label: '공백 포함 3,800~5,000자 (최소 3,500자 이상, 18~28문단)', detail: '장면 전환, 대화 티키타카, 심리·감각·액션 묘사를 아끼지 말고 진짜 상업 연재 웹소설 1화 분량으로 아주 길고 풍성하게 집필하세요. 절대로 요약하거나 일찍 끝내지 마세요.' }
+      : lengthMode === 'short'
+      ? { label: '공백 포함 900~1,300자 (6~9문단)', detail: '밀도 있고 속도감 있게 한 장면을 완성하세요.' }
+      : { label: '공백 포함 2,000~2,800자 (최소 1,800자 이상, 12~18문단)', detail: '도입 → 탐색/대화 → 갈등 심화 → 클라이맥스·절단신공까지 충분한 호흡과 대사, 감각 묘사를 담아 상업 웹소설 1화답게 풍성하게 집필하세요. 절대로 1,000자 미만으로 짧게 끝내지 마세요.' };
+
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 (1) 장면 목표 → (2) 인물 간 대사와 갈등·위기 상승 → (3) 다음 화가 궁금해지는 절단신공(클리프행어) 엔딩을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.`;
   const systemPrompt = (isContinue
-    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면(공백 포함 450~700자)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
-    : `당신은 한국어 웹소설 전문 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문(공백 포함 450~700자)을 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
+    ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
+    : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
 
   const prevContext = isContinue
     ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
