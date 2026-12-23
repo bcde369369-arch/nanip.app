@@ -46,7 +46,7 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.9.0';
+} from './ai.js?v=4.1.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -111,7 +111,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.0.0';
+} from './core/engineRegistry.js?v=4.1.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2705,7 +2705,8 @@ async function handleAction(actionText, choiceMeta = null) {
     let result = null;
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
-        result = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll);
+        const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
+        result = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen });
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
       }
@@ -3797,6 +3798,17 @@ function initEvents() {
   });
 
   $('authorGoalTarget')?.addEventListener('change', () => updateAuthorMetrics());
+
+  // ===== v4.1.0 TRPG Narrative Length Preference =====
+  const trpgLenSel = $('trpgNarrativeLength');
+  if (trpgLenSel) {
+    const savedLen = localStorage.getItem('nanip_trpg_len');
+    if (savedLen && ['novel', 'epic', 'fast'].includes(savedLen)) trpgLenSel.value = savedLen;
+    trpgLenSel.addEventListener('change', (e) => {
+      localStorage.setItem('nanip_trpg_len', e.target.value);
+      showToast(`📖 TRPG 턴 분량이 '${e.target.options[e.target.selectedIndex]?.text}'(으)로 설정되었습니다.`);
+    });
+  }
 
   // ===== v4.0.0 Mobile TRPG 3-Tab Switcher =====
   document.querySelectorAll('#mobileGameTabs .mgtab').forEach(tab => {

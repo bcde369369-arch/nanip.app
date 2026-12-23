@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.0.0';
+export const NANIP_PLATFORM_VERSION = '4.1.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (17)' },

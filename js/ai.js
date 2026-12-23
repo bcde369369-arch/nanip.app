@@ -165,7 +165,22 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
   return null;
 }
 
-function buildSystemPrompt(world, state, roll, userAction = '') {
+export const TRPG_NARRATIVE_LENGTHS = {
+  novel: {
+    label: '📖 표준 소설형 (1,000~1,500자)',
+    spec: '공백 포함 1,000~1,500자 (최소 900자 이상, 8~12문단, 문단 사이 \\n\\n 줄바꿈)'
+  },
+  epic: {
+    label: '🔥 장편 몰입형 (2,000~3,000자)',
+    spec: '공백 포함 2,000~3,000자 (최소 1,800자 이상, 14~20문단, 문단 사이 \\n\\n 줄바꿈)'
+  },
+  fast: {
+    label: '⚡ 쾌속 진행형 (450~650자)',
+    spec: '공백 포함 450~650자 (4~5문단, 문단 사이 \\n\\n 줄바꿈)'
+  }
+};
+
+function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel') {
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId);
@@ -200,6 +215,7 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
         ? `\n문체 레퍼런스 문장: "${ep.sampleLines.join('" / "')}"`
         : '')
     : '';
+  const lenSpec = (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}${styleText}
 현재 지역: ${loc.name} (${loc.desc})
@@ -217,10 +233,14 @@ ${memoryText}
 ${diceText}
 
 규칙:
-1. 몰입감 있는 한국어 웹소설 문체로 2~4문단(공백 포함 250~450자) 작성하세요.
-2. 주사위가 '대성공'이면 기적적인 성과와 보상을, '실패/대실패'면 실질적인 위기나 역풍을 생생히 묘사하세요.
+1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
+2. [⚔️ 판정 결과 4단 고밀도 연출 규칙 (요약 금지)]:
+   - (1단계) 행동·기술·기운이 격돌하는 찰나의 보법, 타격감, 통증, 주변 환경의 변화를 오감(Show, Don't Tell)으로 생생하게 묘사하세요.
+   - (2단계) 주사위가 '대성공/성공'이면 압도적 돌파와 전리품/판도 변화를, '실패/대실패'면 실질적인 역풍·부상·적의 구체적 반격 모션을 영화처럼 펼쳐내세요.
+   - (3단계) 현장 NPC들이 각자의 고유 말투와 감정을 살려 최소 3~5회 이상 대사 티키타카를 주고받게 하세요.
+   - (4단계) 마지막 문단은 다음 선택을 누르지 않고는 못 배길 강렬한 위기·반전·절단신공으로 마무리하세요.
 3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
-4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지):
+4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지, narrative 안의 줄바꿈은 \\n\\n 사용):
 {
   "narrative": "서사 텍스트",
   "hpDelta": -20에서 10 사이 정수,
@@ -241,15 +261,16 @@ ${diceText}
 }`;
 }
 
-export async function requestAITurn(world, state, userAction, settings, roll = null) {
+export async function requestAITurn(world, state, userAction, settings, roll = null, options = {}) {
   const historySummary = state.log
     .filter(e => e.type === 'player' || e.type === 'narrator')
     .slice(-6)
     .map(entry => `${entry.type === 'player' ? '플레이어' : '서사'}: ${entry.text}`)
     .join('\n');
 
-  const systemPrompt = buildSystemPrompt(world, state, roll, userAction);
-  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 JSON으로 생성하세요.`;
+  const narrativeLength = options.narrativeLength || 'novel';
+  const systemPrompt = buildSystemPrompt(world, state, roll, userAction, narrativeLength);
+  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 4단 연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;

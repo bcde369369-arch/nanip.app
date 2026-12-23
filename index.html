@@ -489,7 +489,12 @@
           <h2 id="gameWorldTitle">세계관 제목</h2>
           <div id="gamePlayerMeta" class="story-sub">플레이어 정보</div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="trpgNarrativeLength" class="pill-btn" style="padding:5px 10px; font-size:0.76rem;" title="주사위 판정 후 AI가 쓰는 장면 분량 선택">
+            <option value="novel" selected>📖 표준 소설형 (1,000~1,500자)</option>
+            <option value="epic">🔥 장편 몰입형 (2,000~3,000자)</option>
+            <option value="fast">⚡ 쾌속 진행형 (450~650자)</option>
+          </select>
           <button id="publishBookBtn" class="pill-btn" type="button">📖 소설집 출판</button>
           <button id="copyLogBtn" class="pill-btn" type="button">로그 복사</button>
           <button id="resetWorldBtn" class="pill-btn" type="button">처음부터</button>
@@ -1267,9 +1272,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v400') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v410') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v400', '1');
+        localStorage.setItem('nanip_sw_reset_v410', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1289,6 +1294,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.0.0"></script>
+  <script type="module" src="./js/app.js?v=4.1.0"></script>
 </body>
 </html>
