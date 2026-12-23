@@ -2896,3 +2896,43 @@ body.viewer-zen .viewer-shell {
   opacity: 0.5;
   cursor: wait;
 }
+
+/* Multi-Book Persona Fusion Panel */
+.fusion-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(223, 192, 138, 0.25);
+}
+
+.fusion-panel-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e9d5ff;
+  margin-bottom: 7px;
+}
+
+.fusion-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.fusion-check-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.76rem;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.fusion-check-item input {
+  width: auto;
+  margin: 0;
+}

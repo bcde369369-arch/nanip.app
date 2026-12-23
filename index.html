@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.7.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -606,10 +606,16 @@
               placeholder="외부 소설책(.txt, .md, .zip 압축파일, .epub 전자책)을 불러오거나 본문을 붙여넣으세요. ZIP/EPUB 압축과 한글 인코딩(EUC-KR/UTF-8)을 자동으로 해제·복구합니다."
             ></textarea>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
-              <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-soft); margin:0; cursor:pointer;">
-                <input id="autoFillFromNovel" type="checkbox" checked style="width:auto;" />
-                이 소설로 2단계 기획 & 3단계 프롤로그까지 자동 채우기
-              </label>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-soft); margin:0; cursor:pointer;">
+                  <input id="autoFillFromNovel" type="checkbox" checked style="width:auto;" />
+                  이 소설로 2단계 기획 & 3단계 프롤로그까지 자동 채우기
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--gold-bright); margin:0; cursor:pointer;">
+                  <input id="cumulativeLearnCheck" type="checkbox" style="width:auto;" />
+                  ➕ 현재 페르소나에 추가 학습 (다른 책 문체·설정 누적 융합)
+                </label>
+              </div>
               <button id="extractPersonaBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:8px 16px; font-size:0.84rem;">🔍 소설에서 페르소나 추출</button>
             </div>
             <p class="field-help">직접 창작했거나 이용 권한을 보유한 원고를 업로드해 주세요.</p>
@@ -621,7 +627,16 @@
               <select id="savedPersonaSelect">
                 <option value="">저장된 페르소나 없음 (아래에서 소설을 올려 추출하세요)</option>
               </select>
+              <button id="toggleFusionPanelBtn" type="button" class="pill-btn hidden" title="저장된 여러 책의 페르소나를 하나로 융합">🧬 합치기</button>
               <button id="deleteSavedPersonaBtn" type="button" class="pill-btn hidden" title="선택한 기억 삭제">삭제</button>
+            </div>
+            <div id="personaFusionPanel" class="fusion-panel hidden">
+              <div class="fusion-panel-title">🧬 다중 소설 페르소나 융합 (2개 이상 선택해 완전체 필체 생성)</div>
+              <div id="fusionCheckboxList" class="fusion-check-list"></div>
+              <div class="persona-vault-controls" style="margin-top:8px;">
+                <input id="fusionMasterName" type="text" placeholder="융합 이름 (선택 · 예: 나만의 완전체 무협·판타지 문체)" />
+                <button id="runPersonaFusionBtn" type="button" class="btn btn-primary" style="flex:0 0 auto; padding:7px 12px; font-size:0.78rem;">✨ 완전체 융합</button>
+              </div>
             </div>
           </div>
 
@@ -863,9 +878,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v161') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v170') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v161', '1');
+        localStorage.setItem('nanip_sw_reset_v170', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -885,6 +900,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.6.1"></script>
+  <script type="module" src="./js/app.js?v=1.7.0"></script>
 </body>
 </html>

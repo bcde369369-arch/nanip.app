@@ -250,6 +250,7 @@ import {
   renderCoverSvg,
   extractPersonaFromNovel,
   extractStylePassages,
+  mergePersonasLocal,
   extractFactionsAndCharacters,
   generateDraftPrologue
 } from '../js/core/storyDna.js';
@@ -552,4 +553,41 @@ test('mergeStoryMemory deduplicates and retains recent summaries and foreshadowi
   assert.equal(mem.summaries.length, 1);
   assert.equal(mem.foreshadowing.length, 3);
   assert.ok(mem.foreshadowing.includes('배신자의 정체'));
+});
+
+test('mergePersonasLocal fuses multiple books preserving passages, rules, factions, and secondary protagonists', () => {
+  const bookA = {
+    sourceTitle: '화산검기',
+    label: '비장·무협 · 1인칭',
+    pov: '1인칭',
+    mood: '비장·무협',
+    styleGuide: '단문 위주의 속도감 있는 무협 문체',
+    writingTraits: ['짧은 액션 호흡'],
+    styleRules: ['문단 1~2문장 끊기'],
+    samplePassages: ['새까만 연기가 태산처럼 피어올랐다. 우솔이 검을 뽑았다.'],
+    protagonist: { name: '우솔', title: '화산 제자', speechStyle: '단호함' },
+    factions: [{ name: '화산파', alignment: '정파', summary: '명문 검파' }],
+    npcs: [{ name: '진달래', role: '동료', faction: '화산파' }]
+  };
+  const bookB = {
+    sourceTitle: '검은 제국',
+    label: '다크·판타지 · 3인칭',
+    pov: '3인칭',
+    mood: '다크·판타지',
+    styleGuide: '치밀한 정치극과 웅장한 묘사',
+    writingTraits: ['치밀한 심리전'],
+    styleRules: ['대사 속 복선 배치'],
+    samplePassages: ['황궁의 첨탑 위로 붉은 달이 걸렸다. 대공은 조용히 잔을 들었다.'],
+    protagonist: { name: '카엘', title: '몰락 대공', speechStyle: '냉소적 존댓말' },
+    factions: [{ name: '검은기사단', alignment: '적대', summary: '황제의 비밀 기사단' }],
+    npcs: [{ name: '세라', role: '정보상', faction: '중립' }]
+  };
+
+  const fused = mergePersonasLocal([bookA, bookB], '완전체 무협판타지');
+  assert.equal(fused.isFused, true);
+  assert.equal(fused.sourceTitle, '완전체 무협판타지');
+  assert.equal(fused.samplePassages.length, 2);
+  assert.equal(fused.protagonist.name, '우솔');
+  assert.ok(fused.npcs.some(n => n.name === '카엘'), 'Secondary protagonist should be preserved in NPCs');
+  assert.ok(fused.factions.some(f => f.name === '화산파') && fused.factions.some(f => f.name === '검은기사단'));
 });

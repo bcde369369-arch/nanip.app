@@ -364,6 +364,107 @@ export function extractPersonaFromNovel(rawText) {
   };
 }
 
+export function mergePersonasLocal(personas = [], customName = '') {
+  const valid = (personas || []).filter(p => p && p.label && !p.label.startsWith('미추출'));
+  if (!valid.length) return extractPersonaFromNovel('');
+  if (valid.length === 1) return { ...valid[0] };
+
+  const dedupeStrings = (arr, limit) => {
+    const out = [];
+    const seen = new Set();
+    for (const item of arr) {
+      const s = String(item || '').trim();
+      if (!s || seen.has(s)) continue;
+      seen.add(s);
+      out.push(s);
+      if (out.length >= limit) break;
+    }
+    return out;
+  };
+
+  // Interleave sample passages so every source book's rhythm is represented
+  const passagePool = [];
+  for (let round = 0; round < 3; round++) {
+    for (const p of valid) {
+      if (p.samplePassages?.[round]) passagePool.push(p.samplePassages[round]);
+    }
+  }
+  const samplePassages = dedupeStrings(passagePool, 4);
+  const sampleLines = dedupeStrings(valid.flatMap(p => p.sampleLines || []), 4);
+  const writingTraits = dedupeStrings(valid.flatMap(p => p.writingTraits || []), 6);
+  const styleRules = dedupeStrings(valid.flatMap(p => p.styleRules || []), 6);
+  const glossary = dedupeStrings(valid.flatMap(p => p.glossary || []), 8);
+
+  // Merge factions by name (prefer richer {name, alignment, summary} objects)
+  const factionMap = new Map();
+  for (const p of valid) {
+    for (const f of p.factions || []) {
+      const name = (typeof f === 'string' ? f : f?.name || '').trim();
+      if (!name) continue;
+      const existing = factionMap.get(name);
+      if (!existing || (typeof existing === 'string' && typeof f !== 'string')) {
+        factionMap.set(name, f);
+      }
+    }
+  }
+  const factions = [...factionMap.values()].slice(0, 10);
+
+  // Primary protagonist from first book that has one; secondary protagonists preserved in NPCs
+  const primaryProt = valid.find(p => p.protagonist?.name)?.protagonist || null;
+  const npcMap = new Map();
+  for (const p of valid) {
+    if (p.protagonist?.name && primaryProt && p.protagonist.name !== primaryProt.name) {
+      npcMap.set(p.protagonist.name, {
+        name: p.protagonist.name,
+        role: p.protagonist.title || '원작 주인공',
+        faction: p.sourceTitle || '융합 원작',
+        personality: p.protagonist.speechStyle || '',
+        goal: p.protagonist.motivation || ''
+      });
+    }
+    for (const n of p.npcs || []) {
+      const name = (n?.name || '').trim();
+      if (!name) continue;
+      const existing = npcMap.get(name);
+      if (!existing || (!existing.personality && n.personality)) {
+        npcMap.set(name, n);
+      }
+    }
+  }
+  const npcs = [...npcMap.values()].slice(0, 12);
+
+  const sourceBooks = dedupeStrings(
+    valid.flatMap(p => (Array.isArray(p.sourceBooks) && p.sourceBooks.length ? p.sourceBooks : [p.sourceTitle || p.label])),
+    8
+  );
+  const moods = dedupeStrings(valid.flatMap(p => String(p.mood || '').split('·').map(s => s.trim())), 3);
+  const combinedMood = moods.join(' · ') || valid[0].mood;
+  const worldRulesList = dedupeStrings(valid.map(p => p.worldRules), 3);
+  const titleName = (customName || '').trim() || `👑 [융합 ${sourceBooks.length}권] ${sourceBooks.slice(0, 2).join(' + ')}`;
+
+  return {
+    ...valid[0],
+    memoryId: undefined,
+    sourceTitle: titleName,
+    sourceBooks,
+    isFused: true,
+    isAiExtracted: valid.some(p => p.isAiExtracted),
+    mood: combinedMood,
+    label: `[융합 ${sourceBooks.length}권] ${combinedMood} · ${valid[0].pov}`,
+    coverageLabel: `다중 페르소나 융합 (${sourceBooks.length}권: ${sourceBooks.join(' + ')})`,
+    styleGuide: valid.map(p => p.styleGuide).filter(Boolean).slice(0, 2).join(' / '),
+    worldRules: worldRulesList.join(' / '),
+    writingTraits,
+    styleRules,
+    glossary,
+    protagonist: primaryProt,
+    sampleLines,
+    samplePassages,
+    factions,
+    npcs
+  };
+}
+
 export function generateDraftPrologue({ extractedPersona, pov = '3인칭', title, premise, regions = [], npcs = [], originalFate }) {
   const loc = regions[0] || '운명의 중심지';
   const npc0 = npcs[0]?.name || '주인공';

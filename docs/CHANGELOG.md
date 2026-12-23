@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0] - 2026-12-23 (Multi-Book Persona Fusion & Cumulative Learning)
+- **다중 소설 페르소나 융합 (`mergePersonasLocal`, `requestAIPersonaFusion`)**:
+  - 보관함에 저장된 2권 이상의 소설 페르소나를 체크해 **AI 완전체 마스터 페르소나**로 융합
+  - 각 책의 원작 문단 레퍼런스(`samplePassages`), 작가 습관(`styleRules`), 세력, 등장인물(보조 주인공 포함)을 손실 없이 통합 기억
+- **`➕ 현재 페르소나에 추가 학습` 체크박스**: 새 소설을 올릴 때 기존 페르소나에 바로 누적 강화 가능
+- PWA `sw.js` v34, 자동 테스트 **21/21 통과**
+
 ## [1.6.1] - 2026-12-23 (Eliminate Cloudflare 30s 502 Timeout on Live /api/turn)
 - **Cloudflare 30초 엣지 타임아웃 502 근본 해결 (`functions/api/turn.js`, `js/ai.js`)**:
   - `gemini-3.1-pro-preview` 18초+ 추론 지연으로 Cloudflare 30초 제한을 초과해 발생하던 502 원인을 확인

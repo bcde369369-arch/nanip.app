@@ -488,3 +488,36 @@ ${text}`;
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;
 }
+
+export async function requestAIPersonaFusion(personas = [], settings) {
+  if (!Array.isArray(personas) || personas.length < 2) return null;
+  const profilesText = personas
+    .map((p, idx) => {
+      const passages = (p.samplePassages || p.sampleLines || []).slice(0, 2).join('\n');
+      return `[책 ${idx + 1}: ${p.sourceTitle || p.label}]
+- 시점: ${p.pov} | 호흡: ${p.pacing} | 분위기: ${p.mood}
+- 문체 가이드: ${p.styleGuide || ''}
+- 문체 특징: ${(p.writingTraits || []).join(', ')}
+- 작가 습관: ${(p.styleRules || []).join(', ')}
+- 세계관 법칙: ${p.worldRules || ''}
+- 원작 문단 샘플:\n${passages}`;
+    })
+    .join('\n\n');
+
+  const systemPrompt = `당신은 웹소설 문체 페르소나 융합 마스터입니다. 제공된 여러 책의 문체 DNA와 강점을 충돌 없이 하나로 융합해, 최상급 오리지널 '완전체 작가 페르소나'를 설계하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "pov": "1인칭 또는 3인칭",
+  "mood": "융합된 분위기 키워드 (예: 비장·무협 · 치밀한 심리)",
+  "styleGuide": "각 책의 장점만 결합한 완전체 문체 핵심 가이드 1~2문장",
+  "writingTraits": ["융합 문체 특징 1", "융합 문체 특징 2", "융합 문체 특징 3", "융합 문체 특징 4"],
+  "styleRules": ["완전체 집필 규칙 1", "완전체 집필 규칙 2", "완전체 집필 규칙 3", "완전체 집필 규칙 4"],
+  "worldRules": "융합된 세계관 능력 체계 및 핵심 법칙 요약 1~2문장"
+}`;
+
+  const userPrompt = `[융합 대상 페르소나 ${personas.length}종]\n${profilesText}`;
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', settings });
+  if (!res?.text) return null;
+  const parsed = parseAIJson(res.text);
+  return { ...parsed, _modelUsed: res.modelUsed || '' };
+}

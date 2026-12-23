@@ -34,8 +34,9 @@ import {
   requestAIStoryDnaExtraction,
   requestAIPlotSuggestions,
   requestAIRewriteText,
+  requestAIPersonaFusion,
   mergeStoryMemory
-} from './ai.js?v=1.6.1';
+} from './ai.js?v=1.7.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -52,6 +53,7 @@ import {
   COVER_EMBLEMS,
   renderCoverSvg,
   extractPersonaFromNovel,
+  mergePersonasLocal,
   generateDraftPrologue,
   analyzeNovelText,
   buildPublishedWorld,
@@ -59,7 +61,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.5.2';
+} from './core/storyDna.js?v=1.7.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -693,11 +695,15 @@ function resetStudioInjectSelection() {
 function renderSavedPersonaVaultSelect() {
   const select = $('savedPersonaSelect');
   const delBtn = $('deleteSavedPersonaBtn');
+  const fuseBtn = $('toggleFusionPanelBtn');
+  const fuseList = $('fusionCheckboxList');
   if (!select) return;
   const list = loadSavedPersonas();
   if (!list.length) {
     select.innerHTML = '<option value="">저장된 페르소나 없음 (아래에서 소설을 올려 추출하세요)</option>';
     if (delBtn) delBtn.classList.add('hidden');
+    if (fuseBtn) fuseBtn.classList.add('hidden');
+    if ($('personaFusionPanel')) $('personaFusionPanel').classList.add('hidden');
     return;
   }
   const activeId = studioExtractedPersona?.memoryId || '';
@@ -709,6 +715,15 @@ function renderSavedPersonaVaultSelect() {
       return `<option value="${escapeHtml(p.memoryId)}" ${p.memoryId === activeId ? 'selected' : ''}>${escapeHtml(p.sourceTitle || p.label)} (${cnt}${prot})</option>`;
     }).join('');
   if (delBtn) delBtn.classList.toggle('hidden', !activeId);
+  if (fuseBtn) fuseBtn.classList.toggle('hidden', list.length < 2);
+  if (fuseList) {
+    fuseList.innerHTML = list.map((p, idx) => `
+      <label class="fusion-check-item">
+        <input type="checkbox" value="${escapeHtml(p.memoryId)}" ${idx < 2 ? 'checked' : ''} />
+        <span><strong>${escapeHtml(p.sourceTitle || p.label)}</strong> · ${escapeHtml(p.pov)} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}</span>
+      </label>
+    `).join('');
+  }
 }
 
 function renderMemoryInjectPicker() {
@@ -2160,7 +2175,13 @@ function initEvents() {
       ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}`
       : `로컬 전권 분석 (${raw.length.toLocaleString()}자)`;
 
-    studioExtractedPersona = {
+    const prevPersona = studioExtractedPersona;
+    const isCumulative =
+      Boolean($('cumulativeLearnCheck')?.checked) &&
+      prevPersona &&
+      !prevPersona.label.startsWith('미추출');
+
+    const freshPersona = {
       ...localPersona,
       isAiExtracted: Boolean(aiDna),
       aiModelUsed: aiDna?._modelUsed || '',
@@ -2179,9 +2200,39 @@ function initEvents() {
       npcs: mergedNpcs
     };
 
-    const titleHint = $('studioTitle').value.trim() || studioFullNovelMeta.split('·')[0]?.trim() || studioExtractedPersona.protagonist?.name || '기억된 페르소나';
-    const saved = savePersonaToMemory(studioExtractedPersona, titleHint);
-    if (saved) studioExtractedPersona = saved;
+    const titleHint = $('studioTitle').value.trim() || studioFullNovelMeta.split('·')[0]?.trim() || freshPersona.protagonist?.name || '기억된 페르소나';
+    freshPersona.sourceTitle = titleHint;
+
+    if (isCumulative) {
+      let fused = mergePersonasLocal([prevPersona, freshPersona]);
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          const aiFuse = await requestAIPersonaFusion([prevPersona, freshPersona], aiSettings);
+          if (aiFuse) {
+            fused = {
+              ...fused,
+              isAiExtracted: true,
+              aiModelUsed: aiFuse._modelUsed || fused.aiModelUsed,
+              pov: aiFuse.pov || fused.pov,
+              mood: aiFuse.mood || fused.mood,
+              styleGuide: aiFuse.styleGuide || fused.styleGuide,
+              writingTraits: aiFuse.writingTraits?.length ? aiFuse.writingTraits : fused.writingTraits,
+              styleRules: aiFuse.styleRules?.length ? aiFuse.styleRules : fused.styleRules,
+              worldRules: aiFuse.worldRules || fused.worldRules
+            };
+          }
+        } catch {}
+      }
+      studioExtractedPersona = fused;
+      const saved = savePersonaToMemory(studioExtractedPersona, fused.sourceTitle);
+      if (saved) studioExtractedPersona = saved;
+      if ($('cumulativeLearnCheck')) $('cumulativeLearnCheck').checked = false;
+      showToast(`🧬 기존 페르소나에 새 소설이 누적 융합되었습니다! (${fused.sourceBooks.length}권 통합)`);
+    } else {
+      studioExtractedPersona = freshPersona;
+      const saved = savePersonaToMemory(studioExtractedPersona, titleHint);
+      if (saved) studioExtractedPersona = saved;
+    }
     resetStudioInjectSelection();
 
     $('studioPov').value = studioExtractedPersona.pov;
@@ -2272,6 +2323,62 @@ function initEvents() {
     renderExtractedPersonaCard();
     renderMemoryInjectPicker();
     showToast('선택한 기억 페르소나를 삭제했습니다.');
+  });
+
+  $('toggleFusionPanelBtn')?.addEventListener('click', () => {
+    $('personaFusionPanel')?.classList.toggle('hidden');
+  });
+
+  $('runPersonaFusionBtn')?.addEventListener('click', async () => {
+    const checkedIds = [...document.querySelectorAll('#fusionCheckboxList input[type="checkbox"]:checked')].map(el => el.value);
+    if (checkedIds.length < 2) {
+      showToast('융합할 페르소나를 2개 이상 선택해 주세요.');
+      return;
+    }
+    const all = loadSavedPersonas();
+    const targets = checkedIds.map(id => all.find(p => p.memoryId === id)).filter(Boolean);
+    if (targets.length < 2) return;
+
+    const btn = $('runPersonaFusionBtn');
+    const customName = ($('fusionMasterName')?.value || '').trim();
+    btn.disabled = true;
+    btn.textContent = '✨ AI 융합 중...';
+    try {
+      let fused = mergePersonasLocal(targets, customName);
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          const aiFuse = await requestAIPersonaFusion(targets, aiSettings);
+          if (aiFuse) {
+            fused = {
+              ...fused,
+              isAiExtracted: true,
+              aiModelUsed: aiFuse._modelUsed || fused.aiModelUsed,
+              pov: aiFuse.pov || fused.pov,
+              mood: aiFuse.mood || fused.mood,
+              styleGuide: aiFuse.styleGuide || fused.styleGuide,
+              writingTraits: aiFuse.writingTraits?.length ? aiFuse.writingTraits : fused.writingTraits,
+              styleRules: aiFuse.styleRules?.length ? aiFuse.styleRules : fused.styleRules,
+              worldRules: aiFuse.worldRules || fused.worldRules
+            };
+          }
+        } catch (err) {
+          showToast(`AI 융합 요약 실패 → 로컬 통합 융합 적용 (${err.message})`);
+        }
+      }
+      const saved = savePersonaToMemory(fused, fused.sourceTitle);
+      studioExtractedPersona = saved || fused;
+      resetStudioInjectSelection();
+      $('studioPov').value = studioExtractedPersona.pov;
+      if ($('fusionMasterName')) $('fusionMasterName').value = '';
+      $('personaFusionPanel')?.classList.add('hidden');
+      renderSavedPersonaVaultSelect();
+      renderExtractedPersonaCard();
+      renderMemoryInjectPicker();
+      showToast(`👑 ${targets.length}권의 장점이 결합된 완전체 페르소나가 생성되었습니다!`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ 완전체 융합';
+    }
   });
 
   async function runStudioAiWrite(mode = 'draft', directiveOverride = '') {
