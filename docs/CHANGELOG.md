@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0] - 2026-12-24 (Pro Prose Direction: Cliffhanger + Baton Pass, Show-Don't-Tell, POV Lock & Drag-Select Precision Rewrite)
+- **✂️ 화말 절단신공 5종 + 다음 화 바통 터치 (`CLIFFHANGER_STYLES`, `buildProseCraftDirective`)**: 4막 결착부에서 `⚡ 충격 반전 컷` · `🔥 절체절명 위기 컷` · `💬 의미심장한 대사 컷` · `🎭 정체 폭로 컷` 중 선택해 맥빠진 마무리를 금지하고, 직전 화 마지막 장면을 다음 화 1막 첫 문장으로 매끄럽게 이어받음
+- **🎨 Show, Don't Tell 감각 밀도 & 웹소설 호흡 리듬 (`#showDontTellCheck`)**: 추상 감정 요약 금지 → 신체 반응·행동·오감 묘사 강제 및 긴박 구간 1~2줄 단문 리듬 적용
+- **👁️ 시점 잠금(POV Lock) & 정보 비대칭 (`#studioPovLockInput`)**: 특정 인물 시점으로 잠그면 타인의 내면·외부 사건 전지 서술을 차단하고 표정·어조로만 암시
+- **🪄 드래그 선택 구간 정밀 수술 5종 (`requestAIRewriteText`)**: 앞뒤 문맥·시점 잠금을 유지하며 선택한 문단만 `🔥 박진감 ↑` · `💬 대사 강화` · `🎨 오감 확장` · `✂️ 군더더기 압축` · `🖋️ 원작 문체`로 부분 수정 후 수정 구간 자동 하이라이트
+- PWA `sw.js` v53, 자동 테스트 **29/29 통과**
+
 ## [2.8.0] - 2026-12-24 (Writers' Room AI: Editable 4-Act Beat Sheet, Character Voice Engine & 3 Beta Readers)
 - **🗺️ 집필 전 `4막 설계도(Beat Sheet)` 편집 후 집필 (`requestAIBeatSheetPlan`)**: 1만 자 연쇄 집필 전에 4막 설계도를 먼저 생성해 작가가 원하는 막을 직접 수정하고 **`🚀 이 설계도대로 집필 시작`** 가능
 - **🎭 캐릭터별 고유 말투 & 속내 엔진 (`js/core/storyBible.js`)**: 기억장부에 캐릭터별 `🗣️ 말투`와 `속내`를 자동·수동 기록해 대사 작성 시 캐릭터별 말투가 명확히 구분되도록 강화

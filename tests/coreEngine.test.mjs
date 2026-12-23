@@ -599,6 +599,8 @@ import {
   retrieveRelevantPastChapters,
   buildLongFormContextPrompt,
   TENSION_CURVES,
+  CLIFFHANGER_STYLES,
+  buildProseCraftDirective,
   runLocalConsistencyAudit,
   compileChaptersToText
 } from '../js/core/storyBible.js';
@@ -756,4 +758,27 @@ test('Story Brain Consistency Validator detects dead character reappearance and 
   });
   const voiceCtx = buildLongFormContextPrompt(voicedBible, [{ title: '1화', content: '본문' }], 0);
   assert.ok(voiceCtx.includes('캐릭터별 고유 말투') && voiceCtx.includes('짧고 단호한 반말'));
+});
+
+test('Prose Craft Directive builds Show-Dont-Tell, POV Lock, Act-1 Baton Pass, and Act-4 Cliffhanger', () => {
+  assert.equal(Object.keys(CLIFFHANGER_STYLES).length, 5);
+  const act1 = buildProseCraftDirective({
+    cliffhangerStyle: 'twist',
+    povCharacter: '우솔',
+    showDontTell: true,
+    actNo: 1,
+    lastChapterEnding: '검은 그림자가 문턱을 넘어서는 찰나였다.'
+  });
+  assert.ok(act1.includes("Show, Don't Tell"));
+  assert.ok(act1.includes('시점 잠금(POV Lock)') && act1.includes('우솔'));
+  assert.ok(act1.includes('이전 화 바통 터치') && act1.includes('검은 그림자'));
+  assert.ok(!act1.includes('화말 절단신공'), 'Act 1 should not trigger Act-4 cliffhanger cut');
+
+  const act4 = buildProseCraftDirective({
+    cliffhangerStyle: 'dialogue',
+    povCharacter: '우솔',
+    showDontTell: true,
+    actNo: 4
+  });
+  assert.ok(act4.includes('화말 절단신공') && act4.includes('의미심장한 대사 컷'));
 });

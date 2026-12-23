@@ -833,6 +833,18 @@
                 <option value="mystery">🕵️ 미스터리·복선 빌드업</option>
                 <option value="emotion">💔 감정·인물 심화</option>
               </select>
+              <select id="studioCliffhangerStyle" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.34); color:#fda4af;" title="4막 결착부 화말 절단신공 스타일">
+                <option value="twist">⚡ 충격 반전 컷 (절단신공)</option>
+                <option value="crisis">🔥 절체절명 위기 컷</option>
+                <option value="dialogue">💬 의미심장한 대사 컷</option>
+                <option value="reveal">🎭 정체 폭로 컷</option>
+                <option value="none">🌿 자연스러운 여운</option>
+              </select>
+              <input id="studioPovLockInput" type="text" placeholder="👁️ 시점 잠금 인물 (선택 · 예: 주인공)" style="padding:5px 10px; font-size:0.76rem; border-radius:999px; width:175px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.16); color:var(--text);" title="특정 인물의 시선·인식으로만 서술하도록 잠금 (정보 비대칭)" />
+              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:#93c5fd; margin:0; cursor:pointer;" title="추상 감정 요약 금지 → 오감·신체 반응 묘사 및 웹소설 단문 리듬 강제">
+                <input id="showDontTellCheck" type="checkbox" checked style="width:auto;" />
+                🎨 감각 묘사(Show)
+              </label>
               <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:var(--gold-bright); margin:0; cursor:pointer;" title="초안 작성 후 수석 편집자 AI가 스스로 채점·개선하는 2단 사고 루프">
                 <input id="selfReflectionCheck" type="checkbox" style="width:auto;" />
                 🧠 자가 비평 2단 퇴고
@@ -925,11 +937,12 @@
               <span id="authorGoalPct" style="font-size:0.72rem; color:var(--gold-bright); font-weight:700; min-width:34px; text-align:right;">0%</span>
             </div>
             <div class="editor-rewrite-bar">
-              <span class="editor-rewrite-label">✍️ AI 편집자 퇴고:</span>
-              <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 긴장감 강화</button>
-              <button type="button" class="rewrite-btn" data-rewrite="dialogue">💬 대사 살리기</button>
-              <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 묘사 확장</button>
-              <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체 다듬기</button>
+              <span class="editor-rewrite-label">🪄 드래그 부분 수술:</span>
+              <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 박진감 ↑</button>
+              <button type="button" class="rewrite-btn" data-rewrite="dialogue">💬 대사 강화</button>
+              <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 오감 확장</button>
+              <button type="button" class="rewrite-btn" data-rewrite="tighten">✂️ 군더더기 압축</button>
+              <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체</button>
               <button id="auditConsistencyBtn" type="button" class="rewrite-btn active-ai" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
               <button id="betaReaderBtn" type="button" class="rewrite-btn" title="사이다파·추리파·감정선파 가상 독자 3명의 솔직한 댓글 반응 시뮬레이션">👀 베타 독자 3인 반응</button>
             </div>
@@ -1058,9 +1071,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v280') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v290') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v280', '1');
+        localStorage.setItem('nanip_sw_reset_v290', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1080,6 +1093,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=2.8.0"></script>
+  <script type="module" src="./js/app.js?v=2.9.0"></script>
 </body>
 </html>

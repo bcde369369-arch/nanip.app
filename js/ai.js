@@ -1,7 +1,7 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
-import { TENSION_CURVES } from './core/storyBible.js';
+import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -450,8 +450,15 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 
   const tensionSpec = TENSION_CURVES[options.tensionCurve] || TENSION_CURVES.wave;
   const causalAndTensionRule = `\n[📈 긴장감 곡선 (${tensionSpec.label}) & 🔗 인과관계 추론 규칙]\n- ${tensionSpec.directive}\n- 이전 화의 사건과 인물들의 욕망이 이번 화의 선택과 갈등으로 논리적 인과관계를 이루며 자연스럽게 이어지게 설계하세요.`;
+  const proseCraftRule = buildProseCraftDirective({
+    cliffhangerStyle: options.cliffhangerStyle || 'twist',
+    povCharacter: options.povCharacter || '',
+    showDontTell: options.showDontTell !== false,
+    actNo: actPlan?.actNo || 0,
+    lastChapterEnding: !isContinue ? (options.lastChapterEnding || '') : ''
+  });
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${combatDetailRule}`;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${combatDetailRule}`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
     : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
@@ -529,13 +536,14 @@ ${currentText || '(아직 본문 없음 — 1화 오프닝 3갈래를 제안하�
 }
 
 const REWRITE_MODE_PROMPTS = {
-  tension: '긴장감과 위기감을 2배로 끌어올리세요. 문장을 더 날카롭고 속도감 있게 다듬고, 서스펜스와 압박감을 극대화하세요.',
-  dialogue: '인물들의 대사에 생동감과 개성(말투, 숨은 의도, 티키타카)을 불어넣고, 설명적인 지문을 줄여 대사 맛을 살리세요.',
-  sensory: '시각·청각·후각·촉각 등 감각적 디테일과 액션/표정 묘사를 풍부하게 확장해 영화처럼 눈앞에 그려지게 만드세요.',
+  tension: '긴장감·박진감·처절함을 2배로 끌어올리세요. 문장을 1~2줄의 날카롭고 속도감 있는 단문 호흡으로 다듬고, 서스펜스와 압박감을 극대화하세요.',
+  dialogue: '인물들의 대사에 생동감과 개성(고유 말투, 숨은 의도, 날카로운 티키타카)을 불어넣고, 설명적인 지문을 줄여 대사 맛을 살리세요.',
+  sensory: '추상 감정어("분노했다", "긴장됐다")를 제거하고 시각·청각·후각·촉각·신체 반응(Show, Don\'t Tell) 디테일로 2배 풍성하게 확장하세요.',
+  tighten: '핵심 사건·대사·임팩트는 그대로 살리면서 중복 수식어, 늘어진 설명, 군더더기 문장을 과감히 압축해 웹소설 전개 속도를 확 끌어올리세요.',
   style: '사건과 의미는 유지하되, 원작 문체 페르소나 DNA와 레퍼런스 문단의 호흡·줄바꿈·어미 리듬에 맞춰 프로 작가 필체로 전면 퇴고하세요.'
 };
 
-export async function requestAIRewriteText(targetText, rewriteMode, draftInput, settings) {
+export async function requestAIRewriteText(targetText, rewriteMode, draftInput, settings, extra = {}) {
   const text = (targetText || '').trim();
   if (!text) return null;
   const persona = draftInput.extractedPersona || {};
@@ -546,13 +554,19 @@ export async function requestAIRewriteText(targetText, rewriteMode, draftInput, 
   const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
     ? `\n작가 고유 문체 규칙: ${persona.styleRules.join(' / ')}`
     : '';
+  const povRule = extra.povCharacter
+    ? `\n- 시점 잠금(POV): 오직 '${extra.povCharacter}'의 시선 안에서만 서술하세요.`
+    : '';
+  const surroundHint = (extra.contextBefore || extra.contextAfter)
+    ? `\n[앞뒤 문맥 참고 — 자연스럽게 이어지되 오직 [퇴고할 원문] 부분만 대체 출력하세요]\n앞 문맥: ${(extra.contextBefore || '(없음)').slice(-240)}\n뒤 문맥: ${(extra.contextAfter || '(없음)').slice(0, 240)}`
+    : '';
 
-  const systemPrompt = `당신은 베스트셀러 웹소설 수석 편집자입니다. 아래 편집 지침에 따라 원문을 수준 높게 퇴고하세요.
-- 편집 지침: ${modeRule}
+  const systemPrompt = `당신은 베스트셀러 웹소설 수석 편집자입니다. 아래 편집 지침에 따라 [퇴고할 원문] 구간만 수준 높게 정밀 수술(퇴고)하세요.
+- 편집 지침: ${modeRule}${povRule}
 - 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼") 금지.
 - 원본의 사건과 인물은 유지하고, 마크다운이나 해설 없이 퇴고된 소설 본문만 출력하세요.`;
 
-  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}
+  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}${surroundHint}
 
 [퇴고할 원문]
 ${text}`;

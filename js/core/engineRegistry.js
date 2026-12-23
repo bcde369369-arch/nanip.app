@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '2.8.0';
+export const NANIP_PLATFORM_VERSION = '2.9.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (15)' },
@@ -107,12 +107,12 @@ export const NANIP_ENGINES = [
   {
     id: 'ai-coauthor-10k',
     category: 'studio',
-    name: '1만 자 4막 연쇄 집필 & Story Brain AI 공동작가',
-    version: 'v2.6.0',
+    name: '1만 자 4막 연쇄 집필 & 프로 문장 연출 AI 공동작가',
+    version: 'v2.9.0',
     status: 'active',
     files: ['js/ai.js', 'js/core/storyBible.js'],
-    summary: '버튼 1번으로 1만 자 4막 연쇄 집필 + 고밀도 전투 공방 연출, 작가 집중 직접 집필실 & 메모 최우선 반영, 자가 비평 2단 퇴고 루프(Self-Reflection), 긴장감 곡선 4종, 설정 모순·개연성 자동 검수기, 다음 전개 3갈래 추천.',
-    nextUpdate: '선택 문단 인라인 비교(수정 전/후 Diff) 및 대사 톤 전용 보정'
+    summary: '4막 설계도(Beat Sheet) 편집 후 1만 자 연쇄 집필, 화말 절단신공 5종 + 다음 화 바통 터치, Show-Don\'t-Tell 감각 밀도, 시점 잠금(POV Lock), 캐릭터별 말투·속내, 드래그 부분 수술 5종, 자가 비평 2단 퇴고, 설정 모순 자동 검수·원클릭 수정, 베타 독자 3인 시뮬레이션.',
+    nextUpdate: '수정 전/후 나란히 비교(Diff) 뷰 및 회차별 독자 이탈 히트맵'
   },
   {
     id: 'serial-storage',

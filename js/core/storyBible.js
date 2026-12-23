@@ -281,6 +281,76 @@ export const TENSION_CURVES = {
   }
 };
 
+export const CLIFFHANGER_STYLES = {
+  twist: {
+    label: '⚡ 충격 반전 컷',
+    directive: '마지막 3문장은 사건을 절대 정리하지 말고, 믿었던 사실이 뒤집히거나 예상 밖의 배후·반전이 터지는 바로 그 찰나에 칼같이 끊으세요.'
+  },
+  crisis: {
+    label: '🔥 절체절명 위기 컷',
+    directive: '마지막 3문장은 치명적 공격이 날아들거나 퇴로가 완전히 끊기는 절체절명의 위기 직전에서 호흡을 멈추듯 칼같이 끊으세요.'
+  },
+  dialogue: {
+    label: '💬 의미심장한 대사 컷',
+    directive: '마지막 문장을 다음 화의 판도를 뒤흔들 서늘하고 의미심장한 한 줄 대사로 강렬하게 끊으세요. 그 뒤에 설명 문장을 붙이지 마세요.'
+  },
+  reveal: {
+    label: '🎭 정체 폭로 컷',
+    directive: '마지막 3문장에서 숨겨져 있던 인물의 진짜 정체, 비밀 능력, 또는 금기의 진실이 드러나는 순간에 칼같이 끊으세요.'
+  },
+  none: {
+    label: '🌿 자연스러운 여운',
+    directive: '강제 절단 대신 장면의 여운과 다음 행보를 암시하는 자연스러운 호흡으로 마무리하세요.'
+  }
+};
+
+export function buildProseCraftDirective({
+  cliffhangerStyle = 'twist',
+  povCharacter = '',
+  showDontTell = true,
+  actNo = 0,
+  lastChapterEnding = ''
+} = {}) {
+  const parts = [];
+
+  if (showDontTell) {
+    parts.push(
+      `[🎨 Show, Don't Tell & 웹소설 호흡 리듬 규칙]\n` +
+      `- "분노했다", "두려웠다", "긴장감이 감돌았다", "놀랐다" 같은 추상 감정 요약(Telling)을 금지하고, 굳어지는 턱뼈·떨리는 손끝·거친 숨소리·시선·행동·오감(소리·냄새·온도)으로 생생하게 보여주세요(Showing).\n` +
+      `- 모바일 웹소설 가독성을 위해 전투·긴박·충격 구간은 1~2줄짜리 짧고 날카로운 단문 호흡으로 몰아치고, 세계관·심리 구간은 밀도 있는 서술로 완급을 조절하세요.`
+    );
+  }
+
+  const cleanPov = String(povCharacter || '').trim();
+  if (cleanPov) {
+    parts.push(
+      `[👁️ 시점 잠금(POV Lock) & 정보 비대칭 규칙 — 현재 시점 인물: ${cleanPov}]\n` +
+      `- 이번 장면은 오직 '${cleanPov}'의 시선과 인식 안에서만 서술하세요.\n` +
+      `- '${cleanPov}'가 직접 보거나 듣거나 추측할 수 없는 타인의 속마음이나 다른 장소의 사건을 전지적으로 서술하지 말고, 상대의 표정·어조·미세한 행동으로만 속내를 암시하세요.`
+    );
+  }
+
+  const cleanEnding = String(lastChapterEnding || '').trim();
+  if (cleanEnding && (actNo === 0 || actNo === 1)) {
+    parts.push(
+      `[🔗 이전 화 바통 터치(Scene Baton Pass)]\n` +
+      `- 직전 화가 끊긴 바로 그 순간의 여파와 감정에서 자연스럽게 첫 문장을 이어받으세요. 앞 내용을 설명조로 다시 요약하지 마세요.\n` +
+      `- 직전 화 마지막 대목: ${cleanEnding.slice(-360)}`
+    );
+  }
+
+  const cliff = CLIFFHANGER_STYLES[cliffhangerStyle] || CLIFFHANGER_STYLES.twist;
+  if (cliffhangerStyle !== 'none' && (actNo === 0 || actNo >= 4)) {
+    parts.push(
+      `[✂️ 화말 절단신공(Cliffhanger) 규칙 — ${cliff.label}]\n` +
+      `- "그렇게 새로운 여정이 시작된다", "결의를 다졌다" 같은 맥빠진 마무리 요약 문장을 절대 쓰지 마세요.\n` +
+      `- ${cliff.directive}`
+    );
+  }
+
+  return parts.length ? `\n${parts.join('\n')}` : '';
+}
+
 const AI_CLICHE_PATTERNS = [
   '순간 정적이 흘렀다',
   '알 수 없는 기운',

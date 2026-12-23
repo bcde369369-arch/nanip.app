@@ -44,7 +44,7 @@ import {
   requestAIBeatSheetPlan,
   requestAIBetaReaders,
   mergeStoryMemory
-} from './ai.js?v=2.8.0';
+} from './ai.js?v=2.9.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -53,7 +53,7 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=2.8.0';
+} from './core/storyBible.js?v=2.9.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -1140,6 +1140,8 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     ...selectedFactions.map(f => (typeof f === 'string' ? f : f.name)),
     ...selectedNpcs.map(n => n.name)
   ].filter(Boolean).join(' ');
+  const prevCh = studioCurrentChapterIdx > 0 ? studioChapters[studioCurrentChapterIdx - 1] : null;
+  const lastChapterEnding = prevCh?.content ? prevCh.content.trim().slice(-500) : '';
   return {
     mode,
     chapterNumber: studioCurrentChapterIdx + 1,
@@ -1148,6 +1150,10 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     styleStrength: $('studioStyleStrength')?.value || 'strong',
     draftLength: $('studioDraftLength')?.value || 'standard',
     tensionCurve: $('studioTensionCurve')?.value || 'wave',
+    cliffhangerStyle: $('studioCliffhangerStyle')?.value || 'twist',
+    povCharacter: ($('studioPovLockInput')?.value || '').trim(),
+    showDontTell: $('showDontTellCheck') ? Boolean($('showDontTellCheck').checked) : true,
+    lastChapterEnding,
     selfReflection: Boolean($('selfReflectionCheck')?.checked),
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
@@ -3753,7 +3759,12 @@ function initEvents() {
       btn.textContent = '✍️ 퇴고 중...';
       try {
         const d = getStudioDraftData();
-        const rewritten = await requestAIRewriteText(targetText, mode, d, aiSettings);
+        const extra = {
+          contextBefore: full.slice(Math.max(0, targetStart - 300), targetStart),
+          contextAfter: full.slice(targetEnd, Math.min(full.length, targetEnd + 300)),
+          povCharacter: ($('studioPovLockInput')?.value || '').trim()
+        };
+        const rewritten = await requestAIRewriteText(targetText, mode, d, aiSettings, extra);
         if (!rewritten) {
           showToast('실시간 AI 모드에서만 편집자 퇴고를 사용할 수 있습니다.');
           return;
@@ -3763,7 +3774,9 @@ function initEvents() {
         syncCurrentChapterFromDom();
         renderStudioChaptersUI();
         saveSerialDraftToStorage();
-        showToast(hasSelection ? '✍️ 선택한 구간이 퇴고되었습니다!' : '✍️ 최근 장면이 프로 편집자 스타일로 퇴고되었습니다!');
+        ta.focus();
+        ta.setSelectionRange(targetStart, targetStart + rewritten.length);
+        showToast(hasSelection ? '🪄 선택한 구간이 정밀 수술되었습니다! (되돌리기 가능)' : '✍️ 최근 장면이 프로 편집자 스타일로 퇴고되었습니다!');
       } catch (err) {
         showToast(`AI 퇴고 실패 (${err.message})`);
       } finally {
