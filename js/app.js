@@ -45,7 +45,7 @@ import {
   requestAIBetaReaders,
   requestAIDeAiPolish,
   mergeStoryMemory
-} from './ai.js?v=3.1.0';
+} from './ai.js?v=3.4.1';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -54,12 +54,12 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=3.4.0';
+} from './core/storyBible.js?v=3.4.1';
 import {
   loadAuthorImprint,
   saveAuthorImprint,
   analyzeHumanScore
-} from './core/humanizerEngine.js?v=3.0.0';
+} from './core/humanizerEngine.js?v=3.4.1';
 import {
   saveSerialProject,
   loadSerialProject,

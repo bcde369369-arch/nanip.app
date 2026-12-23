@@ -1188,9 +1188,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v340') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v341') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v340', '1');
+        localStorage.setItem('nanip_sw_reset_v341', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1210,6 +1210,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.4.0"></script>
+  <script type="module" src="./js/app.js?v=3.4.1"></script>
 </body>
 </html>
