@@ -8,7 +8,7 @@
 
 export const POPULATION_10K = 10000;
 
-// 70 Multi-Genre + Dark/Supernatural Professions & Entities (v3.3.0)
+// 80 Multi-Genre + Dark/Supernatural + Cosmic Horror Entities & Professions (v3.4.0)
 export const NPC_ROLES_10K = [
   // 기본 12종 (호환 유지)
   '무사', '상인', '약초상', '마법사', '기사', '정보상',
@@ -28,7 +28,10 @@ export const NPC_ROLES_10K = [
   // 다크 악역 · 인외 · 초자연 (16종: indices 54..69)
   '마왕', '대악마', '원령(귀신)', '떠도는 유령', '심연의 괴물', '식인 마수',
   '저주받은 인형', '고대 사신', '흡혈귀 군주', '타락 천사',
-  '냉혈 사이코패스', '연쇄 살인귀', '광신도 교주', '암흑가 보스', '무자비한 약탈자', '심문·고문관'
+  '냉혈 사이코패스', '연쇄 살인귀', '광신도 교주', '암흑가 보스', '무자비한 약탈자', '심문·고문관',
+  // 코즈믹 호러 · 심연의 외신 (10종: indices 70..79)
+  '고대 외신(Outer God)', '심연의 사도', '별의 촉수체', '인식재해(무형체)', '공허의 전령',
+  '금서 해독가', '광기의 천문학자', '비유클리드 기하학자', '심해교단 사제', '꿈의 경계 감시자'
 ];
 
 export const NPC_STATES_10K = [
@@ -47,14 +50,16 @@ export const NPC_EMOTIONS_10K = [
   '평온', '야망', '경계', '분노', '공포'
 ];
 
-// 6-Axis Combinatorial Personality & Voice Genome (v3.3.0)
-// 24 x 20 x 18 x 10 x 10 = 864,000 unique combinations (50KB RAM for 10,000 NPCs)
+// 6-Axis Combinatorial Personality & Voice Genome (v3.4.0)
+// 28 x 24 x 22 x 10 x 10 = 1,478,400 unique combinations (50KB RAM for 10,000 NPCs)
 export const NPC_PERSONALITIES_10K = [
   '냉철한', '다혈질', '교활한', '의리파', '염세적', '쾌활한', '편집증적', '허세꾼',
   '과묵한', '야심가', '낭만주의자', '속물적', '경건한', '냉소적', '호기심 많은', '겁쟁이',
   // 다크 · 인외 전용 성격 (8종: indices 16..23)
   '공감 결여(사이코패스)', '광기 어린', '오만한 절대자', '원한에 사무친',
-  '기괴하고 섬뜩한', '포식자 본능', '냉혹한 가학성', '허무적 파괴자'
+  '기괴하고 섬뜩한', '포식자 본능', '냉혹한 가학성', '허무적 파괴자',
+  // 코즈믹 호러 전용 성격 (4종: indices 24..27)
+  '초월적 무관심(인간 불가해)', '금기 지식에 미친', '이성 붕괴 직전', '우주적 허무·숭배'
 ];
 
 export const NPC_SPEECH_STYLES_10K = [
@@ -78,13 +83,19 @@ export const NPC_SPEECH_STYLES_10K = [
   { label: '짐승 포효·파편체', rule: '괴물·마수처럼 의성어와 짧은 단어 파편을 뱉는 포식자 말투', end: '...찢는다!' },
   { label: '히스테릭 조롱체', rule: '광기 어린 웃음과 함께 상대를 비웃으며 몰아붙이는 말투', end: '하하하!' },
   { label: '나른한 협박체', rule: '암흑가 보스처럼 힘 빼고 나른하게 목숨을 위협하는 구어체', end: '텐데.' },
-  { label: '초월적 기괴체', rule: '고대 신·인외 존재처럼 인간을 찰나의 존재로 보는 초월적 어조', end: '되리라.' }
+  { label: '초월적 기괴체', rule: '고대 신·인외 존재처럼 인간을 찰나의 존재로 보는 초월적 어조', end: '되리라.' },
+  // 코즈믹 호러 전용 말투 (4종: indices 20..23)
+  { label: '외신·심연 신탁체', rule: '인간을 먼지처럼 내려다보며 우주적 배열과 심연을 선고하는 초월 어조', end: '뿐이로다.' },
+  { label: '광기·금서 중얼거림체', rule: '비유클리드 각도·열린 눈·별빛을 횡설수설 되뇌며 이성이 무너지는 말투', end: '...보면 안 돼!' },
+  { label: '인식재해·노이즈체', rule: '[인식]·기억 왜곡·문장 균열이 섞여 읽는 이의 이성을 갉아먹는 기괴한 어조', end: '...원래부터 없었다.' },
+  { label: '심해교단 광신 숭배체', rule: '잠든 심연의 외신을 황홀하고 경건하게 찬미하는 광신적 기도 어조', end: '깨어나리니!' }
 ];
 
 export const NPC_CATCHPHRASES_10K = [
   '흥,', '솔직히,', '어허,', '젠장,', '쉿,', '딱 잘라 말하지.',
   '글쎄...', '하긴,', '맙소사,', '내 말은,', '허허,', '잠깐,',
-  '어라,', '크르르...', '하하하!', '추워...', '미천한 것,', '기억나니...?'
+  '어라,', '크르르...', '하하하!', '추워...', '미천한 것,', '기억나니...?',
+  '별들이 속삭이길,', '각도가 틀렸어...', '오오, 심연이여...', '[인식 경고]'
 ];
 
 export const NPC_CORE_VALUES_10K = [
@@ -581,6 +592,11 @@ export function generateNpc10kInstantBark(profile) {
   if (sIdx === 17) return `${cp} 그 절망한 표정 좀 봐! 진짜 예술인데? 한 번 더 발버둥 쳐보라고, ${style.end}`;
   if (sIdx === 18) return `${cp} 계산을 잘못했어. ${profile.coreValue || '대가'}을 못 치르면 오늘 밤 손가락 하나로 안 끝날 ${style.end}`;
   if (sIdx === 19) return `${cp} 필멸자의 시간은 찰나. 너희가 지키는 모든 것은 곧 빈 껍질이 ${style.end}`;
+  // Dedicated Cosmic Horror speech templates (indices 20..23)
+  if (sIdx === 20) return `${cp} 별들의 배열이 어긋났다. 네 작은 두개골은 심연의 진실을 담기엔 너무 좁은 먼지일 ${style.end}`;
+  if (sIdx === 21) return `${cp} 저 벽의 모서리 너머에 거대한 눈이 열렸어... 이성이 녹아내려${style.end}`;
+  if (sIdx === 22) return `${cp} 나를 [인식]하지 마... 아, 이미 보았구나. 네 기억 속 그 얼굴은${style.end}`;
+  if (sIdx === 23) return `${cp} 검은 바다가 뒤집히는 밤, 잠든 외신의 이름 아래 우리의 살갗이 새로이 ${style.end}`;
 
   let core = '';
   if (profile.emotion === '분노' && profile.rivalName) {
@@ -654,20 +670,38 @@ export function getNpc10kProfile(sim, id) {
   return profile;
 }
 
-export function generateRandomCharacterSpec({ factions = ['자유 상단', '무소속'], regions = ['중앙 광장'], darkMode = false } = {}) {
+export function generateRandomCharacterSpec({ factions = ['자유 상단', '무소속'], regions = ['중앙 광장'], darkMode = false, cosmicMode = false } = {}) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const rolePool = darkMode ? NPC_ROLES_10K.slice(54) : NPC_ROLES_10K;
-  const persPool = darkMode ? NPC_PERSONALITIES_10K.slice(16) : NPC_PERSONALITIES_10K;
-  const speechIdx = darkMode
-    ? 12 + Math.floor(Math.random() * (NPC_SPEECH_STYLES_10K.length - 12))
+  const rolePool = cosmicMode
+    ? NPC_ROLES_10K.slice(70)
+    : darkMode
+    ? NPC_ROLES_10K.slice(54, 70)
+    : NPC_ROLES_10K;
+  const persPool = cosmicMode
+    ? NPC_PERSONALITIES_10K.slice(24)
+    : darkMode
+    ? NPC_PERSONALITIES_10K.slice(16, 24)
+    : NPC_PERSONALITIES_10K;
+  const speechIdx = cosmicMode
+    ? 20 + Math.floor(Math.random() * (NPC_SPEECH_STYLES_10K.length - 20))
+    : darkMode
+    ? 12 + Math.floor(Math.random() * 8)
     : Math.floor(Math.random() * NPC_SPEECH_STYLES_10K.length);
-  const catchPool = darkMode ? NPC_CATCHPHRASES_10K.slice(12) : NPC_CATCHPHRASES_10K;
+  const catchPool = cosmicMode
+    ? NPC_CATCHPHRASES_10K.slice(18)
+    : darkMode
+    ? NPC_CATCHPHRASES_10K.slice(12, 18)
+    : NPC_CATCHPHRASES_10K;
   const speechObj = NPC_SPEECH_STYLES_10K[speechIdx];
   const spec = {
     name: getNpc10kName(seed),
     role: pick(rolePool),
-    faction: darkMode ? pick(['심연 교단', '마왕군', '암흑가', '저주받은 영지', ...factions]) : pick(factions.length ? factions : ['무소속']),
+    faction: cosmicMode
+      ? pick(['심해교단', '별의 심연', '금서 도서관', '공허의 경계', ...factions])
+      : darkMode
+      ? pick(['심연 교단', '마왕군', '암흑가', '저주받은 영지', ...factions])
+      : pick(factions.length ? factions : ['무소속']),
     region: pick(regions.length ? regions : ['중앙 광장']),
     personality: pick(persPool),
     speechIdx,
@@ -676,8 +710,8 @@ export function generateRandomCharacterSpec({ factions = ['자유 상단', '무�
     catchphrase: pick(catchPool),
     coreValue: pick(NPC_CORE_VALUES_10K),
     secret: pick(NPC_SECRETS_10K),
-    goal: darkMode ? pick(['복수 추적', '세력 확장', '비밀 탐색']) : pick(NPC_GOALS_10K),
-    emotion: darkMode ? '분노' : '평온'
+    goal: cosmicMode ? '비밀 탐색' : darkMode ? pick(['복수 추적', '세력 확장', '비밀 탐색']) : pick(NPC_GOALS_10K),
+    emotion: cosmicMode ? '경계' : darkMode ? '분노' : '평온'
   };
   spec.voiceGuide = `${spec.personality} 성격 · ${spec.speechStyle} (${spec.speechRule}) · 말버릇 "${spec.catchphrase}"`;
   spec.instantBark = generateNpc10kInstantBark(spec);

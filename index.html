@@ -711,6 +711,7 @@
                 <option value="apocalypse|APOCALYPSE">아포칼립스 (APOCALYPSE)</option>
                 <option value="fantasy|ROMANCE">로맨스 판타지 (ROMANCE)</option>
                 <option value="fantasy|SCI-FI">SF · 우주 (SCI-FI)</option>
+                <option value="apocalypse|COSMIC HORROR">👁️ 코즈믹 호러 (COSMIC HORROR)</option>
               </select>
             </div>
           </div>
@@ -838,6 +839,7 @@
                 <option value="storm">🔥 폭풍 액션 (고긴장 연속)</option>
                 <option value="mystery">🕵️ 미스터리·복선 빌드업</option>
                 <option value="emotion">💔 감정·인물 심화</option>
+                <option value="cosmic">👁️ 코즈믹 호러 (이성 붕괴·인식 공포)</option>
               </select>
               <select id="studioCliffhangerStyle" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.34); color:#fda4af;" title="4막 결착부 화말 절단신공 스타일">
                 <option value="twist">⚡ 충격 반전 컷 (절단신공)</option>
@@ -1119,7 +1121,8 @@
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <button id="rollRandomCharBtn" type="button" class="pill-btn active-ai">🎲 전체 랜덤</button>
-          <button id="rollDarkCharBtn" type="button" class="pill-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">👹 다크·괴물 랜덤</button>
+          <button id="rollDarkCharBtn" type="button" class="pill-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">👹 다크·괴물</button>
+          <button id="rollCosmicCharBtn" type="button" class="pill-btn" style="border-color:rgba(139,92,246,0.5); color:#c4b5fd;">👁️ 코즈믹 호러</button>
           <button id="closeCharCreatorModal" class="icon-btn" type="button" aria-label="닫기">✕</button>
         </div>
       </div>
@@ -1136,7 +1139,7 @@
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin:0;">
-            <label for="ccRoleSelect">직업 · 존재 선택 (70종 · 마왕/귀신/괴물 포함)</label>
+            <label for="ccRoleSelect">직업 · 존재 선택 (80종 · 외신/마왕/귀신/괴물)</label>
             <select id="ccRoleSelect"></select>
           </div>
           <div class="field" style="margin:0;">
@@ -1146,11 +1149,11 @@
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin:0;">
-            <label for="ccPersonality">성격 원형 (24종 · 광기/사이코패스 포함)</label>
+            <label for="ccPersonality">성격 원형 (28종 · 외신/광기/사이코패스)</label>
             <select id="ccPersonality"></select>
           </div>
           <div class="field" style="margin:0;">
-            <label for="ccSpeech">고유 말투 (20종 · 인외/원령/마왕 포함)</label>
+            <label for="ccSpeech">고유 말투 (24종 · 외신/인식재해/원령/마왕)</label>
             <select id="ccSpeech"></select>
           </div>
         </div>
@@ -1185,9 +1188,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v330') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v340') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v330', '1');
+        localStorage.setItem('nanip_sw_reset_v340', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1207,6 +1210,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.3.0"></script>
+  <script type="module" src="./js/app.js?v=3.4.0"></script>
 </body>
 </html>

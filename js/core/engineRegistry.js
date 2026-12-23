@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '3.3.0';
+export const NANIP_PLATFORM_VERSION = '3.4.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (16)' },
@@ -15,11 +15,11 @@ export const NANIP_ENGINES = [
   {
     id: 'living-world-10k',
     category: 'game',
-    name: 'Living World 10K 지능형 NPC & 다크/인외 캐릭터 엔진',
-    version: 'v3.3.0',
+    name: 'Living World 10K 지능형 NPC · 다크/코즈믹 호러 엔진',
+    version: 'v3.4.0',
     status: 'active',
     files: ['js/core/livingWorld10k.js'],
-    summary: '70종 직업·인외 존재(마왕·귀신·유령·괴물·사이코패스 포함) + 자유 직업 입력, 24종 성격 × 20종 전용 말투(864,000조합), 다크·괴물 랜덤 생성기, 10,000명 즉석 대사, GOAP·복수극·입소문 지원.',
+    summary: '80종 직업·인외·코즈믹 호러 존재(외신·인식재해·마왕·귀신·괴물·사이코패스 포함) + 자유 직업, 28종 성격 × 24종 말투(1,478,400조합), 다크/코즈믹 랜덤 생성기, 10,000명 즉석 대사, GOAP·복수극·입소문 지원.',
     nextUpdate: '세력 간 영토 점령전(전쟁), 지역별 물가 변동 경제 연동, 오프라인 경과 시뮬레이션'
   },
   {

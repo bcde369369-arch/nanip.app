@@ -743,7 +743,8 @@ test('Admin Engine Registry catalogs all 16 active core engines and exports mark
 });
 
 test('Story Brain Consistency Validator detects dead character reappearance and AI cliches', () => {
-  assert.equal(Object.keys(TENSION_CURVES).length, 4);
+  assert.equal(Object.keys(TENSION_CURVES).length, 5);
+  assert.ok(TENSION_CURVES.cosmic);
   const bible = mergeChapterMemoryIntoBible(createEmptyStoryBible(), 1, '1화', {
     characterUpdates: [{ name: '흑기사단장', status: '사망', note: '1화 사망' }]
   });
@@ -848,12 +849,17 @@ test('Living World 10K exposes 50+ professions, random character generator, and 
 
 import { NPC_PERSONALITIES_10K, NPC_SPEECH_STYLES_10K } from '../js/core/livingWorld10k.js';
 
-test('Dark Villain & Supernatural Entity engine provides 70 roles, 24 personalities, 20 speech styles, and dark randomizer', () => {
-  assert.equal(NPC_ROLES_10K.length, 70);
-  assert.equal(NPC_PERSONALITIES_10K.length, 24);
-  assert.equal(NPC_SPEECH_STYLES_10K.length, 20);
+test('Dark Villain & Cosmic Horror Entity engine provides 80 roles, 28 personalities, 24 speech styles, and dark/cosmic randomizers', () => {
+  assert.equal(NPC_ROLES_10K.length, 80);
+  assert.equal(NPC_PERSONALITIES_10K.length, 28);
+  assert.equal(NPC_SPEECH_STYLES_10K.length, 24);
   const darkChar = generateRandomCharacterSpec({ darkMode: true });
-  assert.ok(NPC_ROLES_10K.slice(54).includes(darkChar.role));
-  assert.ok(darkChar.speechIdx >= 12);
+  assert.ok(NPC_ROLES_10K.slice(54, 70).includes(darkChar.role));
+  assert.ok(darkChar.speechIdx >= 12 && darkChar.speechIdx < 20);
   assert.ok(darkChar.instantBark.length >= 10);
+
+  const cosmicChar = generateRandomCharacterSpec({ cosmicMode: true });
+  assert.ok(NPC_ROLES_10K.slice(70).includes(cosmicChar.role));
+  assert.ok(cosmicChar.speechIdx >= 20);
+  assert.ok(cosmicChar.instantBark.length >= 10);
 });
