@@ -1,8 +1,9 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
-import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.4.1';
-import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.4.1';
+import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.5.0';
+import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.5.0';
+import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.5.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -177,6 +178,7 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
   const npcVoiceRule = localNpcs.some(n => n.voice)
     ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하고, 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.'
     : '';
+  const destinyRule = buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
   const topMems = retrieveRelevantMemories(state.memories || [], {
     queryText: userAction,
@@ -206,7 +208,7 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
 플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 골드 ${state.gold || 0}G)
 통합 6대 능력치: ${statText}
 현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
-현장 NPC: ${npcText}${npcVoiceRule}
+현장 NPC: ${npcText}${npcVoiceRule}${destinyRule}
 절대 재등장 금지(사망 NPC): ${deadNpcs.join(', ') || '없음'}
 관련 장기 기억(Memory Brain):
 ${memoryText}
@@ -469,8 +471,9 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     ...(options.authorImprint || {}),
     chapterCostNote: options.chapterCostNote || ''
   });
+  const studioDestinyRule = options.studioDestiny ? buildDestinyPromptDirective(options.studioDestiny) : '';
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${humanizerRule}${combatDetailRule}`;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${humanizerRule}${studioDestinyRule}${combatDetailRule}`;
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
     : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
@@ -831,6 +834,32 @@ export async function requestAIDeAiPolish(targetText, humanReport, draftInput, s
 
 [인간미 교정할 원문]
 ${text.slice(0, 6500)}`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
+}
+
+export async function requestAIEmergentEpilogue(destiny, contextSummary, settings) {
+  if (!destiny?.axes) return null;
+  const a = destiny.axes;
+  const systemPrompt = `당신은 대한민국 최정상급 웹소설의 장대한 결말을 쓰는 에필로그 전담 작가입니다.
+제공된 [6축 운명 조합]을 바탕으로 세상에 단 하나뿐인 고유 결말 에필로그 연대기를 4개 소제목으로 나누어 깊이 있고 여운이 강하게 집필하세요:
+1. [세계의 10년 뒤]
+2. [주인공의 최후와 전설]
+3. [주요 인물들의 후일담]
+4. [역사에 남은 마지막 한 줄]
+마크다운 기호(#, **) 없이 깔끔한 소설 문체로만 출력하세요.`;
+
+  const userPrompt = `고유 결말 코드: ${destiny.endingCode} — ${destiny.endingTitle}
+세계 운명: ${a.worldFate.label} (${a.worldFate.desc})
+주인공 업보: ${a.karma.label} (${a.karma.desc})
+주도 세력: ${a.dominantFaction}
+인물 생사·관계: ${a.npcFateSummary}
+원작 이탈도: ${a.divergenceTier.label}
+비밀의 귀결: ${a.secretToll.label} (${a.secretToll.desc})
+
+[작품/플레이 핵심 기록]
+${String(contextSummary || '').slice(0, 3500)}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;

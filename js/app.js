@@ -44,8 +44,9 @@ import {
   requestAIBeatSheetPlan,
   requestAIBetaReaders,
   requestAIDeAiPolish,
+  requestAIEmergentEpilogue,
   mergeStoryMemory
-} from './ai.js?v=3.4.1';
+} from './ai.js?v=3.5.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -54,12 +55,16 @@ import {
   buildLongFormContextPrompt,
   runLocalConsistencyAudit,
   compileChaptersToText
-} from './core/storyBible.js?v=3.4.1';
+} from './core/storyBible.js?v=3.5.0';
 import {
   loadAuthorImprint,
   saveAuthorImprint,
   analyzeHumanScore
-} from './core/humanizerEngine.js?v=3.4.1';
+} from './core/humanizerEngine.js?v=3.5.0';
+import {
+  evaluateGameDestiny,
+  evaluateStudioDestiny
+} from './core/destinyEngine.js?v=3.5.0';
 import {
   saveSerialProject,
   loadSerialProject,
@@ -85,13 +90,13 @@ import {
   generateRandomCharacterSpec,
   addCustomNpcTo10k,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=3.4.0';
+} from './core/livingWorld10k.js?v=3.5.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=3.4.0';
+} from './core/engineRegistry.js?v=3.5.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1038,6 +1043,20 @@ function updateAuthorMetrics() {
       $('humanScoreDetail').textContent = `${human.verdict} (호흡 변화도 ${human.burstiness} · 어미 3연속 ${human.endingStreakCount}곳 · ${smellSummary}${banSummary})`;
     }
   }
+
+  // Update Studio 6-axis Multi-Ending Destiny Trajectory
+  const stDest = evaluateStudioDestiny(studioChapters, studioStoryBible, {
+    genreLabel: $('studioGenre')?.value || '',
+    premise: $('studioPremise')?.value || '',
+    factions: ($('studioFactions')?.value || '').split(',').map(s => s.trim()).filter(Boolean)
+  });
+  if ($('studioDestinyTitle')) {
+    $('studioDestinyTitle').textContent = `🌌 ${stDest.endingCode} — ${stDest.endingTitle}`;
+  }
+  if ($('studioDestinyDetail')) {
+    const a = stDest.axes;
+    $('studioDestinyDetail').textContent = `세계: ${a.worldFate.label} · 업보: ${a.karma.label} · 비밀: ${a.secretToll.label} · ${a.npcFateSummary}`;
+  }
 }
 
 function updateWriteModeUI() {
@@ -1230,6 +1249,11 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     lastChapterEnding,
     authorImprint: studioAuthorImprint,
     chapterCostNote: ($('chapterCostNote')?.value || '').trim(),
+    studioDestiny: evaluateStudioDestiny(studioChapters, studioStoryBible, {
+      genreLabel: $('studioGenre')?.value || '',
+      premise: $('studioPremise')?.value || '',
+      factions: ($('studioFactions')?.value || '').split(',').map(s => s.trim()).filter(Boolean)
+    }),
     selfReflection: Boolean($('selfReflectionCheck')?.checked),
     storyMemory: studioStoryMemory,
     includeProtagonist: studioInjectSelection.protagonist,
@@ -2354,6 +2378,19 @@ function renderGame() {
 
   // Omen
   $('omenText').textContent = s.currentOmen;
+
+  // 6-Axis Emergent Multi-Ending Destiny Box (v3.5.0)
+  const destBox = $('gameDestinyBox');
+  if (destBox) {
+    const dest = evaluateGameDestiny(s, w);
+    const a = dest.axes;
+    destBox.innerHTML = `
+      <div style="color:var(--gold-bright); font-weight:700;">${escapeHtml(dest.endingCode)} ${escapeHtml(dest.endingTitle)}</div>
+      <div>세계: <b>${escapeHtml(a.worldFate.label)}</b> · 업보: <b>${escapeHtml(a.karma.label)}</b></div>
+      <div>주도: ${escapeHtml(a.dominantFaction)} · 비밀: ${escapeHtml(a.secretToll.label)}</div>
+      <div style="opacity:0.85;">인물: ${escapeHtml(a.npcFateSummary)}</div>
+    `;
+  }
 
   // Story Feed
   const feed = $('storyFeed');
@@ -4130,6 +4167,69 @@ function initEvents() {
       showToast(`🧬 인간미 교정 완료! (${beforeReport.humanScore}점 → ${afterReport.humanScore}점)`);
     } catch (err) {
       showToast(`De-AI 교정 실패 (${err.message})`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
+  $('previewGameEpilogueBtn')?.addEventListener('click', async () => {
+    if (!currentState || !currentWorld) return;
+    const btn = $('previewGameEpilogueBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '📜 작성 중...';
+    try {
+      const dest = evaluateGameDestiny(currentState, currentWorld);
+      const summary = (currentState.log || []).slice(-6).map(l => l.text).join('\n');
+      const epilogue = await requestAIEmergentEpilogue(dest, summary, aiSettings);
+      if (epilogue) {
+        currentState.log.push({
+          type: 'narrator',
+          turn: currentState.turn,
+          text: `[${dest.endingCode} · ${dest.endingTitle} — 고유 에필로그 연대기]\n\n${epilogue}`
+        });
+        saveWorldState(currentState);
+        renderGame();
+        showToast(`🌌 ${dest.endingCode} 고유 에필로그가 스토리에 기록되었습니다!`);
+      } else {
+        showToast('실시간 AI 모드에서 고유 에필로그 연대기를 생성할 수 있습니다.');
+      }
+    } catch (err) {
+      showToast(`에필로그 생성 실패 (${err.message})`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
+  $('studioGenEpilogueBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const btn = $('studioGenEpilogueBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '📜 에필로그 집필 중...';
+    try {
+      const d = getStudioDraftData();
+      const dest = evaluateStudioDestiny(studioChapters, studioStoryBible, d);
+      const ctx = studioChapters.slice(-3).map(c => `[${c.title}]\n${(c.content || '').slice(-900)}`).join('\n\n');
+      const epilogue = await requestAIEmergentEpilogue(dest, ctx || d.premise, aiSettings);
+      if (!epilogue) {
+        showToast('실시간 AI 모드에서 고유 결말 에필로그를 생성할 수 있습니다.');
+        return;
+      }
+      pushStudioUndoSnapshot();
+      const ta = $('studioPrologue');
+      const cur = ta.value.trim();
+      ta.value = cur
+        ? `${cur}\n\n── [${dest.endingCode} · ${dest.endingTitle}] ──\n\n${epilogue}`
+        : `[${dest.endingCode} · ${dest.endingTitle}]\n\n${epilogue}`;
+      syncCurrentChapterFromDom();
+      renderStudioChaptersUI();
+      saveSerialDraftToStorage();
+      showToast(`🌌 ${dest.endingCode} 고유 결말 에필로그가 본문에 추가되었습니다!`);
+    } catch (err) {
+      showToast(`에필로그 생성 실패 (${err.message})`);
     } finally {
       btn.disabled = false;
       btn.textContent = orig;

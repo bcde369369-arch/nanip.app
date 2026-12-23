@@ -733,10 +733,11 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
-test('Admin Engine Registry catalogs all 16 active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 16);
+test('Admin Engine Registry catalogs all 17 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 17);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'destiny-multi-ending'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
@@ -862,4 +863,37 @@ test('Dark Villain & Cosmic Horror Entity engine provides 80 roles, 28 personali
   assert.ok(NPC_ROLES_10K.slice(70).includes(cosmicChar.role));
   assert.ok(cosmicChar.speechIdx >= 20);
   assert.ok(cosmicChar.instantBark.length >= 10);
+});
+
+import {
+  TOTAL_ENDING_COMBINATIONS,
+  evaluateGameDestiny,
+  evaluateStudioDestiny,
+  buildDestinyPromptDirective
+} from '../js/core/destinyEngine.js';
+
+test('6-Axis Multi-Ending Destiny Engine computes 28,800+ unique emergent endings for TRPG and Studio', () => {
+  assert.equal(TOTAL_ENDING_COMBINATIONS, 28800);
+  const heroPath = evaluateGameDestiny({
+    turn: 10, hp: 90, divergence: 30, level: 3,
+    factionRep: { '화산파': 85 },
+    npcs: [{ name: '연화', isAlive: true, trust: 80 }],
+    memories: [{ summary: '화산파를 구원했다.' }]
+  }, { genreLabel: 'MARTIAL ARTS' });
+
+  const cosmicPath = evaluateGameDestiny({
+    turn: 12, hp: 40, divergence: 82, level: 4,
+    factionRep: { '심해교단': 90 },
+    npcs: [{ name: '연화', isAlive: false, trust: 20 }],
+    memories: [{ summary: '금서를 열어 심연의 외신을 목격했다.' }]
+  }, { genreLabel: 'COSMIC HORROR' });
+
+  assert.notEqual(heroPath.endingNumber, cosmicPath.endingNumber);
+  assert.ok(heroPath.endingCode.startsWith('ENDING #'));
+  assert.equal(cosmicPath.axes.worldFate.id, 'abyss');
+  const directive = buildDestinyPromptDirective(cosmicPath);
+  assert.ok(directive.includes('28,800') && directive.includes('심연·외신 강림'));
+
+  const stDest = evaluateStudioDestiny([{ title: '1화', content: '심연의 외신이 깨어났다.' }], null, { genreLabel: 'COSMIC HORROR' });
+  assert.equal(stDest.axes.worldFate.id, 'abyss');
 });

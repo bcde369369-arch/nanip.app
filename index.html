@@ -464,6 +464,14 @@
         <strong>원작 타임라인 경고</strong>
         <div id="omenText" style="margin-top: 4px;"></div>
       </div>
+
+      <div class="panel" style="margin-top:10px;">
+        <div class="panel-title">
+          <span>🌌 6축 운명 궤적 (28,800+ 결말)</span>
+          <button id="previewGameEpilogueBtn" type="button" class="rewrite-btn" style="padding:2px 7px; font-size:0.68rem;">📜 에필로그</button>
+        </div>
+        <div id="gameDestinyBox" style="font-size:0.74rem; color:var(--text-soft); line-height:1.55;"></div>
+      </div>
     </aside>
 
     <section class="story-column">
@@ -910,6 +918,14 @@
             ></textarea>
           </div>
 
+          <div id="studioDestinyBar" class="story-memory-bar ai-mode-only" style="margin-bottom:8px;">
+            <div class="story-memory-head">
+              <span id="studioDestinyTitle">🌌 멀티 엔딩 궤적 (28,800+ 자연 분기)</span>
+              <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;">📜 현재 궤적 결말 에필로그 생성</button>
+            </div>
+            <div id="studioDestinyDetail" style="font-size:0.74rem; color:var(--text-soft);"></div>
+          </div>
+
           <details id="humanizerPanel" class="memory-inject-box ai-mode-only" style="margin-bottom:10px;">
             <summary>
               <span>🧬 휴머나이저 · 대가/서브텍스트 · 내 필체 각인 & 금지어</span>
@@ -1123,7 +1139,7 @@
           <button id="rollRandomCharBtn" type="button" class="pill-btn active-ai">🎲 전체 랜덤</button>
           <button id="rollDarkCharBtn" type="button" class="pill-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">👹 다크·괴물</button>
           <button id="rollCosmicCharBtn" type="button" class="pill-btn" style="border-color:rgba(139,92,246,0.5); color:#c4b5fd;">👁️ 코즈믹 호러</button>
-          <button id="closeCharCreatorModal" class="icon-btn" type="button" aria-label="닫기">✕</button>
+          <button id="closeCharCreatorModal" class="icon-btn" type="button" aria-label="닫기" style="background:rgba(255,255,255,0.08); color:var(--text); border:1px solid rgba(255,255,255,0.18); border-radius:8px;">✕</button>
         </div>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
@@ -1188,9 +1204,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v341') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v350') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v341', '1');
+        localStorage.setItem('nanip_sw_reset_v350', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1210,6 +1226,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=3.4.1"></script>
+  <script type="module" src="./js/app.js?v=3.5.0"></script>
 </body>
 </html>
