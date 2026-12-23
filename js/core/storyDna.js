@@ -240,6 +240,51 @@ export function extractFactionsAndCharacters(rawText) {
   };
 }
 
+export function extractStylePassages(rawText, maxTotalChars = 900) {
+  const clean = (rawText || '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  if (!clean) return [];
+
+  // Split into non-empty blocks and skip short chapter titles / metadata lines
+  const rawBlocks = clean
+    .split(/\n{2,}|\n/)
+    .map(b => b.trim())
+    .filter(b => b.length >= 25 && !/^(?:제?\s*\d+\s*[화장권편부]|프롤로그|에필로그|목차|작가의\s*말|\*+|\-+|=+)/i.test(b));
+
+  if (!rawBlocks.length) return [clean.slice(0, Math.min(350, maxTotalChars))];
+
+  // Group 2~4 adjacent lines into natural ~240-320 char prose/dialogue passages
+  const buildPassageAt = (startIdx) => {
+    let out = '';
+    for (let i = startIdx; i < rawBlocks.length && i < startIdx + 5; i++) {
+      const next = out ? `${out}\n${rawBlocks[i]}` : rawBlocks[i];
+      if (next.length > 340 && out.length >= 160) break;
+      out = next;
+    }
+    return out.slice(0, 340).trim();
+  };
+
+  const candidates = [];
+  const anchors = rawBlocks.length > 20
+    ? [Math.floor(rawBlocks.length * 0.08), Math.floor(rawBlocks.length * 0.42), Math.floor(rawBlocks.length * 0.72)]
+    : [0, Math.floor(rawBlocks.length * 0.5)];
+
+  const seen = new Set();
+  let total = 0;
+  for (const idx of anchors) {
+    const p = buildPassageAt(Math.max(0, Math.min(rawBlocks.length - 1, idx)));
+    if (p.length < 40 || seen.has(p)) continue;
+    if (total + p.length > maxTotalChars && candidates.length > 0) break;
+    seen.add(p);
+    candidates.push(p);
+    total += p.length;
+  }
+
+  return candidates;
+}
+
 export function extractPersonaFromNovel(rawText) {
   const text = (rawText || '').trim();
   if (!text) {
@@ -294,10 +339,11 @@ export function extractPersonaFromNovel(rawText) {
   if (/좀비|감염|생존|비상|지하철|폐허/.test(text)) moods.push('극한 생존');
   const mood = moods.length ? moods.slice(0, 2).join(' · ') : '정통 서사·몰입형';
 
-  // 5. Representative sample lines
+  // 5. Representative sample lines & Few-shot style passages
   const sampleLines = sentences
     .filter(s => s.length >= 16 && s.length <= 95)
     .slice(0, 2);
+  const samplePassages = extractStylePassages(text, 900);
 
   const label = `${mood} · ${pov}`;
   const styleGuide = `${pov} 시점, ${pacing}, ${dialogueStyle}, 분위기: ${mood}.`;
@@ -311,6 +357,7 @@ export function extractPersonaFromNovel(rawText) {
     dialogueStyle,
     mood,
     sampleLines,
+    samplePassages,
     styleGuide,
     factions,
     npcs

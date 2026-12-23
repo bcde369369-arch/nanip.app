@@ -164,9 +164,15 @@ function buildSystemPrompt(world, state, roll, userAction = '') {
   const diceText = roll
     ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
     : '판정 없음';
-  const styleText = world.extractedPersona?.styleGuide
-    ? `\n원작 문체 페르소나 DNA: ${world.extractedPersona.styleGuide}` +
-      (world.extractedPersona.sampleLines?.length ? `\n문체 레퍼런스 문장: "${world.extractedPersona.sampleLines.join('" / "')}"` : '')
+  const ep = world.extractedPersona || {};
+  const styleText = ep.styleGuide
+    ? `\n원작 문체 페르소나 DNA: ${ep.styleGuide}` +
+      (Array.isArray(ep.styleRules) && ep.styleRules.length ? `\n작가 문체 복제 규칙: ${ep.styleRules.join(' / ')}` : '') +
+      (ep.samplePassages?.length
+        ? `\n[원작 문체 레퍼런스 문단 — 문장 길이·줄바꿈·어미 호흡을 그대로 재현하세요]\n${ep.samplePassages[0].slice(0, 380)}`
+        : ep.sampleLines?.length
+        ? `\n문체 레퍼런스 문장: "${ep.sampleLines.join('" / "')}"`
+        : '')
     : '';
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}${styleText}
@@ -267,6 +273,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   "mood": "분위기 키워드 (예: 비장·무협 · 다크·긴장감)",
   "styleGuide": "원고 문체의 호흡·어조·서술 특징 1문장 요약",
   "writingTraits": ["문체·묘사 특징 1", "대사·호흡 특징 2", "분위기·전개 특징 3"],
+  "styleRules": ["작가 고유 집필 습관 1 (예: 문단은 1~2문장으로 짧게 줄바꿈)", "습관 2 (예: 감정 설명 대신 행동·감각 묘사 우선)", "습관 3 (예: 어미·대사 지문 리듬 특징)"],
   "worldRules": "이 소설의 능력 체계(무공/마법/시스템/경지 등)와 세계관 핵심 법칙 1~2문장",
   "glossary": ["고유 용어 1: 뜻", "고유 용어 2: 뜻", "고유 용어 3: 뜻"],
   "protagonist": {
@@ -301,11 +308,17 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
 
 export async function requestAIDraftPrologue(draftInput, settings, options = {}) {
   const persona = draftInput.extractedPersona || {};
-  const samples = persona.sampleLines?.length
+  const styleStrength = options.styleStrength || 'strong';
+  const passages = Array.isArray(persona.samplePassages) && persona.samplePassages.length
+    ? `\n\n[원작 문체 Few-shot 레퍼런스 문단 — 사건/내용은 절대 베끼지 말고, 문장 길이·줄바꿈 빈도·어미(~했다/~였다)·비유·대사 호흡만 이 문단들과 똑같이 복제하세요]\n${persona.samplePassages.map((p, i) => `--- 샘플 ${i + 1} ---\n${p}`).join('\n')}`
+    : persona.sampleLines?.length
     ? `\n참고 원고 문장 샘플:\n- ${persona.sampleLines.join('\n- ')}`
     : '';
   const traits = Array.isArray(persona.writingTraits) && persona.writingTraits.length
     ? `\n문체 핵심 특징: ${persona.writingTraits.join(' / ')}`
+    : '';
+  const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
+    ? `\n작가 고유 문체 복제 규칙:\n- ${persona.styleRules.join('\n- ')}`
     : '';
   const worldRules = persona.worldRules
     ? `\n세계관 능력 체계: ${persona.worldRules}`
@@ -313,6 +326,10 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
   const glossary = Array.isArray(persona.glossary) && persona.glossary.length
     ? `\n세계관 고유 용어: ${persona.glossary.join(', ')}`
     : '';
+
+  const strongStyleDirective = styleStrength === 'strong'
+    ? `\n[고강도 문체 복제 지침]\n- 원작 레퍼런스 문단의 문장 길이, 줄바꿈 리듬, 대사 비중, 어미를 최대한 동일하게 재현하세요.\n- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼", "알 수 없는 기운", "심장이 두근거렸다", 설명적 요약 문장) 사용을 엄격히 금지합니다.\n- 감정을 설명하지 말고 행동·시선·소리·질감 등 감각 묘사와 짧은 대사로 보여주세요.`
+    : `\n[자연스러운 문체 참고 지침]\n- 원작의 분위기와 시점을 자연스럽게 살리면서 가독성 좋게 집필하세요.`;
 
   // Opt-in memory injection (only included when user explicitly selected them)
   const injectLines = [];
@@ -347,16 +364,16 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     : '';
 
   const isContinue = options.mode === 'continue' && (draftInput.prologue || '').trim().length > 0;
-  const systemPrompt = isContinue
-    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문의 흐름과 문체 페르소나 DNA를 자연스럽게 이어받아 다음 장면(공백 포함 400~650자, 3~5문단)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
-    : `당신은 한국어 웹소설 전문 작가입니다. 추출된 문체 페르소나 DNA와 세계관 기획을 충실히 재현하여 소설 1화 프롤로그(공백 포함 400~650자, 3~5문단)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`;
+  const systemPrompt = (isContinue
+    ? `당신은 한국어 웹소설 전문 작가입니다. 제공된 기존 본문의 흐름과 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면(공백 포함 450~700자)을 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
+    : `당신은 한국어 웹소설 전문 작가입니다. 원작에서 추출된 문체 페르소나 DNA와 레퍼런스 문단의 필체를 그대로 재현하여 소설 1화 프롤로그(공백 포함 450~700자)를 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + strongStyleDirective;
 
   const prevContext = isContinue
     ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
     : '';
 
   const userPrompt = `제목: ${draftInput.title}
-추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${worldRules}${glossary}${samples}
+추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${styleRules}${worldRules}${glossary}${passages}
 시점: ${draftInput.pov}
 장르: ${draftInput.genreLabel}
 소개: ${draftInput.premise}

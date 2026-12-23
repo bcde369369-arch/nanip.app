@@ -249,6 +249,7 @@ import {
   COVER_EMBLEMS,
   renderCoverSvg,
   extractPersonaFromNovel,
+  extractStylePassages,
   extractFactionsAndCharacters,
   generateDraftPrologue
 } from '../js/core/storyDna.js';
@@ -522,4 +523,19 @@ test('Persona Memory Vault stores, recalls, deduplicates, and deletes extracted 
 
   deleteSavedPersona(saved.memoryId);
   assert.equal(loadSavedPersonas().length, 0);
+});
+
+test('extractStylePassages captures real multi-paragraph prose passages for Few-shot style replication', () => {
+  const sampleNovel = [
+    '제1화 시작',
+    '새까만 연기는 태산처럼 드높고, 시뻘건 불꽃은 만년빙도 삼켜버릴 기세였다. 우솔은 숨을 죽인 채 검자루에 힘을 실었다.',
+    '"물러서라. 여기서부터는 내 영역이다." 차가운 음성이 어둠을 갈랐다. 검은기사단의 기수가 말머리를 돌렸다.',
+    '피 냄새가 짙게 깔린 성벽 위에서 바람이 휘몰아쳤다. 진달래는 짧은 단검을 고쳐 쥐며 조용히 고개를 끄덕였다.'
+  ].join('\n\n');
+
+  const passages = extractStylePassages(sampleNovel, 900);
+  assert.ok(passages.length >= 1);
+  assert.ok(!passages[0].includes('제1화 시작'), 'Chapter header should be skipped');
+  assert.ok(passages.join('\n').includes('새까만 연기'));
+  assert.ok(passages.join('\n').length <= 900);
 });

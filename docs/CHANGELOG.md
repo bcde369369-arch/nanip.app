@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.2] - 2026-12-23 (High-Fidelity Style Replication: Few-Shot Passages & Anti-AI-Cliché Rules)
+- **원작 실제 문단 통째 기억 (`extractStylePassages`)**: 챕터 제목을 제외하고 원작의 서술·대사 문단 2~3개(최대 900자)를 페르소나 보관함에 함께 저장하여 AI 집필·TRPG 턴에 Few-shot 필체 레퍼런스로 주입
+- **작가 고유 문체 습관(`styleRules`) 추출 + AI 상투어 금지 지침**: `"순간 정적이 흘렀다"`, `"~인 듯했다"`, `"마치 ~처럼"` 등 AI 특유의 상투적 표현을 차단하고 원작 문장 호흡·줄바꿈 리듬 강제 재현
+- **3단계 문체 복제 강도 선택 (`🔥 원작 문체 강하게 복제` / `🌿 자연스럽게 참고`)** 추가
+- PWA `sw.js` v31, 자동 테스트 **19/19 통과**
+
 ## [1.5.1] - 2026-12-23 (Fix /api/turn 502 on Dark-Fantasy/Murim Novels & Timeout Fallback)
 - **`functions/api/turn.js` 502 근본 해결**:
   - 창작 소설(무협·다크 판타지) 전투/위기 묘사로 인한 Gemini 기본 안전 필터 오차단 방지 (`safetySettings: BLOCK_NONE`)

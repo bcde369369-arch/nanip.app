@@ -25,7 +25,7 @@ import {
   preValidateAction,
   exportNovelSummary
 } from './engine.js?v=1.3.3';
-import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.1';
+import { AI_MODEL_CATALOG, loadAISettings, saveAISettings, requestAITurn, requestAIDraftPrologue, requestAIStoryDnaExtraction } from './ai.js?v=1.5.2';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -49,7 +49,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.5.0';
+} from './core/storyDna.js?v=1.5.2';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -485,6 +485,9 @@ function formatDnaReportMarkdown(p) {
     Array.isArray(p.writingTraits) && p.writingTraits.length
       ? `\n## ✍️ 문체 핵심 특징\n${p.writingTraits.map(t => `- ${t}`).join('\n')}`
       : '',
+    Array.isArray(p.styleRules) && p.styleRules.length
+      ? `\n## 🖋️ 작가 고유 문체 복제 규칙\n${p.styleRules.map(r => `- ${r}`).join('\n')}`
+      : '',
     p.factions?.length
       ? `\n## 🏛️ 주요 세력 (${p.factions.length})\n${p.factions.map(f =>
           typeof f === 'string'
@@ -533,6 +536,12 @@ function renderExtractedPersonaCard() {
           : ''}
         ${Array.isArray(p.writingTraits) && p.writingTraits.length
           ? `<div class="dna-trait-row">${p.writingTraits.map(t => `<span class="dna-tag">✍️ ${escapeHtml(t)}</span>`).join('')}</div>`
+          : ''}
+        ${Array.isArray(p.styleRules) && p.styleRules.length
+          ? `<div class="dna-detail-list" style="margin-top:6px;">${p.styleRules.map(r => `<div class="dna-detail-item">🖋️ ${escapeHtml(r)}</div>`).join('')}</div>`
+          : ''}
+        ${Array.isArray(p.samplePassages) && p.samplePassages.length
+          ? `<div class="field-help" style="margin:6px 0 0; color:var(--gold-bright);">📖 원작 문단 레퍼런스 ${p.samplePassages.length}개 기억됨 (AI 집필 시 필체 복제에 자동 활용)</div>`
           : ''}
       </div>`
     : '';
@@ -777,6 +786,7 @@ function buildInjectOptions(mode = 'draft') {
   const selectedNpcs = (p.npcs || []).filter(n => studioInjectSelection.npcs.has(n.name));
   return {
     mode,
+    styleStrength: $('studioStyleStrength')?.value || 'strong',
     includeProtagonist: studioInjectSelection.protagonist,
     selectedFactions,
     selectedNpcs,
@@ -2116,6 +2126,7 @@ function initEvents() {
       glossary: Array.isArray(aiDna?.glossary) ? aiDna.glossary : [],
       protagonist: aiDna?.protagonist?.name ? aiDna.protagonist : null,
       writingTraits: Array.isArray(aiDna?.writingTraits) ? aiDna.writingTraits : [],
+      styleRules: Array.isArray(aiDna?.styleRules) ? aiDna.styleRules : [],
       coverageLabel: covLabel,
       label: `${aiDna?.mood || localPersona.mood} · ${aiDna?.pov || localPersona.pov}${aiDna ? ' (AI 정밀)' : ''}`,
       factions: mergedFactions,

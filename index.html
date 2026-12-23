@@ -679,7 +679,11 @@
         <div class="studio-pane hidden" data-pane="3">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
             <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">소설 1화 프롤로그 집필 & 세계관 RPG 변환</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <select id="studioStyleStrength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(223,192,138,0.1); border:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
+                <option value="strong">🔥 원작 문체 강하게 복제</option>
+                <option value="balanced">🌿 자연스럽게 참고</option>
+              </select>
               <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
               <button id="aiContinueSceneBtn" class="hero-roll-btn" type="button">➕ 다음 장면 이어쓰기</button>
               <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">🧬 세계관 RPG 변환</button>
@@ -848,9 +852,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v151') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v152') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v151', '1');
+        localStorage.setItem('nanip_sw_reset_v152', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -870,6 +874,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=1.5.1"></script>
+  <script type="module" src="./js/app.js?v=1.5.2"></script>
 </body>
 </html>
