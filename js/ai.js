@@ -58,20 +58,26 @@ function parseAIJson(text) {
 async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task = 'turn', settings }) {
   if (!settings || settings.mode === 'demo') return null;
 
-  // 1) Server Mode (Cloudflare Pages Secrets)
+  // 1) Server Mode (Cloudflare Pages Secrets) with automatic fast-tier retry on transient 502/503/504
   if (settings.mode === 'server') {
-    const res = await fetch('/api/turn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemPrompt,
-        userPrompt,
-        jsonMode,
-        task,
-        tier: settings.tier || 'hybrid',
-        provider: 'auto'
-      })
-    });
+    const callServer = (tierOverride) =>
+      fetch('/api/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemPrompt,
+          userPrompt,
+          jsonMode,
+          task,
+          tier: tierOverride || settings.tier || 'hybrid',
+          provider: 'auto'
+        })
+      });
+
+    let res = await callServer();
+    if (!res.ok && [502, 503, 504].includes(res.status)) {
+      res = await callServer('fast');
+    }
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
       throw new Error(errData.error || `서버 AI 오류 (${res.status})`);

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1] - 2026-12-23 (Eliminate Cloudflare 30s 502 Timeout on Live /api/turn)
+- **Cloudflare 30초 엣지 타임아웃 502 근본 해결 (`functions/api/turn.js`, `js/ai.js`)**:
+  - `gemini-3.1-pro-preview` 18초+ 추론 지연으로 Cloudflare 30초 제한을 초과해 발생하던 502 원인을 확인
+  - 하이브리드 기본 체인을 **DNA·집필: `gemini-3.5-flash`(12초) → `gemini-2.5-flash`(9초)**, **일반 턴·전개 추천: `gemini-2.5-flash` → `gemini-3.5-flash`**로 최적화(최악의 경우에도 21초 이내 완료)
+  - 클라이언트(`js/ai.js`)에 502/503/504 발생 시 `fast`(`gemini-2.5-flash`) 자동 1회 재시도 안전망 추가
+- PWA `sw.js` v33, 자동 테스트 **20/20 통과**
+
 ## [1.6.0] - 2026-12-23 (Intelligent AI Co-Author Studio: 3-Branch Plot, Story Memory & AI Editor)
 - **💡 AI 공동작가 — 다음 전개 3갈래 추천 (`requestAIPlotSuggestions`)**: 현재 본문과 기억된 설정을 분석해 **[① 액션·충돌 ② 반전·음모 ③ 인물·심리]** 3가지 플롯 카드를 제안하며, 카드 클릭 즉시 해당 방향으로 다음 장면 자동 집필
 - **🧠 스토리 기억 & 복선 추적 (`mergeStoryMemory`)**: 이어쓰기·전개 추천 시 핵심 사건 요약과 미해결 복선을 자동 축적해 다음 장면 집필 시 설정 모순 방지 및 복선 회수 지원

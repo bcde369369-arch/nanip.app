@@ -35,7 +35,7 @@ import {
   requestAIPlotSuggestions,
   requestAIRewriteText,
   mergeStoryMemory
-} from './ai.js?v=1.6.0';
+} from './ai.js?v=1.6.1';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
