@@ -1,11 +1,11 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.4.0';
+export const NANIP_PLATFORM_VERSION = '4.5.0';
 
 export const ENGINE_CATEGORIES = [
-  { id: 'all', label: '전체 (18)' },
-  { id: 'game', label: '🎮 게임 · NPC (8)' },
+  { id: 'all', label: '전체 (19)' },
+  { id: 'game', label: '🎮 게임 · NPC (9)' },
   { id: 'studio', label: '✍️ 집필 · 스튜디오 (6)' },
   { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
 ];
@@ -41,6 +41,16 @@ export const NANIP_ENGINES = [
     files: ['js/core/characterBrain.js'],
     summary: '현장 주연 NPC의 신뢰도, 개인 기억(knownFacts) 정보 격리, 사망 NPC 재등장 원천 차단, 자율 이동 틱 처리.',
     nextUpdate: '호감도 단계별 로맨스/배신 이벤트 및 비밀 거래 시스템'
+  },
+  {
+    id: 'omniverse-power-scale',
+    category: 'game',
+    name: '100단계 옴니버스 경지 & 통합 6대 능력치 엔진',
+    version: 'v4.5.0',
+    status: 'active',
+    files: ['js/core/powerScale.js', 'js/worlds.js'],
+    summary: '무협·마법·기계/외계·다크/코즈믹 호러를 10대 대경지(F~EX) × 10성 = 100단계(Lv.1~100)와 통합 6대 능력치(PWR/AGI/VIT/ARC/SNS/INF, 각 1~100)로 완전 통일. 15단계+ 절대 경지 격차 보호 규칙 및 6번째 심연·인외 기원 지원.',
+    nextUpdate: '전투 승리 시 경지 경험치 자동 축적 및 대경지 돌파(천겁/마력 승급) 이벤트'
   },
   {
     id: 'game-brain',

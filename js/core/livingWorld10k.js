@@ -1,4 +1,5 @@
-// Living World 10K Cognitive NPC Engine (v2.3.0)
+// Living World 10K Cognitive NPC Engine (v4.5.0)
+import { inferRoleStats100 } from './powerScale.js?v=4.5.0';
 // 10,000 Independent Autonomous NPCs with:
 // - GOAP (Goal-Oriented Action Planning: Revenge, Trade Empire, Martial Ascension, Survival)
 // - Relationship & Butterfly Vendetta Graph (Allies avenge slain comrades by hunting killers)
@@ -632,10 +633,13 @@ export function getNpc10kProfile(sim, id) {
   const secret = sim.secretIdx ? NPC_SECRETS_10K[sim.secretIdx[id]] : '';
 
   const custom = sim.customProfiles?.get(id) || null;
+  const finalRole = custom?.role || NPC_ROLES_10K[sim.roleIdx[id] % NPC_ROLES_10K.length];
+  const mappedStage = Math.max(1, Math.min(100, Math.round((sim.power[id] / 100) * 100)));
+  const scaled = inferRoleStats100(finalRole, custom?.powerStage || mappedStage, custom?.personality || '');
   const profile = {
     id,
     name: custom?.name || getNpc10kName(sim.nameSeed[id]),
-    role: custom?.role || NPC_ROLES_10K[sim.roleIdx[id] % NPC_ROLES_10K.length],
+    role: finalRole,
     faction: custom?.faction || sim.factionNames[sim.factionIdx[id] % sim.factionNames.length],
     regionIdx: sim.regionIdx[id],
     region: sim.regionNames[sim.regionIdx[id] % sim.regionNames.length],
@@ -660,6 +664,10 @@ export function getNpc10kProfile(sim, id) {
     isAlive: alive,
     gold: sim.gold[id],
     power: sim.power[id],
+    powerStage: scaled.powerStage,
+    powerGrade: scaled.powerInfo.grade,
+    powerBadge: scaled.powerInfo.shortBadge,
+    stats6: scaled.stats6,
     age: sim.age[id],
     tier: sim.tier[id],
     isCustom: Boolean(custom),

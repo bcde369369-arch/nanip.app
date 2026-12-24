@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.0] - 2026-12-24 (100-Stage Omniverse Power Scale & Unified 6-Stat System)
+- **⚖️ 100단계 옴니버스 경지 환산 엔진 (`js/core/powerScale.js`)**: `10대 대경지(F~EX) × 10성(1~10성) = Lv.1~100`으로 무협(범인~등선)·마법(견습~창세 신격)·기계/외계(드론~차원 지배자)·다크/코즈믹(망령~고대 외신)을 단일 잣대로 완벽 통일
+- **📊 통합 6대 능력치 (`PWR · AGI · VIT · ARC · SNS · INF`, 각 1~100) 전 시스템 통일**: 영구 NPC 도감(편집 가능)·10,000 NPC 세계·다중 일괄 캐스팅 프롬프트에 공식 100단계 경지 배지와 6대 능력치 자동 산출·표시
+- **🛡️ 절대 경지 격차 보호 규칙 (`computePowerGapRule`)**: 15단계 이상 경지 격차가 나는 캐릭터 조합 시 AI 프롬프트에 절대 격차 규칙을 자동 주입해 파워 밸런스 붕괴 차단
+- **👁️ 플레이어 6번째 기원 추가 (`js/worlds.js`)**: `심연·인외` (심연의 사도 / 혈족 군주, 총합 74점 동일 밸런스) 추가
+- 관리자 코어 엔진 현황판 **19개 엔진** 등록, PWA `sw.js` v71, 자동 테스트 **38/38 통과**
+
 ## [4.4.0] - 2026-12-24 (Visual Relation Graph SVG, 1-Click AI Lore Expansion, Live Character Audition & Official Profile Card)
 - **🕸️ 시각적 인물 관계도 그래프 탭 (`renderCodexRelationGraphSvg`)**: 도감 상단 **`🕸️ 관계도`** 탭에서 캐릭터 노드(초상화 포함)와 색상별 관계선(원수·혈맹·연인·사제)을 SVG 그래프로 한눈에 시각화
 - **✨ 원클릭 AI 설정 심화 (`requestAICodexExpandLore`)**: **`✨ 심화`** 버튼 1번으로 빈칸 없이 7항목(외형·입체 성격·말투·대표 대사·능력·목표·비밀)을 프로 설정집 수준으로 자동 확장

@@ -130,6 +130,29 @@ export const ORIGINS = [
         items: ['위조 신분증 세트', '암호 단말기']
       }
     ]
+  },
+  {
+    id: 'cosmic',
+    label: '심연·인외',
+    badge: 'ABYSS',
+    classes: [
+      {
+        id: 'cosmic-apostle',
+        origin: '심연·인외',
+        name: '심연의 사도 (코즈믹 호러)',
+        desc: '금기의 별빛과 비유클리드 이능을 다루며 적의 이성을 침식하는 이계의 사도.',
+        stats: { PWR: 10, AGI: 12, VIT: 11, ARC: 17, SNS: 15, INF: 9 },
+        items: ['봉인된 금서 단편', '별빛 잉크병']
+      },
+      {
+        id: 'cosmic-vampire',
+        origin: '심연·인외',
+        name: '혈족 군주 (다크 인외)',
+        desc: '압도적 신체 재생과 밤의 위압감으로 인간 세계의 질서를 내려다보는 고위 인외.',
+        stats: { PWR: 15, AGI: 14, VIT: 13, ARC: 12, SNS: 9, INF: 11 },
+        items: ['진홍의 인장 반지', '밤안개 망토']
+      }
+    ]
   }
 ];
 

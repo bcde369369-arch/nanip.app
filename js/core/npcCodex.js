@@ -1,5 +1,6 @@
-// NANIP Permanent NPC & Faction Codex Engine (v4.2.0)
-// Stores ultra-detailed 9-field character profiles, factions, and compressed portrait images in IndexedDB.
+// NANIP Permanent NPC & Faction Codex Engine (v4.5.0)
+// Stores ultra-detailed 9-field character profiles, unified 100-stage ranks & 6 stats, factions, and compressed portrait images in IndexedDB.
+import { inferRoleStats100, resolvePowerStage, formatUnifiedStatsCompact, computePowerGapRule } from './powerScale.js?v=4.5.0';
 
 const CODEX_DB_NAME = 'nanip_codex_db_v1';
 const CODEX_STORE = 'codex';
@@ -84,34 +85,44 @@ export function upsertCodexCharacter(codex, input = {}) {
   const idx = c.characters.findIndex(x => x.id === input.id || x.name === name);
   if (idx >= 0) {
     const prev = c.characters[idx];
+    const nextRole = pickRicher(prev.role, input.role) || '주요 등장인물';
+    const nextAbility = pickRicher(prev.ability, input.ability);
+    const inferred = inferRoleStats100(nextRole, input.powerStage || prev.powerStage || 0, `${nextAbility} ${input.appearance || ''}`);
     c.characters[idx] = {
       ...prev,
-      role: pickRicher(prev.role, input.role) || '주요 등장인물',
+      role: nextRole,
       faction: pickRicher(prev.faction, input.faction) || '무소속',
       appearance: pickRicher(prev.appearance, input.appearance),
       personality: pickRicher(prev.personality, input.personality),
       speechStyle: pickRicher(prev.speechStyle, input.speechStyle),
       sampleQuote: pickRicher(prev.sampleQuote, input.sampleQuote),
-      ability: pickRicher(prev.ability, input.ability),
+      ability: nextAbility,
       goal: pickRicher(prev.goal, input.goal),
       secret: pickRicher(prev.secret, input.secret),
+      powerStage: inferred.powerStage,
+      stats6: input.stats6 || prev.stats6 || inferred.stats6,
       sourceTitle: prev.sourceTitle || input.sourceTitle || '직접 등록',
       portraitDataUrl: input.portraitDataUrl || prev.portraitDataUrl || '',
       updatedAt: now
     };
   } else {
+    const roleStr = String(input.role || '주요 등장인물').trim();
+    const abilityStr = String(input.ability || '').trim();
+    const inferred = inferRoleStats100(roleStr, input.powerStage || 0, `${abilityStr} ${input.appearance || ''}`);
     c.characters.unshift({
       id: input.id || `codex-ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name,
-      role: String(input.role || '주요 등장인물').trim(),
+      role: roleStr,
       faction: String(input.faction || '무소속').trim(),
       appearance: String(input.appearance || '').trim(),
       personality: String(input.personality || '').trim(),
       speechStyle: String(input.speechStyle || '').trim(),
       sampleQuote: String(input.sampleQuote || '').trim(),
-      ability: String(input.ability || '').trim(),
+      ability: abilityStr,
       goal: String(input.goal || '').trim(),
       secret: String(input.secret || '').trim(),
+      powerStage: inferred.powerStage,
+      stats6: input.stats6 || inferred.stats6,
       sourceTitle: String(input.sourceTitle || '직접 등록').trim(),
       favorite: Boolean(input.favorite),
       portraitDataUrl: String(input.portraitDataUrl || ''),
@@ -275,9 +286,14 @@ export function removeCodexRelation(codex, fromId, targetName) {
 export function buildMultiCastSummonDirective(selectedChars = []) {
   const list = (selectedChars || []).filter(Boolean);
   if (!list.length) return '';
-  const charLines = list.map(c =>
-    `- ${c.name} (${c.role}/${c.faction}): 외형[${c.appearance || '원작 기반'}] / 성격[${c.personality || '기본'}] / 말투[${c.speechStyle || '기본'}]${c.secret ? ` / 속내[${c.secret}]` : ''}`
-  );
+  const charLines = list.map(c => {
+    const sc = inferRoleStats100(c.role, c.powerStage || 0, c.ability || '');
+    const stageInfo = resolvePowerStage(c.powerStage || sc.powerStage, `${c.role} ${c.ability || ''}`);
+    const statLine = formatUnifiedStatsCompact(c.stats6 || sc.stats6);
+    return `- ${c.name} (${c.role}/${c.faction}) [${stageInfo.badge} | ${statLine}]: 외형[${c.appearance || '원작 기반'}] / 성격[${c.personality || '기본'}] / 말투[${c.speechStyle || '기본'}]${c.secret ? ` / 속내[${c.secret}]` : ''}`;
+  });
+  const stages = list.map(c => c.powerStage || inferRoleStats100(c.role).powerStage);
+  const gapRule = stages.length >= 2 ? computePowerGapRule(Math.max(...stages), Math.min(...stages)) : { directive: '' };
   const relLines = [];
   const seenPairs = new Set();
   for (const c of list) {
@@ -289,7 +305,8 @@ export function buildMultiCastSummonDirective(selectedChars = []) {
     }
   }
   return `[🎬 도감 일괄 캐스팅 (${list.length}명 등장)]\n${charLines.join('\n')}` +
-    (relLines.length ? `\n[🕸️ 캐스팅 인물 관계망]\n${relLines.join('\n')}` : '');
+    (relLines.length ? `\n[🕸️ 캐스팅 인물 관계망]\n${relLines.join('\n')}` : '') +
+    (gapRule.directive ? `\n${gapRule.directive}` : '');
 }
 
 export function buildPortraitPrompt(entry = {}, kind = 'character', artStyle = 'webnovel') {

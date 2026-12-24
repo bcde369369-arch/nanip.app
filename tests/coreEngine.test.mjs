@@ -734,12 +734,13 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
-test('Admin Engine Registry catalogs all 18 active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 18);
+test('Admin Engine Registry catalogs all 19 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 19);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'destiny-multi-ending'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'npc-faction-codex'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'omniverse-power-scale'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
@@ -1027,4 +1028,26 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
   assert.ok(graphSvg.startsWith('<svg') && graphSvg.includes('우솔') && graphSvg.includes('혈맹·동료'));
   const cardSvg = renderCharacterProfileCardSvg(wusol);
   assert.ok(cardSvg.startsWith('<svg') && cardSvg.includes('우솔') && cardSvg.includes('청색 도포'));
+});
+
+import { OMNIVERSE_REALMS, resolvePowerStage, inferRoleStats100, computePowerGapRule } from '../js/core/powerScale.js';
+import { ORIGINS } from '../js/worlds.js';
+
+test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 6-stats, power gaps, and 6th Origin', () => {
+  assert.equal(OMNIVERSE_REALMS.length, 10);
+  const s67 = resolvePowerStage(67, '무협');
+  assert.equal(s67.grade, 'S');
+  assert.equal(s67.star, 7);
+  assert.equal(s67.primaryTitle, '화경');
+
+  const outerGod = inferRoleStats100('고대 외신(Outer God)');
+  assert.equal(outerGod.powerInfo.grade, 'EX');
+  assert.ok(outerGod.stats6.ARC >= 90);
+
+  const gap = computePowerGapRule(95, 20);
+  assert.equal(gap.isAbsoluteGap, true);
+  assert.ok(gap.directive.includes('절대 경지 격차'));
+
+  assert.equal(ORIGINS.length, 6);
+  assert.ok(ORIGINS.some(o => o.id === 'cosmic'));
 });

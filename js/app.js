@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js?v=1.3.3';
+import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js?v=4.5.0';
 import {
   getStatMod,
   formatMod,
@@ -108,13 +108,13 @@ import {
   generateRandomCharacterSpec,
   addCustomNpcTo10k,
   queryNpcs10k
-} from './core/livingWorld10k.js?v=3.5.0';
+} from './core/livingWorld10k.js?v=4.5.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.4.0';
+} from './core/engineRegistry.js?v=4.5.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -132,7 +132,12 @@ import {
   importCodexJson,
   renderCodexRelationGraphSvg,
   renderCharacterProfileCardSvg
-} from './core/npcCodex.js?v=4.4.0';
+} from './core/npcCodex.js?v=4.5.0';
+import {
+  resolvePowerStage,
+  inferRoleStats100,
+  formatUnifiedStatsCompact
+} from './core/powerScale.js?v=4.5.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1699,8 +1704,8 @@ function renderLivingWorld10kUI() {
         const rumorBadge = npc.knownRumor ? ' · 🗣️소문' : '';
         row.innerHTML = `
           <div class="sim10k-npc-info">
-            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.role)} · ${escapeHtml(npc.personality)} · ${escapeHtml(npc.speechStyle)}</span></div>
-            <div>🎯${escapeHtml(npc.goal)}${rivalBadge}${rumorBadge} · ⚔️${npc.power} · 💰${npc.gold}G</div>
+            <div><b>${escapeHtml(npc.name)}</b> <span class="dna-tag" style="padding:0 4px; font-size:0.65rem;">${escapeHtml(npc.powerBadge || '')} · ${escapeHtml(npc.role)} · ${escapeHtml(npc.personality)}</span></div>
+            <div>🎯${escapeHtml(npc.goal)}${rivalBadge}${rumorBadge} · 🗣️${escapeHtml(npc.speechStyle)} · 💰${npc.gold}G</div>
             <div style="font-size:0.69rem; color:var(--gold-bright); opacity:0.9; margin-top:2px;">“${escapeHtml(npc.instantBark || '')}”</div>
           </div>
         `;
@@ -3065,8 +3070,12 @@ function initEvents() {
       const relChips = Array.isArray(c.relations) && c.relations.length
         ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:2px;">${c.relations.map(r => `<button type="button" class="dna-tag" data-crel-del="${escapeHtml(c.id)}" data-crel-target="${escapeHtml(r.targetName)}" style="cursor:pointer; font-size:0.65rem;" title="클릭하여 관계 삭제">${escapeHtml(r.type)} ${escapeHtml(r.targetName)} ×</button>`).join('')}</div>`
         : '';
+      const sc = inferRoleStats100(c.role, c.powerStage || 0, c.ability || '');
+      const pInfo = resolvePowerStage(c.powerStage || sc.powerStage, `${c.role} ${c.ability || ''}`);
+      const pStats = c.stats6 || sc.stats6;
       const editFormHtml = isEditing
         ? `<div style="display:flex; flex-direction:column; gap:5px; padding:7px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(223,192,138,0.3); margin:3px 0;">
+            <input type="number" min="1" max="100" data-cedit-field="powerStage" value="${pInfo.stage}" placeholder="⚖️ 공식 경지 단계 (1~100)" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="appearance" value="${escapeHtml(c.appearance || '')}" placeholder="👤 외형·인상 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="personality" value="${escapeHtml(c.personality || '')}" placeholder="🧠 입체 성격 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="speechStyle" value="${escapeHtml(c.speechStyle || '')}" placeholder="🗣️ 고유 말투·말버릇" style="font-size:0.74rem; padding:4px 6px;" />
@@ -3098,7 +3107,8 @@ function initEvents() {
                 </label>
                 <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
               </div>
-              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · 출처: ${escapeHtml(c.sourceTitle)}</div>
+              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b></div>
+              <div style="font-size:0.66rem; color:#93c5fd; margin-top:1px;">${escapeHtml(formatUnifiedStatsCompact(pStats))}</div>
             </div>
             <div style="display:flex; gap:3px;">
               <button type="button" class="rewrite-btn" data-cchar-edit="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.69rem;" title="상세 묘사·관계 편집">✏️</button>
@@ -3160,7 +3170,13 @@ function initEvents() {
         const item = codexCache.characters.find(x => x.id === id);
         if (!card || !item) return;
         card.querySelectorAll('[data-cedit-field]').forEach(inp => {
-          item[inp.dataset.ceditField] = inp.value.trim();
+          if (inp.dataset.ceditField === 'powerStage') {
+            const stg = Math.max(1, Math.min(100, Number(inp.value) || 15));
+            item.powerStage = stg;
+            item.stats6 = inferRoleStats100(item.role, stg, item.ability || '').stats6;
+          } else {
+            item[inp.dataset.ceditField] = inp.value.trim();
+          }
         });
         item.updatedAt = new Date().toISOString();
         codexEditingId = null;
