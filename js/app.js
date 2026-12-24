@@ -158,7 +158,7 @@ import {
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=5.1.0';
+} from './core/bestiaryCatalog.js?v=5.2.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -3062,7 +3062,7 @@ function initEvents() {
         btn.addEventListener('click', () => {
           const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.bgame);
           if (!m || !livingWorld10k || !currentState) return;
-          const facLabel = m.region === 'east' ? '🏯 동양 신화·요괴' : '🐉 유럽 민담·신화 괴물';
+          const facLabel = m.region === 'east' ? '🏯 동양 신화·요괴' : m.region === 'world' ? '🌎 고대 신화·크립티드' : '🐉 유럽 민담·신화 괴물';
           const locs = currentWorld ? getWorldLocations(currentWorld) : [];
           const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
           const created = addCustomNpcTo10k(livingWorld10k, {

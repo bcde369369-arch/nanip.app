@@ -1166,37 +1166,41 @@ import {
   BESTIARY_CATEGORIES,
   EUROPEAN_BESTIARY,
   EASTERN_BESTIARY,
+  WORLD_BESTIARY,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('East & West Omniverse Bestiary provides 100 original creatures (60 European + 40 Eastern) with 100-stage ranks, taboo rules, and Codex/Studio export', () => {
+test('World Omniverse Bestiary provides 150 original creatures (60 European + 40 Eastern + 50 Myth/Dark/Cryptid) with full schema, 100-stage ranks & export', () => {
   assert.equal(EUROPEAN_BESTIARY.length, 60);
   assert.equal(EASTERN_BESTIARY.length, 40);
-  assert.equal(OMNIVERSE_BESTIARY.length, 100);
-  assert.equal(BESTIARY_CATEGORIES.length, 11);
+  assert.equal(WORLD_BESTIARY.length, 50);
+  assert.equal(OMNIVERSE_BESTIARY.length, 150);
+  assert.equal(BESTIARY_CATEGORIES.length, 15);
   assert.equal(filterBestiary('region_west', '').length, 60);
   assert.equal(filterBestiary('region_east', '').length, 40);
-  assert.equal(filterBestiary('east_divine', '').length, 12);
-  assert.equal(filterBestiary('east_calamity', '').length, 12);
-  assert.equal(filterBestiary('east_ghost', '').length, 16);
+  assert.equal(filterBestiary('region_world', '').length, 50);
+  assert.equal(filterBestiary('ancient_myth', '').length, 20);
+  assert.equal(filterBestiary('dark_fantasy', '').length, 15);
+  assert.equal(filterBestiary('cryptid_americas', '').length, 15);
 
-  const nuck = filterBestiary('all', '너켈라비');
-  assert.equal(nuck.length, 1);
-  assert.equal(nuck[0].powerStage, 74);
+  // Ensure every single one of 150 creatures has valid name, role, stage, skill, and tabooRule
+  for (const c of OMNIVERSE_BESTIARY) {
+    assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
+  }
 
-  const docheol = filterBestiary('region_east', '도철');
-  assert.equal(docheol.length, 1);
-  assert.equal(docheol[0].powerStage, 89);
+  const wendigo = filterBestiary('region_world', '웬디고');
+  assert.equal(wendigo.length, 1);
+  assert.equal(wendigo[0].powerStage, 74);
 
-  const payload = buildBestiaryCodexPayload(docheol[0]);
-  assert.equal(payload.name, '도철');
-  assert.equal(payload.faction, '🏯 동양 신화·요괴');
-  assert.ok(payload.secret.includes('포식') || payload.secret.includes('삼켜'));
+  const payload = buildBestiaryCodexPayload(wendigo[0]);
+  assert.equal(payload.name, '웬디고');
+  assert.equal(payload.faction, '🌎 고대 신화·크립티드');
+  assert.ok(payload.secret.includes('심장'));
   assert.ok(payload.stats6.PWR > 0);
 
-  const dir = buildBestiaryStudioDirective(docheol[0]);
-  assert.ok(dir.includes('도철') && dir.includes('동양 신화·요괴') && dir.includes('금기·약점 규칙'));
+  const dir = buildBestiaryStudioDirective(wendigo[0]);
+  assert.ok(dir.includes('웬디고') && dir.includes('고대 신화·크립티드') && dir.includes('금기·약점 규칙'));
 });
