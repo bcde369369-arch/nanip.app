@@ -22,7 +22,7 @@ export function resolvePowerStage(rawStage = 15, genreHint = '') {
   const phase = star <= 3 ? '초기' : star <= 6 ? '중기' : star <= 9 ? '후기' : '극의';
 
   const g = String(genreHint || '');
-  const primaryTitle = /외신|심연|마왕|악마|원령|유령|괴물|코즈믹|COSMIC|흡혈|타락|사신|사이코/i.test(g)
+  const primaryTitle = /외신|심연|마왕|악마|원령|유령|괴물|코즈믹|COSMIC|흡혈|타락|사신|사이코|수마|요괴|귀신|흉수|강시/i.test(g)
     ? realm.cosmic
     : /해커|드론|로봇|안드로이드|기계|외계|SCI|사이버|정비/i.test(g)
     ? realm.scifi
@@ -150,7 +150,7 @@ export const POWER_SYSTEMS = {
 
 export function detectPowerSystem(text = '') {
   const s = String(text || '');
-  if (/외신|심연|마왕|악마|원령|유령|괴물|코즈믹|COSMIC|흡혈|타락|사신|사이코|혈족/i.test(s)) return 'cosmic';
+  if (/외신|심연|마왕|악마|원령|유령|괴물|코즈믹|COSMIC|흡혈|타락|사신|사이코|혈족|수마|요괴|귀신|흉수|강시/i.test(s)) return 'cosmic';
   if (/해커|드론|로봇|안드로이드|기계|외계|SCI|사이버|정비|MECHA|ALIEN/i.test(s)) return 'scifi';
   if (/마법|서클|연금|네크로|정령|성직|기사|FANTASY|마도|팔라딘|위저드/i.test(s)) return 'magic';
   return 'murim';

@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '5.0.0';
+export const NANIP_PLATFORM_VERSION = '5.1.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,12 +55,12 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '유럽 민담·신화 괴물 백과 (Bestiary 60종)',
-    version: 'v5.0.0',
+    name: '동서양 옴니버스 괴물 백과 (Bestiary 100종: 서양 60 + 동양 40)',
+    version: 'v5.1.0',
     status: 'active',
     files: ['js/core/bestiaryCatalog.js', 'js/core/npcCodex.js'],
-    summary: '켈트·요정(14)·언데드·저주(13)·수괴·마수(13)·밤의 공포·악령(11)·전설·신수(9) 총 60종 유럽 민담 괴물 오리지널 도감. 100단계 경지·고유 필살기·민담 금기/약점 규칙 내장, 1클릭 도감 영입·일괄 영입·집필 투입·TRPG 소환 지원.',
-    nextUpdate: '한국·동양 요괴 백과(도깨비·구미호·어둑시니 등) 및 코즈믹 외신 백과 확장 팩'
+    summary: '유럽 민담 60종(켈트·요정·언데드·수괴·밤의 공포·전설) + 동양 신화·민담 40종(사신수·사흉수·황룡·기린·봉황·도깨비·구미호·어둑시니·그슨대·장산범·저승사자·오니·크라슈·강시 등) 총 100종 내장. 100단계 경지·고유 필살기·금기/약점 규칙 및 1클릭 영입·일괄 영입·집필 투입·TRPG 소환 지원.',
+    nextUpdate: '코즈믹 호러·외계 문명·기계 신격 크리처 백과 확장 팩'
   },
   {
     id: 'game-brain',

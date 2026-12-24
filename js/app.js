@@ -151,14 +151,14 @@ import {
   computeCombatAftermath,
   simulateFactionWar,
   getBreakthroughInfo
-} from './core/powerScale.js?v=4.9.0';
+} from './core/powerScale.js?v=5.1.0';
 import {
   BESTIARY_CATEGORIES,
-  EUROPEAN_BESTIARY,
+  OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=5.0.0';
+} from './core/bestiaryCatalog.js?v=5.1.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2991,7 +2991,7 @@ function initEvents() {
       ).join('');
       const cardsHtml = items.length
         ? items.map(m => {
-            const pInfo = resolvePowerStage(m.powerStage, `${m.role} ${m.origin} 코즈믹`);
+            const pInfo = resolvePowerStage(m.powerStage, `${m.role} ${m.origin}`);
             const owned = ownedNames.has(m.name);
             return `
               <div class="omen-box" style="margin:0; padding:10px; font-size:0.75rem; display:flex; flex-direction:column; gap:5px;">
@@ -3030,7 +3030,7 @@ function initEvents() {
       });
       wrap.querySelectorAll('[data-brecruit]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.brecruit);
+          const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.brecruit);
           if (!m) return;
           codexCache = upsertCodexCharacter(codexCache, buildBestiaryCodexPayload(m));
           await saveCodex(codexCache);
@@ -3045,11 +3045,11 @@ function initEvents() {
         }
         await saveCodex(codexCache);
         renderNpcCodexUI();
-        showToast(`📦 유럽 민담 괴물 ${items.length}종이 내 영구 도감에 일괄 영입되었습니다!`);
+        showToast(`📦 동서양 괴물 ${items.length}종이 내 영구 도감에 일괄 영입되었습니다!`);
       });
       wrap.querySelectorAll('[data-bstudio]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.bstudio);
+          const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.bstudio);
           if (!m) return;
           const noteEl = $('authorDirectionNote');
           const dir = buildBestiaryStudioDirective(m);
@@ -3060,14 +3060,15 @@ function initEvents() {
       });
       wrap.querySelectorAll('[data-bgame]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.bgame);
+          const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.bgame);
           if (!m || !livingWorld10k || !currentState) return;
+          const facLabel = m.region === 'east' ? '🏯 동양 신화·요괴' : '🐉 유럽 민담·신화 괴물';
           const locs = currentWorld ? getWorldLocations(currentWorld) : [];
           const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
           const created = addCustomNpcTo10k(livingWorld10k, {
             name: m.name,
             role: m.role,
-            faction: '🐉 유럽 민담·신화 괴물',
+            faction: facLabel,
             personality: m.personality,
             speechStyle: m.speechStyle,
             secret: m.tabooRule
@@ -3077,7 +3078,7 @@ function initEvents() {
               id: `bestiary_${m.id}_${Date.now()}`,
               name: m.name,
               role: m.role,
-              faction: '🐉 유럽 민담·신화 괴물',
+              faction: facLabel,
               locationId: currentState.locationId,
               trust: 15,
               goal: `${m.origin} 전승의 금기를 어긴 자를 사냥`,

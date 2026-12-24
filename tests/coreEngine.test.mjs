@@ -1165,26 +1165,38 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
 import {
   BESTIARY_CATEGORIES,
   EUROPEAN_BESTIARY,
+  EASTERN_BESTIARY,
+  OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('European Folklore Bestiary provides 60 original creatures with 100-stage ranks, taboo rules, and Codex/Studio export', () => {
+test('East & West Omniverse Bestiary provides 100 original creatures (60 European + 40 Eastern) with 100-stage ranks, taboo rules, and Codex/Studio export', () => {
   assert.equal(EUROPEAN_BESTIARY.length, 60);
-  assert.equal(BESTIARY_CATEGORIES.length, 6);
-  const celtic = filterBestiary('celtic_fae', '');
-  assert.equal(celtic.length, 14);
+  assert.equal(EASTERN_BESTIARY.length, 40);
+  assert.equal(OMNIVERSE_BESTIARY.length, 100);
+  assert.equal(BESTIARY_CATEGORIES.length, 11);
+  assert.equal(filterBestiary('region_west', '').length, 60);
+  assert.equal(filterBestiary('region_east', '').length, 40);
+  assert.equal(filterBestiary('east_divine', '').length, 12);
+  assert.equal(filterBestiary('east_calamity', '').length, 12);
+  assert.equal(filterBestiary('east_ghost', '').length, 16);
+
   const nuck = filterBestiary('all', '너켈라비');
   assert.equal(nuck.length, 1);
   assert.equal(nuck[0].powerStage, 74);
 
-  const payload = buildBestiaryCodexPayload(nuck[0]);
-  assert.equal(payload.name, '너켈라비');
-  assert.equal(payload.powerStage, 74);
-  assert.ok(payload.secret.includes('민물'));
+  const docheol = filterBestiary('region_east', '도철');
+  assert.equal(docheol.length, 1);
+  assert.equal(docheol[0].powerStage, 89);
+
+  const payload = buildBestiaryCodexPayload(docheol[0]);
+  assert.equal(payload.name, '도철');
+  assert.equal(payload.faction, '🏯 동양 신화·요괴');
+  assert.ok(payload.secret.includes('포식') || payload.secret.includes('삼켜'));
   assert.ok(payload.stats6.PWR > 0);
 
-  const dir = buildBestiaryStudioDirective(nuck[0]);
-  assert.ok(dir.includes('너켈라비') && dir.includes('금기·약점 규칙'));
+  const dir = buildBestiaryStudioDirective(docheol[0]);
+  assert.ok(dir.includes('도철') && dir.includes('동양 신화·요괴') && dir.includes('금기·약점 규칙'));
 });
