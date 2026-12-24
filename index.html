@@ -37,6 +37,7 @@
         <button id="sfxToggleBtn" class="pill-btn" type="button" title="주사위 효과음 켜기/끄기">🔊 효과음</button>
         <button id="viewerBtn" class="pill-btn" type="button">📖 뷰어</button>
         <button id="studioBtn" class="pill-btn" type="button">📚 서재</button>
+        <button id="openCodexTopBtn" class="pill-btn" type="button" title="추출·생성한 NPC와 세력을 초상화와 함께 영구 보관하고 언제든 소환">📇 NPC 도감</button>
         <button id="backToLobbyBtn" class="pill-btn hidden" type="button">← 세계관 로비</button>
         <button id="cloudBtn" class="pill-btn" type="button">
           <span class="status-dot"></span>
@@ -1241,6 +1242,7 @@
           <div id="ccPreviewBark" style="margin-top:4px; color:var(--gold-bright);"></div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:4px;">
+          <button id="ccAddToCodexBtn" type="button" class="btn btn-secondary" style="flex:0 0 auto;">📇 영구 도감에 저장</button>
           <button id="ccAddToStudioBtn" type="button" class="btn btn-secondary" style="flex:0 0 auto;">📚 집필실 기억장부에 등록</button>
           <button id="ccAddToGameBtn" type="button" class="btn btn-primary" style="flex:0 0 auto;">🌐 10,000 NPC 세계에 투입</button>
         </div>
@@ -1267,14 +1269,45 @@
     </div>
   </div>
 
+  <!-- Permanent NPC & Faction Codex Modal (v4.2.0) -->
+  <div id="npcCodexModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:760px;">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">PERMANENT CHARACTER & FACTION CODEX</span>
+          <h3>📇 영구 NPC · 세력 통합 도감</h3>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span id="codexCountBadge" class="dna-tag">인물 0 · 세력 0</span>
+          <button id="exportCodexBtn" type="button" class="rewrite-btn" style="padding:3px 8px; font-size:0.72rem;">💾 백업</button>
+          <label class="rewrite-btn" style="padding:3px 8px; font-size:0.72rem; cursor:pointer; position:relative; margin:0;">
+            📂 복원
+            <input id="importCodexInput" type="file" accept=".json,application/json" class="sr-file-input" />
+          </label>
+          <button id="closeNpcCodexModal" class="icon-btn" type="button" aria-label="닫기" style="background:rgba(255,255,255,0.08); color:var(--text); border:1px solid rgba(255,255,255,0.18); border-radius:8px;">✕</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px;">
+        <button type="button" class="pill-btn active-ai codex-tab-btn" data-ctab="characters">👤 인물 도감</button>
+        <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
+        <button type="button" class="pill-btn codex-tab-btn" data-ctab="favorites">⭐ 즐겨찾기</button>
+        <button id="codexNewCharBtn" type="button" class="pill-btn" style="margin-left:auto;">➕ 새 캐릭터 생성</button>
+      </div>
+      <div class="field" style="margin:8px 0;">
+        <input id="codexSearchInput" type="text" placeholder="🔍 이름 · 직업 · 소속 세력 · 성격 · 말투 · 출처 작품 검색" />
+      </div>
+      <div id="codexListWrap" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:10px; max-height:58vh; overflow-y:auto; padding-right:2px;"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v411') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v420') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v411', '1');
+        localStorage.setItem('nanip_sw_reset_v420', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1294,6 +1327,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.1.0"></script>
+  <script type="module" src="./js/app.js?v=4.2.0"></script>
 </body>
 </html>

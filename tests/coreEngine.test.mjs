@@ -734,11 +734,12 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
-test('Admin Engine Registry catalogs all 17 active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 17);
+test('Admin Engine Registry catalogs all 18 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 18);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'destiny-multi-ending'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'npc-faction-codex'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
@@ -972,4 +973,39 @@ test('Web-Novel Auto Paragraph Formatter separates glued dialogues and normalize
   const formatted = formatWebNovelParagraphs(messy);
   assert.ok(formatted.includes('뽑았다.\n\n"여기서 끝내자."\n\n상대가 웃었다.'));
   assert.ok(!formatted.includes('\n\n\n'));
+});
+
+import {
+  createEmptyCodex,
+  mergePersonaIntoCodex,
+  buildPortraitPrompt,
+  exportCodexJson,
+  importCodexJson
+} from '../js/core/npcCodex.js';
+
+test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds portrait prompts, and round-trips JSON', () => {
+  const persona = {
+    sourceTitle: '화산검기',
+    protagonist: {
+      name: '우솔', title: '매화검성',
+      appearance: '칠흑 같은 눈동자에 낡은 청색 도포를 걸친 냉철한 청년 검사',
+      personality: '겉은 과묵하지만 동료를 건드리면 가차 없이 베어버림',
+      speechStyle: '짧고 단호한 반말', sampleQuote: '검을 뽑았으면 끝을 봐야지.',
+      ability: '화산 24수 매화검법', motivation: '사문의 복수', secret: '단전에 고대 마기가 잠들어 있음'
+    },
+    factions: [{ name: '화산파', alignment: '정파', territory: '화산 정상', doctrine: '검으로 협의를 지킨다', summary: '천하 제일 검파' }],
+    npcs: [{ name: '진달래', role: '사매', faction: '화산파', appearance: '붉은 비녀를 꽂은 민첩한 여검사', personality: '쾌활하지만 치밀함', speechStyle: '당찬 반말' }]
+  };
+  const { codex, addedChars, addedFactions } = mergePersonaIntoCodex(createEmptyCodex(), persona, '화산검기');
+  assert.equal(addedChars, 2);
+  assert.equal(addedFactions, 1);
+  const wusol = codex.characters.find(c => c.name === '우솔');
+  assert.ok(wusol.appearance.includes('청색 도포') && wusol.secret.includes('마기'));
+  const prompt = buildPortraitPrompt(wusol, 'character');
+  assert.ok(prompt.includes('우솔') && prompt.includes('청색 도포'));
+
+  const json = exportCodexJson(codex);
+  const restored = importCodexJson(json, createEmptyCodex());
+  assert.equal(restored.addedChars, 2);
+  assert.equal(restored.addedFactions, 1);
 });

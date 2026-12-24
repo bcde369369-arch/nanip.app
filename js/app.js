@@ -45,8 +45,9 @@ import {
   requestAIBetaReaders,
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
+  requestAICodexPortrait,
   mergeStoryMemory
-} from './ai.js?v=4.1.0';
+} from './ai.js?v=4.2.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -111,7 +112,19 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.1.0';
+} from './core/engineRegistry.js?v=4.2.0';
+import {
+  createEmptyCodex,
+  loadCodex,
+  saveCodex,
+  upsertCodexCharacter,
+  upsertCodexFaction,
+  mergePersonaIntoCodex,
+  buildPortraitPrompt,
+  compressImageToDataUrl,
+  exportCodexJson,
+  importCodexJson
+} from './core/npcCodex.js?v=4.2.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2874,6 +2887,350 @@ function initEvents() {
     $(id)?.addEventListener('change', updateCharCreatorPreview);
   });
 
+  $('ccAddToCodexBtn')?.addEventListener('click', async () => {
+    const spec = readCharCreatorSpec();
+    const finalName = spec.name || generateRandomCharacterSpec().name;
+    const cur = await loadCodex();
+    const next = upsertCodexCharacter(cur, {
+      name: finalName,
+      role: spec.role,
+      faction: spec.faction,
+      personality: `${spec.personality} 성격 · 핵심 가치관: ${spec.coreValue}`,
+      speechStyle: `${spec.speechStyle} (말버릇 "${spec.catchphrase}")`,
+      sampleQuote: generateNpc10kInstantBark(spec),
+      secret: spec.secret,
+      sourceTitle: '커스텀 캐릭터 생성기'
+    });
+    await saveCodex(next);
+    $('charCreatorModal')?.classList.add('hidden');
+    showToast(`📇 '${finalName}' (${spec.role}) 캐릭터가 영구 도감에 저장되었습니다!`);
+  });
+
+  // ===== v4.2.0 Permanent NPC & Faction Codex Modal =====
+  let codexTab = 'characters';
+  let codexCache = createEmptyCodex();
+
+  const renderNpcCodexUI = async () => {
+    codexCache = await loadCodex();
+    const badge = $('codexCountBadge');
+    if (badge) badge.textContent = `인물 ${codexCache.characters.length} · 세력 ${codexCache.factions.length}`;
+    document.querySelectorAll('.codex-tab-btn').forEach(b => {
+      b.classList.toggle('active-ai', b.dataset.ctab === codexTab);
+    });
+    const wrap = $('codexListWrap');
+    if (!wrap) return;
+    const q = ($('codexSearchInput')?.value || '').trim().toLowerCase();
+
+    if (codexTab === 'factions') {
+      const list = codexCache.factions.filter(f =>
+        !q || [f.name, f.alignment, f.territory, f.doctrine, f.summary, f.sourceTitle].join(' ').toLowerCase().includes(q)
+      );
+      if (!list.length) {
+        wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">보관된 세력이 없습니다. 스튜디오 1단계에서 소설 페르소나를 추출하면 세력이 자동 등록됩니다!</div>';
+        return;
+      }
+      wrap.innerHTML = list.map(f => {
+        const avatar = f.portraitDataUrl
+          ? `<img src="${escapeHtml(f.portraitDataUrl)}" alt="${escapeHtml(f.name)}" style="width:54px; height:54px; border-radius:10px; object-fit:cover; border:1px solid var(--border-gold); flex-shrink:0;" />`
+          : `<div style="width:54px; height:54px; border-radius:10px; background:rgba(223,192,138,0.14); border:1px solid rgba(223,192,138,0.35); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.1rem; color:var(--gold-bright); flex-shrink:0;">🏛️</div>`;
+        return `
+          <div class="omen-box" style="margin:0; padding:10px; font-size:0.76rem; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              ${avatar}
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:700; font-size:0.88rem; color:var(--gold-bright);">${escapeHtml(f.name)} <span class="dna-tag" style="font-size:0.65rem;">${escapeHtml(f.alignment || '중립')}</span></div>
+                <div style="font-size:0.7rem; color:var(--muted);">출처: ${escapeHtml(f.sourceTitle || '직접 등록')}${f.territory ? ` · 거점: ${escapeHtml(f.territory)}` : ''}</div>
+              </div>
+              <button type="button" class="rewrite-btn" data-cfac-del="${escapeHtml(f.id)}" style="padding:2px 6px; font-size:0.68rem;">🗑️</button>
+            </div>
+            ${f.doctrine ? `<div><b>교리/상징:</b> ${escapeHtml(f.doctrine)}</div>` : ''}
+            ${f.summary ? `<div style="line-height:1.5; color:var(--text-soft);">${escapeHtml(f.summary)}</div>` : ''}
+            <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:auto;">
+              <button type="button" class="rewrite-btn active-ai" data-cfac-aiimg="${escapeHtml(f.id)}" style="padding:3px 7px; font-size:0.69rem;">🎨 AI 문장</button>
+              <label class="rewrite-btn" style="padding:3px 7px; font-size:0.69rem; cursor:pointer; position:relative; margin:0;">
+                🖼️ 이미지
+                <input type="file" accept="image/*" class="sr-file-input" data-cfac-upimg="${escapeHtml(f.id)}" />
+              </label>
+              <button type="button" class="rewrite-btn" data-cfac-summon="${escapeHtml(f.id)}" style="padding:3px 7px; font-size:0.69rem;">✍️ 이번 화 투입</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-cfac-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          codexCache.factions = codexCache.factions.filter(x => x.id !== btn.dataset.cfacDel);
+          await saveCodex(codexCache);
+          renderNpcCodexUI();
+        });
+      });
+      wrap.querySelectorAll('[data-cfac-aiimg]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const item = codexCache.factions.find(x => x.id === btn.dataset.cfacAiimg);
+          if (!item) return;
+          const orig = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = '🎨 생성중...';
+          try {
+            const res = await requestAICodexPortrait(item, 'faction', aiSettings);
+            item.portraitDataUrl = await compressImageToDataUrl(res.imageDataUrl, 256);
+            await saveCodex(codexCache);
+            renderNpcCodexUI();
+            showToast(`🎨 '${item.name}' 세력 문장 일러스트가 생성·등록되었습니다!`);
+          } catch (err) {
+            showToast(`AI 이미지 생성 실패 (${err.message})`);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = orig;
+          }
+        });
+      });
+      wrap.querySelectorAll('[data-cfac-upimg]').forEach(inp => {
+        inp.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          const item = codexCache.factions.find(x => x.id === inp.dataset.cfacUpimg);
+          if (!file || !item) return;
+          try {
+            item.portraitDataUrl = await compressImageToDataUrl(file, 256);
+            await saveCodex(codexCache);
+            renderNpcCodexUI();
+            showToast(`🖼️ '${item.name}' 세력 이미지가 등록되었습니다!`);
+          } catch (err) {
+            showToast(err.message || '이미지 등록 실패');
+          }
+        });
+      });
+      wrap.querySelectorAll('[data-cfac-summon]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = codexCache.factions.find(x => x.id === btn.dataset.cfacSummon);
+          if (!f) return;
+          const noteEl = $('authorDirectionNote');
+          const line = `[도감 세력 투입: ${f.name}(${f.alignment})] ${f.summary || ''} ${f.doctrine ? `(특징: ${f.doctrine})` : ''}`.trim();
+          if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n${line}` : line;
+          $('npcCodexModal')?.classList.add('hidden');
+          showToast(`✍️ '${f.name}' 세력 설정이 이번 화 집필 지시에 투입되었습니다!`);
+        });
+      });
+      return;
+    }
+
+    const baseList = codexTab === 'favorites'
+      ? codexCache.characters.filter(c => c.favorite)
+      : codexCache.characters;
+    const list = baseList.filter(c =>
+      !q || [c.name, c.role, c.faction, c.appearance, c.personality, c.speechStyle, c.ability, c.secret, c.sourceTitle].join(' ').toLowerCase().includes(q)
+    );
+    if (!list.length) {
+      wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">보관된 캐릭터가 없습니다. 소설에서 페르소나를 추출하거나 [➕ 새 캐릭터 생성]으로 나만의 배우를 모아보세요!</div>';
+      return;
+    }
+
+    wrap.innerHTML = list.map(c => {
+      const avatar = c.portraitDataUrl
+        ? `<img src="${escapeHtml(c.portraitDataUrl)}" alt="${escapeHtml(c.name)}" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:1px solid var(--border-gold); flex-shrink:0;" />`
+        : `<div style="width:62px; height:62px; border-radius:12px; background:linear-gradient(135deg, rgba(157,107,255,0.22), rgba(223,192,138,0.18)); border:1px solid rgba(223,192,138,0.38); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.3rem; color:var(--gold-bright); flex-shrink:0;">${escapeHtml(c.name.slice(0, 1))}</div>`;
+      return `
+        <div class="omen-box" style="margin:0; padding:10px; font-size:0.75rem; display:flex; flex-direction:column; gap:5px;">
+          <div style="display:flex; gap:10px; align-items:center;">
+            ${avatar}
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <strong style="font-size:0.9rem; color:var(--gold-bright);">${escapeHtml(c.name)}</strong>
+                <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
+              </div>
+              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · 출처: ${escapeHtml(c.sourceTitle)}</div>
+            </div>
+            <div style="display:flex; gap:3px;">
+              <button type="button" class="rewrite-btn" data-cchar-fav="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.7rem;">${c.favorite ? '⭐' : '☆'}</button>
+              <button type="button" class="rewrite-btn" data-cchar-del="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.68rem;">🗑️</button>
+            </div>
+          </div>
+          ${c.appearance ? `<div><b>👤 외형:</b> ${escapeHtml(c.appearance)}</div>` : ''}
+          ${c.personality ? `<div><b>🧠 성격:</b> ${escapeHtml(c.personality)}</div>` : ''}
+          ${c.speechStyle ? `<div><b>🗣️ 말투:</b> ${escapeHtml(c.speechStyle)}</div>` : ''}
+          ${c.sampleQuote ? `<div style="color:var(--gold-bright); font-style:italic;">“${escapeHtml(c.sampleQuote)}”</div>` : ''}
+          ${c.ability ? `<div><b>⚔️ 능력:</b> ${escapeHtml(c.ability)}</div>` : ''}
+          ${c.secret ? `<div style="color:#c4b5fd;"><b>🎭 비밀:</b> ${escapeHtml(c.secret)}</div>` : ''}
+          <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:auto; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
+            <button type="button" class="rewrite-btn active-ai" data-cchar-aiimg="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🎨 AI 초상화</button>
+            <label class="rewrite-btn" style="padding:3px 7px; font-size:0.69rem; cursor:pointer; position:relative; margin:0;">
+              🖼️ 이미지
+              <input type="file" accept="image/*" class="sr-file-input" data-cchar-upimg="${escapeHtml(c.id)}" />
+            </label>
+            <button type="button" class="rewrite-btn" data-cchar-studio="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">✍️ 이번 화 소환</button>
+            ${livingWorld10k ? `<button type="button" class="rewrite-btn" data-cchar-game="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🌐 TRPG 소환</button>` : ''}
+            <button type="button" class="rewrite-btn" data-cchar-prompt="${escapeHtml(c.id)}" style="padding:3px 6px; font-size:0.68rem;" title="외형 기반 그림 생성 프롬프트 복사">📋</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('[data-cchar-fav]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharFav);
+        if (!item) return;
+        item.favorite = !item.favorite;
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        codexCache.characters = codexCache.characters.filter(x => x.id !== btn.dataset.ccharDel);
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-aiimg]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharAiimg);
+        if (!item) return;
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '🎨 그리는 중...';
+        try {
+          const res = await requestAICodexPortrait(item, 'character', aiSettings);
+          item.portraitDataUrl = await compressImageToDataUrl(res.imageDataUrl, 256);
+          await saveCodex(codexCache);
+          renderNpcCodexUI();
+          showToast(`🎨 '${item.name}' AI 초상화 일러스트가 도감에 등록되었습니다!`);
+        } catch (err) {
+          showToast(`AI 초상화 생성 실패 (${err.message}) — 📋 프롬프트 복사나 🖼️ 직접 업로드를 이용해 보세요.`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-upimg]').forEach(inp => {
+      inp.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        const item = codexCache.characters.find(x => x.id === inp.dataset.ccharUpimg);
+        if (!file || !item) return;
+        try {
+          item.portraitDataUrl = await compressImageToDataUrl(file, 256);
+          await saveCodex(codexCache);
+          renderNpcCodexUI();
+          showToast(`🖼️ '${item.name}' 초상화 이미지가 등록되었습니다!`);
+        } catch (err) {
+          showToast(err.message || '이미지 등록 실패');
+        }
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-prompt]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharPrompt);
+        if (!item) return;
+        try {
+          await navigator.clipboard.writeText(buildPortraitPrompt(item, 'character'));
+          showToast(`📋 '${item.name}' 고퀄리티 초상화 프롬프트가 복사되었습니다!`);
+        } catch {}
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-studio]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = codexCache.characters.find(x => x.id === btn.dataset.ccharStudio);
+        if (!c) return;
+        studioStoryBible = mergeChapterMemoryIntoBible(studioStoryBible, studioCurrentChapterIdx + 1, '', {
+          characterUpdates: [{
+            name: c.name,
+            status: '생존',
+            note: [c.faction, c.role, c.appearance, c.ability].filter(Boolean).join(' · '),
+            voice: [c.personality, c.speechStyle, c.sampleQuote ? `예:"${c.sampleQuote}"` : ''].filter(Boolean).join(' / '),
+            subtext: c.secret || c.goal || ''
+          }]
+        });
+        renderStoryBibleUI();
+        saveSerialDraftToStorage();
+        const noteEl = $('authorDirectionNote');
+        const summonLine = `[도감 인물 소환: ${c.name} (${c.role}/${c.faction})] 외형:${c.appearance || '원작 기반'} / 성격:${c.personality || ''} / 말투:${c.speechStyle || ''} — 이번 장면에 자연스럽게 등장시키세요.`;
+        if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n${summonLine}` : summonLine;
+        $('npcCodexModal')?.classList.add('hidden');
+        showToast(`✍️ '${c.name}'의 상세 묘사와 말투가 이번 화 집필실에 소환되었습니다!`);
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-game]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = codexCache.characters.find(x => x.id === btn.dataset.ccharGame);
+        if (!c || !livingWorld10k || !currentState) return;
+        const locs = currentWorld ? getWorldLocations(currentWorld) : [];
+        const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
+        const created = addCustomNpcTo10k(livingWorld10k, {
+          name: c.name,
+          role: c.role,
+          faction: c.faction,
+          personality: c.personality || '냉철한',
+          speechStyle: c.speechStyle || '단호한 반말',
+          secret: c.secret || ''
+        }, curLocIdx);
+        if (created && !currentState.npcs.some(n => n.name === c.name)) {
+          currentState.npcs.push({
+            id: `codex-npc-${c.id}`,
+            name: c.name,
+            role: c.role,
+            faction: c.faction,
+            locationId: currentState.locationId,
+            trust: 50,
+            isAlive: true,
+            voice: `${c.personality || ''} / ${c.speechStyle || ''} ${c.sampleQuote ? `(예: "${c.sampleQuote}")` : ''}`,
+            secret: c.secret || '',
+            goal: c.goal || c.ability || '비밀 임무',
+            knownFacts: [c.appearance, c.ability, c.secret].filter(Boolean)
+          });
+        }
+        renderLivingWorld10kUI();
+        $('npcCodexModal')?.classList.add('hidden');
+        showToast(`🌐 '${c.name}' 캐릭터가 현재 TRPG 지역에 주연 NPC로 소환되었습니다!`);
+      });
+    });
+  };
+
+  $('openCodexTopBtn')?.addEventListener('click', () => {
+    renderNpcCodexUI();
+    $('npcCodexModal')?.classList.remove('hidden');
+  });
+  $('closeNpcCodexModal')?.addEventListener('click', () => $('npcCodexModal')?.classList.add('hidden'));
+  $('codexSearchInput')?.addEventListener('input', () => renderNpcCodexUI());
+  document.querySelectorAll('.codex-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      codexTab = btn.dataset.ctab || 'characters';
+      renderNpcCodexUI();
+    });
+  });
+  $('codexNewCharBtn')?.addEventListener('click', () => {
+    $('npcCodexModal')?.classList.add('hidden');
+    openCharCreatorModal();
+  });
+  $('exportCodexBtn')?.addEventListener('click', async () => {
+    const cur = await loadCodex();
+    const json = exportCodexJson(cur);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `NANIP_NPC도감_인물${cur.characters.length}_세력${cur.factions.length}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('💾 NPC·세력 도감(초상화 포함)이 백업 파일(.json)로 저장되었습니다!');
+  });
+  $('importCodexInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const cur = await loadCodex();
+      const res = importCodexJson(text, cur);
+      await saveCodex(res.codex);
+      renderNpcCodexUI();
+      showToast(`📂 도감 복원 완료! (인물 ${res.addedChars}명 · 세력 ${res.addedFactions}개 추가)`);
+    } catch (err) {
+      showToast(err.message || '도감 백업 복원에 실패했습니다.');
+    }
+    e.target.value = '';
+  });
+
   $('ccAddToStudioBtn')?.addEventListener('click', () => {
     const spec = readCharCreatorSpec();
     const finalName = spec.name || generateRandomCharacterSpec().name;
@@ -3411,6 +3768,15 @@ function initEvents() {
     renderSavedPersonaVaultSelect();
     renderExtractedPersonaCard();
     renderMemoryInjectPicker();
+
+    // Auto-register extracted protagonist, detailed NPCs & factions into Permanent Codex (v4.2.0)
+    loadCodex().then(async (curCodex) => {
+      const merged = mergePersonaIntoCodex(curCodex, studioExtractedPersona, titleHint);
+      if (merged.addedChars > 0 || merged.addedFactions > 0) {
+        await saveCodex(merged.codex);
+        showToast(`📇 영구 도감에 상세 인물 ${merged.addedChars}명 · 세력 ${merged.addedFactions}개가 자동 등록되었습니다!`);
+      }
+    }).catch(() => {});
 
     if ($('autoFillFromNovel').checked) {
       const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactionNames, npcs: mergedNpcs } : localDna;

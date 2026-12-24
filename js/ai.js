@@ -4,6 +4,7 @@ import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
+import { buildPortraitPrompt } from './core/npcCodex.js?v=4.2.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -326,18 +327,39 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   "protagonist": {
     "name": "주인공 실제 이름",
     "title": "별호/신분/직업",
-    "speechStyle": "주인공의 말투·어조·대화 습관",
-    "ability": "주력 무공/마법/능력",
-    "motivation": "주인공의 핵심 목표 또는 동기 1줄"
+    "appearance": "외형·체격·눈빛·복장·무기·풍기는 분위기 아주 구체적 묘사 1~2문장",
+    "personality": "겉성격과 내면·행동 습관·감정선 아주 구체적 묘사 1~2문장",
+    "speechStyle": "주인공의 고유 말투·어미·말버릇",
+    "sampleQuote": "원작 느낌을 살린 주인공 대표 대사 1줄",
+    "ability": "주력 무공/마법/전투 스타일 구체적 설명",
+    "motivation": "주인공의 핵심 목표 또는 동기 1줄",
+    "secret": "숨긴 비밀·트라우마·약점 1줄"
   },
   "premise": "작품 핵심 줄거리 1~2문장",
   "originalFate": "원작의 핵심 위기 및 타임라인 경고 1문장",
   "regions": ["실제 등장 지역 최대 5개"],
   "factions": [
-    {"name": "세력명", "alignment": "정파/사파/중립/적대 중 택1", "summary": "이 세력의 특징과 목적 1줄"}
+    {
+      "name": "세력명",
+      "alignment": "정파/사파/중립/적대/광신 중 택1",
+      "territory": "주요 거점·영토",
+      "doctrine": "핵심 교리·규율·상징",
+      "summary": "이 세력의 목적·전투력·분위기 아주 구체적 묘사 1~2문장"
+    }
   ],
   "npcs": [
-    {"name": "실제 인물 이름", "role": "직위/역할", "faction": "소속 세력", "personality": "성격 키워드", "goal": "핵심 목표 또는 욕망 1줄"}
+    {
+      "name": "실제 인물 이름",
+      "role": "직위/직업/역할",
+      "faction": "소속 세력",
+      "appearance": "외형·인상·복장·특징 구체적 묘사 1~2문장",
+      "personality": "겉성격 vs 속내·행동 습관 구체적 묘사 1~2문장",
+      "speechStyle": "고유 말투·어미·말버릇",
+      "sampleQuote": "이 캐릭터 특유의 대표 대사 1줄",
+      "ability": "주력 능력·무공·특기",
+      "goal": "핵심 욕망 또는 목표 1줄",
+      "secret": "숨긴 비밀·약점·서브텍스트 1줄"
+    }
   ],
   "initialChoices": [
     {"text": "원작 상황에 맞는 구체적 난입 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},
@@ -906,4 +928,34 @@ ${String(contextSummary || '').slice(0, 3500)}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;
+}
+
+export async function requestAICodexPortrait(entry, kind = 'character', settings = {}) {
+  const prompt = buildPortraitPrompt(entry, kind);
+  const payload = {
+    prompt,
+    ...(settings?.mode === 'byok' && settings?.provider === 'gemini' && settings?.apiKey
+      ? { userApiKey: settings.apiKey }
+      : {})
+  };
+  const endpoints = ['/api/image'];
+  if (typeof window !== 'undefined' && window.location?.hostname === 'nanip.app') {
+    endpoints.push('https://nanip-app.pages.dev/api/image');
+  }
+  let lastErr = null;
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.imageDataUrl) return data;
+      lastErr = new Error(data?.error || `이미지 생성 오류 (${res.status})`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('AI 초상화 생성에 실패했습니다.');
 }

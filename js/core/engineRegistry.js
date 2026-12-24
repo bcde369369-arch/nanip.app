@@ -1,12 +1,12 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.1.0';
+export const NANIP_PLATFORM_VERSION = '4.2.0';
 
 export const ENGINE_CATEGORIES = [
-  { id: 'all', label: '전체 (17)' },
+  { id: 'all', label: '전체 (18)' },
   { id: 'game', label: '🎮 게임 · NPC (8)' },
-  { id: 'studio', label: '✍️ 집필 · 스튜디오 (5)' },
+  { id: 'studio', label: '✍️ 집필 · 스튜디오 (6)' },
   { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
 ];
 
@@ -133,6 +133,16 @@ export const NANIP_ENGINES = [
     files: ['js/core/humanizerEngine.js', 'js/ai.js'],
     summary: 'AI 번역투·어미 3연속 반복·문장 리듬(Burstiness)을 실시간 분석해 인간미 지수(0~100점) 표시, 원클릭 De-AI 교정, 대가·실패 & 악역 철학, 서브텍스트 심리전, 내 금지어 사전, 작가 본인 필체 3문단 각인 지원.',
     nextUpdate: '회차별 인간미 점수 추이 그래프 및 수정 전/후 문장별 Diff 하이라이트'
+  },
+  {
+    id: 'npc-faction-codex',
+    category: 'studio',
+    name: '영구 NPC · 세력 통합 도감 & AI 초상화 생성 엔진',
+    version: 'v4.2.0',
+    status: 'active',
+    files: ['js/core/npcCodex.js', 'functions/api/image.js'],
+    summary: '소설 추출 시 9항목 초정밀 인물 묘사(외형·입체 성격·말투·대표 대사·능력·목표·비밀)와 5항목 세력 설정을 IndexedDB 영구 도감에 자동 축적, 원클릭 AI 초상화 생성(/api/image) + 갤러리 업로드(256px 압축) + 집필실/TRPG 즉시 소환 지원.',
+    nextUpdate: '도감 캐릭터 간 관계도(원수·혈맹·사제) 자동 연결 및 일괄 초상화 생성'
   },
   {
     id: 'serial-storage',

@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0] - 2026-12-24 (Ultra-Detailed 9-Field NPC/Faction Extraction, Permanent IndexedDB Codex & 1-Click AI Portrait Generation)
+- **🔬 초정밀 9항목 NPC·세력 추출 (`requestAIStoryDnaExtraction`)**: 소설에서 페르소나를 추출할 때 주인공과 주요 NPC마다 `외형(appearance)·입체 성격(personality)·고유 말투(speechStyle)·대표 대사(sampleQuote)·능력(ability)·목표(goal)·비밀(secret)` 9항목과 세력 5항목을 아주 구체적으로 추출해 영구 도감에 자동 등록
+- **📇 영구 `NPC · 세력 통합 도감` (`js/core/npcCodex.js`, `#npcCodexModal`)**: IndexedDB 대용량 저장소 기반 인물/세력/즐겨찾기 탭, 키워드 검색, `.json` 백업·복원(초상화 포함), 커스텀 캐릭터 저장 지원
+- **🎨 원클릭 AI 초상화 생성 (`functions/api/image.js`, `requestAICodexPortrait`) & 갤러리 업로드**: 캐릭터 외형 묘사를 읽어 서버 AI가 직접 초상화 일러스트를 생성하고 `256×256` 경량 압축해 도감에 자동 등록 (직접 이미지 업로드 및 프롬프트 복사 병행)
+- **⚡ 적재적소 원클릭 소환**: 도감에서 **`✍️ 이번 화 소환`**(Story Bible + 작가 메모 자동 주입) 및 **`🌐 TRPG 소환`**(현재 지역 주연 NPC 즉시 합류) 지원
+- 관리자 코어 엔진 현황판 **18개 엔진** 등록, PWA `sw.js` v68, 자동 테스트 **37/37 통과**
+
 ## [4.1.0] - 2026-12-24 (TRPG 3-Tier Novel Narrative Length & 4-Stage High-Density Scene Choreography)
 - **📖 TRPG 서사 분량 3단계 선택기 (`#trpgNarrativeLength`, `TRPG_NARRATIVE_LENGTHS`)**:
   - 기존 250~450자 제한을 해제하고 기본값을 **`📖 표준 소설형 (1,000~1,500자)`**으로 3~4배 대폭 확장
