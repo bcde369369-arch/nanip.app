@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '6.9.0';
+export const NANIP_PLATFORM_VERSION = '7.0.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,11 +55,11 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·요괴·귀신·악마 백과 (Bestiary 2,208종: 아시아 요괴·귀신 744 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
-    version: 'v6.9.0',
+    name: '전 세계 옴니버스 신화·괴물·요괴·귀신·악마 백과 (Bestiary 2,332종: 아시아 요괴·귀신 868 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
+    version: 'v7.0.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/japaneseGhostCatalog.js', 'js/core/japaneseGhostLower100.js', 'js/core/seaYokaiCatalog.js', 'js/core/seaYokaiLower100.js', 'js/core/koreanGhostCatalog.js', 'js/core/koreanGhostLower100.js', 'js/core/chineseYokaiCatalog.js', 'js/core/chineseYokaiLower100.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
-    summary: '일본 귀신·에도 괴담·도시괴담 24종(오이와·오키쿠·마사카도·미치자네·하나코상·테케테케·카시마 레이코·아카만토·메리상·쿠네쿠네·키사라기 역 등) + 일본 하급 유령 100종 + 동남아/한국/중국/일본 요괴·귀신 620 + 6대 신화(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 2,208종 대통합 완비.',
+    files: ['js/core/bestiaryCatalog.js', 'js/core/chineseGhostCatalog.js', 'js/core/chineseGhostLower100.js', 'js/core/japaneseGhostCatalog.js', 'js/core/japaneseGhostLower100.js', 'js/core/seaYokaiCatalog.js', 'js/core/seaYokaiLower100.js', 'js/core/koreanGhostCatalog.js', 'js/core/koreanGhostLower100.js', 'js/core/chineseYokaiCatalog.js', 'js/core/chineseYokaiLower100.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
+    summary: '중국 귀신·명부·중화권 괴담 24종(염라대왕·맹파·최판관·홍의여귀·음병차도·낙두귀·귀타장·홍의소녀·베이징 375번 막차 유령 등) + 중국 하급 원귀 100종 + 한·중·일·동남아 요괴/귀신 744 + 6대 신화(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 2,332종 대통합 완비.',
     nextUpdate: '이집트 신화(라·아누비스·오시리스) & 인도 힌두 신화(시바·비슈누·인드라) 판테온 확장 팩'
   },
   {

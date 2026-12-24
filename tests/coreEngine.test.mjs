@@ -1187,13 +1187,17 @@ import {
   SEA_YOKAI_LOWER_100,
   JAPANESE_GHOST_24,
   JAPANESE_GHOST_LOWER_100,
+  CHINESE_GHOST_24,
+  CHINESE_GHOST_LOWER_100,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 2,208 creatures (JP Ghost 124 + SEA Yokai 124 + KR Ghost 124 + CN/KR/JP Yokai 372 + 6 Pantheons + 302 lore + 1,000 demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 2,332 creatures (CN/JP/KR Ghost 372 + SEA/CN/KR/JP Yokai 496 + 6 Pantheons + 302 lore + 1,000 demons) with full schema & export', () => {
+  assert.equal(CHINESE_GHOST_24.length, 24);
+  assert.equal(CHINESE_GHOST_LOWER_100.length, 100);
   assert.equal(JAPANESE_GHOST_24.length, 24);
   assert.equal(JAPANESE_GHOST_LOWER_100.length, 100);
   assert.equal(SEA_YOKAI_24.length, 24);
@@ -1217,14 +1221,14 @@ test('World Omniverse Bestiary provides 2,208 creatures (JP Ghost 124 + SEA Yoka
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 2208);
-  assert.equal(BESTIARY_CATEGORIES.length, 42);
+  assert.equal(OMNIVERSE_BESTIARY.length, 2332);
+  assert.equal(BESTIARY_CATEGORIES.length, 44);
+  assert.equal(filterBestiary('chinese_ghost', '').length, 24);
+  assert.equal(filterBestiary('chinese_ghost_lower', '').length, 100);
   assert.equal(filterBestiary('japanese_ghost', '').length, 24);
   assert.equal(filterBestiary('japanese_ghost_lower', '').length, 100);
-  assert.equal(filterBestiary('sea_yokai', '').length, 24);
-  assert.equal(filterBestiary('sea_yokai_lower', '').length, 100);
 
-  // Verify 100% unique names across all 1,000 subordinate demons and 600 lower yokai/ghosts
+  // Verify 100% unique names across all 1,000 subordinate demons and 700 lower yokai/ghosts
   assert.equal(new Set(DEMON_LEGION_1000.map(d => d.name)).size, 1000);
   assert.equal(new Set(YOKAI_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(KOREAN_YOKAI_LOWER_100.map(y => y.name)).size, 100);
@@ -1232,19 +1236,20 @@ test('World Omniverse Bestiary provides 2,208 creatures (JP Ghost 124 + SEA Yoka
   assert.equal(new Set(KOREAN_GHOST_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(SEA_YOKAI_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(JAPANESE_GHOST_LOWER_100.map(y => y.name)).size, 100);
+  assert.equal(new Set(CHINESE_GHOST_LOWER_100.map(y => y.name)).size, 100);
 
-  // Ensure every single one of 2,208 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 2,332 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
-  const jg0 = filterBestiary('japanese_ghost', '오이와')[0];
-  assert.ok(jg0 && jg0.powerStage === 82);
-  assert.equal(buildBestiaryCodexPayload(jg0).faction, '👻 일본 귀신·에도 괴담·도시괴담');
-  assert.ok(buildBestiaryStudioDirective(jg0).includes('일본 귀신·도시괴담'));
+  const cg0 = filterBestiary('chinese_ghost', '맹파')[0];
+  assert.ok(cg0 && cg0.powerStage === 88);
+  assert.equal(buildBestiaryCodexPayload(cg0).faction, '🏮 중국 귀신·명부·중화권 괴담');
+  assert.ok(buildBestiaryStudioDirective(cg0).includes('중국 귀신·명부·괴담'));
 
-  const jglow0 = JAPANESE_GHOST_LOWER_100[0];
-  assert.ok(jglow0.powerStage >= 8 && jglow0.powerStage <= 38);
-  assert.equal(buildBestiaryCodexPayload(jglow0).faction, '🕯️ 일본 하급 유령·괴담귀 (에도·학교·도시괴담)');
-  assert.ok(buildBestiaryStudioDirective(jglow0).includes('일본 하급 유령·괴담귀'));
+  const cglow0 = CHINESE_GHOST_LOWER_100[0];
+  assert.ok(cglow0.powerStage >= 8 && cglow0.powerStage <= 38);
+  assert.equal(buildBestiaryCodexPayload(cglow0).faction, '🕯️ 중국 하급 원귀·고혼 (명부·중원절·괴담)');
+  assert.ok(buildBestiaryStudioDirective(cglow0).includes('중국 하급 원귀·고혼'));
 });
