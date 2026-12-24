@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '6.0.0';
+export const NANIP_PLATFORM_VERSION = '6.1.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,12 +55,12 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·악마 백과 (Bestiary 1,416종: 한국·일본·북유럽·그리스 4대 신화 + 솔로몬 1,072악마 + 세계 230종)',
-    version: 'v6.0.0',
+    name: '전 세계 옴니버스 신화·괴물·악마 백과 (Bestiary 1,440종: 중·한·일·북유럽·그리스 5대 신화 + 솔로몬 1,072악마 + 세계 230종)',
+    version: 'v6.1.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
-    summary: '한국 신화 24종(마고할미·설문대할망·천지왕·단군·주몽·바리공주·강림도령·할락궁이·자청비·치우천왕 등) + 일본 24 + 북유럽 30 + 그리스·로마 36 + 솔로몬 72악마 + 직속 1,000군단 + 세계 괴물 230종 = 총 1,416종 완비.',
-    nextUpdate: '이집트 신화(라·아누비스·오시리스) & 천계 72대천사·세라핌 판테온 확장 팩'
+    files: ['js/core/bestiaryCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
+    summary: '중국 신화 24종(반고·여와·복희·황제 헌원·옥황상제·서왕모·삼청·이랑진군·나타·강태공 등) + 한국 24 + 일본 24 + 북유럽 30 + 그리스·로마 36 + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,440종 완비.',
+    nextUpdate: '이집트 신화(라·아누비스·오시리스) & 인도 힌두 신화(시바·비슈누·인드라) 판테온 확장 팩'
   },
   {
     id: 'game-brain',

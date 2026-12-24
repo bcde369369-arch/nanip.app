@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.1.0] - 2026-12-24 (Chinese Mythology, Taoist Immortals & Fengshen Pantheon +24 — 5 Major World Pantheons & Total 1,440 Bestiary)
+- **🐉 중국 신화 판테온 24종 추가 ([chinesePantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/chinesePantheonCatalog.js), 도감 `🐉 중국 신화 (24)` 필터)**:
+  - **창세·삼황오제·태고 신격 (10종)**: 반고(100), 여와(98), 복희(95), 염제 신농(92), 황제 헌원(96), 공공(91), 축융(91), 과보(88), 후예(91), 항아(84)
+  - **도교 천계·삼청·봉신연의 (14종)**: 옥황상제(98), 서왕모(96), 태상노군(99), 원시천존(99), 통천교주(98), 이랑진군(양전, 94), 나타(90), 강태공(87), 달기(86), 우마왕(92), 관성제군(관우, 89), 종규(87), 뇌공(86), 구천현녀(93)
+- **중·한·일·북유럽·그리스 5대 신화 판테온 + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,440종** 완비, 자동 테스트 **39/39 통과**, PWA `sw.js` v87
+
 ## [6.0.0] - 2026-12-24 (Korean Mythology Pantheon & Heroes +24 — 4 Major World Pantheons & Total 1,416 Omniverse Bestiary Milestone)
 - **🇰🇷 한국 신화 판테온 24종 추가 ([koreanPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/koreanPantheonCatalog.js), 도감 `🇰🇷 한국 신화 (24)` 필터)**:
   - **창세·대모신·천지개벽 (5종)**: 마고할미(99), 설문대할망(97), 천지왕(98), 대별왕(94), 소별왕(88)
