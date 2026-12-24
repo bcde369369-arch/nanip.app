@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.0] - 2026-12-24 (Korean Mythology Pantheon & Heroes +24 — 4 Major World Pantheons & Total 1,416 Omniverse Bestiary Milestone)
+- **🇰🇷 한국 신화 판테온 24종 추가 ([koreanPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/koreanPantheonCatalog.js), 도감 `🇰🇷 한국 신화 (24)` 필터)**:
+  - **창세·대모신·천지개벽 (5종)**: 마고할미(99), 설문대할망(97), 천지왕(98), 대별왕(94), 소별왕(88)
+  - **천손·건국 신격 & 대영웅 (7종)**: 환인(99), 환웅(95), 웅녀(84), 단군왕검(94), 해모수(93), 유화부인(85), 주몽(동명성왕, 90)
+  - **무속·저승·생명·가택·전쟁 신격 (12종)**: 바리공주(바리데기, 93), 강림도령(86), 할락궁이(91), 자청비(89), 오늘이(87), 삼승할망(86), 성주신(83), 조왕신(82), 영등할망(85), 측신(72), 치우천왕(96), 동해용왕(92)
+- **한국·일본·북유럽·그리스 4대 신화 판테온 + 솔로몬 1,072악마 + 전 세계 230괴물 = 총 1,416종** 완비, 자동 테스트 **39/39 통과**, PWA `sw.js` v86
+
 ## [5.9.0] - 2026-12-24 (Japanese Mythology / Shinto Pantheon & Heroes +24 — Total 1,392 Omniverse Bestiary)
 - **⛩️ 일본 신화 판테온 24종 추가 ([shintoPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/shintoPantheonCatalog.js), 도감 `⛩️ 일본 신화 (24)` 필터)**:
   - **창세신 & 삼귀자 (5종)**: 이자나기(98), 이자나미(97), 아마테라스(98), 쓰쿠요미(92), 스사노오(95)

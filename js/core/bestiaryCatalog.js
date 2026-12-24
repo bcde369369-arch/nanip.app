@@ -1,17 +1,19 @@
-// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v5.9.0)
-// 1,392 Total Entries: Shinto (24) + Norse (30) + Greco-Roman (36) + European (60) + Asian/SEA Occult (120) + Ancient Myth/Dark/Cryptid (50) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
+// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v6.0.0)
+// 1,416 Total Entries: Korean (24) + Shinto (24) + Norse (30) + Greco-Roman (36) + European (60) + Asian/SEA Occult (120) + Ancient Myth/Dark/Cryptid (50) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
 import { inferRoleStats100, resolvePowerStage } from './powerScale.js?v=5.1.0';
 import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
 import { getDemonLegion1000, DEMON_LEGION_TIERS } from './demonLegion1000.js?v=5.6.0';
 import { OLYMPUS_PANTHEON_36 } from './olympusPantheonCatalog.js?v=5.7.0';
 import { NORSE_PANTHEON_30 } from './norsePantheonCatalog.js?v=5.8.0';
 import { SHINTO_PANTHEON_24 } from './shintoPantheonCatalog.js?v=5.9.0';
+import { KOREAN_PANTHEON_24 } from './koreanPantheonCatalog.js?v=6.0.0';
 
-export { SOLOMON_72_BESTIARY, getDemonLegion1000, DEMON_LEGION_TIERS, OLYMPUS_PANTHEON_36, NORSE_PANTHEON_30, SHINTO_PANTHEON_24 };
+export { SOLOMON_72_BESTIARY, getDemonLegion1000, DEMON_LEGION_TIERS, OLYMPUS_PANTHEON_36, NORSE_PANTHEON_30, SHINTO_PANTHEON_24, KOREAN_PANTHEON_24 };
 export const DEMON_LEGION_1000 = getDemonLegion1000();
 
 export const BESTIARY_CATEGORIES = [
-  { id: 'all', label: '🐉 전체 (1,392)' },
+  { id: 'all', label: '🐉 전체 (1,416)' },
+  { id: 'korean_pantheon', label: '🇰🇷 한국 신화 (24)' },
   { id: 'shinto_pantheon', label: '⛩️ 일본 신화 (24)' },
   { id: 'norse_pantheon', label: '❄️ 북유럽 신화 (30)' },
   { id: 'olympus_pantheon', label: '⚡ 그리스·로마 신화 (36)' },
@@ -1289,7 +1291,7 @@ export const WORLD_BESTIARY = RAW_WORLD_BESTIARY.map(([
   ability: `${signatureSkill} · ${tabooRule.split('.')[0]}`
 }));
 
-export const OMNIVERSE_BESTIARY = [...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...DEMON_LEGION_1000];
+export const OMNIVERSE_BESTIARY = [...KOREAN_PANTHEON_24, ...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...DEMON_LEGION_1000];
 
 export function filterBestiary(category = 'all', query = '') {
   const q = String(query || '').trim().toLowerCase();
@@ -1309,7 +1311,9 @@ export function filterBestiary(category = 'all', query = '') {
 
 export function buildBestiaryCodexPayload(creature) {
   if (!creature) return null;
-  const facName = creature.region === 'shinto'
+  const facName = creature.region === 'korean'
+    ? '🇰🇷 한국 신화 판테온'
+    : creature.region === 'shinto'
     ? '⛩️ 일본 신화 판테온'
     : creature.region === 'norse'
     ? '❄️ 북유럽 신화 판테온'
@@ -1324,7 +1328,7 @@ export function buildBestiaryCodexPayload(creature) {
     : creature.region === 'world'
     ? '🌎 고대 신화·크립티드'
     : '🐉 유럽 민담·신화 괴물';
-  const srcPrefix = creature.region === 'shinto' ? '⛩️ 일본신화' : creature.region === 'norse' ? '❄️ 북유럽' : creature.region === 'olympus' ? '⚡ 올림포스' : creature.region === 'demon_legion' ? '🔥 악마군단' : creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
+  const srcPrefix = creature.region === 'korean' ? '🇰🇷 한국신화' : creature.region === 'shinto' ? '⛩️ 일본신화' : creature.region === 'norse' ? '❄️ 북유럽' : creature.region === 'olympus' ? '⚡ 올림포스' : creature.region === 'demon_legion' ? '🔥 악마군단' : creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
   const sc = inferRoleStats100(creature.role, creature.powerStage, `${creature.ability} ${creature.origin}`);
   return {
     name: creature.name,
@@ -1346,7 +1350,9 @@ export function buildBestiaryCodexPayload(creature) {
 
 export function buildBestiaryStudioDirective(creature) {
   if (!creature) return '';
-  const tag = creature.region === 'shinto'
+  const tag = creature.region === 'korean'
+    ? '🇰🇷 한국 신화'
+    : creature.region === 'shinto'
     ? '⛩️ 일본 신화'
     : creature.region === 'norse'
     ? '❄️ 북유럽 신화'

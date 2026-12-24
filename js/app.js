@@ -158,7 +158,7 @@ import {
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=5.9.0';
+} from './core/bestiaryCatalog.js?v=6.0.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -3079,7 +3079,7 @@ function initEvents() {
         btn.addEventListener('click', () => {
           const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.bgame);
           if (!m || !livingWorld10k || !currentState) return;
-          const facLabel = m.region === 'shinto' ? '⛩️ 일본 신화 판테온' : m.region === 'norse' ? '❄️ 북유럽 신화 판테온' : m.region === 'olympus' ? '⚡ 그리스·로마 신화 판테온' : m.region === 'demon_legion' ? `🔥 ${m.masterName || '솔로몬'} 직속 군단` : m.region === 'demon' ? '😈 솔로몬 72악마' : m.region === 'east' ? '🏯 동양 신화·요괴' : m.region === 'world' ? '🌎 고대 신화·크립티드' : '🐉 유럽 민담·신화 괴물';
+          const facLabel = m.region === 'korean' ? '🇰🇷 한국 신화 판테온' : m.region === 'shinto' ? '⛩️ 일본 신화 판테온' : m.region === 'norse' ? '❄️ 북유럽 신화 판테온' : m.region === 'olympus' ? '⚡ 그리스·로마 신화 판테온' : m.region === 'demon_legion' ? `🔥 ${m.masterName || '솔로몬'} 직속 군단` : m.region === 'demon' ? '😈 솔로몬 72악마' : m.region === 'east' ? '🏯 동양 신화·요괴' : m.region === 'world' ? '🌎 고대 신화·크립티드' : '🐉 유럽 민담·신화 괴물';
           const locs = currentWorld ? getWorldLocations(currentWorld) : [];
           const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
           const created = addCustomNpcTo10k(livingWorld10k, {
