@@ -1174,13 +1174,15 @@ import {
   SHINTO_PANTHEON_24,
   KOREAN_PANTHEON_24,
   CHINESE_PANTHEON_24,
+  SEA_PANTHEON_24,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 1,440 creatures (5 Major Pantheons + 302 lore + 1,000 subordinate demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 1,464 creatures (6 Major Pantheons + 302 lore + 1,000 subordinate demons) with full schema & export', () => {
+  assert.equal(SEA_PANTHEON_24.length, 24);
   assert.equal(CHINESE_PANTHEON_24.length, 24);
   assert.equal(KOREAN_PANTHEON_24.length, 24);
   assert.equal(SHINTO_PANTHEON_24.length, 24);
@@ -1191,8 +1193,9 @@ test('World Omniverse Bestiary provides 1,440 creatures (5 Major Pantheons + 302
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 1440);
-  assert.equal(BESTIARY_CATEGORIES.length, 29);
+  assert.equal(OMNIVERSE_BESTIARY.length, 1464);
+  assert.equal(BESTIARY_CATEGORIES.length, 30);
+  assert.equal(filterBestiary('sea_pantheon', '').length, 24);
   assert.equal(filterBestiary('chinese_pantheon', '').length, 24);
   assert.equal(filterBestiary('korean_pantheon', '').length, 24);
 
@@ -1200,19 +1203,19 @@ test('World Omniverse Bestiary provides 1,440 creatures (5 Major Pantheons + 302
   const legionNameSet = new Set(DEMON_LEGION_1000.map(d => d.name));
   assert.equal(legionNameSet.size, 1000);
 
-  // Ensure every single one of 1,440 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 1,464 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
-  const erlang = filterBestiary('chinese_pantheon', '이랑진군');
-  assert.ok(erlang.some(x => x.id === 'chinese_erlang_shen'));
-  const er = erlang.find(x => x.id === 'chinese_erlang_shen');
-  assert.equal(er.powerStage, 94);
-  assert.equal(buildBestiaryCodexPayload(er).faction, '🐉 중국 신화 판테온');
-  assert.ok(buildBestiaryStudioDirective(er).includes('중국 신화'));
+  const hanuman = filterBestiary('sea_pantheon', '하누만');
+  assert.ok(hanuman.some(x => x.id === 'sea_myth_hanuman'));
+  const han = hanuman.find(x => x.id === 'sea_myth_hanuman');
+  assert.equal(han.powerStage, 95);
+  assert.equal(buildBestiaryCodexPayload(han).faction, '🌺 동남아시아 신화 판테온');
+  assert.ok(buildBestiaryStudioDirective(han).includes('동남아시아 신화'));
 
-  const bari = filterBestiary('korean_pantheon', '바리공주');
-  assert.equal(bari.length, 1);
-  assert.equal(bari[0].powerStage, 93);
+  const nyai = filterBestiary('sea_pantheon', '냐이 로로 키둘');
+  assert.equal(nyai.length, 1);
+  assert.equal(nyai[0].powerStage, 94);
 });

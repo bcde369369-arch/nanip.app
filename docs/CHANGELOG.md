@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.2.0] - 2026-12-24 (Southeast Asian Mythology Pantheon & Epic Heroes +24 — 6 Major World Pantheons & Total 1,464 Bestiary)
+- **🌺 동남아시아 신화 판테온 24종 추가 ([seaPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/seaPantheonCatalog.js), 도감 `🌺 동남아 신화 (24)` 필터)**:
+  - **필리핀 (6종)**: 바탈라(98), 바쿠나와(93), 아폴라키(90), 마야리(89), 시탄(91), 라망(83)
+  - **베트남 (5종)**: 락롱꾸언(94), 어우꺼(91), 탄 지옹(90), 선띤(89), 투이띤(88)
+  - **인도네시아 (5종)**: 냐이 로로 키둘(94), 세마르(96), 바타라 구루(97), 데위 스리(85), 가토카차(89)
+  - **태국·캄보디아 라마키엔 (8종)**: 하누만(95), 토사칸(94), 프라 람(93), 프라 매 토라니(92), 수판나마차(79), 인드라짓(91), 킨나리(76), 메칼라(87)
+- **동남아·중·한·일·북유럽·그리스 6대 신화 판테온 + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,464종** 완비, 자동 테스트 **39/39 통과**, PWA `sw.js` v88
+
 ## [6.1.0] - 2026-12-24 (Chinese Mythology, Taoist Immortals & Fengshen Pantheon +24 — 5 Major World Pantheons & Total 1,440 Bestiary)
 - **🐉 중국 신화 판테온 24종 추가 ([chinesePantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/chinesePantheonCatalog.js), 도감 `🐉 중국 신화 (24)` 필터)**:
   - **창세·삼황오제·태고 신격 (10종)**: 반고(100), 여와(98), 복희(95), 염제 신농(92), 황제 헌원(96), 공공(91), 축융(91), 과보(88), 후예(91), 항아(84)
