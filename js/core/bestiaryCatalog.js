@@ -1,13 +1,21 @@
-// NANIP World Omniverse Folklore, Mythic & Ars Goetia Bestiary Engine (v5.5.0)
-// 302 Original NANIP entries: European (60) + Asian/SEA Occult (120) + Ancient Myth/Dark/Cryptid (50) + Solomon 72 Demons (72).
+// NANIP World Omniverse Folklore, Mythic & Demon Legion Bestiary Engine (v5.6.0)
+// 1,302 Total Entries: European (60) + Asian/SEA Occult (120) + Ancient Myth/Dark/Cryptid (50) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
 import { inferRoleStats100, resolvePowerStage } from './powerScale.js?v=5.1.0';
 import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
+import { getDemonLegion1000, DEMON_LEGION_TIERS } from './demonLegion1000.js?v=5.6.0';
 
-export { SOLOMON_72_BESTIARY };
+export { SOLOMON_72_BESTIARY, getDemonLegion1000, DEMON_LEGION_TIERS };
+export const DEMON_LEGION_1000 = getDemonLegion1000();
 
 export const BESTIARY_CATEGORIES = [
-  { id: 'all', label: '🐉 전체 (302)' },
+  { id: 'all', label: '🐉 전체 (1,302)' },
   { id: 'solomon_72', label: '😈 솔로몬 72악마 (72)' },
+  { id: 'region_demon_legion', label: '🔥 하위 악마 군단 (1,000)' },
+  { id: 'demon_viscount', label: '🩸 자작 (100)' },
+  { id: 'demon_baron', label: '🗡️ 남작 (150)' },
+  { id: 'demon_knight', label: '🛡️ 기사단장 (200)' },
+  { id: 'demon_fiend', label: '🔥 하급 마족 (250)' },
+  { id: 'demon_imp', label: '👁️ 임프·사역마 (300)' },
   { id: 'region_east', label: '🏯 동양·동남아 (120)' },
   { id: 'region_west', label: '🏰 유럽 민담 (60)' },
   { id: 'region_world', label: '🌎 신화·다크·크립티드 (50)' },
@@ -1275,7 +1283,7 @@ export const WORLD_BESTIARY = RAW_WORLD_BESTIARY.map(([
   ability: `${signatureSkill} · ${tabooRule.split('.')[0]}`
 }));
 
-export const OMNIVERSE_BESTIARY = [...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY];
+export const OMNIVERSE_BESTIARY = [...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...DEMON_LEGION_1000];
 
 export function filterBestiary(category = 'all', query = '') {
   const q = String(query || '').trim().toLowerCase();
@@ -1283,7 +1291,8 @@ export function filterBestiary(category = 'all', query = '') {
     if (category === 'region_west' && c.region !== 'west') return false;
     else if (category === 'region_east' && c.region !== 'east') return false;
     else if (category === 'region_world' && c.region !== 'world') return false;
-    else if (category && !['all', 'region_west', 'region_east', 'region_world'].includes(category) && c.category !== category) return false;
+    else if (category === 'region_demon_legion' && c.region !== 'demon_legion') return false;
+    else if (category && !['all', 'region_west', 'region_east', 'region_world', 'region_demon_legion'].includes(category) && c.category !== category) return false;
     if (!q) return true;
     return [c.code, c.name, c.enName, c.origin, c.role, c.appearance, c.personality, c.signatureSkill, c.tabooRule]
       .join(' ')
@@ -1294,14 +1303,16 @@ export function filterBestiary(category = 'all', query = '') {
 
 export function buildBestiaryCodexPayload(creature) {
   if (!creature) return null;
-  const facName = creature.region === 'demon'
+  const facName = creature.region === 'demon_legion'
+    ? `🔥 ${creature.masterName || '솔로몬'} 직속 악마 군단`
+    : creature.region === 'demon'
     ? '😈 솔로몬 72악마 (아르스 고에티아)'
     : creature.region === 'east'
     ? '🏯 동양 신화·요괴'
     : creature.region === 'world'
     ? '🌎 고대 신화·크립티드'
     : '🐉 유럽 민담·신화 괴물';
-  const srcPrefix = creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
+  const srcPrefix = creature.region === 'demon_legion' ? '🔥 악마군단' : creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
   const sc = inferRoleStats100(creature.role, creature.powerStage, `${creature.ability} ${creature.origin}`);
   return {
     name: creature.name,
@@ -1313,7 +1324,7 @@ export function buildBestiaryCodexPayload(creature) {
     sampleQuote: '',
     ability: creature.ability,
     signatureSkill: creature.signatureSkill,
-    goal: creature.region === 'demon' ? `지옥 ${creature.legions || 30}군단의 권세를 행사하고 계약의 대가를 취함` : `${creature.origin} 전승의 금기와 본능을 실현`,
+    goal: creature.region === 'demon_legion' ? `${creature.masterName || '군주'}의 군단 명령을 집행하고 전공을 세움` : creature.region === 'demon' ? `지옥 ${creature.legions || 30}군단의 권세를 행사하고 계약의 대가를 취함` : `${creature.origin} 전승의 금기와 본능을 실현`,
     secret: creature.tabooRule,
     powerStage: creature.powerStage,
     stats6: sc.stats6,
@@ -1323,7 +1334,9 @@ export function buildBestiaryCodexPayload(creature) {
 
 export function buildBestiaryStudioDirective(creature) {
   if (!creature) return '';
-  const tag = creature.region === 'demon'
+  const tag = creature.region === 'demon_legion'
+    ? `🔥 하위 악마 군단 (${creature.masterName || '솔로몬'} 직속)`
+    : creature.region === 'demon'
     ? '😈 솔로몬 72악마'
     : creature.region === 'east'
     ? '🏯 동양 신화·요괴'

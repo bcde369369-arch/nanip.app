@@ -158,7 +158,7 @@ import {
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=5.5.0';
+} from './core/bestiaryCatalog.js?v=5.6.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2960,6 +2960,7 @@ function initEvents() {
   // ===== v4.2.0 ~ v4.3.0 Permanent NPC & Faction Codex Modal =====
   let codexTab = 'characters';
   let bestiaryCategory = 'all';
+  let bestiaryPageLimit = 48;
   let codexCache = createEmptyCodex();
   const codexCastSelected = new Set();
   let codexEditingId = null;
@@ -2985,12 +2986,14 @@ function initEvents() {
 
     if (codexTab === 'bestiary') {
       const items = filterBestiary(bestiaryCategory, q);
+      const visibleItems = items.slice(0, bestiaryPageLimit);
+      const remaining = Math.max(0, items.length - visibleItems.length);
       const ownedNames = new Set(codexCache.characters.map(c => c.name));
       const catBar = BESTIARY_CATEGORIES.map(cat =>
         `<button type="button" class="rewrite-btn ${bestiaryCategory === cat.id ? 'active-ai' : ''}" data-bcat="${escapeHtml(cat.id)}" style="padding:3px 9px; font-size:0.72rem;">${escapeHtml(cat.label)}</button>`
       ).join('');
-      const cardsHtml = items.length
-        ? items.map(m => {
+      const cardsHtml = visibleItems.length
+        ? visibleItems.map(m => {
             const pInfo = resolvePowerStage(m.powerStage, `${m.role} ${m.origin}`);
             const owned = ownedNames.has(m.name);
             return `
@@ -3013,20 +3016,33 @@ function initEvents() {
               </div>
             `;
           }).join('')
-        : '<div class="omen-box" style="margin:0; grid-column:1/-1;">검색 조건에 맞는 유럽 민담 괴물이 없습니다.</div>';
+        : '<div class="omen-box" style="margin:0; grid-column:1/-1;">검색 조건에 맞는 괴물·악마가 없습니다.</div>';
 
+      const loadMoreHtml = remaining > 0
+        ? `<div style="grid-column:1/-1; display:flex; justify-content:center; margin-top:4px;">
+            <button id="bestiaryLoadMoreBtn" type="button" class="btn btn-secondary" style="flex:0 0 auto; padding:7px 16px; font-size:0.78rem;">📜 더 보기 (+48종 · 남은 ${remaining.toLocaleString()}종 / 총 ${items.length.toLocaleString()}종)</button>
+          </div>`
+        : '';
+
+      const bulkCount = Math.min(visibleItems.length, 30);
       wrap.innerHTML = `
         <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
           <div style="display:flex; gap:5px; flex-wrap:wrap;">${catBar}</div>
-          <button id="bestiaryRecruitAllBtn" type="button" class="rewrite-btn" style="padding:3px 9px; font-size:0.71rem;" title="현재 보고 있는 괴물 목록을 내 인물 도감에 한꺼번에 영입">📦 현재 ${items.length}종 일괄 영입</button>
+          <button id="bestiaryRecruitAllBtn" type="button" class="rewrite-btn" style="padding:3px 9px; font-size:0.71rem;" title="현재 화면 상위 ${bulkCount}종을 내 인물 도감에 일괄 영입">📦 상위 ${bulkCount}종 일괄 영입 (검색 결과 ${items.length.toLocaleString()}종)</button>
         </div>
         ${cardsHtml}
+        ${loadMoreHtml}
       `;
       wrap.querySelectorAll('[data-bcat]').forEach(btn => {
         btn.addEventListener('click', () => {
           bestiaryCategory = btn.dataset.bcat || 'all';
+          bestiaryPageLimit = 48;
           renderNpcCodexUI();
         });
+      });
+      $('bestiaryLoadMoreBtn')?.addEventListener('click', () => {
+        bestiaryPageLimit += 48;
+        renderNpcCodexUI();
       });
       wrap.querySelectorAll('[data-brecruit]').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -3039,13 +3055,14 @@ function initEvents() {
         });
       });
       $('bestiaryRecruitAllBtn')?.addEventListener('click', async () => {
-        if (!items.length) return;
-        for (const m of items) {
+        const batch = visibleItems.slice(0, 30);
+        if (!batch.length) return;
+        for (const m of batch) {
           codexCache = upsertCodexCharacter(codexCache, buildBestiaryCodexPayload(m));
         }
         await saveCodex(codexCache);
         renderNpcCodexUI();
-        showToast(`📦 동서양 괴물 ${items.length}종이 내 영구 도감에 일괄 영입되었습니다!`);
+        showToast(`📦 괴물·악마 ${batch.length}종이 내 영구 도감에 일괄 영입되었습니다!`);
       });
       wrap.querySelectorAll('[data-bstudio]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3062,7 +3079,7 @@ function initEvents() {
         btn.addEventListener('click', () => {
           const m = OMNIVERSE_BESTIARY.find(x => x.id === btn.dataset.bgame);
           if (!m || !livingWorld10k || !currentState) return;
-          const facLabel = m.region === 'demon' ? '😈 솔로몬 72악마' : m.region === 'east' ? '🏯 동양 신화·요괴' : m.region === 'world' ? '🌎 고대 신화·크립티드' : '🐉 유럽 민담·신화 괴물';
+          const facLabel = m.region === 'demon_legion' ? `🔥 ${m.masterName || '솔로몬'} 직속 군단` : m.region === 'demon' ? '😈 솔로몬 72악마' : m.region === 'east' ? '🏯 동양 신화·요괴' : m.region === 'world' ? '🌎 고대 신화·크립티드' : '🐉 유럽 민담·신화 괴물';
           const locs = currentWorld ? getWorldLocations(currentWorld) : [];
           const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
           const created = addCustomNpcTo10k(livingWorld10k, {

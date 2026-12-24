@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '5.5.0';
+export const NANIP_PLATFORM_VERSION = '5.6.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,12 +55,12 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 괴물·악마 백과 (Bestiary 302종: 솔로몬 72악마 + 동양·동남아 120 + 유럽 60 + 신화/크립티드 50)',
-    version: 'v5.5.0',
+    name: '전 세계 옴니버스 괴물·악마 백과 (Bestiary 1,302종: 솔로몬 72악마 + 직속 하위 1,000군단 + 세계 230종)',
+    version: 'v5.6.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/npcCodex.js'],
-    summary: '솔로몬 72악마(아르스 고에티아 제1위 바알~제72위 안드로말리우스 전원, 작위·군단 수·인장 금기 완비) + 유럽 민담 60종 + 동양·동남아 120종 + 고대 신화·다크 판타지·크립티드 50종 = 총 302종 완비.',
-    nextUpdate: '솔로몬 72악마 직속 하위 계급 1,000종 악마 군단 절차 생성 엔진'
+    files: ['js/core/bestiaryCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js', 'js/core/npcCodex.js'],
+    summary: '솔로몬 72악마 전원 + 직속 하위 5대 계급 1,000종 악마 군단(자작 100·남작 150·기사단장 200·하급 마족 250·임프 300, 중복 0% 고유명) + 유럽 60 + 동양·동남아 120 + 신화/다크/크립티드 50 = 총 1,302종 쾌속 페이지네이션 지원.',
+    nextUpdate: '천계 72대천사·세라핌 & SF 외계 종족 백과 확장 팩'
   },
   {
     id: 'game-brain',
