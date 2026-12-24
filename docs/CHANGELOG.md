@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.0] - 2026-12-24 (Japanese Hyakki Yagyo Yokai, Tsukumogami & Urban Legends +24 — Total 1,488 Omniverse Bestiary)
+- **👺 일본 백귀야행 요괴 24종 추가 ([yokaiHyakkiCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/yokaiHyakkiCatalog.js), 도감 `👺 일본 백귀야행 요괴 (24)` 필터)**:
+  - **거대·3대 대요괴·원령 (7종)**: 가샤도쿠로(81), 우미보즈(79), 다이다라봇치(88), 오타케마루(87), 이바라키도지(75), 츠치구모(74), 스토쿠 원령(89)
+  - **동물·자연 요괴 (6종)**: 카마이타치(60), 네코마타(67), 바케네코(56), 바케다누키(58), 오쿠리이누(52), 아마비에(64)
+  - **쓰쿠모가미·가택·괴담 (11종)**: 자시키와라시(62), 카사오바케(36), 잇탄모멘(48), 와뉴도(66), 모쿠모쿠렌(45), 비와보쿠보쿠(42), 아카나메(28), 오니비(44), 야마우바(63), 쿠치사케온나(59), 하치샤쿠사마(70)
+- 총 **1,488종** 전수 스키마 무결성 검사 및 자동 테스트 **39/39 통과**, PWA `sw.js` v89
+
 ## [6.2.0] - 2026-12-24 (Southeast Asian Mythology Pantheon & Epic Heroes +24 — 6 Major World Pantheons & Total 1,464 Bestiary)
 - **🌺 동남아시아 신화 판테온 24종 추가 ([seaPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/seaPantheonCatalog.js), 도감 `🌺 동남아 신화 (24)` 필터)**:
   - **필리핀 (6종)**: 바탈라(98), 바쿠나와(93), 아폴라키(90), 마야리(89), 시탄(91), 라망(83)
