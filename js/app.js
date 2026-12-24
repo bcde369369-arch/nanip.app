@@ -115,7 +115,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=6.8.0';
+} from './core/engineRegistry.js?v=6.9.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -158,7 +158,7 @@ import {
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=6.8.0';
+} from './core/bestiaryCatalog.js?v=6.9.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
