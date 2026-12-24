@@ -114,7 +114,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.5.0';
+} from './core/engineRegistry.js?v=4.6.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -132,12 +132,14 @@ import {
   importCodexJson,
   renderCodexRelationGraphSvg,
   renderCharacterProfileCardSvg
-} from './core/npcCodex.js?v=4.5.0';
+} from './core/npcCodex.js?v=4.6.0';
 import {
   resolvePowerStage,
   inferRoleStats100,
-  formatUnifiedStatsCompact
-} from './core/powerScale.js?v=4.5.0';
+  formatUnifiedStatsCompact,
+  simulateDuel1v1,
+  getBreakthroughInfo
+} from './core/powerScale.js?v=4.6.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2462,6 +2464,14 @@ function renderGame() {
   const xp = s.xp || 0;
   const xpNeed = getXpToNextLevel(level);
   $('levelGoldLabel').textContent = `Lv.${level} · ${s.gold ?? 120}G`;
+  const pStage = Math.max(1, Math.min(100, Number(s.powerStage) || (10 + (level - 1) * 8)));
+  const pRealm = resolvePowerStage(pStage, `${s.originName || ''} ${s.roleName || ''}`);
+  if ($('playerRealmBadge')) $('playerRealmBadge').textContent = `⚖️ ${pRealm.badge}`;
+  const btInfo = getBreakthroughInfo(pStage, `${s.originName || ''} ${s.roleName || ''}`);
+  if ($('playerBreakthroughBtn')) {
+    $('playerBreakthroughBtn').textContent = btInfo.eventName;
+    $('playerBreakthroughBtn').disabled = isBusy || pStage >= 100;
+  }
   $('hpVal').textContent = `${s.hp} / ${maxHp}`;
   $('hpBar').style.width = `${Math.round((s.hp / maxHp) * 100)}%`;
   $('mpName').textContent = w.mpLabel;
@@ -2943,6 +2953,62 @@ function initEvents() {
     const wrap = $('codexListWrap');
     if (!wrap) return;
     const q = ($('codexSearchInput')?.value || '').trim().toLowerCase();
+
+    if (codexTab === 'duel') {
+      const chars = codexCache.characters;
+      if (chars.length < 2) {
+        wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">1:1 모의 대결을 진행하려면 도감에 캐릭터가 최소 2명 이상 필요합니다. [➕ 새 캐릭터 생성]으로 캐릭터를 추가해 보세요!</div>';
+        updateMultiSummonBtn();
+        return;
+      }
+      const opts = (selIdx) => chars.map((c, idx) => `<option value="${escapeHtml(c.id)}" ${idx === selIdx ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.role)})</option>`).join('');
+      wrap.innerHTML = `
+        <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center;">
+            <select id="duelCharASelect" style="padding:7px 10px; font-size:0.82rem;">${opts(0)}</select>
+            <strong style="color:var(--gold-bright);">VS</strong>
+            <select id="duelCharBSelect" style="padding:7px 10px; font-size:0.82rem;">${opts(1)}</select>
+          </div>
+          <div id="duelResultBox" class="omen-box" style="margin:0; font-size:0.78rem; line-height:1.6;"></div>
+        </div>
+      `;
+      const renderDuelCalc = () => {
+        const a = chars.find(x => x.id === $('duelCharASelect')?.value) || chars[0];
+        const b = chars.find(x => x.id === $('duelCharBSelect')?.value) || chars[1];
+        const sim = simulateDuel1v1(a, b);
+        const box = $('duelResultBox');
+        if (!box) return;
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
+            <span style="color:#93c5fd;">${escapeHtml(a.name)} (${sim.winRateA}%)</span>
+            <span style="color:#fda4af;">${escapeHtml(b.name)} (${sim.winRateB}%)</span>
+          </div>
+          <div class="bar-track" style="height:10px; display:flex; overflow:hidden; margin-bottom:8px;">
+            <div style="width:${sim.winRateA}%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+            <div style="width:${sim.winRateB}%; background:linear-gradient(90deg,#f43f5e,#fb7185);"></div>
+          </div>
+          <div><b>⚖️ 경지 비교:</b> ${escapeHtml(sim.infoA.badge)} vs ${escapeHtml(sim.infoB.badge)}</div>
+          <div><b>🔄 4대 힘 상성:</b> <span style="color:var(--gold-bright);">${escapeHtml(sim.counter.label)}</span> — ${escapeHtml(sim.counter.reason)}</div>
+          <div><b>📊 강점/약점:</b> ${escapeHtml(a.name)} [강:${sim.diagA.strongest.name}(${sim.diagA.strongest.val}) / 약:${sim.diagA.weakest.name}(${sim.diagA.weakest.val})] · ${escapeHtml(b.name)} [강:${sim.diagB.strongest.name}(${sim.diagB.strongest.val}) / 약:${sim.diagB.weakest.name}(${sim.diagB.weakest.val})]</div>
+          <div style="margin-top:5px; color:#6ee7b7;">💡 ${escapeHtml(sim.summary)}</div>
+          ${sim.gapRule.isAbsoluteGap ? `<div style="margin-top:4px; color:#fda4af; font-weight:700;">⚠️ 절대 경지 격차 (${sim.gapRule.gap}단계 차이) 감지!</div>` : ''}
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button id="injectDuelToStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:5px 11px; font-size:0.75rem;">✍️ 이 1:1 대결 구도로 이번 화 집필 투입</button>
+          </div>
+        `;
+        $('injectDuelToStudioBtn')?.addEventListener('click', () => {
+          const noteEl = $('authorDirectionNote');
+          if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${sim.writeDirective}` : sim.writeDirective;
+          $('npcCodexModal')?.classList.add('hidden');
+          showToast(`⚔️ ${a.name} vs ${b.name} 1:1 격전 구도가 작가 지시 메모에 투입되었습니다!`);
+        });
+      };
+      $('duelCharASelect')?.addEventListener('change', renderDuelCalc);
+      $('duelCharBSelect')?.addEventListener('change', renderDuelCalc);
+      renderDuelCalc();
+      updateMultiSummonBtn();
+      return;
+    }
 
     if (codexTab === 'graph') {
       const graphSvg = renderCodexRelationGraphSvg(codexCache.characters, 660, 380);
@@ -3455,6 +3521,22 @@ function initEvents() {
       btn.disabled = false;
       btn.textContent = orig;
     }
+  });
+
+  $('playerBreakthroughBtn')?.addEventListener('click', async () => {
+    if (!currentState || !currentWorld || isBusy) return;
+    const curStage = Math.max(1, Math.min(100, Number(currentState.powerStage) || (10 + ((currentState.level || 1) - 1) * 8)));
+    const bt = getBreakthroughInfo(curStage, `${currentState.originName || ''} ${currentState.roleName || ''}`);
+    currentState.powerStage = bt.nextStage;
+    if (livingWorld10k) {
+      const locs = getWorldLocations(currentWorld);
+      const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
+      injectPlayerRumor(livingWorld10k, curLocIdx, `${currentState.playerName}이(가) ${bt.eventName}로 ${bt.nextBadge}에 도달했다는 소문`);
+    }
+    await handleAction(
+      `[${bt.eventName} 도전] 현재 ${bt.currentBadge}의 한계를 깨부수고 ${bt.nextBadge}(으)로 대경지 돌파를 감행한다!`,
+      { stat: 'ARC', dc: bt.dc, tag: 'breakthrough' }
+    );
   });
 
   $('openCodexTopBtn')?.addEventListener('click', () => {

@@ -1030,7 +1030,16 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
   assert.ok(cardSvg.startsWith('<svg') && cardSvg.includes('우솔') && cardSvg.includes('청색 도포'));
 });
 
-import { OMNIVERSE_REALMS, resolvePowerStage, inferRoleStats100, computePowerGapRule } from '../js/core/powerScale.js';
+import {
+  OMNIVERSE_REALMS,
+  resolvePowerStage,
+  inferRoleStats100,
+  computePowerGapRule,
+  evaluateSystemCounter,
+  diagnoseStatProfile,
+  simulateDuel1v1,
+  getBreakthroughInfo
+} from '../js/core/powerScale.js';
 import { ORIGINS } from '../js/worlds.js';
 
 test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 6-stats, power gaps, and 6th Origin', () => {
@@ -1050,4 +1059,23 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
 
   assert.equal(ORIGINS.length, 6);
   assert.ok(ORIGINS.some(o => o.id === 'cosmic'));
+
+  // Verify v4.6.0 4-System Counter Matrix, 1v1 Duel Simulator & Breakthrough Engine
+  assert.equal(evaluateSystemCounter('murim', 'magic').advantage, 'A');
+  assert.equal(evaluateSystemCounter('magic', 'scifi').advantage, 'A');
+  assert.equal(evaluateSystemCounter('scifi', 'cosmic').advantage, 'A');
+  assert.equal(evaluateSystemCounter('cosmic', 'murim').advantage, 'A');
+
+  const duel = simulateDuel1v1(
+    { name: '우솔', role: '검객', powerStage: 67 },
+    { name: '석오빈', role: '고대 외신(Outer God)', powerStage: 95 }
+  );
+  assert.equal(duel.winRateA + duel.winRateB, 100);
+  assert.ok(duel.winRateB > duel.winRateA);
+  assert.equal(duel.gapRule.isAbsoluteGap, true);
+  assert.ok(duel.writeDirective.includes('1:1 격전 구도'));
+
+  const bt = getBreakthroughInfo(60, '무협');
+  assert.equal(bt.nextStage, 65);
+  assert.ok(bt.eventName.includes('천겁'));
 });

@@ -1,6 +1,6 @@
 // NANIP Permanent NPC & Faction Codex Engine (v4.5.0)
 // Stores ultra-detailed 9-field character profiles, unified 100-stage ranks & 6 stats, factions, and compressed portrait images in IndexedDB.
-import { inferRoleStats100, resolvePowerStage, formatUnifiedStatsCompact, computePowerGapRule } from './powerScale.js?v=4.5.0';
+import { inferRoleStats100, resolvePowerStage, formatUnifiedStatsCompact, computePowerGapRule } from './powerScale.js?v=4.6.0';
 
 const CODEX_DB_NAME = 'nanip_codex_db_v1';
 const CODEX_STORE = 'codex';

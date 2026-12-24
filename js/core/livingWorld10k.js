@@ -1,5 +1,5 @@
 // Living World 10K Cognitive NPC Engine (v4.5.0)
-import { inferRoleStats100 } from './powerScale.js?v=4.5.0';
+import { inferRoleStats100 } from './powerScale.js?v=4.6.0';
 // 10,000 Independent Autonomous NPCs with:
 // - GOAP (Goal-Oriented Action Planning: Revenge, Trade Empire, Martial Ascension, Survival)
 // - Relationship & Butterfly Vendetta Graph (Allies avenge slain comrades by hunting killers)

@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.5.0';
+export const NANIP_PLATFORM_VERSION = '4.6.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (19)' },
@@ -45,12 +45,12 @@ export const NANIP_ENGINES = [
   {
     id: 'omniverse-power-scale',
     category: 'game',
-    name: '100단계 옴니버스 경지 & 통합 6대 능력치 엔진',
-    version: 'v4.5.0',
+    name: '100단계 경지 · 4대 힘 상성 · 1:1 VS 시뮬레이터 · 대경지 돌파',
+    version: 'v4.6.0',
     status: 'active',
     files: ['js/core/powerScale.js', 'js/worlds.js'],
-    summary: '무협·마법·기계/외계·다크/코즈믹 호러를 10대 대경지(F~EX) × 10성 = 100단계(Lv.1~100)와 통합 6대 능력치(PWR/AGI/VIT/ARC/SNS/INF, 각 1~100)로 완전 통일. 15단계+ 절대 경지 격차 보호 규칙 및 6번째 심연·인외 기원 지원.',
-    nextUpdate: '전투 승리 시 경지 경험치 자동 축적 및 대경지 돌파(천겁/마력 승급) 이벤트'
+    summary: '100단계(10×10) 전 장르 경지 + 통합 6대 능력치(1~100) + 4대 힘 체계 상성 매트릭스(무협>마법>기계·외계>코즈믹>무협, +8%) + 도감 내 1:1 VS 승률·강점/약점 시뮬레이터 + TRPG 대경지 돌파(천겁/서클/오버클럭/심연각성) 지원.',
+    nextUpdate: '다대다(세력 vs 세력) 대규모 전쟁 승률 시뮬레이터 및 고유 칭호 각성 효과'
   },
   {
     id: 'game-brain',

@@ -404,6 +404,10 @@
           <span>캐릭터 상태</span>
           <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
         </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <span id="playerRealmBadge" class="dna-tag" style="font-size:0.7rem;">⚖️ 15단계 · E급 (삼류 5성)</span>
+          <button id="playerBreakthroughBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 8px; font-size:0.69rem;" title="D20 천겁·경지 돌파 판정에 도전해 상위 경지로 승급">⚡ 대경지 돌파</button>
+        </div>
         <div class="stat-row">
           <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
           <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
@@ -1294,6 +1298,7 @@
         <button type="button" class="pill-btn active-ai codex-tab-btn" data-ctab="characters">👤 인물 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="graph">🕸️ 관계도</button>
+        <button type="button" class="pill-btn codex-tab-btn" data-ctab="duel">⚔️ 1:1 대결</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="favorites">⭐ 즐겨찾기</button>
         <select id="codexArtStyleSelect" class="pill-btn" style="padding:4px 8px; font-size:0.73rem;" title="AI 초상화 생성 시 적용할 일러스트 화풍">
           <option value="webnovel">✨ 웹소설 반실사</option>
@@ -1316,9 +1321,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v450') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v460') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v450', '1');
+        localStorage.setItem('nanip_sw_reset_v460', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1338,6 +1343,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.5.0"></script>
+  <script type="module" src="./js/app.js?v=4.6.0"></script>
 </body>
 </html>

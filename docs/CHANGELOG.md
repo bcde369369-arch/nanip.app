@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.6.0] - 2026-12-24 (4-System Power Counter Matrix, 1v1 VS Duel Simulator, Strength/Weakness Diagnostics & TRPG Breakthrough)
+- **🔄 4대 힘 체계 상성 매트릭스 (`POWER_SYSTEMS`, `evaluateSystemCounter`)**: `⚔️ 무협 > ✨ 마법 > 🤖 기계·외계 > 👁️ 다크·코즈믹 > ⚔️ 무협` (+8% 전술 보정)으로 다중 장르 전투에 전략적 역전 요소 부여
+- **⚔️ 도감 `1:1 대결` 시뮬레이터 (`simulateDuel1v1`, `diagnoseStatProfile`)**: 도감 캐릭터 2명을 골라 100단계 경지 격차·6대 능력치 강점/약점·4대 상성을 정밀 계산해 승률 바(%)를 시각화하고 **`✍️ 이 1:1 대결 구도로 이번 화 집필 투입`** 원클릭 연동
+- **⚡ TRPG `대경지 돌파` 도전 (`getBreakthroughInfo`, `#playerBreakthroughBtn`)**: 캐릭터 상태창에 공식 100단계 경지 배지와 장르별 돌파 버튼(`⚡ 천겁·심마 돌파` / `✨ 서클 공명` / `🔋 코어 오버클럭` / `👁️ 심연 각성`) 추가 + 10,000 NPC 세계 소문 자동 전파
+- PWA `sw.js` v72, 자동 테스트 **38/38 통과**
+
 ## [4.5.0] - 2026-12-24 (100-Stage Omniverse Power Scale & Unified 6-Stat System)
 - **⚖️ 100단계 옴니버스 경지 환산 엔진 (`js/core/powerScale.js`)**: `10대 대경지(F~EX) × 10성(1~10성) = Lv.1~100`으로 무협(범인~등선)·마법(견습~창세 신격)·기계/외계(드론~차원 지배자)·다크/코즈믹(망령~고대 외신)을 단일 잣대로 완벽 통일
 - **📊 통합 6대 능력치 (`PWR · AGI · VIT · ARC · SNS · INF`, 각 1~100) 전 시스템 통일**: 영구 NPC 도감(편집 가능)·10,000 NPC 세계·다중 일괄 캐스팅 프롬프트에 공식 100단계 경지 배지와 6대 능력치 자동 산출·표시

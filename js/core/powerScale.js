@@ -102,3 +102,110 @@ export function computePowerGapRule(stageA = 15, stageB = 15) {
 export function formatUnifiedStatsCompact(stats = {}) {
   return `무력 ${stats.PWR || 10} · 기동 ${stats.AGI || 10} · 내구 ${stats.VIT || 10} · 이능 ${stats.ARC || 10} · 감각 ${stats.SNS || 10} · 영향 ${stats.INF || 10}`;
 }
+
+// 4-System Omniverse Power Counter Matrix (v4.6.0)
+// murim > magic > scifi > cosmic > murim (+8% tactical counter bonus)
+export const POWER_SYSTEMS = {
+  murim: { id: 'murim', label: '⚔️ 무협', beats: 'magic', reason: '초고속 근접 돌파로 영창·마탑을 압박', breakthrough: '⚡ 천겁·심마 돌파' },
+  magic: { id: 'magic', label: '✨ 마법', beats: 'scifi', reason: '법칙·결계 왜곡으로 기계·연산 체계를 무력화', breakthrough: '✨ 서클 공명 승급' },
+  scifi: { id: 'scifi', label: '🤖 기계·외계', beats: 'cosmic', reason: '정신 오염 면역·정밀 광학 분석으로 인식 공포를 차단', breakthrough: '🔋 코어 오버클럭' },
+  cosmic: { id: 'cosmic', label: '👁️ 다크·코즈믹', beats: 'murim', reason: '심마·이성 침식으로 무인의 정신 수양을 붕괴', breakthrough: '👁️ 심연 각성 돌파' }
+};
+
+export function detectPowerSystem(text = '') {
+  const s = String(text || '');
+  if (/외신|심연|마왕|악마|원령|유령|괴물|코즈믹|COSMIC|흡혈|타락|사신|사이코|혈족/i.test(s)) return 'cosmic';
+  if (/해커|드론|로봇|안드로이드|기계|외계|SCI|사이버|정비|MECHA|ALIEN/i.test(s)) return 'scifi';
+  if (/마법|서클|연금|네크로|정령|성직|기사|FANTASY|마도|팔라딘|위저드/i.test(s)) return 'magic';
+  return 'murim';
+}
+
+export function evaluateSystemCounter(sysA, sysB) {
+  const a = POWER_SYSTEMS[sysA] || POWER_SYSTEMS.murim;
+  const b = POWER_SYSTEMS[sysB] || POWER_SYSTEMS.murim;
+  if (a.beats === b.id) {
+    return { advantage: 'A', bonusPct: 8, label: `${a.label} > ${b.label} (+8%)`, reason: a.reason };
+  }
+  if (b.beats === a.id) {
+    return { advantage: 'B', bonusPct: 8, label: `${b.label} > ${a.label} (+8%)`, reason: b.reason };
+  }
+  return { advantage: 'none', bonusPct: 0, label: '상성 대등 (0%)', reason: '순수 경지와 6대 능력치 정면 승부' };
+}
+
+const STAT_KO_NAMES = { PWR: '무력', AGI: '기동', VIT: '내구', ARC: '이능', SNS: '감각', INF: '영향력' };
+
+export function diagnoseStatProfile(stats6 = {}) {
+  const entries = Object.entries(STAT_KO_NAMES).map(([k, name]) => ({ key: k, name, val: Number(stats6[k]) || 10 }));
+  const sorted = [...entries].sort((a, b) => b.val - a.val);
+  const cp = entries.reduce((acc, e) => acc + e.val, 0);
+  return {
+    cp,
+    strongest: sorted[0],
+    weakest: sorted[sorted.length - 1]
+  };
+}
+
+export function getBreakthroughInfo(rawStage = 15, systemHint = '') {
+  const sysId = POWER_SYSTEMS[systemHint] ? systemHint : detectPowerSystem(systemHint);
+  const sys = POWER_SYSTEMS[sysId];
+  const cur = resolvePowerStage(rawStage, sysId);
+  const nextStage = Math.min(100, cur.stage + 5);
+  const nextInfo = resolvePowerStage(nextStage, sysId);
+  const dc = Math.min(19, 11 + Math.floor(cur.stage / 14));
+  return {
+    currentStage: cur.stage,
+    nextStage,
+    currentBadge: cur.badge,
+    nextBadge: nextInfo.badge,
+    eventName: sys.breakthrough,
+    systemLabel: sys.label,
+    dc
+  };
+}
+
+export function simulateDuel1v1(charA = {}, charB = {}) {
+  const scA = inferRoleStats100(charA.role || '', charA.powerStage || 0, `${charA.ability || ''} ${charA.appearance || ''}`);
+  const scB = inferRoleStats100(charB.role || '', charB.powerStage || 0, `${charB.ability || ''} ${charB.appearance || ''}`);
+  const stageA = charA.powerStage || scA.powerStage;
+  const stageB = charB.powerStage || scB.powerStage;
+  const statsA = charA.stats6 || scA.stats6;
+  const statsB = charB.stats6 || scB.stats6;
+  const infoA = resolvePowerStage(stageA, `${charA.role || ''} ${charA.ability || ''}`);
+  const infoB = resolvePowerStage(stageB, `${charB.role || ''} ${charB.ability || ''}`);
+  const sysA = detectPowerSystem(`${charA.role || ''} ${charA.ability || ''} ${charA.faction || ''}`);
+  const sysB = detectPowerSystem(`${charB.role || ''} ${charB.ability || ''} ${charB.faction || ''}`);
+  const counter = evaluateSystemCounter(sysA, sysB);
+  const diagA = diagnoseStatProfile(statsA);
+  const diagB = diagnoseStatProfile(statsB);
+  const gapRule = computePowerGapRule(stageA, stageB);
+
+  let effA = diagA.cp * (1 + stageA * 0.012);
+  let effB = diagB.cp * (1 + stageB * 0.012);
+  if (counter.advantage === 'A') effA *= 1.08;
+  if (counter.advantage === 'B') effB *= 1.08;
+
+  const ratio = effA / Math.max(1, effA + effB);
+  const winRateA = Math.max(3, Math.min(97, Math.round(ratio * 100)));
+  const winRateB = 100 - winRateA;
+  const favorite = winRateA >= winRateB ? (charA.name || 'A') : (charB.name || 'B');
+  const underdog = winRateA >= winRateB ? (charB.name || 'B') : (charA.name || 'A');
+  const favDiag = winRateA >= winRateB ? diagA : diagB;
+  const underDiag = winRateA >= winRateB ? diagB : diagA;
+
+  const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${counter.label} · ${underdog}의 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val})을 ${underdog}의 강점(${underDiag.strongest.name} ${underDiag.strongest.val})으로 공략`;
+  const writeDirective =
+    `[⚔️ 1:1 격전 구도: ${charA.name}(${infoA.badge}) vs ${charB.name}(${infoB.badge})]\n` +
+    `- 예상 승률: ${charA.name} ${winRateA}% vs ${charB.name} ${winRateB}% | 상성: ${counter.label} (${counter.reason})\n` +
+    `- ${charA.name} 강점/약점: ${diagA.strongest.name}(${diagA.strongest.val}) / ${diagA.weakest.name}(${diagA.weakest.val})\n` +
+    `- ${charB.name} 강점/약점: ${diagB.strongest.name}(${diagB.strongest.val}) / ${diagB.weakest.name}(${diagB.weakest.val})\n` +
+    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
+
+  return {
+    winRateA, winRateB,
+    stageA, stageB, infoA, infoB,
+    statsA, statsB,
+    sysA: POWER_SYSTEMS[sysA], sysB: POWER_SYSTEMS[sysB],
+    counter, diagA, diagB, gapRule,
+    summary, writeDirective
+  };
+}
