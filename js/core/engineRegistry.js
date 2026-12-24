@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '6.3.0';
+export const NANIP_PLATFORM_VERSION = '6.4.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,11 +55,11 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·요괴·악마 백과 (Bestiary 1,488종: 6대 신화 + 일본 백귀야행 + 솔로몬 1,072악마 + 세계 230종)',
-    version: 'v6.3.0',
+    name: '전 세계 옴니버스 신화·괴물·요괴·악마 백과 (Bestiary 1,588종: 6대 신화 + 일본 요괴 124 + 솔로몬 1,072악마 + 세계 230종)',
+    version: 'v6.4.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
-    summary: '일본 백귀야행·쓰쿠모가미·도시전설 24종(가샤도쿠로·우미보즈·오타케마루·카마이타치·네코마타·자시키와라시·카사오바케·쿠치사케온나·하치샤쿠사마 등) + 6대 신화 판테온(162종) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,488종 완비.',
+    files: ['js/core/bestiaryCatalog.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
+    summary: '일본 하급 요괴 100종(F~C급 도구·산길·물가·폐가 4대 생태, 중복 0% 고유명) + 백귀야행 24 + 6대 신화 판테온(162종) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,588종 완비.',
     nextUpdate: '이집트 신화(라·아누비스·오시리스) & 인도 힌두 신화(시바·비슈누·인드라) 판테온 확장 팩'
   },
   {

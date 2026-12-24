@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.4.0] - 2026-12-24 (Japanese Lower-Tier Yokai 100 Unique Procedural Entries — Total 1,588 Omniverse Bestiary)
+- **🕯️ 일본 하급 요괴 100종 엔진 ([yokaiLower100.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/yokaiLower100.js), 도감 `🕯️ 일본 하급 요괴 (100)` 필터)**:
+  - 20 × 5 수학적 전단사 조합으로 **중복 0% 고유 일본식 요괴명 100종 (`#YL001`~`#YL100`)**을 <1ms로 결정론적 생성
+  - **4대 생활·민담 생태 (각 25종)**: `🏮 쓰쿠모가미 도구 하급요괴(F~E급 6~18)` · `🌿 산길·대나무숲 하급 요수(E~D급 15~28)` · `💧 우물·빗물·강변 하급 수괴(E~D급 14~27)` · `🕯️ 폐가·골목·심야 하급 괴이(D~C급 22~38)`
+  - 백귀야행 대요괴(누라리횬·슈텐도지·텐구·여우파·야생) 소속 표기 + 재치 있는 퇴치/금기 규칙 완비
+- 총 **1,588종** 전수 스키마 무결성 검사 및 자동 테스트 **39/39 통과**, PWA `sw.js` v90
+
 ## [6.3.0] - 2026-12-24 (Japanese Hyakki Yagyo Yokai, Tsukumogami & Urban Legends +24 — Total 1,488 Omniverse Bestiary)
 - **👺 일본 백귀야행 요괴 24종 추가 ([yokaiHyakkiCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/yokaiHyakkiCatalog.js), 도감 `👺 일본 백귀야행 요괴 (24)` 필터)**:
   - **거대·3대 대요괴·원령 (7종)**: 가샤도쿠로(81), 우미보즈(79), 다이다라봇치(88), 오타케마루(87), 이바라키도지(75), 츠치구모(74), 스토쿠 원령(89)

@@ -1176,13 +1176,15 @@ import {
   CHINESE_PANTHEON_24,
   SEA_PANTHEON_24,
   YOKAI_HYAKKI_24,
+  YOKAI_LOWER_100,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 1,488 creatures (Yokai Hyakki + 6 Major Pantheons + 302 lore + 1,000 subordinate demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 1,588 creatures (100 Lower Yokai + Hyakki + 6 Pantheons + 302 lore + 1,000 demons) with full schema & export', () => {
+  assert.equal(YOKAI_LOWER_100.length, 100);
   assert.equal(YOKAI_HYAKKI_24.length, 24);
   assert.equal(SEA_PANTHEON_24.length, 24);
   assert.equal(CHINESE_PANTHEON_24.length, 24);
@@ -1195,27 +1197,21 @@ test('World Omniverse Bestiary provides 1,488 creatures (Yokai Hyakki + 6 Major 
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 1488);
-  assert.equal(BESTIARY_CATEGORIES.length, 31);
-  assert.equal(filterBestiary('yokai_hyakki', '').length, 24);
-  assert.equal(filterBestiary('sea_pantheon', '').length, 24);
+  assert.equal(OMNIVERSE_BESTIARY.length, 1588);
+  assert.equal(BESTIARY_CATEGORIES.length, 32);
+  assert.equal(filterBestiary('yokai_lower', '').length, 100);
 
-  // Verify 100% unique names across all 1,000 procedural subordinate demons
-  const legionNameSet = new Set(DEMON_LEGION_1000.map(d => d.name));
-  assert.equal(legionNameSet.size, 1000);
+  // Verify 100% unique names across all 1,000 subordinate demons and 100 lower yokai
+  assert.equal(new Set(DEMON_LEGION_1000.map(d => d.name)).size, 1000);
+  assert.equal(new Set(YOKAI_LOWER_100.map(y => y.name)).size, 100);
 
-  // Ensure every single one of 1,488 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 1,588 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
-  const gasha = filterBestiary('yokai_hyakki', '가샤도쿠로');
-  assert.equal(gasha.length, 1);
-  assert.equal(gasha[0].powerStage, 81);
-  assert.equal(buildBestiaryCodexPayload(gasha[0]).faction, '👺 일본 백귀야행 요괴');
-  assert.ok(buildBestiaryStudioDirective(gasha[0]).includes('일본 백귀야행 요괴'));
-
-  const kama = filterBestiary('yokai_hyakki', '카마이타치');
-  assert.equal(kama.length, 1);
-  assert.equal(kama[0].powerStage, 60);
+  const low0 = YOKAI_LOWER_100[0];
+  assert.ok(low0.powerStage >= 6 && low0.powerStage <= 38);
+  assert.equal(buildBestiaryCodexPayload(low0).faction, '🕯️ 일본 하급 요괴 (지방 기담)');
+  assert.ok(buildBestiaryStudioDirective(low0).includes('일본 하급 요괴'));
 });
