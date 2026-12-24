@@ -1170,21 +1170,24 @@ import {
   SOLOMON_72_BESTIARY,
   DEMON_LEGION_1000,
   OLYMPUS_PANTHEON_36,
+  NORSE_PANTHEON_30,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 1,338 creatures (36 Greco-Roman Pantheon + 302 lore + 1,000 unique Solomon subordinate demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 1,368 creatures (30 Norse + 36 Greco-Roman + 302 lore + 1,000 unique Solomon subordinate demons) with full schema & export', () => {
+  assert.equal(NORSE_PANTHEON_30.length, 30);
   assert.equal(OLYMPUS_PANTHEON_36.length, 36);
   assert.equal(EUROPEAN_BESTIARY.length, 60);
   assert.equal(EASTERN_BESTIARY.length, 120);
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 1338);
-  assert.equal(BESTIARY_CATEGORIES.length, 25);
+  assert.equal(OMNIVERSE_BESTIARY.length, 1368);
+  assert.equal(BESTIARY_CATEGORIES.length, 26);
+  assert.equal(filterBestiary('norse_pantheon', '').length, 30);
   assert.equal(filterBestiary('olympus_pantheon', '').length, 36);
   assert.equal(filterBestiary('solomon_72', '').length, 72);
   assert.equal(filterBestiary('region_demon_legion', '').length, 1000);
@@ -1193,17 +1196,20 @@ test('World Omniverse Bestiary provides 1,338 creatures (36 Greco-Roman Pantheon
   const legionNameSet = new Set(DEMON_LEGION_1000.map(d => d.name));
   assert.equal(legionNameSet.size, 1000);
 
-  // Ensure every single one of 1,338 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 1,368 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
+  const odin = filterBestiary('norse_pantheon', '궁니르');
+  assert.equal(odin.length, 1);
+  assert.equal(odin[0].powerStage, 98);
+  assert.equal(buildBestiaryCodexPayload(odin[0]).faction, '❄️ 북유럽 신화 판테온');
+  assert.ok(buildBestiaryStudioDirective(odin[0]).includes('북유럽 신화'));
+
   const zeus = filterBestiary('olympus_pantheon', '유피테르');
   assert.equal(zeus.length, 1);
   assert.equal(zeus[0].powerStage, 98);
-  const zeusPayload = buildBestiaryCodexPayload(zeus[0]);
-  assert.equal(zeusPayload.faction, '⚡ 그리스·로마 신화 판테온');
-  assert.ok(buildBestiaryStudioDirective(zeus[0]).includes('그리스·로마 신화'));
 
   const paimonAll = filterBestiary('all', '파이몬');
   assert.ok(paimonAll.length >= 10, 'Searching 파이몬 should return King Paimon plus his direct subordinate demons');

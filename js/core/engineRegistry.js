@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '5.7.0';
+export const NANIP_PLATFORM_VERSION = '5.8.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,12 +55,12 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·악마 백과 (Bestiary 1,338종: 그리스·로마 신화 36 + 솔로몬 72악마 + 직속 1,000군단 + 세계 230종)',
-    version: 'v5.7.0',
+    name: '전 세계 옴니버스 신화·괴물·악마 백과 (Bestiary 1,368종: 북유럽 30 + 그리스·로마 36 + 솔로몬 72악마 + 직속 1,000군단 + 세계 230종)',
+    version: 'v5.8.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js', 'js/core/npcCodex.js'],
-    summary: '그리스·로마 신화 판테온 36종(원초신·티탄·올림포스 12신+하데스·헤라클레스·아킬레우스·티폰 등) + 솔로몬 72악마 + 직속 하위 1,000군단 + 유럽 60 + 동양·동남아 120 + 신화/다크/크립티드 50 = 총 1,338종 완비.',
-    nextUpdate: '북유럽 신화(오딘·토르·로키) & 이집트 신화(라·아누비스) 판테온 확장 팩'
+    files: ['js/core/bestiaryCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js', 'js/core/npcCodex.js'],
+    summary: '북유럽 신화 30종(오딘·토르·로키·프레이야·헬·수르트·이미르·시구르드 등) + 그리스·로마 신화 36종 + 솔로몬 72악마 + 직속 하위 1,000군단 + 유럽 60 + 동양·동남아 120 + 신화/다크/크립티드 50 = 총 1,368종 완비.',
+    nextUpdate: '이집트 신화(라·아누비스·오시리스) & 천계 대천사(미카엘·가브리엘) 판테온 확장 팩'
   },
   {
     id: 'game-brain',

@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.8.0] - 2026-12-24 (Norse Mythology Pantheon, Giants & Heroes +30 — Total 1,368 Omniverse Bestiary)
+- **❄️ 북유럽 신화 판테온 30종 추가 ([norsePantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/norsePantheonCatalog.js), 도감 `❄️ 북유럽 신화 (30)` 필터)**:
+  - **아에시르·바니르 주신 (15종)**: 오딘(98단계), 토르(97), 로키, 프레이야, 프레이르, 헬, 티르, 헤임달, 발드르, 프리크, 비다르, 이둔, 스카디, 뇨르드, 미미르
+  - **태초 거인·라그나로크 괴수·영웅 (15종)**: 수르트(97), 이미르(98), 니드호그, 가름, 슬레이프니르, 파프니르, 시구르드(지크프리트), 브륀힐드, 트림, 앙그르보다, 스콜 & 하티, 브라기, 울르, 발리, 마그니 & 모디
+- 총 **1,368종** 전수 스키마 무결성 검사 및 자동 테스트 **39/39 통과**, PWA `sw.js` v84
+
 ## [5.7.0] - 2026-12-24 (Greco-Roman Pantheon & Demigod Heroes +36 — Total 1,338 Omniverse Bestiary)
 - **⚡ 그리스·로마 신화 판테온 36종 추가 ([olympusPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/olympusPantheonCatalog.js), 도감 `⚡ 그리스·로마 신화 (36)` 필터)**:
   - **원초신 (4종)**: 카오스(100단계), 가이아(99), 닉스(98), 타르타로스(98)
