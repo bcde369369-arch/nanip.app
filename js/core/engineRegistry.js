@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '6.7.0';
+export const NANIP_PLATFORM_VERSION = '6.8.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,11 +55,11 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·요괴·귀신·악마 백과 (Bestiary 1,960종: 한국 귀신 124 + 한·중·일 요괴 372 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
-    version: 'v6.7.0',
+    name: '전 세계 옴니버스 신화·괴물·요괴·귀신·악마 백과 (Bestiary 2,084종 돌파!: 아시아 요괴·귀신 620 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
+    version: 'v6.8.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/koreanGhostCatalog.js', 'js/core/koreanGhostLower100.js', 'js/core/chineseYokaiCatalog.js', 'js/core/chineseYokaiLower100.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
-    summary: '한국 귀신 백과 24종(아랑각시·장화홍련·영노·왕신·상문귀·홍콩할매·콩콩이·옥수역·곤지암 등) + 한국 하급 원귀·괴담귀 100종 + 한·중·일 요괴 372 + 6대 신화(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,960종 완비.',
+    files: ['js/core/bestiaryCatalog.js', 'js/core/seaYokaiCatalog.js', 'js/core/seaYokaiLower100.js', 'js/core/koreanGhostCatalog.js', 'js/core/koreanGhostLower100.js', 'js/core/chineseYokaiCatalog.js', 'js/core/chineseYokaiLower100.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
+    summary: '동남아 요괴·흑마술·괴수 24종(매 낙·레악·페낭갈란·오랑 미냑·바비 응에펫·티야낙·시그빈·아훌·마 라이·마하기리 낫 등) + 동남아 하급 요괴·정령 100종 + 한·중·일 요괴/귀신 496 + 6대 신화(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 2,084종 대통합 완비.',
     nextUpdate: '이집트 신화(라·아누비스·오시리스) & 인도 힌두 신화(시바·비슈누·인드라) 판테온 확장 팩'
   },
   {

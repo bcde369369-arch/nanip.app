@@ -1,5 +1,5 @@
-// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v6.7.0)
-// 1,960 Total Entries: Korean Ghosts (24 + 100 Lower) + Chinese/Korean/Japanese Yokai (372) + 6 Major Pantheons (162) + World Lore (230) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
+// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v6.8.0)
+// 2,084 Total Entries (2,000+ Milestone!): SEA Yokai (124) + Korean Ghosts (124) + CN/KR/JP Yokai (372) + 6 Major Pantheons (162) + World Lore (230) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
 import { inferRoleStats100, resolvePowerStage } from './powerScale.js?v=5.1.0';
 import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
 import { getDemonLegion1000, DEMON_LEGION_TIERS } from './demonLegion1000.js?v=5.6.0';
@@ -17,16 +17,21 @@ import { CHINESE_YOKAI_24 } from './chineseYokaiCatalog.js?v=6.6.0';
 import { getChineseYokaiLower100 } from './chineseYokaiLower100.js?v=6.6.0';
 import { KOREAN_GHOST_24 } from './koreanGhostCatalog.js?v=6.7.0';
 import { getKoreanGhostLower100 } from './koreanGhostLower100.js?v=6.7.0';
+import { SEA_YOKAI_24 } from './seaYokaiCatalog.js?v=6.8.0';
+import { getSeaYokaiLower100 } from './seaYokaiLower100.js?v=6.8.0';
 
-export { SOLOMON_72_BESTIARY, getDemonLegion1000, DEMON_LEGION_TIERS, OLYMPUS_PANTHEON_36, NORSE_PANTHEON_30, SHINTO_PANTHEON_24, KOREAN_PANTHEON_24, CHINESE_PANTHEON_24, SEA_PANTHEON_24, YOKAI_HYAKKI_24, getYokaiLower100, KOREAN_YOKAI_24, getKoreanYokaiLower100, CHINESE_YOKAI_24, getChineseYokaiLower100, KOREAN_GHOST_24, getKoreanGhostLower100 };
+export { SOLOMON_72_BESTIARY, getDemonLegion1000, DEMON_LEGION_TIERS, OLYMPUS_PANTHEON_36, NORSE_PANTHEON_30, SHINTO_PANTHEON_24, KOREAN_PANTHEON_24, CHINESE_PANTHEON_24, SEA_PANTHEON_24, YOKAI_HYAKKI_24, getYokaiLower100, KOREAN_YOKAI_24, getKoreanYokaiLower100, CHINESE_YOKAI_24, getChineseYokaiLower100, KOREAN_GHOST_24, getKoreanGhostLower100, SEA_YOKAI_24, getSeaYokaiLower100 };
 export const DEMON_LEGION_1000 = getDemonLegion1000();
 export const YOKAI_LOWER_100 = getYokaiLower100();
 export const KOREAN_YOKAI_LOWER_100 = getKoreanYokaiLower100();
 export const CHINESE_YOKAI_LOWER_100 = getChineseYokaiLower100();
 export const KOREAN_GHOST_LOWER_100 = getKoreanGhostLower100();
+export const SEA_YOKAI_LOWER_100 = getSeaYokaiLower100();
 
 export const BESTIARY_CATEGORIES = [
-  { id: 'all', label: '🐉 전체 (1,960)' },
+  { id: 'all', label: '🐉 전체 (2,084)' },
+  { id: 'sea_yokai', label: '🌴 동남아 요괴·괴수 (24)' },
+  { id: 'sea_yokai_lower', label: '🌿 동남아 하급 요괴·정령 (100)' },
   { id: 'korean_ghost', label: '👻 한국 귀신·현대 괴담 (24)' },
   { id: 'korean_ghost_lower', label: '🪦 한국 하급 원귀·괴담귀 (100)' },
   { id: 'chinese_yokai', label: '🀄 중국 고전·서유기 요괴 (24)' },
@@ -1315,7 +1320,7 @@ export const WORLD_BESTIARY = RAW_WORLD_BESTIARY.map(([
   ability: `${signatureSkill} · ${tabooRule.split('.')[0]}`
 }));
 
-export const OMNIVERSE_BESTIARY = [...KOREAN_GHOST_24, ...CHINESE_YOKAI_24, ...KOREAN_YOKAI_24, ...YOKAI_HYAKKI_24, ...SEA_PANTHEON_24, ...CHINESE_PANTHEON_24, ...KOREAN_PANTHEON_24, ...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...KOREAN_GHOST_LOWER_100, ...CHINESE_YOKAI_LOWER_100, ...KOREAN_YOKAI_LOWER_100, ...YOKAI_LOWER_100, ...DEMON_LEGION_1000];
+export const OMNIVERSE_BESTIARY = [...SEA_YOKAI_24, ...KOREAN_GHOST_24, ...CHINESE_YOKAI_24, ...KOREAN_YOKAI_24, ...YOKAI_HYAKKI_24, ...SEA_PANTHEON_24, ...CHINESE_PANTHEON_24, ...KOREAN_PANTHEON_24, ...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...SEA_YOKAI_LOWER_100, ...KOREAN_GHOST_LOWER_100, ...CHINESE_YOKAI_LOWER_100, ...KOREAN_YOKAI_LOWER_100, ...YOKAI_LOWER_100, ...DEMON_LEGION_1000];
 
 export function filterBestiary(category = 'all', query = '') {
   const q = String(query || '').trim().toLowerCase();
@@ -1335,7 +1340,11 @@ export function filterBestiary(category = 'all', query = '') {
 
 export function buildBestiaryCodexPayload(creature) {
   if (!creature) return null;
-  const facName = creature.region === 'korean_ghost_lower'
+  const facName = creature.region === 'sea_yokai_lower'
+    ? '🌿 동남아 하급 요괴·정령 (정글·마을·사원)'
+    : creature.region === 'sea_yokai'
+    ? '🌴 동남아 요괴·흑마술·정글 괴수'
+    : creature.region === 'korean_ghost_lower'
     ? '🪦 한국 하급 원귀·괴담귀 (도시·학교·무속)'
     : creature.region === 'korean_ghost'
     ? '👻 한국 귀신 백과 (고전 원귀·현대 괴담)'
@@ -1372,7 +1381,7 @@ export function buildBestiaryCodexPayload(creature) {
     : creature.region === 'world'
     ? '🌎 고대 신화·크립티드'
     : '🐉 유럽 민담·신화 괴물';
-  const srcPrefix = creature.region === 'korean_ghost_lower' ? '🪦 한국하급귀신' : creature.region === 'korean_ghost' ? '👻 한국귀신' : creature.region === 'chinese_yokai_lower' ? '⚰️ 중국하급요괴' : creature.region === 'chinese_yokai' ? '🀄 중국요괴' : creature.region === 'korean_yokai_lower' ? '🏮 한국하급요괴' : creature.region === 'korean_yokai' ? '👹 한국요괴' : creature.region === 'yokai_lower' ? '🕯️ 일본하급요괴' : creature.region === 'yokai' ? '👺 백귀야행' : creature.region === 'sea_myth' ? '🌺 동남아신화' : creature.region === 'chinese' ? '🐉 중국신화' : creature.region === 'korean' ? '🇰🇷 한국신화' : creature.region === 'shinto' ? '⛩️ 일본신화' : creature.region === 'norse' ? '❄️ 북유럽' : creature.region === 'olympus' ? '⚡ 올림포스' : creature.region === 'demon_legion' ? '🔥 악마군단' : creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
+  const srcPrefix = creature.region === 'sea_yokai_lower' ? '🌿 동남아하급요괴' : creature.region === 'sea_yokai' ? '🌴 동남아요괴' : creature.region === 'korean_ghost_lower' ? '🪦 한국하급귀신' : creature.region === 'korean_ghost' ? '👻 한국귀신' : creature.region === 'chinese_yokai_lower' ? '⚰️ 중국하급요괴' : creature.region === 'chinese_yokai' ? '🀄 중국요괴' : creature.region === 'korean_yokai_lower' ? '🏮 한국하급요괴' : creature.region === 'korean_yokai' ? '👹 한국요괴' : creature.region === 'yokai_lower' ? '🕯️ 일본하급요괴' : creature.region === 'yokai' ? '👺 백귀야행' : creature.region === 'sea_myth' ? '🌺 동남아신화' : creature.region === 'chinese' ? '🐉 중국신화' : creature.region === 'korean' ? '🇰🇷 한국신화' : creature.region === 'shinto' ? '⛩️ 일본신화' : creature.region === 'norse' ? '❄️ 북유럽' : creature.region === 'olympus' ? '⚡ 올림포스' : creature.region === 'demon_legion' ? '🔥 악마군단' : creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
   const sc = inferRoleStats100(creature.role, creature.powerStage, `${creature.ability} ${creature.origin}`);
   return {
     name: creature.name,
@@ -1394,7 +1403,11 @@ export function buildBestiaryCodexPayload(creature) {
 
 export function buildBestiaryStudioDirective(creature) {
   if (!creature) return '';
-  const tag = creature.region === 'korean_ghost_lower'
+  const tag = creature.region === 'sea_yokai_lower'
+    ? '🌿 동남아 하급 요괴·정령'
+    : creature.region === 'sea_yokai'
+    ? '🌴 동남아 요괴·괴수'
+    : creature.region === 'korean_ghost_lower'
     ? '🪦 한국 하급 원귀·괴담귀'
     : creature.region === 'korean_ghost'
     ? '👻 한국 귀신·현대 괴담'

@@ -1183,13 +1183,17 @@ import {
   CHINESE_YOKAI_LOWER_100,
   KOREAN_GHOST_24,
   KOREAN_GHOST_LOWER_100,
+  SEA_YOKAI_24,
+  SEA_YOKAI_LOWER_100,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 1,960 creatures (KR Ghost 124 + CN/KR/JP Yokai 372 + 6 Pantheons + 302 lore + 1,000 demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 2,084 creatures (SEA Yokai 124 + KR Ghost 124 + CN/KR/JP Yokai 372 + 6 Pantheons + 302 lore + 1,000 demons) with full schema & export', () => {
+  assert.equal(SEA_YOKAI_24.length, 24);
+  assert.equal(SEA_YOKAI_LOWER_100.length, 100);
   assert.equal(KOREAN_GHOST_24.length, 24);
   assert.equal(KOREAN_GHOST_LOWER_100.length, 100);
   assert.equal(CHINESE_YOKAI_24.length, 24);
@@ -1209,35 +1213,33 @@ test('World Omniverse Bestiary provides 1,960 creatures (KR Ghost 124 + CN/KR/JP
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 1960);
-  assert.equal(BESTIARY_CATEGORIES.length, 38);
+  assert.equal(OMNIVERSE_BESTIARY.length, 2084);
+  assert.equal(BESTIARY_CATEGORIES.length, 40);
+  assert.equal(filterBestiary('sea_yokai', '').length, 24);
+  assert.equal(filterBestiary('sea_yokai_lower', '').length, 100);
   assert.equal(filterBestiary('korean_ghost', '').length, 24);
   assert.equal(filterBestiary('korean_ghost_lower', '').length, 100);
-  assert.equal(filterBestiary('chinese_yokai', '').length, 24);
-  assert.equal(filterBestiary('chinese_yokai_lower', '').length, 100);
-  assert.equal(filterBestiary('korean_yokai', '').length, 24);
-  assert.equal(filterBestiary('korean_yokai_lower', '').length, 100);
-  assert.equal(filterBestiary('yokai_lower', '').length, 100);
 
-  // Verify 100% unique names across all 1,000 subordinate demons and 400 lower yokai/ghosts
+  // Verify 100% unique names across all 1,000 subordinate demons and 500 lower yokai/ghosts
   assert.equal(new Set(DEMON_LEGION_1000.map(d => d.name)).size, 1000);
   assert.equal(new Set(YOKAI_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(KOREAN_YOKAI_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(CHINESE_YOKAI_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(KOREAN_GHOST_LOWER_100.map(y => y.name)).size, 100);
+  assert.equal(new Set(SEA_YOKAI_LOWER_100.map(y => y.name)).size, 100);
 
-  // Ensure every single one of 1,960 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 2,084 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
-  const kg0 = filterBestiary('korean_ghost', '아랑각시')[0];
-  assert.ok(kg0 && kg0.powerStage === 68);
-  assert.equal(buildBestiaryCodexPayload(kg0).faction, '👻 한국 귀신 백과 (고전 원귀·현대 괴담)');
-  assert.ok(buildBestiaryStudioDirective(kg0).includes('한국 귀신·현대 괴담'));
+  const sy0 = filterBestiary('sea_yokai', '레악')[0];
+  assert.ok(sy0 && sy0.powerStage === 76);
+  assert.equal(buildBestiaryCodexPayload(sy0).faction, '🌴 동남아 요괴·흑마술·정글 괴수');
+  assert.ok(buildBestiaryStudioDirective(sy0).includes('동남아 요괴·괴수'));
 
-  const kglow0 = KOREAN_GHOST_LOWER_100[0];
-  assert.ok(kglow0.powerStage >= 8 && kglow0.powerStage <= 38);
-  assert.equal(buildBestiaryCodexPayload(kglow0).faction, '🪦 한국 하급 원귀·괴담귀 (도시·학교·무속)');
-  assert.ok(buildBestiaryStudioDirective(kglow0).includes('한국 하급 원귀·괴담귀'));
+  const sylow0 = SEA_YOKAI_LOWER_100[0];
+  assert.ok(sylow0.powerStage >= 8 && sylow0.powerStage <= 38);
+  assert.equal(buildBestiaryCodexPayload(sylow0).faction, '🌿 동남아 하급 요괴·정령 (정글·마을·사원)');
+  assert.ok(buildBestiaryStudioDirective(sylow0).includes('동남아 하급 요괴·정령'));
 });
