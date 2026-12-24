@@ -448,6 +448,7 @@
           </div>
         </div>
         <div id="sim10kStats" class="sim10k-stats">생존 10,000 · 사망 0 · 교전 0 (0ms)</div>
+        <div id="sim10kTopRankBox" style="font-size:0.69rem; color:var(--gold-bright); margin:4px 0 6px; padding:5px 7px; border-radius:8px; background:rgba(223,192,138,0.08); border:1px solid rgba(223,192,138,0.22); line-height:1.45;"></div>
         <div class="sim10k-search-row">
           <input id="sim10kSearchInput" type="text" placeholder="10,000명 검색 (이름·직업·세력)" />
         </div>
@@ -1299,6 +1300,7 @@
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="graph">🕸️ 관계도</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="duel">⚔️ 1:1 대결</button>
+        <button type="button" class="pill-btn codex-tab-btn" data-ctab="chart">⚖️ 경지표</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="favorites">⭐ 즐겨찾기</button>
         <select id="codexArtStyleSelect" class="pill-btn" style="padding:4px 8px; font-size:0.73rem;" title="AI 초상화 생성 시 적용할 일러스트 화풍">
           <option value="webnovel">✨ 웹소설 반실사</option>
@@ -1321,9 +1323,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v470') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v480') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v470', '1');
+        localStorage.setItem('nanip_sw_reset_v480', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1343,6 +1345,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.7.0"></script>
+  <script type="module" src="./js/app.js?v=4.8.0"></script>
 </body>
 </html>

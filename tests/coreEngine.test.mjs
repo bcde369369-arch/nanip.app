@@ -1033,16 +1033,21 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
 import {
   OMNIVERSE_REALMS,
   BATTLEFIELD_TERRAINS,
+  LEGENDARY_ARTIFACTS,
+  COMBAT_CONDITIONS,
   resolvePowerStage,
   inferRoleStats100,
+  applyArtifactToStats,
   computePowerGapRule,
   evaluateSystemCounter,
   diagnoseStatProfile,
   getRealmAwakeningTitle,
+  renderOmniverseRealmChartHtml,
   simulateDuel1v1,
   simulateFactionWar,
   getBreakthroughInfo
 } from '../js/core/powerScale.js';
+import { getTopStrongestNpcs10k } from '../js/core/livingWorld10k.js';
 import { ORIGINS } from '../js/worlds.js';
 
 test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 6-stats, power gaps, and 6th Origin', () => {
@@ -1094,4 +1099,22 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
   );
   assert.equal(war.winRateA + war.winRateB, 100);
   assert.ok(war.writeDirective.includes('대규모 세력 전쟁'));
+
+  // Verify v4.8.0 12 Legendary Artifacts, Combat Conditions, Realm Chart & 10K Top 5 Ranking
+  assert.ok(LEGENDARY_ARTIFACTS.length >= 13);
+  const boosted = applyArtifactToStats(60, { PWR: 60, ARC: 60 }, 'outer_god_eye');
+  assert.equal(boosted.effectiveStage, 67);
+  assert.equal(boosted.stats6.ARC, 78);
+  const injuredDuel = simulateDuel1v1(
+    { name: '우솔', role: '검객', powerStage: 65, artifactId: 'cheonma_sword' },
+    { name: '마왕', role: '마왕', powerStage: 75 },
+    'mountain', 'awakened', 'injured'
+  );
+  assert.ok(injuredDuel.winRateA > 50, 'Awakened + Artifact + Mountain vs Injured boss should flip odds');
+  assert.ok(renderOmniverseRealmChartHtml().includes('등선·초월'));
+
+  const sim10k = createLivingWorld10k({ worldId: 'top5-rank-test', population: 1000 });
+  const top5 = getTopStrongestNpcs10k(sim10k, 5);
+  assert.equal(top5.length, 5);
+  assert.ok(top5[0].power >= top5[4].power);
 });

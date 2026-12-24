@@ -189,13 +189,76 @@ export function getRealmAwakeningTitle(rawStage = 15, systemHint = '') {
   return title ? { grade, title, label: `👑 《${title}》` } : null;
 }
 
-export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral') {
+export const LEGENDARY_ARTIFACTS = [
+  { id: 'none', name: '미장착 (맨몸 경지)', stageBonus: 0, bonuses: {} },
+  { id: 'cheonma_sword', name: '🗡️ 천마신검', stageBonus: 5, bonuses: { PWR: 14, INF: 6 } },
+  { id: 'plum_scroll', name: '📜 화산 매화비급', stageBonus: 4, bonuses: { AGI: 12, ARC: 8 } },
+  { id: 'poison_box', name: '☠️ 당가 만독함', stageBonus: 4, bonuses: { SNS: 12, ARC: 10 } },
+  { id: 'akashic_tome', name: '📖 아카식 마도서', stageBonus: 6, bonuses: { ARC: 16, SNS: 8 } },
+  { id: 'holy_grail', name: '🏆 성광의 성배', stageBonus: 4, bonuses: { VIT: 12, INF: 10 } },
+  { id: 'archmage_staff', name: '🪄 영원의 마탑 지팡이', stageBonus: 5, bonuses: { ARC: 14, INF: 6 } },
+  { id: 'omega_exosuit', name: '🤖 오메가 엑소수트', stageBonus: 5, bonuses: { PWR: 10, VIT: 14 } },
+  { id: 'quantum_core', name: '💻 양자 해킹 코어', stageBonus: 5, bonuses: { ARC: 14, SNS: 12 } },
+  { id: 'phase_blade', name: '⚡ 차원 위상 검', stageBonus: 4, bonuses: { AGI: 14, PWR: 8 } },
+  { id: 'outer_god_eye', name: '👁️ 봉인된 외신의 눈', stageBonus: 7, bonuses: { ARC: 18, INF: 10 } },
+  { id: 'necronomicon', name: '📕 네크로노미콘 단편', stageBonus: 6, bonuses: { ARC: 15, SNS: 10 } },
+  { id: 'crimson_ring', name: '💍 진홍의 군주 반지', stageBonus: 5, bonuses: { VIT: 12, INF: 12 } }
+];
+
+export const COMBAT_CONDITIONS = {
+  normal: { id: 'normal', label: '✅ 최상 컨디션', mult: 1.0, stageDelta: 0 },
+  injured: { id: 'injured', label: '🩸 중상 (-18%)', mult: 0.82, stageDelta: -6 },
+  berserk: { id: 'berserk', label: '🔥 광폭화 (+12%)', mult: 1.12, stageDelta: 4 },
+  awakened: { id: 'awakened', label: '⚡ 금기 각성 (+10단계)', mult: 1.24, stageDelta: 10 }
+};
+
+export function applyArtifactToStats(baseStage = 15, stats6 = {}, artifactId = 'none') {
+  const art = LEGENDARY_ARTIFACTS.find(a => a.id === artifactId) || LEGENDARY_ARTIFACTS[0];
+  const clamp = (v) => Math.max(1, Math.min(100, Math.round(v)));
+  const effStage = clamp((Number(baseStage) || 15) + (art.stageBonus || 0));
+  const boosted = {
+    PWR: clamp((Number(stats6.PWR) || 10) + (art.bonuses.PWR || 0)),
+    AGI: clamp((Number(stats6.AGI) || 10) + (art.bonuses.AGI || 0)),
+    VIT: clamp((Number(stats6.VIT) || 10) + (art.bonuses.VIT || 0)),
+    ARC: clamp((Number(stats6.ARC) || 10) + (art.bonuses.ARC || 0)),
+    SNS: clamp((Number(stats6.SNS) || 10) + (art.bonuses.SNS || 0)),
+    INF: clamp((Number(stats6.INF) || 10) + (art.bonuses.INF || 0))
+  };
+  return { effectiveStage: effStage, stats6: boosted, artifact: art };
+}
+
+export function renderOmniverseRealmChartHtml() {
+  const rows = OMNIVERSE_REALMS.map(r => {
+    const aw = [REALM_AWAKENINGS.murim[r.grade], REALM_AWAKENINGS.magic[r.grade], REALM_AWAKENINGS.cosmic[r.grade]].filter(Boolean).join(' · ') || '기초 수련';
+    return `<tr>
+      <td style="font-weight:800; color:var(--gold-bright);">${r.grade}</td>
+      <td>${r.min}~${r.max}</td>
+      <td>${r.murim}</td>
+      <td>${r.magic}</td>
+      <td>${r.scifi}</td>
+      <td>${r.cosmic}</td>
+      <td style="color:#c4b5fd; font-size:0.68rem;">${aw}</td>
+    </tr>`;
+  }).join('');
+  return `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.73rem; text-align:left;">
+    <thead><tr style="border-bottom:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
+      <th style="padding:5px;">등급</th><th style="padding:5px;">단계</th><th style="padding:5px;">⚔️ 무협</th><th style="padding:5px;">✨ 마법</th><th style="padding:5px;">🤖 기계·외계</th><th style="padding:5px;">👁️ 코즈믹</th><th style="padding:5px;">👑 고유 각성</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral', condAId = 'normal', condBId = 'normal') {
   const scA = inferRoleStats100(charA.role || '', charA.powerStage || 0, `${charA.ability || ''} ${charA.appearance || ''}`);
   const scB = inferRoleStats100(charB.role || '', charB.powerStage || 0, `${charB.ability || ''} ${charB.appearance || ''}`);
-  const stageA = charA.powerStage || scA.powerStage;
-  const stageB = charB.powerStage || scB.powerStage;
-  const statsA = charA.stats6 || scA.stats6;
-  const statsB = charB.stats6 || scB.stats6;
+  const artA = applyArtifactToStats(charA.powerStage || scA.powerStage, charA.stats6 || scA.stats6, charA.artifactId || 'none');
+  const artB = applyArtifactToStats(charB.powerStage || scB.powerStage, charB.stats6 || scB.stats6, charB.artifactId || 'none');
+  const condA = COMBAT_CONDITIONS[condAId] || COMBAT_CONDITIONS.normal;
+  const condB = COMBAT_CONDITIONS[condBId] || COMBAT_CONDITIONS.normal;
+  const stageA = Math.max(1, Math.min(100, artA.effectiveStage + condA.stageDelta));
+  const stageB = Math.max(1, Math.min(100, artB.effectiveStage + condB.stageDelta));
+  const statsA = artA.stats6;
+  const statsB = artB.stats6;
   const infoA = resolvePowerStage(stageA, `${charA.role || ''} ${charA.ability || ''}`);
   const infoB = resolvePowerStage(stageB, `${charB.role || ''} ${charB.ability || ''}`);
   const sysA = detectPowerSystem(`${charA.role || ''} ${charA.ability || ''} ${charA.faction || ''}`);
@@ -206,8 +269,8 @@ export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral') {
   const diagB = diagnoseStatProfile(statsB);
   const gapRule = computePowerGapRule(stageA, stageB);
 
-  let effA = diagA.cp * (1 + stageA * 0.012);
-  let effB = diagB.cp * (1 + stageB * 0.012);
+  let effA = diagA.cp * (1 + stageA * 0.012) * condA.mult;
+  let effB = diagB.cp * (1 + stageB * 0.012) * condB.mult;
   if (counter.advantage === 'A') effA *= 1.08;
   if (counter.advantage === 'B') effB *= 1.08;
   if (terrain.boost === sysA) effA *= 1.1;
@@ -221,18 +284,20 @@ export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral') {
   const favDiag = winRateA >= winRateB ? diagA : diagB;
   const underDiag = winRateA >= winRateB ? diagB : diagA;
 
+  const artNoteA = artA.artifact.id !== 'none' ? ` [${artA.artifact.name}]` : '';
+  const artNoteB = artB.artifact.id !== 'none' ? ` [${artB.artifact.name}]` : '';
   const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${counter.label} · 전장: ${terrain.label} · ${underdog}의 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val}) 공략`;
   const writeDirective =
-    `[⚔️ 1:1 격전 구도: ${charA.name}(${infoA.badge}${infoA.awakening ? ` ${infoA.awakening.label}` : ''}) vs ${charB.name}(${infoB.badge}${infoB.awakening ? ` ${infoB.awakening.label}` : ''})]\n` +
+    `[⚔️ 1:1 격전 구도: ${charA.name}${artNoteA}(${infoA.badge}, ${condA.label}) vs ${charB.name}${artNoteB}(${infoB.badge}, ${condB.label})]\n` +
     `- 전장 환경: ${terrain.label} | 예상 승률: ${charA.name} ${winRateA}% vs ${charB.name} ${winRateB}% | 상성: ${counter.label}\n` +
     `- ${charA.name} 강점/약점: ${diagA.strongest.name}(${diagA.strongest.val}) / ${diagA.weakest.name}(${diagA.weakest.val})\n` +
     `- ${charB.name} 강점/약점: ${diagB.strongest.name}(${diagB.strongest.val}) / ${diagB.weakest.name}(${diagB.weakest.val})\n` +
-    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점, 전장 지형을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
+    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점, 유물·전장 지형을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
 
   return {
     winRateA, winRateB,
     stageA, stageB, infoA, infoB,
-    statsA, statsB,
+    statsA, statsB, artA: artA.artifact, artB: artB.artifact, condA, condB,
     sysA: POWER_SYSTEMS[sysA], sysB: POWER_SYSTEMS[sysB],
     terrain, counter, diagA, diagB, gapRule,
     summary, writeDirective

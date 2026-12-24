@@ -107,14 +107,15 @@ import {
   generateNpc10kInstantBark,
   generateRandomCharacterSpec,
   addCustomNpcTo10k,
-  queryNpcs10k
-} from './core/livingWorld10k.js?v=4.5.0';
+  queryNpcs10k,
+  getTopStrongestNpcs10k
+} from './core/livingWorld10k.js?v=4.8.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.7.0';
+} from './core/engineRegistry.js?v=4.8.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -132,16 +133,20 @@ import {
   importCodexJson,
   renderCodexRelationGraphSvg,
   renderCharacterProfileCardSvg
-} from './core/npcCodex.js?v=4.7.0';
+} from './core/npcCodex.js?v=4.8.0';
 import {
   BATTLEFIELD_TERRAINS,
+  LEGENDARY_ARTIFACTS,
+  COMBAT_CONDITIONS,
   resolvePowerStage,
   inferRoleStats100,
+  applyArtifactToStats,
   formatUnifiedStatsCompact,
+  renderOmniverseRealmChartHtml,
   simulateDuel1v1,
   simulateFactionWar,
   getBreakthroughInfo
-} from './core/powerScale.js?v=4.7.0';
+} from './core/powerScale.js?v=4.8.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -1690,6 +1695,13 @@ function renderLivingWorld10kUI() {
     statsEl.textContent = `생존 ${sim.aliveCount.toLocaleString()} · 사망 ${sim.deadCount.toLocaleString()} · 복수추적 ${sim.vendettaCount || 0} · #${sim.tick} (${sim.lastTickMs}ms)`;
   }
 
+  const topBox = $('sim10kTopRankBox');
+  if (topBox) {
+    const champs = getTopStrongestNpcs10k(sim, 5);
+    topBox.innerHTML = `<div style="font-weight:700; margin-bottom:2px;">👑 10,000명 천하제일 랭킹 Top 5</div>` +
+      champs.map(ch => `<div>#${ch.rank} <b>${escapeHtml(ch.name)}</b> (${escapeHtml(ch.role)} · ${escapeHtml(ch.powerBadge)})</div>`).join('');
+  }
+
   const q = ($('sim10kSearchInput')?.value || '').trim();
   const locs = currentWorld ? getWorldLocations(currentWorld) : [];
   const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState?.locationId));
@@ -2958,6 +2970,17 @@ function initEvents() {
     if (!wrap) return;
     const q = ($('codexSearchInput')?.value || '').trim().toLowerCase();
 
+    if (codexTab === 'chart') {
+      wrap.innerHTML = `
+        <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:0.76rem; color:var(--text-soft);">⚖️ 100단계 옴니버스 경지 공식 환산표 (10대 대경지 × 10성 = Lv.1~100 · 전 장르 동일 전투력 기준)</div>
+          <div class="omen-box" style="margin:0; padding:8px;">${renderOmniverseRealmChartHtml()}</div>
+        </div>
+      `;
+      updateMultiSummonBtn();
+      return;
+    }
+
     if (codexTab === 'duel') {
       const chars = codexCache.characters;
       const facs = codexCache.factions;
@@ -3030,13 +3053,27 @@ function initEvents() {
           return;
         }
         if (!$('duelCharASelect')) {
-          picker.innerHTML = `<select id="duelCharASelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(0)}</select><strong style="color:var(--gold-bright);">VS</strong><select id="duelCharBSelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(1)}</select>`;
+          const condOpts = Object.values(COMBAT_CONDITIONS).map(co => `<option value="${escapeHtml(co.id)}">${escapeHtml(co.label)}</option>`).join('');
+          picker.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <select id="duelCharASelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(0)}</select>
+              <select id="duelCondASelect" style="padding:4px 8px; font-size:0.72rem;">${condOpts}</select>
+            </div>
+            <strong style="color:var(--gold-bright);">VS</strong>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <select id="duelCharBSelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(1)}</select>
+              <select id="duelCondBSelect" style="padding:4px 8px; font-size:0.72rem;">${condOpts}</select>
+            </div>`;
           $('duelCharASelect')?.addEventListener('change', renderSimView);
           $('duelCharBSelect')?.addEventListener('change', renderSimView);
+          $('duelCondASelect')?.addEventListener('change', renderSimView);
+          $('duelCondBSelect')?.addEventListener('change', renderSimView);
         }
         const a = chars.find(x => x.id === $('duelCharASelect')?.value) || chars[0];
         const b = chars.find(x => x.id === $('duelCharBSelect')?.value) || chars[1];
-        const sim = simulateDuel1v1(a, b, terrainId);
+        const condA = $('duelCondASelect')?.value || 'normal';
+        const condB = $('duelCondBSelect')?.value || 'normal';
+        const sim = simulateDuel1v1(a, b, terrainId, condA, condB);
         box.innerHTML = `
           <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
             <span style="color:#93c5fd;">${escapeHtml(a.name)} (${sim.winRateA}%)</span>
@@ -3197,11 +3234,18 @@ function initEvents() {
         ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:2px;">${c.relations.map(r => `<button type="button" class="dna-tag" data-crel-del="${escapeHtml(c.id)}" data-crel-target="${escapeHtml(r.targetName)}" style="cursor:pointer; font-size:0.65rem;" title="클릭하여 관계 삭제">${escapeHtml(r.type)} ${escapeHtml(r.targetName)} ×</button>`).join('')}</div>`
         : '';
       const sc = inferRoleStats100(c.role, c.powerStage || 0, c.ability || '');
-      const pInfo = resolvePowerStage(c.powerStage || sc.powerStage, `${c.role} ${c.ability || ''}`);
-      const pStats = c.stats6 || sc.stats6;
+      const artApplied = applyArtifactToStats(c.powerStage || sc.powerStage, c.stats6 || sc.stats6, c.artifactId || 'none');
+      const pInfo = resolvePowerStage(artApplied.effectiveStage, `${c.role} ${c.ability || ''}`);
+      const pStats = artApplied.stats6;
+      const artBadge = artApplied.artifact.id !== 'none' ? ` · <span style="color:#6ee7b7;">${escapeHtml(artApplied.artifact.name)} (+${artApplied.artifact.stageBonus})</span>` : '';
       const editFormHtml = isEditing
         ? `<div style="display:flex; flex-direction:column; gap:5px; padding:7px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(223,192,138,0.3); margin:3px 0;">
-            <input type="number" min="1" max="100" data-cedit-field="powerStage" value="${pInfo.stage}" placeholder="⚖️ 공식 경지 단계 (1~100)" style="font-size:0.74rem; padding:4px 6px;" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <input type="number" min="1" max="100" data-cedit-field="powerStage" value="${c.powerStage || sc.powerStage}" placeholder="⚖️ 기본 경지 (1~100)" style="font-size:0.74rem; padding:4px 6px;" />
+              <select data-cedit-field="artifactId" style="font-size:0.72rem; padding:4px;">
+                ${LEGENDARY_ARTIFACTS.map(a => `<option value="${escapeHtml(a.id)}" ${(c.artifactId || 'none') === a.id ? 'selected' : ''}>${escapeHtml(a.name)}${a.stageBonus ? ` (+${a.stageBonus})` : ''}</option>`).join('')}
+              </select>
+            </div>
             <input type="text" data-cedit-field="appearance" value="${escapeHtml(c.appearance || '')}" placeholder="👤 외형·인상 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="personality" value="${escapeHtml(c.personality || '')}" placeholder="🧠 입체 성격 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="speechStyle" value="${escapeHtml(c.speechStyle || '')}" placeholder="🗣️ 고유 말투·말버릇" style="font-size:0.74rem; padding:4px 6px;" />
@@ -3233,7 +3277,7 @@ function initEvents() {
                 </label>
                 <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
               </div>
-              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b>${pInfo.awakening ? ` <span style="color:#c4b5fd;">${escapeHtml(pInfo.awakening.label)}</span>` : ''}</div>
+              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b>${pInfo.awakening ? ` <span style="color:#c4b5fd;">${escapeHtml(pInfo.awakening.label)}</span>` : ''}${artBadge}</div>
               <div style="font-size:0.66rem; color:#93c5fd; margin-top:1px;">${escapeHtml(formatUnifiedStatsCompact(pStats))}</div>
             </div>
             <div style="display:flex; gap:3px;">

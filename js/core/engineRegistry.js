@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.7.0';
+export const NANIP_PLATFORM_VERSION = '4.8.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (19)' },
@@ -45,11 +45,11 @@ export const NANIP_ENGINES = [
   {
     id: 'omniverse-power-scale',
     category: 'game',
-    name: '100단계 경지 · 4대 상성 · 1:1/세력 전쟁 · 전장 보정 · 각성 칭호',
-    version: 'v4.7.0',
+    name: '100단계 경지 · 전설 유물 · 1:1/전쟁 · 천하제일 랭킹 엔진',
+    version: 'v4.8.0',
     status: 'active',
-    files: ['js/core/powerScale.js', 'js/worlds.js'],
-    summary: '100단계(10×10) 경지 + 통합 6대 능력치 + 4대 힘 상성(+8%) + 5종 전장 환경 보정(+10%) + 대경지 고유 각성 칭호(B~EX) + 1:1 VS 및 세력 대규모 전쟁 승률 시뮬레이터 + TRPG 대경지 돌파 지원.',
+    files: ['js/core/powerScale.js', 'js/core/livingWorld10k.js', 'js/worlds.js'],
+    summary: '100단계(10×10) 경지 공식 환산표 + 12종 전설 유물 장착 보정 + 전투 컨디션 4종(최상/중상/광폭화/금기각성) + 4대 상성 + 5종 전장 보정 + 1:1/세력 전쟁 시뮬레이터 + 10,000명 천하제일 Top 5 실시간 랭킹 지원.',
     nextUpdate: '전쟁 시뮬레이션 결과의 10,000 NPC 세계 영토 점령 자동 반영'
   },
   {

@@ -1,5 +1,5 @@
 // Living World 10K Cognitive NPC Engine (v4.5.0)
-import { inferRoleStats100 } from './powerScale.js?v=4.7.0';
+import { inferRoleStats100 } from './powerScale.js?v=4.8.0';
 // 10,000 Independent Autonomous NPCs with:
 // - GOAP (Goal-Oriented Action Planning: Revenge, Trade Empire, Martial Ascension, Survival)
 // - Relationship & Butterfly Vendetta Graph (Allies avenge slain comrades by hunting killers)
@@ -821,4 +821,20 @@ export function queryNpcs10k(sim, { regionIdx = -1, query = '', limit = 12 } = {
     if (matches(i)) out.push(getNpc10kProfile(sim, i));
   }
   return out;
+}
+
+// Live Top-N Strongest Champions Ranking across all 10,000 NPCs (v4.8.0)
+export function getTopStrongestNpcs10k(sim, limit = 5) {
+  if (!sim) return [];
+  const top = [];
+  for (let i = 0; i < sim.count; i++) {
+    if (sim.hp[i] === 0) continue;
+    const pwr = sim.power[i];
+    if (top.length < limit || pwr > top[top.length - 1].pwr) {
+      top.push({ id: i, pwr });
+      top.sort((a, b) => b.pwr - a.pwr);
+      if (top.length > limit) top.pop();
+    }
+  }
+  return top.map((item, idx) => ({ rank: idx + 1, ...getNpc10kProfile(sim, item.id) }));
 }

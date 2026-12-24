@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0] - 2026-12-24 (12 Legendary Artifacts, Combat Conditions, 10K Top 5 Strongest Ranking & Official 100-Stage Realm Chart)
+- **🗡️ 전설 무기·비급·유물 12종 장착 보정 (`LEGENDARY_ARTIFACTS`, `applyArtifactToStats`)**: `천마신검`, `아카식 마도서`, `오메가 엑소수트`, `봉인된 외신의 눈` 등 12종 전설 유물을 도감 캐릭터에 장착해 6대 능력치와 실효 경지 단계(+4~+7단계) 실시간 상승
+- **🩸 1:1 대결 전투 컨디션 4종 (`COMBAT_CONDITIONS`)**: `✅ 최상` · `🩸 중상(-18%)` · `🔥 광폭화(+12%)` · `⚡ 금기 각성(+10단계)` 변수를 조합해 강적 상대 극적 역전 시나리오를 정밀 시뮬레이션
+- **👑 10,000 NPC 천하제일 랭킹 Top 5 (`getTopStrongestNpcs10k`, `#sim10kTopRankBox`)**: 살아있는 10,000명 중 현 시점 최강자 Top 5를 공식 100단계 경지 배지와 함께 실시간 집계
+- **⚖️ 공식 100단계 경지표 탭 (`renderOmniverseRealmChartHtml`)**: 도감 내 **`⚖️ 경지표`** 탭에서 F~EX 10대 대경지 × 4대 장르 × 고유 각성 칭호 전체 환산표 즉시 열람
+- PWA `sw.js` v74, 자동 테스트 **38/38 통과**
+
 ## [4.7.0] - 2026-12-24 (Faction War Simulator, 5 Battlefield Terrains +10% & Realm Awakening Titles)
 - **🏰 세력 대규모 전쟁 시뮬레이터 (`simulateFactionWar`)**: 도감의 `⚔️ 1:1 대결` 탭에서 **`🏰 세력 대규모 전쟁`** 모드로 전환해 세력 A vs 세력 B의 등록 병력·에이스 경지 격차·상성·전장을 종합 계산하고 **`✍️ 이 대규모 전쟁 구도로 이번 화 집필 투입`** 원클릭 연동
 - **🌍 5종 전장 환경 보정 (`BATTLEFIELD_TERRAINS`, `+10%`)**: `☀️ 중립 평지` · `🏔️ 영맥·명산(무협)` · `🗼 마력 폭풍(마법)` · `🏙️ 사이버 도시(기계·외계)` · `🌙 심야·심연의 틈(코즈믹)` 전장 선택으로 전략적 역전 구도 설계
