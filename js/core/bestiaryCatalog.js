@@ -7,7 +7,7 @@ import {
   computeCombatPower,
   formatCombatPower,
   getGenreMasteryEquivalent
-} from './powerScale.js?v=7.1.0';
+} from './powerScale.js?v=7.2.0';
 import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
 import { getDemonLegion1000, DEMON_LEGION_TIERS } from './demonLegion1000.js?v=5.6.0';
 import { OLYMPUS_PANTHEON_36 } from './olympusPantheonCatalog.js?v=5.7.0';

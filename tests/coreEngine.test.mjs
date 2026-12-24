@@ -1264,16 +1264,30 @@ import {
   MAX_BESTIARY_STAGE,
   computeCombatPower,
   formatCombatPower,
-  calculatePowerFromMastery
+  calculatePowerFromMastery,
+  evaluateBestiaryRankAndRivals
 } from '../js/core/powerScale.js';
 
-test('Cultivation/Circle/Years -> Exponential Combat Power (CP) calculator & 94-cap pyramid rules', () => {
+test('5-Factor Precision Combat Power (CP) calculator, quality upset rule & 2,332 Bestiary rank/rival matcher', () => {
   assert.equal(MAX_BESTIARY_STAGE, 94);
   const gapja1 = calculatePowerFromMastery({ system: 'murim', value: 1 });
   const gapja5 = calculatePowerFromMastery({ system: 'murim', value: 5 });
   assert.equal(gapja1.stage, 35);
   assert.ok(gapja5.stage >= 62 && gapja5.stage <= 66);
   assert.ok(gapja5.cp > gapja1.cp * 10, 'Exponential CP must separate 5-gapja master from 1-gapja fighter by 10x+');
+
+  // Quality upset: 2-gapja Sword-Aura genius with treasure sword beats 3-gapja unskilled bandit
+  const genius2 = calculatePowerFromMastery({ system: 'murim', value: 2, qualityId: 'q3', traitId: 'genius', gearId: 'treasure', expId: 'veteran' });
+  const bandit3 = calculatePowerFromMastery({ system: 'murim', value: 3, qualityId: 'q0', traitId: 'normal', gearId: 'common', expId: 'novice' });
+  assert.ok(genius2.cp > bandit3.cp, '2-gapja Sword-Aura genius must outclass 3-gapja unskilled bandit');
+  assert.ok(genius2.stage > genius2.baseStage);
+  assert.ok(genius2.breakdown.includes('숙련'));
+
+  const rankInfo = evaluateBestiaryRankAndRivals(genius2.cp, OMNIVERSE_BESTIARY);
+  assert.equal(rankInfo.total, 2332);
+  assert.equal(rankInfo.rivals.length, 3);
+  assert.ok(rankInfo.topPct > 0 && rankInfo.topPct <= 100);
+  assert.ok(rankInfo.summary.includes('호각 라이벌'));
 
   const circle7 = calculatePowerFromMastery({ system: 'magic', value: 7 });
   assert.equal(circle7.stage, 60);

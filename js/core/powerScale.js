@@ -76,45 +76,119 @@ export function getGenreMasteryEquivalent(rawStage = 15, sysHint = '') {
   return { sysId, gapja, circleNum, circleLabel, years, yearsLabel, mw, primary };
 }
 
-// Reverse Calculator: Cultivation (갑자 / 서클 / 요괴 연수 / SF MW) -> Stage + 6-Stats + Exponential CP
-export function calculatePowerFromMastery({ system = 'murim', value = 1, bonusPct = 0 } = {}) {
+// 5-Factor Precision Combat Power (CP) Multiplier Tables (v7.2.0)
+export const MASTERY_QUALITY_TIERS = {
+  murim: [
+    { id: 'q0', label: '초식 미숙 (×0.80)', mult: 0.80 },
+    { id: 'q1', label: '검기·강기 개방 (×1.00)', mult: 1.00 },
+    { id: 'q2', label: '검강·초식 대성 (×1.25)', mult: 1.25 },
+    { id: 'q3', label: '이기어검·허공답보 (×1.55)', mult: 1.55 },
+    { id: 'q4', label: '심검·무검 경지 (×1.95)', mult: 1.95 },
+    { id: 'q5', label: '자연경·무극 (×2.40)', mult: 2.40 }
+  ],
+  magic: [
+    { id: 'q0', label: '풀 영창·초보 (×0.85)', mult: 0.85 },
+    { id: 'q1', label: '단축 영창 (×1.00)', mult: 1.00 },
+    { id: 'q2', label: '이중 영창·속성 융합 (×1.28)', mult: 1.28 },
+    { id: 'q3', label: '무영창·즉발 마법 (×1.55)', mult: 1.55 },
+    { id: 'q4', label: '고유결계 전개 (×1.95)', mult: 1.95 },
+    { id: 'q5', label: '아카식 법칙개변 (×2.40)', mult: 2.40 }
+  ],
+  cosmic: [
+    { id: 'q0', label: '산발 잡령·하급 (×0.85)', mult: 0.85 },
+    { id: 'q1', label: '지박·금기 원귀 (×1.00)', mult: 1.00 },
+    { id: 'q2', label: '적의(홍의)·천년 요단 (×1.35)', mult: 1.35 },
+    { id: 'q3', label: '대원령·신수 혈통 (×1.75)', mult: 1.75 },
+    { id: 'q4', label: '인식재해·태고 신격 (×2.30)', mult: 2.30 }
+  ],
+  scifi: [
+    { id: 'q0', label: '구세대 민수 기체 (×0.85)', mult: 0.85 },
+    { id: 'q1', label: '표준 전술기 (×1.00)', mult: 1.00 },
+    { id: 'q2', label: '신경직결·오버클럭 (×1.30)', mult: 1.30 },
+    { id: 'q3', label: '양자 예지 AI (×1.70)', mult: 1.70 },
+    { id: 'q4', label: '특이점 차원 병기 (×2.35)', mult: 2.35 }
+  ]
+};
+
+export const TRAIT_BLOODLINE_TIERS = [
+  { id: 'normal', label: '평범한 체질 (×1.00)', mult: 1.00 },
+  { id: 'refined', label: '만독불침·마나친화 (×1.18)', mult: 1.18 },
+  { id: 'genius', label: '선천도태·정령왕 축복 (×1.28)', mult: 1.28 },
+  { id: 'mythic', label: '고대 신수·천마 혈맥 (×1.45)', mult: 1.45 }
+];
+
+export const WEAPON_GEAR_TIERS = [
+  { id: 'common', label: '맨몸·범품 무기 (×1.00)', mult: 1.00 },
+  { id: 'masterwork', label: '명검·고급 스태프 (×1.12)', mult: 1.12 },
+  { id: 'treasure', label: '보검·영물 보패 (×1.28)', mult: 1.28 },
+  { id: 'divine', label: '신기·전설 유물 (×1.50)', mult: 1.50 }
+];
+
+export const COMBAT_EXP_TIERS = [
+  { id: 'injured', label: '🩸 중상 상태 (×0.78)', mult: 0.78 },
+  { id: 'novice', label: '온실 수련 (×0.88)', mult: 0.88 },
+  { id: 'seasoned', label: '표준 실전 (×1.00)', mult: 1.00 },
+  { id: 'veteran', label: '실전 베테랑 (×1.12)', mult: 1.12 },
+  { id: 'warlord', label: '백전노장·전쟁 영웅 (×1.25)', mult: 1.25 },
+  { id: 'berserk', label: '⚡ 금기 각성·광폭 (×1.35)', mult: 1.35 }
+];
+
+// Reverse Calculator: Cultivation (갑자 / 서클 / 요괴 연수 / SF MW) x 5-Factor Precision Formula -> Stage + 6-Stats + Exponential CP
+export function calculatePowerFromMastery({
+  system = 'murim',
+  value = 1,
+  qualityId = 'q1',
+  traitId = 'normal',
+  gearId = 'common',
+  expId = 'seasoned',
+  bonusPct = 0
+} = {}) {
   const sysId = POWER_SYSTEMS[system] ? system : 'murim';
   const v = Math.max(0.05, Number(value) || 0.1);
-  let stage = 10;
+  let baseStage = 10;
 
   if (sysId === 'murim') {
-    // v = 내공 갑자 (0.1 ~ 40)
-    if (v <= 1.0) stage = Math.round(v * 35);
-    else if (v <= 4.0) stage = Math.round(35 + ((v - 1.0) / 3.0) * 25);
-    else if (v <= 10.0) stage = Math.round(60 + ((v - 4.0) / 6.0) * 20);
-    else if (v <= 24.0) stage = Math.round(80 + ((v - 10.0) / 14.0) * 14);
-    else stage = Math.round(94 + Math.min(6, (v - 24.0) / 3.0));
+    if (v <= 1.0) baseStage = Math.round(v * 35);
+    else if (v <= 4.0) baseStage = Math.round(35 + ((v - 1.0) / 3.0) * 25);
+    else if (v <= 10.0) baseStage = Math.round(60 + ((v - 4.0) / 6.0) * 20);
+    else if (v <= 24.0) baseStage = Math.round(80 + ((v - 10.0) / 14.0) * 14);
+    else baseStage = Math.round(94 + Math.min(6, (v - 24.0) / 3.0));
   } else if (sysId === 'magic') {
-    // v = 마법 서클 (1 ~ 11)
-    if (v <= 1) stage = 10;
-    else if (v <= 2) stage = Math.round(10 + (v - 1) * 10);
-    else if (v <= 4) stage = Math.round(20 + (v - 2) * 5);
-    else if (v <= 10) stage = Math.round(30 + (v - 4) * 10);
-    else stage = Math.round(90 + Math.min(10, (v - 10) * 4));
+    if (v <= 1) baseStage = 10;
+    else if (v <= 2) baseStage = Math.round(10 + (v - 1) * 10);
+    else if (v <= 4) baseStage = Math.round(20 + (v - 2) * 5);
+    else if (v <= 10) baseStage = Math.round(30 + (v - 4) * 10);
+    else baseStage = Math.round(90 + Math.min(10, (v - 10) * 4));
   } else if (sysId === 'cosmic') {
-    // v = 요괴·귀신 수행 연수 (1 ~ 100,000년)
-    if (v <= 30) stage = Math.round(Math.max(1, (v / 30) * 20));
-    else if (v <= 200) stage = Math.round(20 + ((v - 30) / 170) * 20);
-    else if (v <= 900) stage = Math.round(40 + ((v - 200) / 700) * 20);
-    else if (v <= 6000) stage = Math.round(60 + ((v - 900) / 5100) * 20);
-    else if (v <= 20000) stage = Math.round(80 + ((v - 6000) / 14000) * 14);
-    else stage = Math.round(94 + Math.min(6, Math.log10(v / 20000) * 4));
+    if (v <= 30) baseStage = Math.round(Math.max(1, (v / 30) * 20));
+    else if (v <= 200) baseStage = Math.round(20 + ((v - 30) / 170) * 20);
+    else if (v <= 900) baseStage = Math.round(40 + ((v - 200) / 700) * 20);
+    else if (v <= 6000) baseStage = Math.round(60 + ((v - 900) / 5100) * 20);
+    else if (v <= 20000) baseStage = Math.round(80 + ((v - 6000) / 14000) * 14);
+    else baseStage = Math.round(94 + Math.min(6, Math.log10(v / 20000) * 4));
   } else {
-    // scifi: v = 코어 출력 MW (0.01 ~ 100,000,000 MW)
-    stage = Math.round(20 + Math.log10(Math.max(0.01, v) * 100) * 9.5);
+    baseStage = Math.round(20 + Math.log10(Math.max(0.01, v) * 100) * 9.5);
   }
 
-  stage = Math.max(1, Math.min(100, stage));
+  baseStage = Math.max(1, Math.min(100, baseStage));
+  const qList = MASTERY_QUALITY_TIERS[sysId] || MASTERY_QUALITY_TIERS.murim;
+  const quality = qList.find(q => q.id === qualityId) || qList[1] || qList[0];
+  const trait = TRAIT_BLOODLINE_TIERS.find(t => t.id === traitId) || TRAIT_BLOODLINE_TIERS[0];
+  const gear = WEAPON_GEAR_TIERS.find(g => g.id === gearId) || WEAPON_GEAR_TIERS[0];
+  const exp = COMBAT_EXP_TIERS.find(e => e.id === expId) || COMBAT_EXP_TIERS[2];
+
+  const totalMult = quality.mult * trait.mult * gear.mult * exp.mult * (1 + (Number(bonusPct) || 0) / 100);
   const roleHint = sysId === 'murim' ? '무인' : sysId === 'magic' ? '마법사' : sysId === 'scifi' ? '안드로이드' : '요괴';
-  const sc = inferRoleStats100(roleHint, stage, sysId);
-  const rawCp = computeCombatPower(stage, sc.stats6);
-  const cp = Math.round(rawCp * (1 + (Number(bonusPct) || 0) / 100));
+  const baseSc = inferRoleStats100(roleHint, baseStage, sysId);
+  const baseCp = computeCombatPower(baseStage, baseSc.stats6);
+  const cp = Math.max(50, Math.round(baseCp * totalMult));
   const cpFormatted = formatCombatPower(cp);
+
+  // Back-calculate effective stage when multipliers shift total combat power significantly
+  const stage = Math.abs(totalMult - 1.0) < 0.001
+    ? baseStage
+    : Math.max(1, Math.min(100, Math.round(Math.log(Math.max(81, cp) / 80) / Math.log(1.132))));
+  const sc = stage === baseStage ? baseSc : inferRoleStats100(roleHint, stage, sysId);
   const mastery = getGenreMasteryEquivalent(stage, sysId);
   const isUncharted = stage >= 95;
   const inputLabel = sysId === 'murim'
@@ -125,17 +199,58 @@ export function calculatePowerFromMastery({ system = 'murim', value = 1, bonusPc
     ? `출력 ${v.toLocaleString()} MW`
     : `${v.toLocaleString()}년 수련 영력`;
 
+  const breakdown = `기초 ${formatCombatPower(baseCp)} × 숙련(×${quality.mult.toFixed(2)}) × 체질(×${trait.mult.toFixed(2)}) × 장비(×${gear.mult.toFixed(2)}) × 실전(×${exp.mult.toFixed(2)}) = ${cpFormatted}`;
+
   return {
     system: sysId,
     inputLabel,
+    baseStage,
     stage,
+    stageDelta: stage - baseStage,
     isUncharted,
+    baseCp,
+    totalMult: +totalMult.toFixed(2),
     cp,
     cpFormatted,
+    breakdown,
+    factors: { quality, trait, gear, exp },
     powerInfo: sc.powerInfo,
     stats6: sc.stats6,
     mastery,
-    studioDirective: `[⚡ 전투력 환산 설정: ${inputLabel} → ${sc.powerInfo.badge} · 전투력 ${cpFormatted}${isUncharted ? ' (🔒 95+ 미지의 절대 영역)' : ''}]\n- 통합 6대 능력치: ${formatUnifiedStatsCompact(sc.stats6)}\n- 환산 기준: ${mastery.primary} · ${sc.powerInfo.awakening ? sc.powerInfo.awakening.label : '기초 수련'}`
+    studioDirective: `[⚡ 정밀 전투력 설정: ${inputLabel} (${quality.label.split(' ')[0]} · ${trait.label.split(' ')[0]} · ${gear.label.split(' ')[0]}) → ${sc.powerInfo.badge} · ⚡ ${cpFormatted}${isUncharted ? ' (🔒 95+ 미지의 절대 영역)' : ''}]\n- 전투력 공식: ${breakdown}\n- 통합 6대 능력치: ${formatUnifiedStatsCompact(sc.stats6)}\n- 타 장르 환산: ⚔️ ${mastery.gapja}갑자 · ✨ ${mastery.circleLabel} · 👁️ ${mastery.yearsLabel}`
+  };
+}
+
+// Live Bestiary 2,332 Rank Percentile & Closest 3 Rivals Matcher (v7.2.0)
+export function evaluateBestiaryRankAndRivals(cp = 1000, bestiaryList = []) {
+  const list = Array.isArray(bestiaryList) ? bestiaryList : [];
+  if (!list.length) return { rank: 1, total: 0, topPct: 100, rivals: [], summary: '' };
+  const targetCp = Math.max(50, Number(cp) || 100);
+  const targetLog = Math.log(targetCp);
+  let stronger = 0;
+  const scored = list.map(c => {
+    const cCp = Number(c.combatPower) || computeCombatPower(c.powerStage || 15);
+    if (cCp > targetCp) stronger++;
+    return { creature: c, cp: cCp, dist: Math.abs(Math.log(Math.max(50, cCp)) - targetLog) };
+  });
+  scored.sort((a, b) => a.dist - b.dist);
+  const rank = stronger + 1;
+  const total = list.length;
+  const topPct = Math.max(0.1, +((rank / total) * 100).toFixed(1));
+  const rivals = scored.slice(0, 3).map(s => ({
+    id: s.creature.id,
+    name: s.creature.name,
+    powerStage: s.creature.powerStage,
+    cp: s.cp,
+    cpLabel: s.creature.combatPowerLabel || formatCombatPower(s.cp)
+  }));
+  const rivalNames = rivals.map(r => `《${r.name}(${r.powerStage}단계 · ${r.cpLabel})》`).join(', ');
+  return {
+    rank,
+    total,
+    topPct,
+    rivals,
+    summary: `🏆 전 세계 ${total.toLocaleString()}종 중 #${rank.toLocaleString()}위 (상위 ${topPct}%) · 호각 라이벌: ${rivalNames}`
   };
 }
 

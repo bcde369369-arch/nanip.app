@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '7.1.0';
+export const NANIP_PLATFORM_VERSION = '7.2.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -45,11 +45,11 @@ export const NANIP_ENGINES = [
   {
     id: 'omniverse-power-scale',
     category: 'game',
-    name: '100단계 경지 피라미드(상한 94) · 갑자/서클→전투력(CP) 환산 · 유물 · 보스 레이드 엔진',
-    version: 'v7.1.0',
+    name: '100단계 경지 피라미드(상한 94) · 5대 정밀 전투력(CP) 공식 · 2,332종 서열/라이벌 매칭 엔진',
+    version: 'v7.2.0',
     status: 'active',
     files: ['js/core/powerScale.js', 'js/core/bestiaryCatalog.js', 'js/core/livingWorld10k.js', 'js/ai.js'],
-    summary: '전 도감 2,332종 94단계 절대 상한 피라미드(95~100단계 0종 공석 · EX 91~94 극소수 20종) + 지수형 전투력(CP) 곡선 + 무공 갑자·마법 서클·요괴 수련연수·SF 출력 양방향 실시간 전투력 계산기 + 유물 공명 + 보스 레이드(3:1) 지원.',
+    summary: '전 도감 2,332종 94단계 상한 피라미드(95+ 0종) + 5대 정밀 전투력 공식(양 × 질적 경지 × 체질·혈통 × 무기·보패 × 실전·컨디션) + 실시간 2,332종 서열 상위(%) & 호각 라이벌 3인 자동 매칭 + 유물 공명 + 보스 레이드(3:1) 지원.',
     nextUpdate: '세력 전쟁 결과의 10,000 NPC 세계 영토 점령 및 경제 물가 자동 연동'
   },
   {

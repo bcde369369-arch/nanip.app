@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.2.0] - 2026-12-25 (5-Factor Precision Combat Power Formula + Live 2,332 Bestiary Rank Percentile & Rival Matcher)
+- **⚡ 5대 정밀 전투력(CP) 승수 공식 고도화 ([powerScale.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/powerScale.js), [app.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/app.js))**:
+  - `최종 CP = 기초 내공·마력 CP × 질적 경지(초식·영창·원한·기체 세대 ×0.80~×2.40) × 체질·혈통(×1.00~×1.45) × 무기·보패(×1.00~×1.50) × 실전·컨디션(×0.78~×1.35)`
+  - 내공 2갑자 + 이기어검·선천도태·보검 천재가 내공 3갑자 초식 미숙자를 역전하는 **실전 경지 보정(`baseStage → stage`)** 및 공식 분해 명세 표시
+- **🏆 2,332종 실시간 서열 상위(%) & 호각 라이벌 3인 자동 매칭 (`evaluateBestiaryRankAndRivals`)**:
+  - 도감 **`⚖️ 경지표`** 계산기에서 내 전투력이 전 세계 2,332종 중 몇 위(상위 몇 %)인지, 그리고 가장 비슷한 호각 라이벌 3명을 즉시 매칭해 집필 메모에 원클릭 투입 가능
+- 자동 테스트 **40/40 통과** (질적 역전 법칙 + 2,332종 라이벌 매칭 검증), PWA `sw.js` v98
+
 ## [7.1.0] - 2026-12-25 (Omniverse Power Pyramid Hard Cap 94 + Cultivation/Circle/Years -> Exponential Combat Power CP Engine)
 - **🔒 95단계 이상 원천 봉인 · 2,332종 피라미드 능력치 대개편 ([powerScale.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/powerScale.js), [bestiaryCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/bestiaryCatalog.js))**:
   - 전 도감 2,332종 최대 경지 상한을 **94단계(`MAX_BESTIARY_STAGE = 94`)**로 고정 — **95~100단계는 도감 0종(미지의 절대 영역·공석)**으로 격상
