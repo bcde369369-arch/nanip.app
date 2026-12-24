@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '5.4.0';
+export const NANIP_PLATFORM_VERSION = '5.5.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,12 +55,12 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 괴물 백과 (Bestiary 230종: 동양·동남아 120 · 유럽 60 · 신화/크립티드 50)',
-    version: 'v5.4.0',
+    name: '전 세계 옴니버스 괴물·악마 백과 (Bestiary 302종: 솔로몬 72악마 + 동양·동남아 120 + 유럽 60 + 신화/크립티드 50)',
+    version: 'v5.5.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/npcCodex.js'],
-    summary: '유럽 민담 60종 + 동양·아시아 90종 + 동남아 오컬트·귀신 30종(포쫑·폰티아낙·낭 타니·쿠만 통·피 팝·훈 파욘·카프레·아스왕·마나낭갈 등) + 고대 신화·다크 판타지·아메리카 크립티드 50종 = 총 230종 완비. 전원 100단계 경지·필살기·금기/약점 규칙 및 1클릭 도감 영입·집필·TRPG 소환 지원.',
-    nextUpdate: 'SF 외계 문명·기계 신격·코즈믹 호러 외신 오리지널 백과 확장 팩'
+    files: ['js/core/bestiaryCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/npcCodex.js'],
+    summary: '솔로몬 72악마(아르스 고에티아 제1위 바알~제72위 안드로말리우스 전원, 작위·군단 수·인장 금기 완비) + 유럽 민담 60종 + 동양·동남아 120종 + 고대 신화·다크 판타지·크립티드 50종 = 총 302종 완비.',
+    nextUpdate: '솔로몬 72악마 직속 하위 계급 1,000종 악마 군단 절차 생성 엔진'
   },
   {
     id: 'game-brain',

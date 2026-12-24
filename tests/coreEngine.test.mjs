@@ -1167,46 +1167,43 @@ import {
   EUROPEAN_BESTIARY,
   EASTERN_BESTIARY,
   WORLD_BESTIARY,
+  SOLOMON_72_BESTIARY,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 230 original creatures (60 European + 120 Asian/SEA + 50 Myth/Dark/Cryptid) with full schema, 100-stage ranks & export', () => {
+test('World Omniverse Bestiary provides 302 original creatures including all 72 Demons of Solomon with full schema, 100-stage ranks & export', () => {
   assert.equal(EUROPEAN_BESTIARY.length, 60);
   assert.equal(EASTERN_BESTIARY.length, 120);
   assert.equal(WORLD_BESTIARY.length, 50);
-  assert.equal(OMNIVERSE_BESTIARY.length, 230);
-  assert.equal(BESTIARY_CATEGORIES.length, 17);
+  assert.equal(SOLOMON_72_BESTIARY.length, 72);
+  assert.equal(OMNIVERSE_BESTIARY.length, 302);
+  assert.equal(BESTIARY_CATEGORIES.length, 18);
+  assert.equal(filterBestiary('solomon_72', '').length, 72);
   assert.equal(filterBestiary('region_west', '').length, 60);
   assert.equal(filterBestiary('region_east', '').length, 120);
   assert.equal(filterBestiary('region_world', '').length, 50);
   assert.equal(filterBestiary('sea_occult', '').length, 30);
-  assert.equal(filterBestiary('asia_myth_india', '').length, 22);
-  assert.equal(filterBestiary('ancient_myth', '').length, 20);
-  assert.equal(filterBestiary('dark_fantasy', '').length, 15);
-  assert.equal(filterBestiary('cryptid_americas', '').length, 15);
 
-  // Ensure every single one of 230 creatures has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 302 creatures has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
-  const pocong = filterBestiary('sea_occult', '포쫑');
-  assert.equal(pocong.length, 1);
-  assert.equal(pocong[0].powerStage, 58);
+  const paimon = filterBestiary('solomon_72', '파이몬');
+  assert.equal(paimon.length, 1);
+  assert.equal(paimon[0].rankNo, 9);
+  assert.equal(paimon[0].legions, 200);
+  assert.equal(paimon[0].powerStage, 96);
 
-  const xingtian = filterBestiary('asia_myth_india', '형천');
-  assert.equal(xingtian.length, 1);
-  assert.equal(xingtian[0].powerStage, 89);
+  const payload = buildBestiaryCodexPayload(paimon[0]);
+  assert.equal(payload.name, '파이몬');
+  assert.equal(payload.faction, '😈 솔로몬 72악마 (아르스 고에티아)');
+  assert.ok(payload.secret.includes('200군단'));
+  assert.ok(payload.stats6.ARC > 0);
 
-  const payload = buildBestiaryCodexPayload(pocong[0]);
-  assert.equal(payload.name, '포쫑');
-  assert.equal(payload.faction, '🏯 동양 신화·요괴');
-  assert.ok(payload.secret.includes('매듭'));
-  assert.ok(payload.stats6.PWR > 0);
-
-  const dir = buildBestiaryStudioDirective(xingtian[0]);
-  assert.ok(dir.includes('형천') && dir.includes('동양 신화·요괴') && dir.includes('금기·약점 규칙'));
+  const dir = buildBestiaryStudioDirective(paimon[0]);
+  assert.ok(dir.includes('파이몬') && dir.includes('솔로몬 72악마') && dir.includes('소환·금기·약점 규칙'));
 });

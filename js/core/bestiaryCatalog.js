@@ -1,9 +1,13 @@
-// NANIP World Omniverse Folklore & Mythic Bestiary Engine (v5.4.0)
-// 230 Original NANIP adaptations inspired by public-domain European (60), Asian & Southeast Asian Occult (120), and Ancient Myth/Dark Fantasy/Americas Cryptid (50) lore.
+// NANIP World Omniverse Folklore, Mythic & Ars Goetia Bestiary Engine (v5.5.0)
+// 302 Original NANIP entries: European (60) + Asian/SEA Occult (120) + Ancient Myth/Dark/Cryptid (50) + Solomon 72 Demons (72).
 import { inferRoleStats100, resolvePowerStage } from './powerScale.js?v=5.1.0';
+import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
+
+export { SOLOMON_72_BESTIARY };
 
 export const BESTIARY_CATEGORIES = [
-  { id: 'all', label: '🐉 전체 (230)' },
+  { id: 'all', label: '🐉 전체 (302)' },
+  { id: 'solomon_72', label: '😈 솔로몬 72악마 (72)' },
   { id: 'region_east', label: '🏯 동양·동남아 (120)' },
   { id: 'region_west', label: '🏰 유럽 민담 (60)' },
   { id: 'region_world', label: '🌎 신화·다크·크립티드 (50)' },
@@ -1271,7 +1275,7 @@ export const WORLD_BESTIARY = RAW_WORLD_BESTIARY.map(([
   ability: `${signatureSkill} · ${tabooRule.split('.')[0]}`
 }));
 
-export const OMNIVERSE_BESTIARY = [...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY];
+export const OMNIVERSE_BESTIARY = [...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY];
 
 export function filterBestiary(category = 'all', query = '') {
   const q = String(query || '').trim().toLowerCase();
@@ -1290,12 +1294,14 @@ export function filterBestiary(category = 'all', query = '') {
 
 export function buildBestiaryCodexPayload(creature) {
   if (!creature) return null;
-  const facName = creature.region === 'east'
+  const facName = creature.region === 'demon'
+    ? '😈 솔로몬 72악마 (아르스 고에티아)'
+    : creature.region === 'east'
     ? '🏯 동양 신화·요괴'
     : creature.region === 'world'
     ? '🌎 고대 신화·크립티드'
     : '🐉 유럽 민담·신화 괴물';
-  const srcPrefix = creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
+  const srcPrefix = creature.region === 'demon' ? '😈 고에티아' : creature.region === 'east' ? '🏯 동양' : creature.region === 'world' ? '🌎 세계' : '🐉 유럽';
   const sc = inferRoleStats100(creature.role, creature.powerStage, `${creature.ability} ${creature.origin}`);
   return {
     name: creature.name,
@@ -1307,17 +1313,19 @@ export function buildBestiaryCodexPayload(creature) {
     sampleQuote: '',
     ability: creature.ability,
     signatureSkill: creature.signatureSkill,
-    goal: `${creature.origin} 전승의 금기와 본능을 실현`,
+    goal: creature.region === 'demon' ? `지옥 ${creature.legions || 30}군단의 권세를 행사하고 계약의 대가를 취함` : `${creature.origin} 전승의 금기와 본능을 실현`,
     secret: creature.tabooRule,
     powerStage: creature.powerStage,
     stats6: sc.stats6,
-    sourceTitle: `${srcPrefix} 괴물 백과 #${creature.code} (${creature.enName})`
+    sourceTitle: `${srcPrefix} 백과 #${creature.code} (${creature.enName})`
   };
 }
 
 export function buildBestiaryStudioDirective(creature) {
   if (!creature) return '';
-  const tag = creature.region === 'east'
+  const tag = creature.region === 'demon'
+    ? '😈 솔로몬 72악마'
+    : creature.region === 'east'
     ? '🏯 동양 신화·요괴'
     : creature.region === 'world'
     ? '🌎 고대 신화·크립티드'
@@ -1327,5 +1335,5 @@ export function buildBestiaryStudioDirective(creature) {
     `- 외형: ${creature.appearance}\n` +
     `- 성격/말투: ${creature.personality} / ${creature.speechStyle}\n` +
     `- 고유 권능·필살기: 《${creature.signatureSkill}》\n` +
-    `- ⚠️ 민담 금기·약점 규칙 (서사 필수 반영): ${creature.tabooRule}`;
+    `- ⚠️ 소환·금기·약점 규칙 (서사 필수 반영): ${creature.tabooRule}`;
 }
