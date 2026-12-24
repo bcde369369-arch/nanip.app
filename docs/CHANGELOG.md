@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.9.0] - 2026-12-24 (Japanese Mythology / Shinto Pantheon & Heroes +24 — Total 1,392 Omniverse Bestiary)
+- **⛩️ 일본 신화 판테온 24종 추가 ([shintoPantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/shintoPantheonCatalog.js), 도감 `⛩️ 일본 신화 (24)` 필터)**:
+  - **창세신 & 삼귀자 (5종)**: 이자나기(98), 이자나미(97), 아마테라스(98), 쓰쿠요미(92), 스사노오(95)
+  - **지상·자연·전쟁·지혜 신격 (13종)**: 오쿠니누시, 카구츠치, 라이진(뇌신), 후우진(풍신), 타케미카즈치, 이나리, 하치만, 비샤몬텐, 아메노우즈메, 오모이카네, 니니기, 코노하나사쿠야히메, 사루타히코
+  - **전설 영웅·음양사·대요괴·명계왕 (6종)**: 야마토타케루, 아베노 세이메이, 미나모토노 요리미쓰, 카구야히메, 다마모노마에, 엔마대왕(염라대왕)
+- 총 **1,392종** 전수 스키마 무결성 검사 및 자동 테스트 **39/39 통과**, PWA `sw.js` v85
+
 ## [5.8.0] - 2026-12-24 (Norse Mythology Pantheon, Giants & Heroes +30 — Total 1,368 Omniverse Bestiary)
 - **❄️ 북유럽 신화 판테온 30종 추가 ([norsePantheonCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/norsePantheonCatalog.js), 도감 `❄️ 북유럽 신화 (30)` 필터)**:
   - **아에시르·바니르 주신 (15종)**: 오딘(98단계), 토르(97), 로키, 프레이야, 프레이르, 헬, 티르, 헤임달, 발드르, 프리크, 비다르, 이둔, 스카디, 뇨르드, 미미르
