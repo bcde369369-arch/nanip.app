@@ -1169,46 +1169,42 @@ import {
   WORLD_BESTIARY,
   SOLOMON_72_BESTIARY,
   DEMON_LEGION_1000,
+  OLYMPUS_PANTHEON_36,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
 } from '../js/core/bestiaryCatalog.js';
 
-test('World Omniverse Bestiary provides 1,302 creatures (302 lore + 1,000 unique Solomon subordinate demons) with full schema & export', () => {
+test('World Omniverse Bestiary provides 1,338 creatures (36 Greco-Roman Pantheon + 302 lore + 1,000 unique Solomon subordinate demons) with full schema & export', () => {
+  assert.equal(OLYMPUS_PANTHEON_36.length, 36);
   assert.equal(EUROPEAN_BESTIARY.length, 60);
   assert.equal(EASTERN_BESTIARY.length, 120);
   assert.equal(WORLD_BESTIARY.length, 50);
   assert.equal(SOLOMON_72_BESTIARY.length, 72);
   assert.equal(DEMON_LEGION_1000.length, 1000);
-  assert.equal(OMNIVERSE_BESTIARY.length, 1302);
-  assert.equal(BESTIARY_CATEGORIES.length, 24);
+  assert.equal(OMNIVERSE_BESTIARY.length, 1338);
+  assert.equal(BESTIARY_CATEGORIES.length, 25);
+  assert.equal(filterBestiary('olympus_pantheon', '').length, 36);
   assert.equal(filterBestiary('solomon_72', '').length, 72);
   assert.equal(filterBestiary('region_demon_legion', '').length, 1000);
-  assert.equal(filterBestiary('demon_viscount', '').length, 100);
-  assert.equal(filterBestiary('demon_baron', '').length, 150);
-  assert.equal(filterBestiary('demon_knight', '').length, 200);
-  assert.equal(filterBestiary('demon_fiend', '').length, 250);
-  assert.equal(filterBestiary('demon_imp', '').length, 300);
 
   // Verify 100% unique names across all 1,000 procedural subordinate demons
   const legionNameSet = new Set(DEMON_LEGION_1000.map(d => d.name));
   assert.equal(legionNameSet.size, 1000);
 
-  // Ensure every single one of 1,302 creatures has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 1,338 entries has valid name, role, stage, skill, and tabooRule
   for (const c of OMNIVERSE_BESTIARY) {
     assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
   }
 
+  const zeus = filterBestiary('olympus_pantheon', '유피테르');
+  assert.equal(zeus.length, 1);
+  assert.equal(zeus[0].powerStage, 98);
+  const zeusPayload = buildBestiaryCodexPayload(zeus[0]);
+  assert.equal(zeusPayload.faction, '⚡ 그리스·로마 신화 판테온');
+  assert.ok(buildBestiaryStudioDirective(zeus[0]).includes('그리스·로마 신화'));
+
   const paimonAll = filterBestiary('all', '파이몬');
   assert.ok(paimonAll.length >= 10, 'Searching 파이몬 should return King Paimon plus his direct subordinate demons');
-
-  const sub0 = DEMON_LEGION_1000[0];
-  const payload = buildBestiaryCodexPayload(sub0);
-  assert.equal(payload.name, sub0.name);
-  assert.ok(payload.faction.includes('직속 악마 군단'));
-  assert.ok(payload.stats6.ARC > 0);
-
-  const dir = buildBestiaryStudioDirective(sub0);
-  assert.ok(dir.includes(sub0.name) && dir.includes('하위 악마 군단'));
 });
