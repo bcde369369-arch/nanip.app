@@ -826,9 +826,12 @@
                 <div id="bibleSummariesList" class="bible-list"><span class="field-help" style="margin:0;">아직 기록된 회차 요약이 없습니다. 회차를 쓰고 [✅ 이 화 기억장부 저장]을 눌러보세요.</span></div>
               </div>
               <div class="bible-sec">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
                   <div class="bible-sec-title" style="margin:0;">🛡️ 인물 생존 · 상태표 (사망 인물 재등장 자동 차단)</div>
-                  <button id="openCharCreatorFromStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.72rem;">➕ 커스텀·랜덤 캐릭터 생성</button>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button id="harvestChapterToCodexBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;" title="현재 작성한 화에서 새 등장인물과 세력을 9항목 묘사로 추출해 영구 도감에 자동 등록">🧲 이번 화 인물 도감 수집</button>
+                    <button id="openCharCreatorFromStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.72rem;">➕ 커스텀·랜덤 캐릭터 생성</button>
+                  </div>
                 </div>
                 <div id="bibleCharactersList" class="bible-list"></div>
                 <div class="bible-add-row">
@@ -1291,6 +1294,13 @@
         <button type="button" class="pill-btn active-ai codex-tab-btn" data-ctab="characters">👤 인물 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="favorites">⭐ 즐겨찾기</button>
+        <select id="codexArtStyleSelect" class="pill-btn" style="padding:4px 8px; font-size:0.73rem;" title="AI 초상화 생성 시 적용할 일러스트 화풍">
+          <option value="webnovel">✨ 웹소설 반실사</option>
+          <option value="murim">🖌️ 동양 무협 수묵화</option>
+          <option value="darkfantasy">⚔️ 다크 판타지 유화</option>
+          <option value="cosmic">👁️ 코즈믹 호러 기괴화</option>
+        </select>
+        <button id="codexMultiSummonBtn" type="button" class="pill-btn active-ai hidden" style="font-size:0.74rem;">🎬 선택한 0명 일괄 소환</button>
         <button id="codexNewCharBtn" type="button" class="pill-btn" style="margin-left:auto;">➕ 새 캐릭터 생성</button>
       </div>
       <div class="field" style="margin:8px 0;">
@@ -1305,9 +1315,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v420') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v430') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v420', '1');
+        localStorage.setItem('nanip_sw_reset_v430', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1327,6 +1337,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.2.0"></script>
+  <script type="module" src="./js/app.js?v=4.3.0"></script>
 </body>
 </html>

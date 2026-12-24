@@ -214,7 +214,86 @@ export function mergePersonaIntoCodex(codex, persona = {}, sourceTitle = '') {
   return { codex: next, addedChars, addedFactions };
 }
 
-export function buildPortraitPrompt(entry = {}, kind = 'character') {
+export const PORTRAIT_ART_STYLES = {
+  webnovel: {
+    label: '✨ 웹소설 반실사',
+    prompt: 'High-quality Korean web-novel character portrait illustration (bust-up, dramatic cinematic lighting, painterly semi-realistic anime style, dark atmospheric background, no text, no watermark).'
+  },
+  murim: {
+    label: '🖌️ 동양 무협 수묵화',
+    prompt: 'Masterpiece East Asian martial arts (Murim) portrait, expressive sumi-e ink wash brush strokes with subtle gold leaf accents, misty mountain aura, dramatic rim lighting, no text.'
+  },
+  darkfantasy: {
+    label: '⚔️ 다크 판타지 유화',
+    prompt: 'Gritty dark fantasy classical oil painting portrait, Rembrandt chiaroscuro lighting, intricate weathered armor or robes, moody gothic atmosphere, highly detailed, no text.'
+  },
+  cosmic: {
+    label: '👁️ 코즈믹 호러 기괴화',
+    prompt: 'Lovecraftian cosmic horror portrait illustration, eerie eldritch astral glow, non-Euclidean shadow tendrils in background, unsettling surreal elegance, deep indigo and sickly violet palette, no text.'
+  }
+};
+
+export const CODEX_RELATION_TYPES = [
+  '⚔️ 원수',
+  '🤝 혈맹·동료',
+  '🎓 사제',
+  '💘 연인·애증',
+  '🩸 배신자',
+  '👑 주종',
+  '🕵️ 라이벌'
+];
+
+export function linkCodexRelation(codex, fromId, targetName, relType = '⚔️ 원수') {
+  const c = normalizeCodex(codex);
+  const cleanTarget = String(targetName || '').trim();
+  if (!cleanTarget) return c;
+  const src = c.characters.find(x => x.id === fromId);
+  if (!src || src.name === cleanTarget) return c;
+  if (!Array.isArray(src.relations)) src.relations = [];
+  src.relations = src.relations.filter(r => r.targetName !== cleanTarget);
+  src.relations.push({ targetName: cleanTarget, type: relType });
+
+  // Reciprocal link if target also exists in Codex
+  const dst = c.characters.find(x => x.name === cleanTarget);
+  if (dst) {
+    if (!Array.isArray(dst.relations)) dst.relations = [];
+    dst.relations = dst.relations.filter(r => r.targetName !== src.name);
+    dst.relations.push({ targetName: src.name, type: relType });
+  }
+  return c;
+}
+
+export function removeCodexRelation(codex, fromId, targetName) {
+  const c = normalizeCodex(codex);
+  const src = c.characters.find(x => x.id === fromId);
+  if (src && Array.isArray(src.relations)) {
+    src.relations = src.relations.filter(r => r.targetName !== targetName);
+  }
+  return c;
+}
+
+export function buildMultiCastSummonDirective(selectedChars = []) {
+  const list = (selectedChars || []).filter(Boolean);
+  if (!list.length) return '';
+  const charLines = list.map(c =>
+    `- ${c.name} (${c.role}/${c.faction}): 외형[${c.appearance || '원작 기반'}] / 성격[${c.personality || '기본'}] / 말투[${c.speechStyle || '기본'}]${c.secret ? ` / 속내[${c.secret}]` : ''}`
+  );
+  const relLines = [];
+  const seenPairs = new Set();
+  for (const c of list) {
+    for (const r of (c.relations || [])) {
+      const key = [c.name, r.targetName].sort().join('::');
+      if (seenPairs.has(key)) continue;
+      seenPairs.add(key);
+      relLines.push(`- ${c.name} ↔ ${r.targetName}: ${r.type} (두 인물이 마주칠 때 이 관계의 텐션과 서브텍스트를 대사에 녹이세요)`);
+    }
+  }
+  return `[🎬 도감 일괄 캐스팅 (${list.length}명 등장)]\n${charLines.join('\n')}` +
+    (relLines.length ? `\n[🕸️ 캐스팅 인물 관계망]\n${relLines.join('\n')}` : '');
+}
+
+export function buildPortraitPrompt(entry = {}, kind = 'character', artStyle = 'webnovel') {
+  const styleSpec = PORTRAIT_ART_STYLES[artStyle] || PORTRAIT_ART_STYLES.webnovel;
   if (kind === 'faction') {
     const details = [
       entry.name ? `Faction emblem & stronghold for "${entry.name}"` : 'Dark fantasy faction crest',
@@ -222,7 +301,7 @@ export function buildPortraitPrompt(entry = {}, kind = 'character') {
       entry.territory ? `Setting: ${entry.territory}` : '',
       entry.summary ? `Lore: ${entry.summary}` : ''
     ].filter(Boolean).join('. ');
-    return `High-detail dark fantasy / murim web-novel faction crest emblem illustration, dramatic rim lighting, ornate metallic gold and obsidian texture, no text, square portrait. ${details}`;
+    return `${styleSpec.prompt} Faction crest emblem & stronghold illustration. ${details}`;
   }
   const details = [
     entry.role ? `Role: ${entry.role}` : '',
@@ -231,7 +310,7 @@ export function buildPortraitPrompt(entry = {}, kind = 'character') {
     entry.personality ? `Vibe & expression: ${entry.personality}` : '',
     entry.ability ? `Aura / weapon: ${entry.ability}` : ''
   ].filter(Boolean).join('. ');
-  return `High-quality Korean web-novel character portrait illustration (bust-up, dramatic cinematic lighting, painterly anime-semi-realistic style, atmospheric dark background, no text, no watermark). Character "${entry.name || 'Hero'}". ${details}`;
+  return `${styleSpec.prompt} Character "${entry.name || 'Hero'}". ${details}`;
 }
 
 export function compressImageToDataUrl(source, maxSize = 256, quality = 0.82) {

@@ -47,7 +47,7 @@ import {
   requestAIEmergentEpilogue,
   requestAICodexPortrait,
   mergeStoryMemory
-} from './ai.js?v=4.2.0';
+} from './ai.js?v=4.3.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -112,19 +112,23 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.2.0';
+} from './core/engineRegistry.js?v=4.3.0';
 import {
+  CODEX_RELATION_TYPES,
   createEmptyCodex,
   loadCodex,
   saveCodex,
   upsertCodexCharacter,
   upsertCodexFaction,
   mergePersonaIntoCodex,
+  linkCodexRelation,
+  removeCodexRelation,
+  buildMultiCastSummonDirective,
   buildPortraitPrompt,
   compressImageToDataUrl,
   exportCodexJson,
   importCodexJson
-} from './core/npcCodex.js?v=4.2.0';
+} from './core/npcCodex.js?v=4.3.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2906,9 +2910,19 @@ function initEvents() {
     showToast(`📇 '${finalName}' (${spec.role}) 캐릭터가 영구 도감에 저장되었습니다!`);
   });
 
-  // ===== v4.2.0 Permanent NPC & Faction Codex Modal =====
+  // ===== v4.2.0 ~ v4.3.0 Permanent NPC & Faction Codex Modal =====
   let codexTab = 'characters';
   let codexCache = createEmptyCodex();
+  const codexCastSelected = new Set();
+  let codexEditingId = null;
+
+  const updateMultiSummonBtn = () => {
+    const btn = $('codexMultiSummonBtn');
+    if (!btn) return;
+    const cnt = codexCastSelected.size;
+    btn.classList.toggle('hidden', cnt === 0 || codexTab === 'factions');
+    btn.textContent = `🎬 선택한 ${cnt}명 일괄 소환`;
+  };
 
   const renderNpcCodexUI = async () => {
     codexCache = await loadCodex();
@@ -2972,7 +2986,8 @@ function initEvents() {
           btn.disabled = true;
           btn.textContent = '🎨 생성중...';
           try {
-            const res = await requestAICodexPortrait(item, 'faction', aiSettings);
+            const artStyle = $('codexArtStyleSelect')?.value || 'webnovel';
+            const res = await requestAICodexPortrait(item, 'faction', aiSettings, artStyle);
             item.portraitDataUrl = await compressImageToDataUrl(res.imageDataUrl, 256);
             await saveCodex(codexCache);
             renderNpcCodexUI();
@@ -3026,31 +3041,63 @@ function initEvents() {
     }
 
     wrap.innerHTML = list.map(c => {
+      const isCast = codexCastSelected.has(c.id);
+      const isEditing = codexEditingId === c.id;
       const avatar = c.portraitDataUrl
         ? `<img src="${escapeHtml(c.portraitDataUrl)}" alt="${escapeHtml(c.name)}" style="width:62px; height:62px; border-radius:12px; object-fit:cover; border:1px solid var(--border-gold); flex-shrink:0;" />`
         : `<div style="width:62px; height:62px; border-radius:12px; background:linear-gradient(135deg, rgba(157,107,255,0.22), rgba(223,192,138,0.18)); border:1px solid rgba(223,192,138,0.38); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.3rem; color:var(--gold-bright); flex-shrink:0;">${escapeHtml(c.name.slice(0, 1))}</div>`;
+      const relChips = Array.isArray(c.relations) && c.relations.length
+        ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:2px;">${c.relations.map(r => `<button type="button" class="dna-tag" data-crel-del="${escapeHtml(c.id)}" data-crel-target="${escapeHtml(r.targetName)}" style="cursor:pointer; font-size:0.65rem;" title="클릭하여 관계 삭제">${escapeHtml(r.type)} ${escapeHtml(r.targetName)} ×</button>`).join('')}</div>`
+        : '';
+      const editFormHtml = isEditing
+        ? `<div style="display:flex; flex-direction:column; gap:5px; padding:7px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(223,192,138,0.3); margin:3px 0;">
+            <input type="text" data-cedit-field="appearance" value="${escapeHtml(c.appearance || '')}" placeholder="👤 외형·인상 묘사" style="font-size:0.74rem; padding:4px 6px;" />
+            <input type="text" data-cedit-field="personality" value="${escapeHtml(c.personality || '')}" placeholder="🧠 입체 성격 묘사" style="font-size:0.74rem; padding:4px 6px;" />
+            <input type="text" data-cedit-field="speechStyle" value="${escapeHtml(c.speechStyle || '')}" placeholder="🗣️ 고유 말투·말버릇" style="font-size:0.74rem; padding:4px 6px;" />
+            <input type="text" data-cedit-field="sampleQuote" value="${escapeHtml(c.sampleQuote || '')}" placeholder="💬 대표 대사 1줄" style="font-size:0.74rem; padding:4px 6px;" />
+            <input type="text" data-cedit-field="ability" value="${escapeHtml(c.ability || '')}" placeholder="⚔️ 주력 능력·특기" style="font-size:0.74rem; padding:4px 6px;" />
+            <input type="text" data-cedit-field="secret" value="${escapeHtml(c.secret || '')}" placeholder="🎭 숨긴 비밀·속내" style="font-size:0.74rem; padding:4px 6px;" />
+            <div style="display:flex; gap:4px; align-items:center;">
+              <input type="text" data-crel-input="${escapeHtml(c.id)}" placeholder="🕸️ 관계 대상 인물명" style="flex:1; font-size:0.72rem; padding:4px 6px;" />
+              <select data-crel-type="${escapeHtml(c.id)}" style="font-size:0.7rem; padding:4px;">
+                ${CODEX_RELATION_TYPES.map(rt => `<option value="${escapeHtml(rt)}">${escapeHtml(rt)}</option>`).join('')}
+              </select>
+              <button type="button" class="rewrite-btn" data-crel-add="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">+ 관계</button>
+            </div>
+            <div style="display:flex; gap:5px; justify-content:flex-end;">
+              <button type="button" class="rewrite-btn" data-cedit-cancel="${escapeHtml(c.id)}" style="padding:2px 8px; font-size:0.7rem;">취소</button>
+              <button type="button" class="rewrite-btn active-ai" data-cedit-save="${escapeHtml(c.id)}" style="padding:2px 9px; font-size:0.7rem;">💾 저장</button>
+            </div>
+          </div>`
+        : '';
       return `
-        <div class="omen-box" style="margin:0; padding:10px; font-size:0.75rem; display:flex; flex-direction:column; gap:5px;">
+        <div class="omen-box" data-codex-card="${escapeHtml(c.id)}" style="margin:0; padding:10px; font-size:0.75rem; display:flex; flex-direction:column; gap:5px; border-color:${isCast ? 'var(--gold-bright)' : 'rgba(255,255,255,0.12)'};">
           <div style="display:flex; gap:10px; align-items:center;">
             ${avatar}
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                <strong style="font-size:0.9rem; color:var(--gold-bright);">${escapeHtml(c.name)}</strong>
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+                  <input type="checkbox" data-cchar-cast="${escapeHtml(c.id)}" ${isCast ? 'checked' : ''} style="width:auto;" title="일괄 캐스팅 선택" />
+                  <strong style="font-size:0.9rem; color:var(--gold-bright);">${escapeHtml(c.name)}</strong>
+                </label>
                 <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
               </div>
               <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · 출처: ${escapeHtml(c.sourceTitle)}</div>
             </div>
             <div style="display:flex; gap:3px;">
+              <button type="button" class="rewrite-btn" data-cchar-edit="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.69rem;" title="상세 묘사·관계 편집">✏️</button>
               <button type="button" class="rewrite-btn" data-cchar-fav="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.7rem;">${c.favorite ? '⭐' : '☆'}</button>
               <button type="button" class="rewrite-btn" data-cchar-del="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.68rem;">🗑️</button>
             </div>
           </div>
+          ${editFormHtml}
           ${c.appearance ? `<div><b>👤 외형:</b> ${escapeHtml(c.appearance)}</div>` : ''}
           ${c.personality ? `<div><b>🧠 성격:</b> ${escapeHtml(c.personality)}</div>` : ''}
           ${c.speechStyle ? `<div><b>🗣️ 말투:</b> ${escapeHtml(c.speechStyle)}</div>` : ''}
           ${c.sampleQuote ? `<div style="color:var(--gold-bright); font-style:italic;">“${escapeHtml(c.sampleQuote)}”</div>` : ''}
           ${c.ability ? `<div><b>⚔️ 능력:</b> ${escapeHtml(c.ability)}</div>` : ''}
           ${c.secret ? `<div style="color:#c4b5fd;"><b>🎭 비밀:</b> ${escapeHtml(c.secret)}</div>` : ''}
+          ${relChips}
           <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:auto; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
             <button type="button" class="rewrite-btn active-ai" data-cchar-aiimg="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🎨 AI 초상화</button>
             <label class="rewrite-btn" style="padding:3px 7px; font-size:0.69rem; cursor:pointer; position:relative; margin:0;">
@@ -3064,6 +3111,63 @@ function initEvents() {
         </div>
       `;
     }).join('');
+    updateMultiSummonBtn();
+
+    wrap.querySelectorAll('[data-cchar-cast]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) codexCastSelected.add(cb.dataset.ccharCast);
+        else codexCastSelected.delete(cb.dataset.ccharCast);
+        updateMultiSummonBtn();
+      });
+    });
+    wrap.querySelectorAll('[data-cchar-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.ccharEdit;
+        codexEditingId = codexEditingId === id ? null : id;
+        renderNpcCodexUI();
+      });
+    });
+    wrap.querySelectorAll('[data-cedit-cancel]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        codexEditingId = null;
+        renderNpcCodexUI();
+      });
+    });
+    wrap.querySelectorAll('[data-cedit-save]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.ceditSave;
+        const card = wrap.querySelector(`[data-codex-card="${CSS.escape(id)}"]`);
+        const item = codexCache.characters.find(x => x.id === id);
+        if (!card || !item) return;
+        card.querySelectorAll('[data-cedit-field]').forEach(inp => {
+          item[inp.dataset.ceditField] = inp.value.trim();
+        });
+        item.updatedAt = new Date().toISOString();
+        codexEditingId = null;
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+        showToast(`💾 '${item.name}' 상세 설정이 저장되었습니다!`);
+      });
+    });
+    wrap.querySelectorAll('[data-crel-add]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.crelAdd;
+        const targetName = (wrap.querySelector(`[data-crel-input="${CSS.escape(id)}"]`)?.value || '').trim();
+        const relType = wrap.querySelector(`[data-crel-type="${CSS.escape(id)}"]`)?.value || CODEX_RELATION_TYPES[0];
+        if (!targetName) return;
+        codexCache = linkCodexRelation(codexCache, id, targetName, relType);
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+        showToast(`🕸️ '${targetName}'과(와) ${relType} 관계가 연결되었습니다!`);
+      });
+    });
+    wrap.querySelectorAll('[data-crel-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        codexCache = removeCodexRelation(codexCache, btn.dataset.crelDel, btn.dataset.crelTarget);
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+      });
+    });
 
     wrap.querySelectorAll('[data-cchar-fav]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -3089,7 +3193,8 @@ function initEvents() {
         btn.disabled = true;
         btn.textContent = '🎨 그리는 중...';
         try {
-          const res = await requestAICodexPortrait(item, 'character', aiSettings);
+          const artStyle = $('codexArtStyleSelect')?.value || 'webnovel';
+          const res = await requestAICodexPortrait(item, 'character', aiSettings, artStyle);
           item.portraitDataUrl = await compressImageToDataUrl(res.imageDataUrl, 256);
           await saveCodex(codexCache);
           renderNpcCodexUI();
@@ -3122,7 +3227,8 @@ function initEvents() {
         const item = codexCache.characters.find(x => x.id === btn.dataset.ccharPrompt);
         if (!item) return;
         try {
-          await navigator.clipboard.writeText(buildPortraitPrompt(item, 'character'));
+          const artStyle = $('codexArtStyleSelect')?.value || 'webnovel';
+          await navigator.clipboard.writeText(buildPortraitPrompt(item, 'character', artStyle));
           showToast(`📋 '${item.name}' 고퀄리티 초상화 프롬프트가 복사되었습니다!`);
         } catch {}
       });
@@ -3184,6 +3290,62 @@ function initEvents() {
       });
     });
   };
+
+  $('codexMultiSummonBtn')?.addEventListener('click', () => {
+    const selected = codexCache.characters.filter(c => codexCastSelected.has(c.id));
+    if (!selected.length) return;
+    studioStoryBible = mergeChapterMemoryIntoBible(studioStoryBible, studioCurrentChapterIdx + 1, '', {
+      characterUpdates: selected.map(c => ({
+        name: c.name,
+        status: '생존',
+        note: [c.faction, c.role, c.appearance, c.ability].filter(Boolean).join(' · '),
+        voice: [c.personality, c.speechStyle, c.sampleQuote ? `예:"${c.sampleQuote}"` : ''].filter(Boolean).join(' / '),
+        subtext: c.secret || c.goal || ''
+      }))
+    });
+    renderStoryBibleUI();
+    saveSerialDraftToStorage();
+    const block = buildMultiCastSummonDirective(selected);
+    const noteEl = $('authorDirectionNote');
+    if (noteEl && block) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${block}` : block;
+    codexCastSelected.clear();
+    updateMultiSummonBtn();
+    $('npcCodexModal')?.classList.add('hidden');
+    showToast(`🎬 선택한 ${selected.length}명과 인물 관계망이 이번 화 집필실에 일괄 캐스팅되었습니다!`);
+  });
+
+  $('harvestChapterToCodexBtn')?.addEventListener('click', async () => {
+    syncCurrentChapterFromDom();
+    const text = ($('studioPrologue')?.value || '').trim();
+    if (text.length < 60) {
+      showToast('도감에 수집할 현재 화 본문을 60자 이상 먼저 작성해 주세요.');
+      return;
+    }
+    const btn = $('harvestChapterToCodexBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '🧲 인물 추출 중...';
+    try {
+      const title = $('studioTitle')?.value?.trim() || '내 연재 소설';
+      let extracted = null;
+      if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
+        try {
+          extracted = await requestAIStoryDnaExtraction(text, aiSettings);
+        } catch {}
+      }
+      if (!extracted) {
+        const local = analyzeNovelText(text);
+        extracted = { npcs: local.npcs || [], factions: local.factions || [] };
+      }
+      const cur = await loadCodex();
+      const merged = mergePersonaIntoCodex(cur, extracted, `${title} (제${studioCurrentChapterIdx + 1}화)`);
+      await saveCodex(merged.codex);
+      showToast(`🧲 이번 화에서 인물 ${merged.addedChars}명 · 세력 ${merged.addedFactions}개를 영구 도감에 수집했습니다!`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
 
   $('openCodexTopBtn')?.addEventListener('click', () => {
     renderNpcCodexUI();

@@ -976,8 +976,11 @@ test('Web-Novel Auto Paragraph Formatter separates glued dialogues and normalize
 });
 
 import {
+  PORTRAIT_ART_STYLES,
   createEmptyCodex,
   mergePersonaIntoCodex,
+  linkCodexRelation,
+  buildMultiCastSummonDirective,
   buildPortraitPrompt,
   exportCodexJson,
   importCodexJson
@@ -1008,4 +1011,12 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
   const restored = importCodexJson(json, createEmptyCodex());
   assert.equal(restored.addedChars, 2);
   assert.equal(restored.addedFactions, 1);
+
+  // Verify v4.3.0 4 Portrait Art Styles, Reciprocal Relationship Graph & Multi-Cast Directive
+  assert.equal(Object.keys(PORTRAIT_ART_STYLES).length, 4);
+  const murimPrompt = buildPortraitPrompt(wusol, 'character', 'murim');
+  assert.ok(murimPrompt.includes('sumi-e'));
+  const linked = linkCodexRelation(codex, wusol.id, '진달래', '🤝 혈맹·동료');
+  const castBlock = buildMultiCastSummonDirective(linked.characters);
+  assert.ok(castBlock.includes('일괄 캐스팅 (2명 등장)') && castBlock.includes('혈맹·동료'));
 });

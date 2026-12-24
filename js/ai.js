@@ -4,7 +4,7 @@ import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { buildPortraitPrompt } from './core/npcCodex.js?v=4.2.0';
+import { buildPortraitPrompt } from './core/npcCodex.js?v=4.3.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -930,8 +930,8 @@ ${String(contextSummary || '').slice(0, 3500)}`;
   return res?.text ? res.text.trim() : null;
 }
 
-export async function requestAICodexPortrait(entry, kind = 'character', settings = {}) {
-  const prompt = buildPortraitPrompt(entry, kind);
+export async function requestAICodexPortrait(entry, kind = 'character', settings = {}, artStyle = 'webnovel') {
+  const prompt = buildPortraitPrompt(entry, kind, artStyle);
   const payload = {
     prompt,
     ...(settings?.mode === 'byok' && settings?.provider === 'gemini' && settings?.apiKey

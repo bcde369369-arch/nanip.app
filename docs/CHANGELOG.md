@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.0] - 2026-12-24 (Codex Relationship Graph, 4 Portrait Art Styles, Inline Editor, Multi-Casting & Reverse Harvest)
+- **🕸️ 도감 인물 간 관계망 (`linkCodexRelation`, `CODEX_RELATION_TYPES`)**: `⚔️ 원수` · `🤝 혈맹·동료` · `🎓 사제` · `💘 연인·애증` · `🩸 배신자` · `👑 주종` · `🕵️ 라이벌` 상호 연결 및 소환 시 대사 텐션 자동 반영
+- **🎨 AI 초상화 4종 화풍 선택기 (`PORTRAIT_ART_STYLES`)**: `✨ 웹소설 반실사` · `🖌️ 동양 무협 수묵화` · `⚔️ 다크 판타지 유화` · `👁️ 코즈믹 호러 기괴화` 지원
+- **✏️ 도감 인라인 상세 편집기**: 카드에서 바로 외형·성격·말투·대표 대사·능력·비밀·관계를 직접 수정·보강 가능
+- **🎬 다중 일괄 캐스팅 (`buildMultiCastSummonDirective`) & 🧲 역방향 본문 수집 (`#harvestChapterToCodexBtn`)**: 여러 명을 체크해 관계망과 함께 한 번에 이번 화에 소환 + 현재 집필 중인 화에서 새 캐릭터를 영구 도감에 자동 수집
+- PWA `sw.js` v69, 자동 테스트 **37/37 통과**
+
 ## [4.2.0] - 2026-12-24 (Ultra-Detailed 9-Field NPC/Faction Extraction, Permanent IndexedDB Codex & 1-Click AI Portrait Generation)
 - **🔬 초정밀 9항목 NPC·세력 추출 (`requestAIStoryDnaExtraction`)**: 소설에서 페르소나를 추출할 때 주인공과 주요 NPC마다 `외형(appearance)·입체 성격(personality)·고유 말투(speechStyle)·대표 대사(sampleQuote)·능력(ability)·목표(goal)·비밀(secret)` 9항목과 세력 5항목을 아주 구체적으로 추출해 영구 도감에 자동 등록
 - **📇 영구 `NPC · 세력 통합 도감` (`js/core/npcCodex.js`, `#npcCodexModal`)**: IndexedDB 대용량 저장소 기반 인물/세력/즐겨찾기 탭, 키워드 검색, `.json` 백업·복원(초상화 포함), 커스텀 캐릭터 저장 지원
