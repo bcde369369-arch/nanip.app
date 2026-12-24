@@ -115,7 +115,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.0.0';
+} from './core/engineRegistry.js?v=7.1.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -150,15 +150,19 @@ import {
   simulateBossRaid,
   computeCombatAftermath,
   simulateFactionWar,
-  getBreakthroughInfo
-} from './core/powerScale.js?v=5.1.0';
+  getBreakthroughInfo,
+  computeCombatPower,
+  formatCombatPower,
+  getGenreMasteryEquivalent,
+  calculatePowerFromMastery
+} from './core/powerScale.js?v=7.1.0';
 import {
   BESTIARY_CATEGORIES,
   OMNIVERSE_BESTIARY,
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=7.0.0';
+} from './core/bestiaryCatalog.js?v=7.1.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -3001,7 +3005,7 @@ function initEvents() {
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
                   <div>
                     <div style="font-weight:800; font-size:0.88rem; color:var(--gold-bright);">#${escapeHtml(m.code)} ${escapeHtml(m.name)} <span style="font-weight:400; font-size:0.72rem; color:var(--muted);">(${escapeHtml(m.enName)})</span></div>
-                    <div style="font-size:0.69rem; color:var(--muted); margin-top:2px;">🌍 ${escapeHtml(m.origin)} · <span class="dna-tag" style="font-size:0.63rem;">${escapeHtml(m.role)}</span> · <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b></div>
+                    <div style="font-size:0.69rem; color:var(--muted); margin-top:2px;">🌍 ${escapeHtml(m.origin)} · <span class="dna-tag" style="font-size:0.63rem;">${escapeHtml(m.role)}</span> · <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b> · <b style="color:#6ee7b7;">⚡ ${escapeHtml(m.combatPowerLabel || formatCombatPower(computeCombatPower(m.powerStage)))}</b> <span style="color:#c4b5fd;">(${escapeHtml(m.masteryLabel || getGenreMasteryEquivalent(m.powerStage, m.role).primary)})</span></div>
                   </div>
                   ${owned ? '<span class="dna-tag" style="font-size:0.64rem; color:#6ee7b7; border-color:#6ee7b7;">✅ 영입됨</span>' : ''}
                 </div>
@@ -3118,11 +3122,64 @@ function initEvents() {
 
     if (codexTab === 'chart') {
       wrap.innerHTML = `
-        <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:8px;">
-          <div style="font-size:0.76rem; color:var(--text-soft);">⚖️ 100단계 옴니버스 경지 공식 환산표 (10대 대경지 × 10성 = Lv.1~100 · 전 장르 동일 전투력 기준)</div>
+        <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:10px;">
+          <div class="omen-box" style="margin:0; padding:10px; border-color:rgba(110,231,183,0.35);">
+            <div style="font-weight:800; font-size:0.84rem; color:#6ee7b7; margin-bottom:6px;">⚡ 무공 갑자 · 마법 서클 · 요괴 연수 → 실시간 전투력(CP) 계산기</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <select id="cpCalcSystem" style="padding:5px 8px; font-size:0.75rem; border-radius:8px; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.16);">
+                <option value="murim">⚔️ 무협 (내공 갑자)</option>
+                <option value="magic">✨ 마법 (서클)</option>
+                <option value="cosmic">👁️ 요괴·귀신 (수행 연수)</option>
+                <option value="scifi">🤖 기계·외계 (코어 출력 MW)</option>
+              </select>
+              <input id="cpCalcValue" type="number" step="0.5" min="0.1" value="3" style="width:110px; padding:5px 8px; font-size:0.75rem; border-radius:8px; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.16);" />
+              <span id="cpCalcUnit" style="font-size:0.74rem; color:var(--gold-bright); font-weight:700;">갑자 (1갑자 = 60년 내공)</span>
+              <button id="cpCalcInjectBtn" type="button" class="rewrite-btn active-ai" style="margin-left:auto; padding:4px 10px; font-size:0.72rem;">✍️ 이 전투력 집필 메모 투입</button>
+            </div>
+            <div id="cpCalcResult" style="margin-top:8px; font-size:0.76rem; line-height:1.55; padding:8px; border-radius:8px; background:rgba(255,255,255,0.04);"></div>
+          </div>
+          <div style="font-size:0.76rem; color:var(--text-soft);">⚖️ 100단계 옴니버스 경지 공식 환산표 (전 도감 2,332종 최대 상한 94단계 · 🔒 95~100단계 미지의 절대 영역 0종 공석)</div>
           <div class="omen-box" style="margin:0; padding:8px;">${renderOmniverseRealmChartHtml()}</div>
         </div>
       `;
+      const unitMap = {
+        murim: '갑자 (예: 0.5 / 1 / 3 / 5 / 10 / 20갑자)',
+        magic: '서클 (예: 1 ~ 10서클, 11 = 신위)',
+        cosmic: '년 수련 (예: 50 / 300 / 1000 / 5000년)',
+        scifi: 'MW 출력 (예: 1 / 50 / 5000 MW)'
+      };
+      const defaultValMap = { murim: 3, magic: 7, cosmic: 500, scifi: 100 };
+      let lastCalc = null;
+      const updateCpCalc = () => {
+        const sys = $('cpCalcSystem')?.value || 'murim';
+        const val = Number($('cpCalcValue')?.value) || 1;
+        if ($('cpCalcUnit')) $('cpCalcUnit').textContent = unitMap[sys] || '';
+        lastCalc = calculatePowerFromMastery({ system: sys, value: val });
+        const box = $('cpCalcResult');
+        if (box) {
+          box.innerHTML = `
+            <div><b style="color:var(--gold-bright); font-size:0.86rem;">⚡ ${escapeHtml(lastCalc.cpFormatted)}</b> <span style="color:var(--muted);">(${lastCalc.cp.toLocaleString()} CP)</span> · <b style="color:#fde68a;">${escapeHtml(lastCalc.powerInfo.badge)}</b> ${lastCalc.isUncharted ? '<span class="dna-tag" style="color:#fda4af; border-color:#fda4af;">🔒 95+ 미지의 절대 영역</span>' : ''}</div>
+            <div style="margin-top:3px; color:var(--text-soft);">📊 통합 6대 능력치: <b>${escapeHtml(formatUnifiedStatsCompact(lastCalc.stats6))}</b></div>
+            <div style="margin-top:2px; color:#c4b5fd; font-size:0.71rem;">🔄 타 장르 환산: ⚔️ 내공 ${lastCalc.mastery.gapja}갑자 · ✨ ${escapeHtml(lastCalc.mastery.circleLabel)} · 👁️ ${escapeHtml(lastCalc.mastery.yearsLabel)} · 🤖 ${escapeHtml(lastCalc.mastery.mw)}</div>
+          `;
+        }
+      };
+      $('cpCalcSystem')?.addEventListener('change', () => {
+        const sys = $('cpCalcSystem').value;
+        if ($('cpCalcValue')) $('cpCalcValue').value = defaultValMap[sys] || 1;
+        updateCpCalc();
+      });
+      $('cpCalcValue')?.addEventListener('input', updateCpCalc);
+      $('cpCalcInjectBtn')?.addEventListener('click', () => {
+        if (!lastCalc) updateCpCalc();
+        const noteEl = $('authorDirectionNote');
+        if (noteEl && lastCalc) {
+          noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${lastCalc.studioDirective}` : lastCalc.studioDirective;
+          $('npcCodexModal')?.classList.add('hidden');
+          showToast(`⚡ ${lastCalc.inputLabel} (${lastCalc.cpFormatted}) 전투력 설정이 집필 메모에 투입되었습니다!`);
+        }
+      });
+      updateCpCalc();
       updateMultiSummonBtn();
       return;
     }

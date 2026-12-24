@@ -1238,18 +1238,45 @@ test('World Omniverse Bestiary provides 2,332 creatures (CN/JP/KR Ghost 372 + SE
   assert.equal(new Set(JAPANESE_GHOST_LOWER_100.map(y => y.name)).size, 100);
   assert.equal(new Set(CHINESE_GHOST_LOWER_100.map(y => y.name)).size, 100);
 
-  // Ensure every single one of 2,332 entries has valid name, role, stage, skill, and tabooRule
+  // Ensure every single one of 2,332 entries has valid schema, hard cap <= 94 (ZERO >= 95), and valid CP/mastery
+  let exCount = 0;
   for (const c of OMNIVERSE_BESTIARY) {
-    assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 100, `Invalid entry: ${c.id}`);
+    assert.ok(c.name && c.role && c.signatureSkill && c.tabooRule && c.powerStage >= 1 && c.powerStage <= 94, `Invalid or uncapped entry: ${c.id} (${c.powerStage})`);
+    assert.ok(c.combatPower >= 50 && c.combatPowerLabel && c.masteryLabel, `Missing CP/mastery: ${c.id}`);
+    if (c.powerStage >= 91) exCount++;
   }
+  assert.ok(exCount > 0 && exCount <= 22, `EX tier (91~94) must be ultra-rare (<=22), got ${exCount}`);
+  assert.equal(OMNIVERSE_BESTIARY.filter(c => c.powerStage >= 95).length, 0, 'ZERO entities may be >= 95');
 
   const cg0 = filterBestiary('chinese_ghost', '맹파')[0];
-  assert.ok(cg0 && cg0.powerStage === 88);
+  assert.ok(cg0 && cg0.powerStage === 79);
   assert.equal(buildBestiaryCodexPayload(cg0).faction, '🏮 중국 귀신·명부·중화권 괴담');
   assert.ok(buildBestiaryStudioDirective(cg0).includes('중국 귀신·명부·괴담'));
+  assert.ok(buildBestiaryStudioDirective(cg0).includes('CP'));
 
   const cglow0 = CHINESE_GHOST_LOWER_100[0];
   assert.ok(cglow0.powerStage >= 8 && cglow0.powerStage <= 38);
   assert.equal(buildBestiaryCodexPayload(cglow0).faction, '🕯️ 중국 하급 원귀·고혼 (명부·중원절·괴담)');
   assert.ok(buildBestiaryStudioDirective(cglow0).includes('중국 하급 원귀·고혼'));
+});
+
+import {
+  MAX_BESTIARY_STAGE,
+  computeCombatPower,
+  formatCombatPower,
+  calculatePowerFromMastery
+} from '../js/core/powerScale.js';
+
+test('Cultivation/Circle/Years -> Exponential Combat Power (CP) calculator & 94-cap pyramid rules', () => {
+  assert.equal(MAX_BESTIARY_STAGE, 94);
+  const gapja1 = calculatePowerFromMastery({ system: 'murim', value: 1 });
+  const gapja5 = calculatePowerFromMastery({ system: 'murim', value: 5 });
+  assert.equal(gapja1.stage, 35);
+  assert.ok(gapja5.stage >= 62 && gapja5.stage <= 66);
+  assert.ok(gapja5.cp > gapja1.cp * 10, 'Exponential CP must separate 5-gapja master from 1-gapja fighter by 10x+');
+
+  const circle7 = calculatePowerFromMastery({ system: 'magic', value: 7 });
+  assert.equal(circle7.stage, 60);
+  assert.ok(circle7.studioDirective.includes('7서클 마법'));
+  assert.ok(formatCombatPower(computeCombatPower(94)).includes('만 CP'));
 });

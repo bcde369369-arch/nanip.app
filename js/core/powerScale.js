@@ -1,18 +1,195 @@
-// NANIP 100-Stage Omniverse Power Scale & Unified 6-Stat Engine (v4.5.0)
-// 10 Major Realms x 10 Stars = 100 Stages (Lv.1 ~ Lv.100) across Murim, Magic, Sci-Fi/Alien, and Dark/Cosmic Horror.
+// NANIP 100-Stage Omniverse Power Scale, Pyramid Rebalancer & Cultivation-to-CP Engine (v7.1.0)
+// 10 Major Realms x 10 Stars = 100 Stages (Lv.1 ~ Lv.100). Bestiary hard cap = 94 (95~100 reserved as Uncharted Absolute Realm).
+
+export const MAX_BESTIARY_STAGE = 94;
 
 export const OMNIVERSE_REALMS = [
-  { grade: 'F', min: 1, max: 10, murim: '범인', magic: '견습생', scifi: '민수 기체', cosmic: '하급 망령' },
-  { grade: 'E', min: 11, max: 20, murim: '삼류', magic: '1~2서클', scifi: '경량 드론', cosmic: '하급 마수' },
-  { grade: 'D', min: 21, max: 30, murim: '이류', magic: '3~4서클', scifi: '전투 안드로이드', cosmic: '원령·살수' },
-  { grade: 'C', min: 31, max: 40, murim: '일류', magic: '5서클', scifi: '엘리트 전사', cosmic: '고위 악령' },
-  { grade: 'B', min: 41, max: 50, murim: '절정', magic: '6서클', scifi: '전술 메카', cosmic: '암흑 군단장' },
-  { grade: 'A', min: 51, max: 60, murim: '초절정', magic: '7서클', scifi: '성계 사령관', cosmic: '흡혈귀 군주' },
-  { grade: 'S', min: 61, max: 70, murim: '화경', magic: '8서클', scifi: '오메가 AI', cosmic: '대악마' },
-  { grade: 'SS', min: 71, max: 80, murim: '현경', magic: '9서클', scifi: '외계 군주', cosmic: '마왕' },
-  { grade: 'SSS', min: 81, max: 90, murim: '생사경·천마', magic: '대현자', scifi: '행성 병기', cosmic: '타락 신성' },
-  { grade: 'EX', min: 91, max: 100, murim: '등선·초월', magic: '창세 신격', scifi: '차원 지배자', cosmic: '고대 외신' }
+  { grade: 'F', min: 1, max: 10, murim: '범인', magic: '견습생', scifi: '민수 기체', cosmic: '하급 망령', gapja: '0.1~0.3갑자', circle: '0~1서클', years: '1~10년', cpRange: '90~280' },
+  { grade: 'E', min: 11, max: 20, murim: '삼류', magic: '1~2서클', scifi: '경량 드론', cosmic: '하급 마수', gapja: '0.3~0.6갑자', circle: '1~2서클', years: '10~30년', cpRange: '310~950' },
+  { grade: 'D', min: 21, max: 30, murim: '이류', magic: '3~4서클', scifi: '전투 안드로이드', cosmic: '원령·살수', gapja: '0.6~0.9갑자', circle: '3~4서클', years: '30~80년', cpRange: '1,100~3,300' },
+  { grade: 'C', min: 31, max: 40, murim: '일류', magic: '5서클', scifi: '엘리트 전사', cosmic: '고위 악령', gapja: '1.0~1.6갑자', circle: '5서클', years: '80~200년', cpRange: '3,700~1.1만' },
+  { grade: 'B', min: 41, max: 50, murim: '절정', magic: '6서클', scifi: '전술 메카', cosmic: '암흑 군단장', gapja: '1.7~2.8갑자', circle: '6서클', years: '200~450년', cpRange: '1.3만~3.9만' },
+  { grade: 'A', min: 51, max: 60, murim: '초절정', magic: '7서클', scifi: '성계 사령관', cosmic: '흡혈귀 군주', gapja: '2.9~4.0갑자', circle: '7서클', years: '450~900년', cpRange: '4.5만~13.6만' },
+  { grade: 'S', min: 61, max: 70, murim: '화경', magic: '8서클', scifi: '오메가 AI', cosmic: '대악마', gapja: '4.3~7.0갑자', circle: '8서클', years: '1,000~2,500년', cpRange: '15만~47만' },
+  { grade: 'SS', min: 71, max: 80, murim: '현경', magic: '9서클', scifi: '외계 군주', cosmic: '마왕', gapja: '7.3~10.0갑자', circle: '9서클', years: '2,500~6,000년', cpRange: '53만~162만' },
+  { grade: 'SSS', min: 81, max: 90, murim: '생사경·천마', magic: '10서클 대현자', scifi: '행성 병기', cosmic: '대원령·대신격', gapja: '11~20갑자', circle: '10서클', years: '6,000~15,000년', cpRange: '183만~559만' },
+  { grade: 'EX', min: 91, max: 94, murim: '등선·초월', magic: '신위 마법', scifi: '차원 지배자', cosmic: '태고 창세신', gapja: '21~24갑자', circle: '신위(EX)', years: '만년+ 태고', cpRange: '633만~919만' }
 ];
+
+// Exponential Combat Power (CP) Engine (v7.1.0)
+export function computeCombatPower(rawStage = 15, stats6 = null) {
+  const stage = Math.max(1, Math.min(100, Number(rawStage) || 15));
+  const base = 80 * Math.pow(1.132, stage);
+  let mult = 1.0;
+  if (stats6 && typeof stats6 === 'object') {
+    const sum = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'].reduce((a, k) => a + (Number(stats6[k]) || 0), 0);
+    if (sum > 0) {
+      mult = Math.max(0.85, Math.min(1.18, sum / Math.max(6, stage * 6)));
+    }
+  }
+  return Math.max(50, Math.round(base * mult));
+}
+
+export function formatCombatPower(cp = 100) {
+  const n = Math.max(0, Math.round(Number(cp) || 0));
+  if (n >= 100000000) return `${(n / 100000000).toFixed(2)}억 CP`;
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}만 CP`;
+  return `${n.toLocaleString()} CP`;
+}
+
+// Convert stage (1..100) to intuitive genre cultivation/mastery metric
+export function getGenreMasteryEquivalent(rawStage = 15, sysHint = '') {
+  const stage = Math.max(1, Math.min(100, Math.round(Number(rawStage) || 15)));
+  const sysId = POWER_SYSTEMS[sysHint] ? sysHint : detectPowerSystem(sysHint);
+
+  let gapja = 0.1;
+  if (stage <= 35) gapja = +(Math.max(0.1, (stage / 35) * 1.0)).toFixed(1);
+  else if (stage <= 60) gapja = +(1.0 + ((stage - 35) / 25) * 3.0).toFixed(1);
+  else if (stage <= 80) gapja = +(4.0 + ((stage - 60) / 20) * 6.0).toFixed(1);
+  else if (stage <= 94) gapja = +(10.0 + ((stage - 80) / 14) * 14.0).toFixed(1);
+  else gapja = +(24.0 + (stage - 94) * 3.0).toFixed(1);
+
+  const circleNum = stage <= 10 ? 1 : stage <= 20 ? 2 : stage <= 25 ? 3 : stage <= 30 ? 4 : stage <= 40 ? 5 : stage <= 50 ? 6 : stage <= 60 ? 7 : stage <= 70 ? 8 : stage <= 80 ? 9 : stage <= 90 ? 10 : 11;
+  const circleLabel = circleNum >= 11 ? (stage >= 95 ? '초월 신위(미지)' : '신위 마법(EX)') : `${circleNum}서클`;
+
+  const years = stage <= 20 ? Math.round(stage * 1.5)
+    : stage <= 40 ? Math.round(30 + (stage - 20) * 8.5)
+    : stage <= 60 ? Math.round(200 + (stage - 40) * 35)
+    : stage <= 80 ? Math.round(900 + (stage - 60) * 255)
+    : stage <= 94 ? Math.round(6000 + (stage - 80) * 1000)
+    : Math.round(20000 + (stage - 94) * 15000);
+  const yearsLabel = years >= 10000 ? `${(years / 10000).toFixed(1)}만년 영력` : `${years.toLocaleString()}년 수련`;
+
+  const mw = stage <= 20 ? `${Math.round(stage * 2.5)} kW`
+    : stage <= 50 ? `${Math.round(Math.pow(1.16, stage - 18))} MW`
+    : stage <= 80 ? `${Math.round(Math.pow(1.15, stage - 48))} GW`
+    : `${Math.round(Math.pow(1.22, stage - 78))} TW`;
+
+  const primary = sysId === 'murim'
+    ? `내공 ${gapja}갑자`
+    : sysId === 'magic'
+    ? `마법 ${circleLabel}`
+    : sysId === 'scifi'
+    ? `출력 ${mw}`
+    : yearsLabel;
+
+  return { sysId, gapja, circleNum, circleLabel, years, yearsLabel, mw, primary };
+}
+
+// Reverse Calculator: Cultivation (갑자 / 서클 / 요괴 연수 / SF MW) -> Stage + 6-Stats + Exponential CP
+export function calculatePowerFromMastery({ system = 'murim', value = 1, bonusPct = 0 } = {}) {
+  const sysId = POWER_SYSTEMS[system] ? system : 'murim';
+  const v = Math.max(0.05, Number(value) || 0.1);
+  let stage = 10;
+
+  if (sysId === 'murim') {
+    // v = 내공 갑자 (0.1 ~ 40)
+    if (v <= 1.0) stage = Math.round(v * 35);
+    else if (v <= 4.0) stage = Math.round(35 + ((v - 1.0) / 3.0) * 25);
+    else if (v <= 10.0) stage = Math.round(60 + ((v - 4.0) / 6.0) * 20);
+    else if (v <= 24.0) stage = Math.round(80 + ((v - 10.0) / 14.0) * 14);
+    else stage = Math.round(94 + Math.min(6, (v - 24.0) / 3.0));
+  } else if (sysId === 'magic') {
+    // v = 마법 서클 (1 ~ 11)
+    if (v <= 1) stage = 10;
+    else if (v <= 2) stage = Math.round(10 + (v - 1) * 10);
+    else if (v <= 4) stage = Math.round(20 + (v - 2) * 5);
+    else if (v <= 10) stage = Math.round(30 + (v - 4) * 10);
+    else stage = Math.round(90 + Math.min(10, (v - 10) * 4));
+  } else if (sysId === 'cosmic') {
+    // v = 요괴·귀신 수행 연수 (1 ~ 100,000년)
+    if (v <= 30) stage = Math.round(Math.max(1, (v / 30) * 20));
+    else if (v <= 200) stage = Math.round(20 + ((v - 30) / 170) * 20);
+    else if (v <= 900) stage = Math.round(40 + ((v - 200) / 700) * 20);
+    else if (v <= 6000) stage = Math.round(60 + ((v - 900) / 5100) * 20);
+    else if (v <= 20000) stage = Math.round(80 + ((v - 6000) / 14000) * 14);
+    else stage = Math.round(94 + Math.min(6, Math.log10(v / 20000) * 4));
+  } else {
+    // scifi: v = 코어 출력 MW (0.01 ~ 100,000,000 MW)
+    stage = Math.round(20 + Math.log10(Math.max(0.01, v) * 100) * 9.5);
+  }
+
+  stage = Math.max(1, Math.min(100, stage));
+  const roleHint = sysId === 'murim' ? '무인' : sysId === 'magic' ? '마법사' : sysId === 'scifi' ? '안드로이드' : '요괴';
+  const sc = inferRoleStats100(roleHint, stage, sysId);
+  const rawCp = computeCombatPower(stage, sc.stats6);
+  const cp = Math.round(rawCp * (1 + (Number(bonusPct) || 0) / 100));
+  const cpFormatted = formatCombatPower(cp);
+  const mastery = getGenreMasteryEquivalent(stage, sysId);
+  const isUncharted = stage >= 95;
+  const inputLabel = sysId === 'murim'
+    ? `내공 ${v}갑자`
+    : sysId === 'magic'
+    ? `${v}서클 마법`
+    : sysId === 'scifi'
+    ? `출력 ${v.toLocaleString()} MW`
+    : `${v.toLocaleString()}년 수련 영력`;
+
+  return {
+    system: sysId,
+    inputLabel,
+    stage,
+    isUncharted,
+    cp,
+    cpFormatted,
+    powerInfo: sc.powerInfo,
+    stats6: sc.stats6,
+    mastery,
+    studioDirective: `[⚡ 전투력 환산 설정: ${inputLabel} → ${sc.powerInfo.badge} · 전투력 ${cpFormatted}${isUncharted ? ' (🔒 95+ 미지의 절대 영역)' : ''}]\n- 통합 6대 능력치: ${formatUnifiedStatsCompact(sc.stats6)}\n- 환산 기준: ${mastery.primary} · ${sc.powerInfo.awakening ? sc.powerInfo.awakening.label : '기초 수련'}`
+  };
+}
+
+// Omniverse Power Pyramid Rebalancer (v7.1.0): Hard cap at 94 (ZERO entities >= 95).
+// Reserves EX (91~94) exclusively for ~18 supreme primordial/pantheon-head deities (< 0.8% of 2,332).
+const SUPREME_STAGE_OVERRIDES = {
+  // 94단계: 태초 창세 근원 4종 (절대 상한)
+  olympus_chaos: 94,
+  chinese_pangu: 94,
+  korean_mago: 94,
+  chinese_yuanshi_tianzun: 94,
+  // 93단계: 태초 모신·천황 5종
+  korean_hwanin: 93,
+  chinese_taishang_laojun: 93,
+  chinese_nuwa: 93,
+  olympus_gaia: 93,
+  shinto_izanagi: 93,
+  // 92단계: 6대 신화 최고 주신·수장 6종
+  olympus_zeus: 92,
+  norse_odin: 92,
+  chinese_jade_emperor: 92,
+  shinto_amaterasu: 92,
+  sea_bathala: 92,
+  olympus_typhon: 92,
+  // 91단계: 태고 거신·삼청·창세신 5종
+  norse_ymir: 91,
+  chinese_tongtian_jiaozhu: 91,
+  korean_cheonjiwang: 91,
+  olympus_nyx: 91,
+  sea_batara_guru: 91
+};
+
+export function rebalanceOmniverseStage(rawStage = 15, region = '', id = '') {
+  if (id && Object.prototype.hasOwnProperty.call(SUPREME_STAGE_OVERRIDES, id)) {
+    return SUPREME_STAGE_OVERRIDES[id];
+  }
+  const s = Math.max(1, Math.min(100, Math.round(Number(rawStage) || 15)));
+  const r = String(region || '');
+
+  // Lower-tier procedural catalogs & demon legion stay cleanly in F~A (max 56)
+  if (r.endsWith('_lower') || r === 'demon_legion') {
+    return Math.max(1, Math.min(56, Math.round(s * 0.92)));
+  }
+  // 6 Major Pantheons (non-supreme): cap at 90 (SSS極)
+  if (['olympus', 'norse', 'shinto', 'korean', 'chinese', 'sea_myth'].includes(r)) {
+    return Math.max(1, Math.min(90, Math.round(s * 0.90)));
+  }
+  // Solomon 72 Demons: cap at 88 (King tier 85~88)
+  if (r === 'demon') {
+    return Math.max(1, Math.min(88, Math.round(s * 0.90)));
+  }
+  // All Yokai, Ghosts & World Folklore Monsters: cap at 87 (Great Yokai / Great Onryo / Yama)
+  return Math.max(1, Math.min(87, Math.round(s * 0.90)));
+}
 
 export function resolvePowerStage(rawStage = 15, genreHint = '') {
   const stage = Math.max(1, Math.min(100, Math.round(Number(rawStage) || 15)));
@@ -321,21 +498,28 @@ export function applyArtifactToStats(baseStage = 15, stats6 = {}, artifactId = '
 export function renderOmniverseRealmChartHtml() {
   const rows = OMNIVERSE_REALMS.map(r => {
     const aw = [REALM_AWAKENINGS.murim[r.grade], REALM_AWAKENINGS.magic[r.grade], REALM_AWAKENINGS.cosmic[r.grade]].filter(Boolean).join(' · ') || '기초 수련';
-    return `<tr>
-      <td style="font-weight:800; color:var(--gold-bright);">${r.grade}</td>
-      <td>${r.min}~${r.max}</td>
-      <td>${r.murim}</td>
-      <td>${r.magic}</td>
-      <td>${r.scifi}</td>
-      <td>${r.cosmic}</td>
-      <td style="color:#c4b5fd; font-size:0.68rem;">${aw}</td>
+    return `<tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+      <td style="padding:5px; font-weight:800; color:var(--gold-bright);">${r.grade}</td>
+      <td style="padding:5px;">${r.min}~${r.max}</td>
+      <td style="padding:5px;">${r.murim} <span style="color:#fcd34d; font-size:0.67rem;">(${r.gapja})</span></td>
+      <td style="padding:5px;">${r.magic} <span style="color:#93c5fd; font-size:0.67rem;">(${r.circle})</span></td>
+      <td style="padding:5px;">${r.cosmic} <span style="color:#fda4af; font-size:0.67rem;">(${r.years})</span></td>
+      <td style="padding:5px; font-weight:700; color:#6ee7b7;">⚡ ${r.cpRange}</td>
+      <td style="padding:5px; color:#c4b5fd; font-size:0.67rem;">${aw}</td>
     </tr>`;
   }).join('');
-  return `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.73rem; text-align:left;">
+  const sealedRow = `<tr style="background:rgba(244,63,94,0.12); border-top:1px solid rgba(244,63,94,0.35);">
+    <td style="padding:6px 5px; font-weight:900; color:#fda4af;">🔒 미지</td>
+    <td style="padding:6px 5px; font-weight:800; color:#fda4af;">95~100</td>
+    <td style="padding:6px 5px; color:#fda4af;" colspan="3">도감 0종 (공석) — 무극초월 · 창세 너머 · 플레이어 최종 각성 전용 영역</td>
+    <td style="padding:6px 5px; font-weight:800; color:#fda4af;">⚡ 1,040만~1,932만</td>
+    <td style="padding:6px 5px; color:#fda4af; font-size:0.67rem;">👑 절대 공석</td>
+  </tr>`;
+  return `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.72rem; text-align:left;">
     <thead><tr style="border-bottom:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
-      <th style="padding:5px;">등급</th><th style="padding:5px;">단계</th><th style="padding:5px;">⚔️ 무협</th><th style="padding:5px;">✨ 마법</th><th style="padding:5px;">🤖 기계·외계</th><th style="padding:5px;">👁️ 코즈믹</th><th style="padding:5px;">👑 고유 각성</th>
+      <th style="padding:5px;">등급</th><th style="padding:5px;">단계</th><th style="padding:5px;">⚔️ 무협 (갑자)</th><th style="padding:5px;">✨ 마법 (서클)</th><th style="padding:5px;">👁️ 요괴·신화 (연수)</th><th style="padding:5px;">⚡ 전투력 (CP)</th><th style="padding:5px;">👑 고유 각성</th>
     </tr></thead>
-    <tbody>${rows}</tbody>
+    <tbody>${rows}${sealedRow}</tbody>
   </table></div>`;
 }
 

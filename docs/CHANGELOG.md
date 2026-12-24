@@ -1,5 +1,15 @@
 # Changelog
 
+## [7.1.0] - 2026-12-25 (Omniverse Power Pyramid Hard Cap 94 + Cultivation/Circle/Years -> Exponential Combat Power CP Engine)
+- **🔒 95단계 이상 원천 봉인 · 2,332종 피라미드 능력치 대개편 ([powerScale.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/powerScale.js), [bestiaryCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/bestiaryCatalog.js))**:
+  - 전 도감 2,332종 최대 경지 상한을 **94단계(`MAX_BESTIARY_STAGE = 94`)**로 고정 — **95~100단계는 도감 0종(미지의 절대 영역·공석)**으로 격상
+  - EX급(91~94단계)은 `카오스(94)·반고(94)·마고할미(94)·원시천존(94)` 등 우주 창세·판테온 최고 수장 **극소수 20종(0.8%)**만 엄선
+  - 일반 신화 주신(최대 90) · 솔로몬 72악마(최대 88) · 대요괴/대원령(최대 87) · 하급 요괴/군단(최대 56)으로 위계 피라미드 정립
+- **⚡ 지수형 전투력(CP) & 무공 갑자 · 마법 서클 · 요괴 연수 실시간 환산 엔진**:
+  - `computeCombatPower` / `getGenreMasteryEquivalent` / `calculatePowerFromMastery` 구현 — 모든 도감 카드와 집필 투입 지시에 **`⚡ 전투력(CP) · 장르 환산치(갑자/서클/연수)`** 자동 표기
+  - 도감 **`⚖️ 경지표`** 탭에 실시간 **「무공 갑자 · 마법 서클 · 요괴 연수 · SF 출력 → 전투력(CP) 계산기」** 및 원클릭 집필 메모 투입 버튼 추가
+- 자동 테스트 **40/40 통과** (95+ 0종 전수 검증 포함), PWA `sw.js` v97
+
 ## [7.0.0] - 2026-12-25 (Chinese Ghost, Underworld & Sinosphere Urban Legends 24 + Chinese Lower-Tier Ghosts 100 — Total 2,332 Omniverse Bestiary)
 - **🏮 중국 귀신·명부·중화권 괴담 24종 추가 ([chineseGhostCatalog.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/chineseGhostCatalog.js), 도감 `🏮 중국 귀신·명부·괴담 (24)` 필터)**:
   - **명부(지옥) 신관·유령 군단 (7종)**: 염라대왕(95), 맹파(88), 최판관(86), 일유신·야유신(74), 음병차도(83), 명혼 신부(69), 무두장군(77)

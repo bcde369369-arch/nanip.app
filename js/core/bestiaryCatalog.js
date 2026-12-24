@@ -1,6 +1,13 @@
-// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v7.0.0)
-// 2,332 Total Entries: CN/JP/KR Ghosts (372) + SEA/CN/KR/JP Yokai (496) + 6 Major Pantheons (162) + World Lore (230) + Solomon 72 Demons (72) + Subordinate Demon Legion (1,000).
-import { inferRoleStats100, resolvePowerStage } from './powerScale.js?v=5.1.0';
+// NANIP World Omniverse Folklore, Mythic, Pantheon & Demon Legion Bestiary Engine (v7.1.0)
+// 2,332 Total Entries — Pyramid Rebalanced (Hard Cap 94, ZERO >= 95) with Exponential Combat Power (CP) & Genre Mastery Conversion.
+import {
+  inferRoleStats100,
+  resolvePowerStage,
+  rebalanceOmniverseStage,
+  computeCombatPower,
+  formatCombatPower,
+  getGenreMasteryEquivalent
+} from './powerScale.js?v=7.1.0';
 import { SOLOMON_72_BESTIARY } from './solomon72Catalog.js?v=5.5.0';
 import { getDemonLegion1000, DEMON_LEGION_TIERS } from './demonLegion1000.js?v=5.6.0';
 import { OLYMPUS_PANTHEON_36 } from './olympusPantheonCatalog.js?v=5.7.0';
@@ -1330,7 +1337,22 @@ export const WORLD_BESTIARY = RAW_WORLD_BESTIARY.map(([
   ability: `${signatureSkill} · ${tabooRule.split('.')[0]}`
 }));
 
-export const OMNIVERSE_BESTIARY = [...CHINESE_GHOST_24, ...JAPANESE_GHOST_24, ...SEA_YOKAI_24, ...KOREAN_GHOST_24, ...CHINESE_YOKAI_24, ...KOREAN_YOKAI_24, ...YOKAI_HYAKKI_24, ...SEA_PANTHEON_24, ...CHINESE_PANTHEON_24, ...KOREAN_PANTHEON_24, ...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...CHINESE_GHOST_LOWER_100, ...JAPANESE_GHOST_LOWER_100, ...SEA_YOKAI_LOWER_100, ...KOREAN_GHOST_LOWER_100, ...CHINESE_YOKAI_LOWER_100, ...KOREAN_YOKAI_LOWER_100, ...YOKAI_LOWER_100, ...DEMON_LEGION_1000];
+const RAW_OMNIVERSE_ALL = [...CHINESE_GHOST_24, ...JAPANESE_GHOST_24, ...SEA_YOKAI_24, ...KOREAN_GHOST_24, ...CHINESE_YOKAI_24, ...KOREAN_YOKAI_24, ...YOKAI_HYAKKI_24, ...SEA_PANTHEON_24, ...CHINESE_PANTHEON_24, ...KOREAN_PANTHEON_24, ...SHINTO_PANTHEON_24, ...NORSE_PANTHEON_30, ...OLYMPUS_PANTHEON_36, ...EUROPEAN_BESTIARY, ...EASTERN_BESTIARY, ...WORLD_BESTIARY, ...SOLOMON_72_BESTIARY, ...CHINESE_GHOST_LOWER_100, ...JAPANESE_GHOST_LOWER_100, ...SEA_YOKAI_LOWER_100, ...KOREAN_GHOST_LOWER_100, ...CHINESE_YOKAI_LOWER_100, ...KOREAN_YOKAI_LOWER_100, ...YOKAI_LOWER_100, ...DEMON_LEGION_1000];
+
+// Apply v7.1.0 Omniverse Power Pyramid Rebalance (Hard Cap 94, 0 entities >= 95) + Exponential CP & Mastery Label
+export const OMNIVERSE_BESTIARY = RAW_OMNIVERSE_ALL.map(c => {
+  const rebalancedStage = rebalanceOmniverseStage(c.powerStage, c.region, c.id);
+  const cp = computeCombatPower(rebalancedStage);
+  const mastery = getGenreMasteryEquivalent(rebalancedStage, `${c.role} ${c.origin}`);
+  return {
+    ...c,
+    rawPowerStage: c.powerStage,
+    powerStage: rebalancedStage,
+    combatPower: cp,
+    combatPowerLabel: formatCombatPower(cp),
+    masteryLabel: mastery.primary
+  };
+});
 
 export function filterBestiary(category = 'all', query = '') {
   const q = String(query || '').trim().toLowerCase();
@@ -1471,7 +1493,9 @@ export function buildBestiaryStudioDirective(creature) {
     ? '🌎 고대 신화·크립티드'
     : '🐉 유럽 민담 괴물';
   const info = resolvePowerStage(creature.powerStage, `${creature.role} ${creature.origin}`);
-  return `[${tag} 투입: ${creature.name}(${creature.enName}) · ${creature.origin} · ${info.badge}]\n` +
+  const cpLabel = creature.combatPowerLabel || formatCombatPower(computeCombatPower(creature.powerStage));
+  const mLabel = creature.masteryLabel || getGenreMasteryEquivalent(creature.powerStage, `${creature.role} ${creature.origin}`).primary;
+  return `[${tag} 투입: ${creature.name}(${creature.enName}) · ${creature.origin} · ${info.badge} · ⚡ ${cpLabel} (${mLabel})]\n` +
     `- 외형: ${creature.appearance}\n` +
     `- 성격/말투: ${creature.personality} / ${creature.speechStyle}\n` +
     `- 고유 권능·필살기: 《${creature.signatureSkill}》\n` +
