@@ -1032,12 +1032,15 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
 
 import {
   OMNIVERSE_REALMS,
+  BATTLEFIELD_TERRAINS,
   resolvePowerStage,
   inferRoleStats100,
   computePowerGapRule,
   evaluateSystemCounter,
   diagnoseStatProfile,
+  getRealmAwakeningTitle,
   simulateDuel1v1,
+  simulateFactionWar,
   getBreakthroughInfo
 } from '../js/core/powerScale.js';
 import { ORIGINS } from '../js/worlds.js';
@@ -1078,4 +1081,17 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
   const bt = getBreakthroughInfo(60, '무협');
   assert.equal(bt.nextStage, 65);
   assert.ok(bt.eventName.includes('천겁'));
+
+  // Verify v4.7.0 Terrains, Realm Awakening Titles & Faction War Simulator
+  assert.equal(Object.keys(BATTLEFIELD_TERRAINS).length, 5);
+  assert.equal(getRealmAwakeningTitle(67, 'murim')?.title, '일검파만법');
+  assert.equal(getRealmAwakeningTitle(95, 'cosmic')?.title, '인식불가');
+  const war = simulateFactionWar(
+    { name: '화산파', summary: '정파 검파' },
+    { name: '심해교단', summary: '심연의 외신 숭배' },
+    [{ name: '우솔', faction: '화산파', role: '검객', powerStage: 67 }],
+    'mountain'
+  );
+  assert.equal(war.winRateA + war.winRateB, 100);
+  assert.ok(war.writeDirective.includes('대규모 세력 전쟁'));
 });

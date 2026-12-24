@@ -114,7 +114,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.6.0';
+} from './core/engineRegistry.js?v=4.7.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -132,14 +132,16 @@ import {
   importCodexJson,
   renderCodexRelationGraphSvg,
   renderCharacterProfileCardSvg
-} from './core/npcCodex.js?v=4.6.0';
+} from './core/npcCodex.js?v=4.7.0';
 import {
+  BATTLEFIELD_TERRAINS,
   resolvePowerStage,
   inferRoleStats100,
   formatUnifiedStatsCompact,
   simulateDuel1v1,
+  simulateFactionWar,
   getBreakthroughInfo
-} from './core/powerScale.js?v=4.6.0';
+} from './core/powerScale.js?v=4.7.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2466,7 +2468,9 @@ function renderGame() {
   $('levelGoldLabel').textContent = `Lv.${level} · ${s.gold ?? 120}G`;
   const pStage = Math.max(1, Math.min(100, Number(s.powerStage) || (10 + (level - 1) * 8)));
   const pRealm = resolvePowerStage(pStage, `${s.originName || ''} ${s.roleName || ''}`);
-  if ($('playerRealmBadge')) $('playerRealmBadge').textContent = `⚖️ ${pRealm.badge}`;
+  if ($('playerRealmBadge')) {
+    $('playerRealmBadge').textContent = `⚖️ ${pRealm.badge}${pRealm.awakening ? ` ${pRealm.awakening.label}` : ''}`;
+  }
   const btInfo = getBreakthroughInfo(pStage, `${s.originName || ''} ${s.roleName || ''}`);
   if ($('playerBreakthroughBtn')) {
     $('playerBreakthroughBtn').textContent = btInfo.eventName;
@@ -2956,28 +2960,83 @@ function initEvents() {
 
     if (codexTab === 'duel') {
       const chars = codexCache.characters;
-      if (chars.length < 2) {
-        wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">1:1 모의 대결을 진행하려면 도감에 캐릭터가 최소 2명 이상 필요합니다. [➕ 새 캐릭터 생성]으로 캐릭터를 추가해 보세요!</div>';
-        updateMultiSummonBtn();
-        return;
-      }
-      const opts = (selIdx) => chars.map((c, idx) => `<option value="${escapeHtml(c.id)}" ${idx === selIdx ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.role)})</option>`).join('');
+      const facs = codexCache.factions;
+      const terrainOpts = Object.values(BATTLEFIELD_TERRAINS)
+        .map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`)
+        .join('');
+      const charOpts = (selIdx) => chars.map((c, idx) => `<option value="${escapeHtml(c.id)}" ${idx === selIdx ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.role)})</option>`).join('');
+      const facOpts = (selIdx) => facs.map((f, idx) => `<option value="${escapeHtml(f.id)}" ${idx === selIdx ? 'selected' : ''}>${escapeHtml(f.name)} (${escapeHtml(f.alignment || '중립')})</option>`).join('');
       wrap.innerHTML = `
         <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:10px;">
-          <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center;">
-            <select id="duelCharASelect" style="padding:7px 10px; font-size:0.82rem;">${opts(0)}</select>
-            <strong style="color:var(--gold-bright);">VS</strong>
-            <select id="duelCharBSelect" style="padding:7px 10px; font-size:0.82rem;">${opts(1)}</select>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button id="duelMode1v1Btn" type="button" class="rewrite-btn active-ai" style="padding:4px 10px; font-size:0.74rem;">⚔️ 1:1 개인 대결</button>
+            <button id="duelModeWarBtn" type="button" class="rewrite-btn" style="padding:4px 10px; font-size:0.74rem;">🏰 세력 대규모 전쟁</button>
+            <select id="duelTerrainSelect" style="margin-left:auto; padding:4px 8px; font-size:0.74rem; border-radius:8px; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.16);">${terrainOpts}</select>
           </div>
+          <div id="duelPickerRow" style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center;"></div>
           <div id="duelResultBox" class="omen-box" style="margin:0; font-size:0.78rem; line-height:1.6;"></div>
         </div>
       `;
-      const renderDuelCalc = () => {
+      let simMode = '1v1';
+      const renderSimView = () => {
+        $('duelMode1v1Btn')?.classList.toggle('active-ai', simMode === '1v1');
+        $('duelModeWarBtn')?.classList.toggle('active-ai', simMode === 'war');
+        const picker = $('duelPickerRow');
+        const box = $('duelResultBox');
+        if (!picker || !box) return;
+        const terrainId = $('duelTerrainSelect')?.value || 'neutral';
+
+        if (simMode === 'war') {
+          if (facs.length < 2) {
+            picker.innerHTML = '';
+            box.innerHTML = '세력 대규모 전쟁을 시뮬레이션하려면 도감에 세력이 최소 2개 이상 필요합니다. 소설에서 페르소나를 추출하면 세력이 자동 등록됩니다!';
+            return;
+          }
+          if (!$('warFacASelect')) {
+            picker.innerHTML = `<select id="warFacASelect" style="padding:7px 10px; font-size:0.82rem;">${facOpts(0)}</select><strong style="color:var(--gold-bright);">VS</strong><select id="warFacBSelect" style="padding:7px 10px; font-size:0.82rem;">${facOpts(1)}</select>`;
+            $('warFacASelect')?.addEventListener('change', renderSimView);
+            $('warFacBSelect')?.addEventListener('change', renderSimView);
+          }
+          const fa = facs.find(x => x.id === $('warFacASelect')?.value) || facs[0];
+          const fb = facs.find(x => x.id === $('warFacBSelect')?.value) || facs[1];
+          const w = simulateFactionWar(fa, fb, chars, terrainId);
+          box.innerHTML = `
+            <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
+              <span style="color:#93c5fd;">🏛️ ${escapeHtml(w.nameA)} (${w.winRateA}%)</span>
+              <span style="color:#fda4af;">🏛️ ${escapeHtml(w.nameB)} (${w.winRateB}%)</span>
+            </div>
+            <div class="bar-track" style="height:10px; display:flex; overflow:hidden; margin-bottom:8px;">
+              <div style="width:${w.winRateA}%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+              <div style="width:${w.winRateB}%; background:linear-gradient(90deg,#f43f5e,#fb7185);"></div>
+            </div>
+            <div><b>👑 에이스 격돌:</b> ${escapeHtml(w.aceALabel)} vs ${escapeHtml(w.aceBLabel)} (등록 병력 ${w.memberCountA}명 vs ${w.memberCountB}명)</div>
+            <div><b>🌍 전장 환경:</b> ${escapeHtml(w.terrain.label)} · <b>🔄 상성:</b> <span style="color:var(--gold-bright);">${escapeHtml(w.counter.label)}</span></div>
+            <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              <button id="injectWarToStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:5px 11px; font-size:0.75rem;">✍️ 이 대규모 전쟁 구도로 이번 화 집필 투입</button>
+            </div>
+          `;
+          $('injectWarToStudioBtn')?.addEventListener('click', () => {
+            const noteEl = $('authorDirectionNote');
+            if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${w.writeDirective}` : w.writeDirective;
+            $('npcCodexModal')?.classList.add('hidden');
+            showToast(`🏰 ${w.nameA} vs ${w.nameB} 대규모 전쟁 구도가 작가 지시 메모에 투입되었습니다!`);
+          });
+          return;
+        }
+
+        if (chars.length < 2) {
+          picker.innerHTML = '';
+          box.innerHTML = '1:1 모의 대결을 진행하려면 도감에 캐릭터가 최소 2명 이상 필요합니다. [➕ 새 캐릭터 생성]으로 캐릭터를 추가해 보세요!';
+          return;
+        }
+        if (!$('duelCharASelect')) {
+          picker.innerHTML = `<select id="duelCharASelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(0)}</select><strong style="color:var(--gold-bright);">VS</strong><select id="duelCharBSelect" style="padding:7px 10px; font-size:0.82rem;">${charOpts(1)}</select>`;
+          $('duelCharASelect')?.addEventListener('change', renderSimView);
+          $('duelCharBSelect')?.addEventListener('change', renderSimView);
+        }
         const a = chars.find(x => x.id === $('duelCharASelect')?.value) || chars[0];
         const b = chars.find(x => x.id === $('duelCharBSelect')?.value) || chars[1];
-        const sim = simulateDuel1v1(a, b);
-        const box = $('duelResultBox');
-        if (!box) return;
+        const sim = simulateDuel1v1(a, b, terrainId);
         box.innerHTML = `
           <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
             <span style="color:#93c5fd;">${escapeHtml(a.name)} (${sim.winRateA}%)</span>
@@ -2987,8 +3046,8 @@ function initEvents() {
             <div style="width:${sim.winRateA}%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
             <div style="width:${sim.winRateB}%; background:linear-gradient(90deg,#f43f5e,#fb7185);"></div>
           </div>
-          <div><b>⚖️ 경지 비교:</b> ${escapeHtml(sim.infoA.badge)} vs ${escapeHtml(sim.infoB.badge)}</div>
-          <div><b>🔄 4대 힘 상성:</b> <span style="color:var(--gold-bright);">${escapeHtml(sim.counter.label)}</span> — ${escapeHtml(sim.counter.reason)}</div>
+          <div><b>⚖️ 경지:</b> ${escapeHtml(sim.infoA.badge)}${sim.infoA.awakening ? ` ${escapeHtml(sim.infoA.awakening.label)}` : ''} vs ${escapeHtml(sim.infoB.badge)}${sim.infoB.awakening ? ` ${escapeHtml(sim.infoB.awakening.label)}` : ''}</div>
+          <div><b>🌍 전장:</b> ${escapeHtml(sim.terrain.label)} · <b>🔄 상성:</b> <span style="color:var(--gold-bright);">${escapeHtml(sim.counter.label)}</span></div>
           <div><b>📊 강점/약점:</b> ${escapeHtml(a.name)} [강:${sim.diagA.strongest.name}(${sim.diagA.strongest.val}) / 약:${sim.diagA.weakest.name}(${sim.diagA.weakest.val})] · ${escapeHtml(b.name)} [강:${sim.diagB.strongest.name}(${sim.diagB.strongest.val}) / 약:${sim.diagB.weakest.name}(${sim.diagB.weakest.val})]</div>
           <div style="margin-top:5px; color:#6ee7b7;">💡 ${escapeHtml(sim.summary)}</div>
           ${sim.gapRule.isAbsoluteGap ? `<div style="margin-top:4px; color:#fda4af; font-weight:700;">⚠️ 절대 경지 격차 (${sim.gapRule.gap}단계 차이) 감지!</div>` : ''}
@@ -3003,9 +3062,10 @@ function initEvents() {
           showToast(`⚔️ ${a.name} vs ${b.name} 1:1 격전 구도가 작가 지시 메모에 투입되었습니다!`);
         });
       };
-      $('duelCharASelect')?.addEventListener('change', renderDuelCalc);
-      $('duelCharBSelect')?.addEventListener('change', renderDuelCalc);
-      renderDuelCalc();
+      $('duelMode1v1Btn')?.addEventListener('click', () => { simMode = '1v1'; if ($('duelPickerRow')) $('duelPickerRow').innerHTML = ''; renderSimView(); });
+      $('duelModeWarBtn')?.addEventListener('click', () => { simMode = 'war'; if ($('duelPickerRow')) $('duelPickerRow').innerHTML = ''; renderSimView(); });
+      $('duelTerrainSelect')?.addEventListener('change', renderSimView);
+      renderSimView();
       updateMultiSummonBtn();
       return;
     }
@@ -3173,7 +3233,7 @@ function initEvents() {
                 </label>
                 <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
               </div>
-              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b></div>
+              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b>${pInfo.awakening ? ` <span style="color:#c4b5fd;">${escapeHtml(pInfo.awakening.label)}</span>` : ''}</div>
               <div style="font-size:0.66rem; color:#93c5fd; margin-top:1px;">${escapeHtml(formatUnifiedStatsCompact(pStats))}</div>
             </div>
             <div style="display:flex; gap:3px;">

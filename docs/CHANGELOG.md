@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.7.0] - 2026-12-24 (Faction War Simulator, 5 Battlefield Terrains +10% & Realm Awakening Titles)
+- **🏰 세력 대규모 전쟁 시뮬레이터 (`simulateFactionWar`)**: 도감의 `⚔️ 1:1 대결` 탭에서 **`🏰 세력 대규모 전쟁`** 모드로 전환해 세력 A vs 세력 B의 등록 병력·에이스 경지 격차·상성·전장을 종합 계산하고 **`✍️ 이 대규모 전쟁 구도로 이번 화 집필 투입`** 원클릭 연동
+- **🌍 5종 전장 환경 보정 (`BATTLEFIELD_TERRAINS`, `+10%`)**: `☀️ 중립 평지` · `🏔️ 영맥·명산(무협)` · `🗼 마력 폭풍(마법)` · `🏙️ 사이버 도시(기계·외계)` · `🌙 심야·심연의 틈(코즈믹)` 전장 선택으로 전략적 역전 구도 설계
+- **👑 대경지별 고유 각성 칭호 (`getRealmAwakeningTitle`)**: B급(41단계)~EX급(100단계) 도달 시 장르별 고유 각성 칭호(`검강 개방`·`일검파만법`·`무영창`·`양자예지`·`이성침식`·`인식불가` 등) 자동 부여 및 도감·TRPG 상태창·집필 프롬프트 반영
+- PWA `sw.js` v73, 자동 테스트 **38/38 통과**
+
 ## [4.6.0] - 2026-12-24 (4-System Power Counter Matrix, 1v1 VS Duel Simulator, Strength/Weakness Diagnostics & TRPG Breakthrough)
 - **🔄 4대 힘 체계 상성 매트릭스 (`POWER_SYSTEMS`, `evaluateSystemCounter`)**: `⚔️ 무협 > ✨ 마법 > 🤖 기계·외계 > 👁️ 다크·코즈믹 > ⚔️ 무협` (+8% 전술 보정)으로 다중 장르 전투에 전략적 역전 요소 부여
 - **⚔️ 도감 `1:1 대결` 시뮬레이터 (`simulateDuel1v1`, `diagnoseStatProfile`)**: 도감 캐릭터 2명을 골라 100단계 경지 격차·6대 능력치 강점/약점·4대 상성을 정밀 계산해 승률 바(%)를 시각화하고 **`✍️ 이 1:1 대결 구도로 이번 화 집필 투입`** 원클릭 연동

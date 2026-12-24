@@ -29,6 +29,7 @@ export function resolvePowerStage(rawStage = 15, genreHint = '') {
     : /마법|서클|연금|네크로|정령|성직|기사|FANTASY|마도/i.test(g)
     ? realm.magic
     : realm.murim;
+  const awakening = getRealmAwakeningTitle(stage, g);
 
   return {
     stage,
@@ -37,6 +38,7 @@ export function resolvePowerStage(rawStage = 15, genreHint = '') {
     phase,
     realm,
     primaryTitle,
+    awakening,
     badge: `${stage}단계 · ${realm.grade}급 (${primaryTitle} ${star}성)`,
     shortBadge: `${realm.grade}${star} · ${stage}단계`
   };
@@ -163,7 +165,31 @@ export function getBreakthroughInfo(rawStage = 15, systemHint = '') {
   };
 }
 
-export function simulateDuel1v1(charA = {}, charB = {}) {
+export const BATTLEFIELD_TERRAINS = {
+  neutral: { id: 'neutral', label: '☀️ 중립 평지', boost: null, bonusPct: 0 },
+  mountain: { id: 'mountain', label: '🏔️ 영맥·명산 (⚔️ 무협 +10%)', boost: 'murim', bonusPct: 10 },
+  mana_storm: { id: 'mana_storm', label: '🗼 마력 폭풍 (✨ 마법 +10%)', boost: 'magic', bonusPct: 10 },
+  cyber_city: { id: 'cyber_city', label: '🏙️ 사이버 도시 (🤖 기계·외계 +10%)', boost: 'scifi', bonusPct: 10 },
+  abyss_night: { id: 'abyss_night', label: '🌙 심야·심연의 틈 (👁️ 코즈믹 +10%)', boost: 'cosmic', bonusPct: 10 }
+};
+
+const REALM_AWAKENINGS = {
+  murim: { B: '검강 개방', A: '허공답보', S: '일검파만법', SS: '천인합일', SSS: '천마군림', EX: '무극초월' },
+  magic: { B: '이중영창', A: '고유결계', S: '무영창', SS: '법칙개변', SSS: '성좌공명', EX: '창세언령' },
+  scifi: { B: '전술링크', A: '광학위장', S: '양자예지', SS: '행성포격', SSS: '특이점각성', EX: '차원도약' },
+  cosmic: { B: '공포오라', A: '심마유발', S: '이성침식', SS: '심연강림', SSS: '공허섭리', EX: '인식불가' }
+};
+
+export function getRealmAwakeningTitle(rawStage = 15, systemHint = '') {
+  const stage = Math.max(1, Math.min(100, Math.round(Number(rawStage) || 15)));
+  const realmIdx = Math.min(9, Math.floor((stage - 1) / 10));
+  const grade = OMNIVERSE_REALMS[realmIdx].grade;
+  const sysId = POWER_SYSTEMS[systemHint] ? systemHint : detectPowerSystem(systemHint);
+  const title = REALM_AWAKENINGS[sysId]?.[grade] || '';
+  return title ? { grade, title, label: `👑 《${title}》` } : null;
+}
+
+export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral') {
   const scA = inferRoleStats100(charA.role || '', charA.powerStage || 0, `${charA.ability || ''} ${charA.appearance || ''}`);
   const scB = inferRoleStats100(charB.role || '', charB.powerStage || 0, `${charB.ability || ''} ${charB.appearance || ''}`);
   const stageA = charA.powerStage || scA.powerStage;
@@ -175,6 +201,7 @@ export function simulateDuel1v1(charA = {}, charB = {}) {
   const sysA = detectPowerSystem(`${charA.role || ''} ${charA.ability || ''} ${charA.faction || ''}`);
   const sysB = detectPowerSystem(`${charB.role || ''} ${charB.ability || ''} ${charB.faction || ''}`);
   const counter = evaluateSystemCounter(sysA, sysB);
+  const terrain = BATTLEFIELD_TERRAINS[terrainId] || BATTLEFIELD_TERRAINS.neutral;
   const diagA = diagnoseStatProfile(statsA);
   const diagB = diagnoseStatProfile(statsB);
   const gapRule = computePowerGapRule(stageA, stageB);
@@ -183,6 +210,8 @@ export function simulateDuel1v1(charA = {}, charB = {}) {
   let effB = diagB.cp * (1 + stageB * 0.012);
   if (counter.advantage === 'A') effA *= 1.08;
   if (counter.advantage === 'B') effB *= 1.08;
+  if (terrain.boost === sysA) effA *= 1.1;
+  if (terrain.boost === sysB) effB *= 1.1;
 
   const ratio = effA / Math.max(1, effA + effB);
   const winRateA = Math.max(3, Math.min(97, Math.round(ratio * 100)));
@@ -192,20 +221,70 @@ export function simulateDuel1v1(charA = {}, charB = {}) {
   const favDiag = winRateA >= winRateB ? diagA : diagB;
   const underDiag = winRateA >= winRateB ? diagB : diagA;
 
-  const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${counter.label} · ${underdog}의 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val})을 ${underdog}의 강점(${underDiag.strongest.name} ${underDiag.strongest.val})으로 공략`;
+  const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${counter.label} · 전장: ${terrain.label} · ${underdog}의 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val}) 공략`;
   const writeDirective =
-    `[⚔️ 1:1 격전 구도: ${charA.name}(${infoA.badge}) vs ${charB.name}(${infoB.badge})]\n` +
-    `- 예상 승률: ${charA.name} ${winRateA}% vs ${charB.name} ${winRateB}% | 상성: ${counter.label} (${counter.reason})\n` +
+    `[⚔️ 1:1 격전 구도: ${charA.name}(${infoA.badge}${infoA.awakening ? ` ${infoA.awakening.label}` : ''}) vs ${charB.name}(${infoB.badge}${infoB.awakening ? ` ${infoB.awakening.label}` : ''})]\n` +
+    `- 전장 환경: ${terrain.label} | 예상 승률: ${charA.name} ${winRateA}% vs ${charB.name} ${winRateB}% | 상성: ${counter.label}\n` +
     `- ${charA.name} 강점/약점: ${diagA.strongest.name}(${diagA.strongest.val}) / ${diagA.weakest.name}(${diagA.weakest.val})\n` +
     `- ${charB.name} 강점/약점: ${diagB.strongest.name}(${diagB.strongest.val}) / ${diagB.weakest.name}(${diagB.weakest.val})\n` +
-    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
+    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점, 전장 지형을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
 
   return {
     winRateA, winRateB,
     stageA, stageB, infoA, infoB,
     statsA, statsB,
     sysA: POWER_SYSTEMS[sysA], sysB: POWER_SYSTEMS[sysB],
-    counter, diagA, diagB, gapRule,
+    terrain, counter, diagA, diagB, gapRule,
     summary, writeDirective
+  };
+}
+
+// Faction vs Faction Large-Scale War Simulator (v4.7.0)
+export function simulateFactionWar(factionA = {}, factionB = {}, allChars = [], terrainId = 'neutral') {
+  const nameA = typeof factionA === 'string' ? factionA : (factionA.name || '세력 A');
+  const nameB = typeof factionB === 'string' ? factionB : (factionB.name || '세력 B');
+  const rosterA = (allChars || []).filter(c => c.faction === nameA);
+  const rosterB = (allChars || []).filter(c => c.faction === nameB);
+
+  const scoreRoster = (roster, facObj) => {
+    const text = `${facObj.name || ''} ${facObj.doctrine || ''} ${facObj.summary || ''} ${roster.map(r => r.role).join(' ')}`;
+    const sys = detectPowerSystem(text);
+    const stages = roster.map(c => c.powerStage || inferRoleStats100(c.role).powerStage);
+    const aceIdx = stages.length ? stages.indexOf(Math.max(...stages)) : -1;
+    const ace = aceIdx >= 0 ? roster[aceIdx] : null;
+    const aceStage = aceIdx >= 0 ? stages[aceIdx] : 35;
+    const totalPower = stages.reduce((a, b) => a + b * 12, 0) + 240 + (aceStage * 18);
+    return { sys, ace, aceStage, totalPower, memberCount: roster.length };
+  };
+
+  const a = scoreRoster(rosterA, factionA);
+  const b = scoreRoster(rosterB, factionB);
+  const counter = evaluateSystemCounter(a.sys, b.sys);
+  const terrain = BATTLEFIELD_TERRAINS[terrainId] || BATTLEFIELD_TERRAINS.neutral;
+
+  let effA = a.totalPower;
+  let effB = b.totalPower;
+  if (counter.advantage === 'A') effA *= 1.08;
+  if (counter.advantage === 'B') effB *= 1.08;
+  if (terrain.boost === a.sys) effA *= 1.1;
+  if (terrain.boost === b.sys) effB *= 1.1;
+
+  const winRateA = Math.max(5, Math.min(95, Math.round((effA / Math.max(1, effA + effB)) * 100)));
+  const winRateB = 100 - winRateA;
+  const aceAInfo = resolvePowerStage(a.aceStage, a.sys);
+  const aceBInfo = resolvePowerStage(b.aceStage, b.sys);
+  const aceALabel = a.ace ? `${a.ace.name}(${aceAInfo.shortBadge})` : `지휘관(${aceAInfo.shortBadge})`;
+  const aceBLabel = b.ace ? `${b.ace.name}(${aceBInfo.shortBadge})` : `지휘관(${aceBInfo.shortBadge})`;
+
+  const writeDirective =
+    `[🏰 대규모 세력 전쟁: ${nameA} (${winRateA}%) vs ${nameB} (${winRateB}%)]\n` +
+    `- 전장 환경: ${terrain.label} | 세력 상성: ${counter.label}\n` +
+    `- 에이스 격돌: ${nameA} 최강자 ${aceALabel} vs ${nameB} 최강자 ${aceBLabel}\n` +
+    `- 연출 지침: 양측 세력의 진형 충돌, 병력 희생, 최강자 간의 대결이 전쟁 전체의 판도를 뒤흔드는 장대한 전쟁 씬으로 묘사하세요.`;
+
+  return {
+    nameA, nameB, winRateA, winRateB,
+    memberCountA: a.memberCount, memberCountB: b.memberCount,
+    aceALabel, aceBLabel, counter, terrain, writeDirective
   };
 }
