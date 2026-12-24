@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 · 이미지 API 및 공동 작업
+- 인물·세력 초상화는 gemini-nano-banana-3를 우선 호출하고 실패하면 기존 후보를 순서대로 시도한다. 응답 헤더 X-Nanip-Image-Primary는 기본 설정이며 생성 결과의 modelUsed가 실제 사용 모델이다.
+- 두 PC의 공유 브랜치 develop과 운영 브랜치 main의 사용법은 WORK_LOG.md에 기록했다.
+
 ## [7.2.0] - 2026-12-25 (5-Factor Precision Combat Power Formula + Live 2,332 Bestiary Rank Percentile & Rival Matcher)
 - **⚡ 5대 정밀 전투력(CP) 승수 공식 고도화 ([powerScale.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/core/powerScale.js), [app.js](file:///c:/Users/pc/Desktop/해야할일/프로덕트100/27.난입/js/app.js))**:
   - `최종 CP = 기초 내공·마력 CP × 질적 경지(초식·영창·원한·기체 세대 ×0.80~×2.40) × 체질·혈통(×1.00~×1.45) × 무기·보패(×1.00~×1.50) × 실전·컨디션(×0.78~×1.35)`

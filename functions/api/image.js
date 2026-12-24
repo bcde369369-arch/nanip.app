@@ -1,7 +1,9 @@
 // Cloudflare Pages Function: Server-side AI Character/Faction Portrait Generator (v4.2.0)
 // Supports Gemini native image generation + Imagen 3 fallback using existing GEMINI_API_KEY.
 
+const PRIMARY_MODEL = 'gemini-nano-banana-3';
 const CORS_HEADERS = {
+  'X-Nanip-Image-Primary': PRIMARY_MODEL,
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type'
@@ -74,7 +76,7 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: '서버에 GEMINI_API_KEY가 설정되어 있지 않습니다.' }, 503);
     }
 
-    const candidates = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+    const candidates = [PRIMARY_MODEL, 'gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
     let lastErr = null;
     for (const m of candidates) {
       try {

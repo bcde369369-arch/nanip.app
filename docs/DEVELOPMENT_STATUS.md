@@ -1,4 +1,8 @@
-# NANIP Development Status (As of 2026-12-23)
+# NANIP Development Status · 2026-12-25
+
+코드 기준 v7.2.0 + Nano Banana 3 초상화 우선 적용. 테스트는 모의 API를 사용한다. 실제 생성은 NEXT_TASK.md 참조.
+
+## 2026-12-23 기록 (이하 과거 버전)
 
 ## 1. 현재 단계
 - **Phase 0 (프로젝트 분석 및 아키텍처 설계)**: 완료
