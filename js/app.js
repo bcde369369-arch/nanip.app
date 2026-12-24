@@ -158,7 +158,7 @@ import {
   filterBestiary,
   buildBestiaryCodexPayload,
   buildBestiaryStudioDirective
-} from './core/bestiaryCatalog.js?v=5.3.0';
+} from './core/bestiaryCatalog.js?v=5.4.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,

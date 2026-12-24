@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '5.3.0';
+export const NANIP_PLATFORM_VERSION = '5.4.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,11 +55,11 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 괴물 백과 (Bestiary 200종 대통합: 동양·아시아 90 · 유럽 60 · 신화/크립티드 50)',
-    version: 'v5.3.0',
+    name: '전 세계 옴니버스 괴물 백과 (Bestiary 230종: 동양·동남아 120 · 유럽 60 · 신화/크립티드 50)',
+    version: 'v5.4.0',
     status: 'active',
     files: ['js/core/bestiaryCatalog.js', 'js/core/npcCodex.js'],
-    summary: '유럽 민담 60종 + 동양·아시아 90종(사신수·사흉수·한국 설화 귀신·일본 기담 요괴·산해경·서유기·인도·발리·몽골 신화) + 고대 신화·다크 판타지·아메리카 크립티드 50종 = 총 200종 완비. 전원 100단계 경지·필살기·금기/약점 규칙 및 1클릭 도감 영입·집필·TRPG 소환 지원.',
+    summary: '유럽 민담 60종 + 동양·아시아 90종 + 동남아 오컬트·귀신 30종(포쫑·폰티아낙·낭 타니·쿠만 통·피 팝·훈 파욘·카프레·아스왕·마나낭갈 등) + 고대 신화·다크 판타지·아메리카 크립티드 50종 = 총 230종 완비. 전원 100단계 경지·필살기·금기/약점 규칙 및 1클릭 도감 영입·집필·TRPG 소환 지원.',
     nextUpdate: 'SF 외계 문명·기계 신격·코즈믹 호러 외신 오리지널 백과 확장 팩'
   },
   {

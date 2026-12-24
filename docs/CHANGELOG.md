@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.0] - 2026-12-24 (Southeast Asian Occult & Ghost Encyclopedia +30 — Total 230 World Omniverse Creatures)
+- **🌴 동남아시아 오컬트·귀신 30종 추가 (`sea_occult`, 전 세계 백과 총 230종 완성)**:
+  - **태국 (12종)**: 낭 타니, 쿠만 통, 크라항, 피 팝, 피 타이 홍, 피 브라에드(프레트), 피 암, 훈 파욘, 크와이 타누, 콩 코이, 푸 솜 삽, 피 탈레
+  - **인도네시아·말레이시아·싱가포르 (9종)**: 포쫑, 폰티아낙, 토욜, 겐더루워, 랑 수아르, 한투 라야, 한투 에어르, 펠레시트, 폴롱, 젠글롯 (10종)
+  - **필리핀·베트남 (8종)**: 카프레, 디와타, 달라케트논, 아스왕, 티크발랑, 마나낭갈, 마 다, 옹 바 비
+- 230종 전원 스키마 무결성 전수 검사 통과, PWA `sw.js` v80, 자동 테스트 **39/39 통과**
+
 ## [5.3.0] - 2026-12-24 (World Omniverse Bestiary 200 Creatures Milestone — Added 50 Korean Folklore, Shan Hai Jing, Indian/Mongolian Myth & Japanese Yokai)
 - **🪷 동양·아시아 심화 50종 추가 (`EASTERN_BESTIARY` 90종, 전 세계 백과 총 200종 대통합 완성)**:
   - **한국 설화·귀신 (+12종)**: 창귀·야광귀·지하국대적·금돼지·삼두구미·꺼먹살이·백두산 야차·구렁덩덩선비·손각시·몽달귀신·그슨새·장자마리
