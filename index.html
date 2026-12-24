@@ -1297,6 +1297,7 @@
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px;">
         <button type="button" class="pill-btn active-ai codex-tab-btn" data-ctab="characters">👤 인물 도감</button>
+        <button type="button" class="pill-btn codex-tab-btn" data-ctab="bestiary">🐉 괴물 백과</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="graph">🕸️ 관계도</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="duel">⚔️ 1:1 대결</button>
@@ -1323,9 +1324,9 @@
   <script>
     // Auto-clear stale PWA Service Worker cache on major updates
     (async () => {
-      if (localStorage.getItem('nanip_sw_reset_v490') === '1') return;
+      if (localStorage.getItem('nanip_sw_reset_v500') === '1') return;
       try {
-        localStorage.setItem('nanip_sw_reset_v490', '1');
+        localStorage.setItem('nanip_sw_reset_v500', '1');
         let hadOld = false;
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1345,6 +1346,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=4.9.0"></script>
+  <script type="module" src="./js/app.js?v=5.0.0"></script>
 </body>
 </html>

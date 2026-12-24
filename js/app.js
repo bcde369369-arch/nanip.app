@@ -153,6 +153,13 @@ import {
   getBreakthroughInfo
 } from './core/powerScale.js?v=4.9.0';
 import {
+  BESTIARY_CATEGORIES,
+  EUROPEAN_BESTIARY,
+  filterBestiary,
+  buildBestiaryCodexPayload,
+  buildBestiaryStudioDirective
+} from './core/bestiaryCatalog.js?v=5.0.0';
+import {
   loadFirebaseConfig,
   saveFirebaseConfig,
   initFirebaseCloud,
@@ -2952,6 +2959,7 @@ function initEvents() {
 
   // ===== v4.2.0 ~ v4.3.0 Permanent NPC & Faction Codex Modal =====
   let codexTab = 'characters';
+  let bestiaryCategory = 'all';
   let codexCache = createEmptyCodex();
   const codexCastSelected = new Set();
   let codexEditingId = null;
@@ -2974,6 +2982,121 @@ function initEvents() {
     const wrap = $('codexListWrap');
     if (!wrap) return;
     const q = ($('codexSearchInput')?.value || '').trim().toLowerCase();
+
+    if (codexTab === 'bestiary') {
+      const items = filterBestiary(bestiaryCategory, q);
+      const ownedNames = new Set(codexCache.characters.map(c => c.name));
+      const catBar = BESTIARY_CATEGORIES.map(cat =>
+        `<button type="button" class="rewrite-btn ${bestiaryCategory === cat.id ? 'active-ai' : ''}" data-bcat="${escapeHtml(cat.id)}" style="padding:3px 9px; font-size:0.72rem;">${escapeHtml(cat.label)}</button>`
+      ).join('');
+      const cardsHtml = items.length
+        ? items.map(m => {
+            const pInfo = resolvePowerStage(m.powerStage, `${m.role} ${m.origin} 코즈믹`);
+            const owned = ownedNames.has(m.name);
+            return `
+              <div class="omen-box" style="margin:0; padding:10px; font-size:0.75rem; display:flex; flex-direction:column; gap:5px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                  <div>
+                    <div style="font-weight:800; font-size:0.88rem; color:var(--gold-bright);">#${escapeHtml(m.code)} ${escapeHtml(m.name)} <span style="font-weight:400; font-size:0.72rem; color:var(--muted);">(${escapeHtml(m.enName)})</span></div>
+                    <div style="font-size:0.69rem; color:var(--muted); margin-top:2px;">🌍 ${escapeHtml(m.origin)} · <span class="dna-tag" style="font-size:0.63rem;">${escapeHtml(m.role)}</span> · <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b></div>
+                  </div>
+                  ${owned ? '<span class="dna-tag" style="font-size:0.64rem; color:#6ee7b7; border-color:#6ee7b7;">✅ 영입됨</span>' : ''}
+                </div>
+                <div><b>👤 외형:</b> ${escapeHtml(m.appearance)}</div>
+                <div><b>⚡ 고유 권능:</b> <span style="color:#fbbf24;">《${escapeHtml(m.signatureSkill)}》</span> · <b>🗣️ 말투:</b> ${escapeHtml(m.speechStyle)}</div>
+                <div style="color:#fda4af; background:rgba(244,63,94,0.08); padding:5px 7px; border-radius:6px; font-size:0.71rem; line-height:1.45;">⚠️ ${escapeHtml(m.tabooRule)}</div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:auto; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
+                  <button type="button" class="rewrite-btn ${owned ? '' : 'active-ai'}" data-brecruit="${escapeHtml(m.id)}" style="padding:3px 8px; font-size:0.7rem;">${owned ? '🔄 도감 갱신' : '➕ 내 도감 영입'}</button>
+                  <button type="button" class="rewrite-btn" data-bstudio="${escapeHtml(m.id)}" style="padding:3px 8px; font-size:0.7rem;">✍️ 이번 화 투입</button>
+                  ${livingWorld10k ? `<button type="button" class="rewrite-btn" data-bgame="${escapeHtml(m.id)}" style="padding:3px 8px; font-size:0.7rem;">🌐 TRPG 소환</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="omen-box" style="margin:0; grid-column:1/-1;">검색 조건에 맞는 유럽 민담 괴물이 없습니다.</div>';
+
+      wrap.innerHTML = `
+        <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">${catBar}</div>
+          <button id="bestiaryRecruitAllBtn" type="button" class="rewrite-btn" style="padding:3px 9px; font-size:0.71rem;" title="현재 보고 있는 괴물 목록을 내 인물 도감에 한꺼번에 영입">📦 현재 ${items.length}종 일괄 영입</button>
+        </div>
+        ${cardsHtml}
+      `;
+      wrap.querySelectorAll('[data-bcat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          bestiaryCategory = btn.dataset.bcat || 'all';
+          renderNpcCodexUI();
+        });
+      });
+      wrap.querySelectorAll('[data-brecruit]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.brecruit);
+          if (!m) return;
+          codexCache = upsertCodexCharacter(codexCache, buildBestiaryCodexPayload(m));
+          await saveCodex(codexCache);
+          renderNpcCodexUI();
+          showToast(`🐉 '${m.name}' (${m.origin}) 괴물이 내 영구 도감에 영입되었습니다! 이제 초상화 생성·1:1 대결·보스 레이드에 쓸 수 있습니다.`);
+        });
+      });
+      $('bestiaryRecruitAllBtn')?.addEventListener('click', async () => {
+        if (!items.length) return;
+        for (const m of items) {
+          codexCache = upsertCodexCharacter(codexCache, buildBestiaryCodexPayload(m));
+        }
+        await saveCodex(codexCache);
+        renderNpcCodexUI();
+        showToast(`📦 유럽 민담 괴물 ${items.length}종이 내 영구 도감에 일괄 영입되었습니다!`);
+      });
+      wrap.querySelectorAll('[data-bstudio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.bstudio);
+          if (!m) return;
+          const noteEl = $('authorDirectionNote');
+          const dir = buildBestiaryStudioDirective(m);
+          if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${dir}` : dir;
+          $('npcCodexModal')?.classList.add('hidden');
+          showToast(`✍️ '${m.name}' 괴물과 민담 금기 규칙이 작가 지시 메모에 투입되었습니다!`);
+        });
+      });
+      wrap.querySelectorAll('[data-bgame]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = EUROPEAN_BESTIARY.find(x => x.id === btn.dataset.bgame);
+          if (!m || !livingWorld10k || !currentState) return;
+          const locs = currentWorld ? getWorldLocations(currentWorld) : [];
+          const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));
+          const created = addCustomNpcTo10k(livingWorld10k, {
+            name: m.name,
+            role: m.role,
+            faction: '🐉 유럽 민담·신화 괴물',
+            personality: m.personality,
+            speechStyle: m.speechStyle,
+            secret: m.tabooRule
+          }, curLocIdx);
+          if (created && !currentState.npcs.some(n => n.name === m.name)) {
+            currentState.npcs.push({
+              id: `bestiary_${m.id}_${Date.now()}`,
+              name: m.name,
+              role: m.role,
+              faction: '🐉 유럽 민담·신화 괴물',
+              locationId: currentState.locationId,
+              trust: 15,
+              goal: `${m.origin} 전승의 금기를 어긴 자를 사냥`,
+              voice: m.speechStyle,
+              secret: m.tabooRule,
+              powerStage: m.powerStage,
+              isAlive: true,
+              knownFacts: []
+            });
+            saveWorldState(currentState);
+          }
+          renderGame();
+          $('npcCodexModal')?.classList.add('hidden');
+          showToast(`🌐 '${m.name}' (${m.powerStage}단계) 괴물이 현재 TRPG 지역에 난입했습니다!`);
+        });
+      });
+      updateMultiSummonBtn();
+      return;
+    }
 
     if (codexTab === 'chart') {
       wrap.innerHTML = `

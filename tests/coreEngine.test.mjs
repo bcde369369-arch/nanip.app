@@ -734,13 +734,14 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
-test('Admin Engine Registry catalogs all 19 active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 19);
+test('Admin Engine Registry catalogs all 20 active core engines and exports markdown summary', () => {
+  assert.equal(NANIP_ENGINES.length, 20);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'destiny-multi-ending'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'npc-faction-codex'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'omniverse-power-scale'));
+  assert.ok(NANIP_ENGINES.some(e => e.id === 'european-bestiary'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'story-bible-1000'));
   const md = formatEngineRegistryMarkdown();
   assert.ok(md.includes('Living World 10K') && md.includes('다음 업데이트 추천'));
@@ -1159,4 +1160,31 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
   assert.equal(aft.winnerPatch.artifactId, 'crimson_ring');
   assert.equal(aft.loserPatch.condition, 'injured');
   assert.equal(aft.loserPatch.artifactId, 'none');
+});
+
+import {
+  BESTIARY_CATEGORIES,
+  EUROPEAN_BESTIARY,
+  filterBestiary,
+  buildBestiaryCodexPayload,
+  buildBestiaryStudioDirective
+} from '../js/core/bestiaryCatalog.js';
+
+test('European Folklore Bestiary provides 60 original creatures with 100-stage ranks, taboo rules, and Codex/Studio export', () => {
+  assert.equal(EUROPEAN_BESTIARY.length, 60);
+  assert.equal(BESTIARY_CATEGORIES.length, 6);
+  const celtic = filterBestiary('celtic_fae', '');
+  assert.equal(celtic.length, 14);
+  const nuck = filterBestiary('all', '너켈라비');
+  assert.equal(nuck.length, 1);
+  assert.equal(nuck[0].powerStage, 74);
+
+  const payload = buildBestiaryCodexPayload(nuck[0]);
+  assert.equal(payload.name, '너켈라비');
+  assert.equal(payload.powerStage, 74);
+  assert.ok(payload.secret.includes('민물'));
+  assert.ok(payload.stats6.PWR > 0);
+
+  const dir = buildBestiaryStudioDirective(nuck[0]);
+  assert.ok(dir.includes('너켈라비') && dir.includes('금기·약점 규칙'));
 });

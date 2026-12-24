@@ -1,11 +1,11 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.9.0';
+export const NANIP_PLATFORM_VERSION = '5.0.0';
 
 export const ENGINE_CATEGORIES = [
-  { id: 'all', label: '전체 (19)' },
-  { id: 'game', label: '🎮 게임 · NPC (9)' },
+  { id: 'all', label: '전체 (20)' },
+  { id: 'game', label: '🎮 게임 · NPC (10)' },
   { id: 'studio', label: '✍️ 집필 · 스튜디오 (6)' },
   { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
 ];
@@ -51,6 +51,16 @@ export const NANIP_ENGINES = [
     files: ['js/core/powerScale.js', 'js/core/livingWorld10k.js', 'js/ai.js', 'js/worlds.js'],
     summary: '100단계(10×10) 공식 경지표 + 캐릭터별 고유 필살기·권능 + 12종 유물 체계 공명(+6%)/이계 융합 + 1:1 대결 결과 도감 영구 반영(경지 성장·부상·유물 약탈) + 보스 레이드(3:1 협공) + 4단계 격차별 AI 서사 연출 프리셋 + 10,000명 천하제일 Top 5 지원.',
     nextUpdate: '세력 전쟁 결과의 10,000 NPC 세계 영토 점령 및 경제 물가 자동 연동'
+  },
+  {
+    id: 'european-bestiary',
+    category: 'game',
+    name: '유럽 민담·신화 괴물 백과 (Bestiary 60종)',
+    version: 'v5.0.0',
+    status: 'active',
+    files: ['js/core/bestiaryCatalog.js', 'js/core/npcCodex.js'],
+    summary: '켈트·요정(14)·언데드·저주(13)·수괴·마수(13)·밤의 공포·악령(11)·전설·신수(9) 총 60종 유럽 민담 괴물 오리지널 도감. 100단계 경지·고유 필살기·민담 금기/약점 규칙 내장, 1클릭 도감 영입·일괄 영입·집필 투입·TRPG 소환 지원.',
+    nextUpdate: '한국·동양 요괴 백과(도깨비·구미호·어둑시니 등) 및 코즈믹 외신 백과 확장 팩'
   },
   {
     id: 'game-brain',
