@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '6.5.0';
+export const NANIP_PLATFORM_VERSION = '6.6.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (20)' },
@@ -55,11 +55,11 @@ export const NANIP_ENGINES = [
   {
     id: 'european-bestiary',
     category: 'game',
-    name: '전 세계 옴니버스 신화·괴물·요괴·악마 백과 (Bestiary 1,712종: 한국 요괴 124 + 일본 요괴 124 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
-    version: 'v6.5.0',
+    name: '전 세계 옴니버스 신화·괴물·요괴·악마 백과 (Bestiary 1,836종: 한·중·일 요괴 372 + 6대 신화 162 + 솔로몬 1,072 + 세계 230)',
+    version: 'v6.6.0',
     status: 'active',
-    files: ['js/core/bestiaryCatalog.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
-    summary: '한국 고전·민담 요괴 24종(비형랑·강철이·지귀·손님·여우누이 등) + 한국 하급 요괴·잡귀 100종(조선 팔도 4대 생태, 중복 0% 고유명) + 일본 요괴 124 + 6대 신화 판테온(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,712종 완비.',
+    files: ['js/core/bestiaryCatalog.js', 'js/core/chineseYokaiCatalog.js', 'js/core/chineseYokaiLower100.js', 'js/core/koreanYokaiCatalog.js', 'js/core/koreanYokaiLower100.js', 'js/core/yokaiLower100.js', 'js/core/yokaiHyakkiCatalog.js', 'js/core/seaPantheonCatalog.js', 'js/core/chinesePantheonCatalog.js', 'js/core/koreanPantheonCatalog.js', 'js/core/shintoPantheonCatalog.js', 'js/core/norsePantheonCatalog.js', 'js/core/olympusPantheonCatalog.js', 'js/core/solomon72Catalog.js', 'js/core/demonLegion1000.js'],
+    summary: '중국 고전·서유기·요재지이 요괴 24종(백골정·홍해아·육이미후·구령원성·금시조·화피·섭소천·백소정·한발 등) + 중국 하급 요괴·강시 100종 + 한·일 요괴 248 + 6대 신화(162) + 솔로몬 1,072악마 + 세계 괴물 230종 = 총 1,836종 완비.',
     nextUpdate: '이집트 신화(라·아누비스·오시리스) & 인도 힌두 신화(시바·비슈누·인드라) 판테온 확장 팩'
   },
   {
