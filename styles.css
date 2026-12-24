@@ -3897,17 +3897,47 @@ body.editor-zen-active #studioPrologue {
   .free-input {
     font-size: 16px !important;
   }
-  /* Horizontal swipeable bars on mobile so editor stays spacious */
-  .writer-comfort-bar,
-  .editor-rewrite-bar {
+  /* Clean horizontal swipe for punctuation bar & neat multi-row chips for rewrite bar */
+  .writer-comfort-bar {
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .writer-comfort-bar::-webkit-scrollbar,
-  .editor-rewrite-bar::-webkit-scrollbar {
+  .writer-comfort-bar::-webkit-scrollbar {
     display: none;
+  }
+  .editor-rewrite-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    gap: 6px !important;
+    align-items: center;
+  }
+  .editor-rewrite-label {
+    width: 100%;
+    white-space: nowrap !important;
+    font-size: 0.76rem;
+    margin-bottom: 2px;
+  }
+  .editor-rewrite-bar .rewrite-btn {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    padding: 7px 11px !important;
+    font-size: 0.78rem !important;
+    min-height: 36px;
+  }
+  .goal-gauge-row select {
+    font-size: 0.8rem !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    padding: 4px 8px !important;
+  }
+  .author-metrics-bar {
+    text-align: left;
+    line-height: 1.5;
   }
   .punct-btn {
     min-height: 38px;
