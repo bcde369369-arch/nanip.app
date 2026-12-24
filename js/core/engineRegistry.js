@@ -1,7 +1,7 @@
 // NANIP Core Engine Registry & Update Center (v2.4.0)
 // Single source of truth for all installed engines shown in the Admin Dashboard.
 
-export const NANIP_PLATFORM_VERSION = '4.3.0';
+export const NANIP_PLATFORM_VERSION = '4.4.0';
 
 export const ENGINE_CATEGORIES = [
   { id: 'all', label: '전체 (18)' },
@@ -137,12 +137,12 @@ export const NANIP_ENGINES = [
   {
     id: 'npc-faction-codex',
     category: 'studio',
-    name: '영구 NPC · 세력 도감 · 관계망 · 화풍별 AI 초상화 엔진',
-    version: 'v4.3.0',
+    name: '영구 NPC · 세력 도감 · 관계도 그래프 · 오디션 · AI 초상화',
+    version: 'v4.4.0',
     status: 'active',
     files: ['js/core/npcCodex.js', 'functions/api/image.js'],
-    summary: '9항목 초정밀 인물·5항목 세력 자동 수집, 인물 간 관계망(원수·혈맹·사제·연인·배신자), 4종 화풍 AI 초상화(반실사·수묵화·다크유화·코즈믹), 인라인 상세 편집, 다중 일괄 캐스팅 소환, 집필 본문 역방향 자동 수집 지원.',
-    nextUpdate: '인물 관계망 인터랙티브 그래프 시각화 및 캐릭터 음성 TTS 프리셋'
+    summary: '9항목 초정밀 인물·5항목 세력 자동 수집, 시각적 인물 관계도 SVG 그래프, 원클릭 AI 설정 심화, 실시간 말투 오디션, 4종 화풍 AI 초상화, 공식 캐릭터 프로필 카드(.svg), 다중 일괄 캐스팅 & 역방향 수집 지원.',
+    nextUpdate: '도감 캐릭터 전용 음성(TTS) 톤 프리셋 및 클라우드 팀 공유 도감'
   },
   {
     id: 'serial-storage',

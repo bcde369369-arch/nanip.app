@@ -46,8 +46,10 @@ import {
   requestAIDeAiPolish,
   requestAIEmergentEpilogue,
   requestAICodexPortrait,
+  requestAICodexExpandLore,
+  requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=4.3.0';
+} from './ai.js?v=4.4.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -112,7 +114,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=4.3.0';
+} from './core/engineRegistry.js?v=4.4.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -127,8 +129,10 @@ import {
   buildPortraitPrompt,
   compressImageToDataUrl,
   exportCodexJson,
-  importCodexJson
-} from './core/npcCodex.js?v=4.3.0';
+  importCodexJson,
+  renderCodexRelationGraphSvg,
+  renderCharacterProfileCardSvg
+} from './core/npcCodex.js?v=4.4.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2935,6 +2939,18 @@ function initEvents() {
     if (!wrap) return;
     const q = ($('codexSearchInput')?.value || '').trim().toLowerCase();
 
+    if (codexTab === 'graph') {
+      const graphSvg = renderCodexRelationGraphSvg(codexCache.characters, 660, 380);
+      wrap.innerHTML = `
+        <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:0.75rem; color:var(--text-soft);">🕸️ 인물 도감 관계도 (최대 12명 시각화 · 인물 카드의 [✏️]에서 관계를 연결하면 색상 선으로 실시간 반영됩니다)</div>
+          ${graphSvg}
+        </div>
+      `;
+      updateMultiSummonBtn();
+      return;
+    }
+
     if (codexTab === 'factions') {
       const list = codexCache.factions.filter(f =>
         !q || [f.name, f.alignment, f.territory, f.doctrine, f.summary, f.sourceTitle].join(' ').toLowerCase().includes(q)
@@ -3098,14 +3114,18 @@ function initEvents() {
           ${c.ability ? `<div><b>⚔️ 능력:</b> ${escapeHtml(c.ability)}</div>` : ''}
           ${c.secret ? `<div style="color:#c4b5fd;"><b>🎭 비밀:</b> ${escapeHtml(c.secret)}</div>` : ''}
           ${relChips}
+          <div data-audition-box="${escapeHtml(c.id)}" class="hidden" style="margin-top:4px; padding:7px 9px; border-radius:8px; background:rgba(157,107,255,0.12); border:1px solid rgba(157,107,255,0.35); font-size:0.74rem; line-height:1.55; white-space:pre-wrap;"></div>
           <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:auto; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
             <button type="button" class="rewrite-btn active-ai" data-cchar-aiimg="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🎨 AI 초상화</button>
+            <button type="button" class="rewrite-btn" data-cchar-expand="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;" title="AI가 외형·성격·말투·능력·비밀 7항목을 프로 설정집 수준으로 자동 보강">✨ 심화</button>
+            <button type="button" class="rewrite-btn" data-cchar-audition="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;" title="이 캐릭터에게 한 줄 질문을 던져 실제 말투 오디션 테스트">🎤 오디션</button>
             <label class="rewrite-btn" style="padding:3px 7px; font-size:0.69rem; cursor:pointer; position:relative; margin:0;">
               🖼️ 이미지
               <input type="file" accept="image/*" class="sr-file-input" data-cchar-upimg="${escapeHtml(c.id)}" />
             </label>
-            <button type="button" class="rewrite-btn" data-cchar-studio="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">✍️ 이번 화 소환</button>
-            ${livingWorld10k ? `<button type="button" class="rewrite-btn" data-cchar-game="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🌐 TRPG 소환</button>` : ''}
+            <button type="button" class="rewrite-btn" data-cchar-studio="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">✍️ 소환</button>
+            ${livingWorld10k ? `<button type="button" class="rewrite-btn" data-cchar-game="${escapeHtml(c.id)}" style="padding:3px 7px; font-size:0.69rem;">🌐 TRPG</button>` : ''}
+            <button type="button" class="rewrite-btn" data-cchar-card="${escapeHtml(c.id)}" style="padding:3px 6px; font-size:0.68rem;" title="공식 캐릭터 프로필 카드(.svg) 다운로드">🪪</button>
             <button type="button" class="rewrite-btn" data-cchar-prompt="${escapeHtml(c.id)}" style="padding:3px 6px; font-size:0.68rem;" title="외형 기반 그림 생성 프롬프트 복사">📋</button>
           </div>
         </div>
@@ -3222,6 +3242,80 @@ function initEvents() {
         }
       });
     });
+    wrap.querySelectorAll('[data-cchar-expand]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharExpand);
+        if (!item) return;
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '✨ 심화중...';
+        try {
+          const rich = await requestAICodexExpandLore(item, aiSettings);
+          if (!rich) {
+            showToast('실시간 AI 모드에서 설정 심화를 사용할 수 있습니다.');
+            return;
+          }
+          ['appearance', 'personality', 'speechStyle', 'sampleQuote', 'ability', 'goal', 'secret'].forEach(k => {
+            if (rich[k]) item[k] = String(rich[k]).trim();
+          });
+          item.updatedAt = new Date().toISOString();
+          await saveCodex(codexCache);
+          renderNpcCodexUI();
+          showToast(`✨ '${item.name}' 7항목 상세 설정이 프로 설정집 수준으로 보강되었습니다!`);
+        } catch (err) {
+          showToast(`AI 설정 심화 실패 (${err.message})`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+
+    wrap.querySelectorAll('[data-cchar-audition]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharAudition);
+        if (!item) return;
+        const q = window.prompt(`🎤 '${item.name}'에게 던질 오디션 질문을 입력하세요:`, '당신은 누구이며, 지금 무엇을 원하시오?');
+        if (q === null) return;
+        const box = wrap.querySelector(`[data-audition-box="${CSS.escape(item.id)}"]`);
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '🎤 연기중...';
+        try {
+          const reply = await requestAICodexAudition(item, q, aiSettings);
+          if (box) {
+            box.classList.remove('hidden');
+            box.textContent = reply
+              ? `🎤 [오디션 답변]\n${reply}`
+              : `🎤 [오디션] “${item.sampleQuote || '흥, 지금은 말할 때가 아니야.'}”`;
+          }
+        } catch (err) {
+          showToast(`오디션 실패 (${err.message})`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+      });
+    });
+
+    wrap.querySelectorAll('[data-cchar-card]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = codexCache.characters.find(x => x.id === btn.dataset.ccharCard);
+        if (!item) return;
+        const svg = renderCharacterProfileCardSvg(item);
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `NANIP_프로필카드_${item.name.replace(/[\\/:*?"<>|]/g, '_')}.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`🪪 '${item.name}' 공식 캐릭터 프로필 카드(.svg)가 저장되었습니다!`);
+      });
+    });
+
     wrap.querySelectorAll('[data-cchar-prompt]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const item = codexCache.characters.find(x => x.id === btn.dataset.ccharPrompt);

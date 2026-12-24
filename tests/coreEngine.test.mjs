@@ -983,7 +983,9 @@ import {
   buildMultiCastSummonDirective,
   buildPortraitPrompt,
   exportCodexJson,
-  importCodexJson
+  importCodexJson,
+  renderCodexRelationGraphSvg,
+  renderCharacterProfileCardSvg
 } from '../js/core/npcCodex.js';
 
 test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds portrait prompts, and round-trips JSON', () => {
@@ -1019,4 +1021,10 @@ test('Permanent NPC & Faction Codex merges 9-field extracted personas, builds po
   const linked = linkCodexRelation(codex, wusol.id, '진달래', '🤝 혈맹·동료');
   const castBlock = buildMultiCastSummonDirective(linked.characters);
   assert.ok(castBlock.includes('일괄 캐스팅 (2명 등장)') && castBlock.includes('혈맹·동료'));
+
+  // Verify v4.4.0 Visual Relationship Graph SVG & Character Profile Card Poster SVG
+  const graphSvg = renderCodexRelationGraphSvg(linked.characters);
+  assert.ok(graphSvg.startsWith('<svg') && graphSvg.includes('우솔') && graphSvg.includes('혈맹·동료'));
+  const cardSvg = renderCharacterProfileCardSvg(wusol);
+  assert.ok(cardSvg.startsWith('<svg') && cardSvg.includes('우솔') && cardSvg.includes('청색 도포'));
 });

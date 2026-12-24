@@ -376,3 +376,124 @@ export function importCodexJson(jsonText, currentCodex = createEmptyCodex()) {
   }
   return { codex: next, addedChars, addedFactions };
 }
+
+function escSvg(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function relationEdgeColor(relType = '') {
+  if (/원수|배신/.test(relType)) return '#f87171';
+  if (/혈맹|동료/.test(relType)) return '#34d399';
+  if (/연인|애증/.test(relType)) return '#f472b6';
+  if (/사제|주종/.test(relType)) return '#fbbf24';
+  return '#a78bfa';
+}
+
+// Visual Relationship Graph SVG (v4.4.0)
+export function renderCodexRelationGraphSvg(characters = [], width = 660, height = 380) {
+  const list = (characters || []).slice(0, 12);
+  if (!list.length) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="160" viewBox="0 0 ${width} 160"><rect width="100%" height="100%" rx="12" fill="rgba(255,255,255,0.03)"/><text x="${width / 2}" y="86" text-anchor="middle" fill="#9ca3af" font-size="14" font-family="sans-serif">도감에 등록된 캐릭터가 없습니다.</text></svg>`;
+  }
+
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = Math.min(width * 0.36, 230);
+  const ry = Math.min(height * 0.34, 130);
+  const posByName = new Map();
+  const nodes = list.map((c, idx) => {
+    const angle = (-Math.PI / 2) + (idx * Math.PI * 2) / Math.max(1, list.length);
+    const x = list.length === 1 ? cx : cx + Math.cos(angle) * rx;
+    const y = list.length === 1 ? cy : cy + Math.sin(angle) * ry;
+    const node = { c, x, y, idx };
+    posByName.set(c.name, node);
+    return node;
+  });
+
+  const edges = [];
+  const seen = new Set();
+  for (const n of nodes) {
+    for (const r of (n.c.relations || [])) {
+      const target = posByName.get(r.targetName);
+      if (!target) continue;
+      const key = [n.c.name, target.c.name].sort().join('::');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const color = relationEdgeColor(r.type);
+      const mx = (n.x + target.x) / 2;
+      const my = (n.y + target.y) / 2;
+      edges.push(
+        `<line x1="${n.x.toFixed(1)}" y1="${n.y.toFixed(1)}" x2="${target.x.toFixed(1)}" y2="${target.y.toFixed(1)}" stroke="${color}" stroke-width="2" stroke-opacity="0.8"/>` +
+        `<rect x="${(mx - 36).toFixed(1)}" y="${(my - 10).toFixed(1)}" width="72" height="18" rx="9" fill="#14131c" stroke="${color}" stroke-opacity="0.7"/>` +
+        `<text x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="9.5" font-family="sans-serif">${escSvg(r.type)}</text>`
+      );
+    }
+  }
+
+  const defs = nodes
+    .filter(n => n.c.portraitDataUrl)
+    .map(n => `<clipPath id="cp_${n.idx}"><circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="24"/></clipPath>`)
+    .join('');
+
+  const nodeMarkup = nodes.map(n => {
+    const avatar = n.c.portraitDataUrl
+      ? `<image href="${escSvg(n.c.portraitDataUrl)}" x="${(n.x - 24).toFixed(1)}" y="${(n.y - 24).toFixed(1)}" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp_${n.idx})"/>`
+      : `<text x="${n.x.toFixed(1)}" y="${(n.y + 6).toFixed(1)}" text-anchor="middle" fill="#f7e29c" font-size="16" font-weight="700" font-family="sans-serif">${escSvg(n.c.name.slice(0, 1))}</text>`;
+    return `
+      <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="25" fill="#1a1728" stroke="#dfc08a" stroke-width="2"/>
+      ${avatar}
+      <text x="${n.x.toFixed(1)}" y="${(n.y + 39).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" font-family="sans-serif">${escSvg(n.c.name)}</text>
+      <text x="${n.x.toFixed(1)}" y="${(n.y + 52).toFixed(1)}" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-family="sans-serif">${escSvg((n.c.role || '').slice(0, 12))}</text>
+    `;
+  }).join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${width} ${height}" style="display:block; background:radial-gradient(circle at center, rgba(157,107,255,0.1), rgba(12,11,16,0.95)); border-radius:12px; border:1px solid rgba(255,255,255,0.12);">
+  <defs>${defs}</defs>
+  ${edges.join('\n')}
+  ${nodeMarkup}
+</svg>`;
+}
+
+// Official Character Profile Card Poster SVG (v4.4.0)
+export function renderCharacterProfileCardSvg(c = {}) {
+  const name = escSvg(c.name || '이름 없는 인물');
+  const role = escSvg(`${c.role || '주요 인물'} · ${c.faction || '무소속'}`);
+  const quote = escSvg((c.sampleQuote || '운명을 바꾸는 단 하나의 변수.').slice(0, 44));
+  const app = escSvg((c.appearance || '원작 설정 기반').slice(0, 52));
+  const per = escSvg((c.personality || '입체적 성격').slice(0, 52));
+  const sp = escSvg((c.speechStyle || '고유 말투').slice(0, 52));
+  const ab = escSvg((c.ability || '고유 능력').slice(0, 52));
+  const sec = escSvg((c.secret || '숨겨진 속내').slice(0, 52));
+  const portrait = c.portraitDataUrl
+    ? `<defs><clipPath id="cardPort"><rect x="190" y="96" width="220" height="220" rx="22"/></clipPath></defs>
+       <image href="${escSvg(c.portraitDataUrl)}" x="190" y="96" width="220" height="220" preserveAspectRatio="xMidYMid slice" clip-path="url(#cardPort)"/>
+       <rect x="190" y="96" width="220" height="220" rx="22" fill="none" stroke="#dfc08a" stroke-width="2.5"/>`
+    : `<rect x="190" y="96" width="220" height="220" rx="22" fill="#1a1728" stroke="#dfc08a" stroke-width="2.5"/>
+       <text x="300" y="228" text-anchor="middle" fill="#f7e29c" font-size="84" font-weight="800" font-family="serif">${escSvg((c.name || 'N').slice(0, 1))}</text>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="820" viewBox="0 0 600 820">
+  <rect width="600" height="820" fill="#0b0d17"/>
+  <rect x="20" y="20" width="560" height="780" rx="18" fill="#12111d" stroke="#dfc08a" stroke-width="2" stroke-opacity="0.6"/>
+  <text x="300" y="64" text-anchor="middle" fill="#dfc08a" font-size="14" letter-spacing="4" font-family="serif">NANIP OFFICIAL CHARACTER PROFILE</text>
+  ${portrait}
+  <text x="300" y="366" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="800" font-family="serif">${name}</text>
+  <text x="300" y="396" text-anchor="middle" fill="#c4b5fd" font-size="15" font-family="sans-serif">${role}</text>
+  <text x="300" y="438" text-anchor="middle" fill="#f7e29c" font-size="15" font-style="italic" font-family="serif">“${quote}”</text>
+  <line x1="70" y1="462" x2="530" y2="462" stroke="#dfc08a" stroke-opacity="0.3"/>
+  <text x="64" y="504" fill="#dfc08a" font-size="13" font-weight="700" font-family="sans-serif">👤 외형</text>
+  <text x="135" y="504" fill="#e5e7eb" font-size="13" font-family="sans-serif">${app}</text>
+  <text x="64" y="546" fill="#dfc08a" font-size="13" font-weight="700" font-family="sans-serif">🧠 성격</text>
+  <text x="135" y="546" fill="#e5e7eb" font-size="13" font-family="sans-serif">${per}</text>
+  <text x="64" y="588" fill="#dfc08a" font-size="13" font-weight="700" font-family="sans-serif">🗣️ 말투</text>
+  <text x="135" y="588" fill="#e5e7eb" font-size="13" font-family="sans-serif">${sp}</text>
+  <text x="64" y="630" fill="#dfc08a" font-size="13" font-weight="700" font-family="sans-serif">⚔️ 능력</text>
+  <text x="135" y="630" fill="#e5e7eb" font-size="13" font-family="sans-serif">${ab}</text>
+  <text x="64" y="672" fill="#c4b5fd" font-size="13" font-weight="700" font-family="sans-serif">🎭 비밀</text>
+  <text x="135" y="672" fill="#e5e7eb" font-size="13" font-family="sans-serif">${sec}</text>
+  <text x="300" y="762" text-anchor="middle" fill="#6b7280" font-size="12" font-family="sans-serif">NANIP Permanent Character Codex · https://nanip.app</text>
+</svg>`;
+}

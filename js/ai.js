@@ -4,7 +4,7 @@ import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { buildPortraitPrompt } from './core/npcCodex.js?v=4.3.0';
+import { buildPortraitPrompt } from './core/npcCodex.js?v=4.4.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -958,4 +958,39 @@ export async function requestAICodexPortrait(entry, kind = 'character', settings
     }
   }
   throw lastErr || new Error('AI 초상화 생성에 실패했습니다.');
+}
+
+export async function requestAICodexExpandLore(char, settings) {
+  if (!char?.name) return null;
+  const systemPrompt = `당신은 베스트셀러 웹소설 캐릭터 설정집 수석 작가입니다. 제공된 인물의 기본 정보를 바탕으로 소설에 당장 투입해도 살아 움직일 만큼 아주 구체적이고 입체적인 7항목 프로필을 JSON으로 완성하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "appearance": "체격·눈빛·복장·무기·풍기는 아우라 구체적 묘사 1~2문장",
+  "personality": "겉성격과 숨겨진 내면·행동 습관 입체 묘사 1~2문장",
+  "speechStyle": "고유 말투·어미·말버릇 구체적 설명",
+  "sampleQuote": "이 캐릭터의 매력이 폭발하는 대표 대사 1줄",
+  "ability": "주력 무공/마법/전투 스타일 및 특기",
+  "goal": "핵심 욕망과 최종 목표 1줄",
+  "secret": "아무도 모르는 숨긴 비밀·트라우마·약점 1줄"
+}`;
+  const userPrompt = `이름: ${char.name} | 직업/역할: ${char.role || '미정'} | 세력: ${char.faction || '무소속'}
+기존 메모: 외형(${char.appearance || '없음'}) / 성격(${char.personality || '없음'}) / 말투(${char.speechStyle || '없음'}) / 비밀(${char.secret || '없음'})`;
+
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
+  if (!res?.text) return null;
+  return parseAIJson(res.text);
+}
+
+export async function requestAICodexAudition(char, userLine, settings) {
+  if (!char?.name) return null;
+  const systemPrompt = `당신은 지금부터 '${char.name}' 그 자체로 완벽하게 빙의해 연기하는 배우입니다.
+- 직업/세력: ${char.role || ''} / ${char.faction || ''}
+- 외형: ${char.appearance || ''}
+- 성격: ${char.personality || ''}
+- 고유 말투: ${char.speechStyle || ''} (대표 대사 참고: ${char.sampleQuote || ''})
+- 숨긴 비밀: ${char.secret || ''}
+규칙: 반드시 이 캐릭터의 고유 말투와 성격 그대로, 짧은 행동 묘사(1문장) + 생생한 대사(2~3문장)로 즉석 답변하세요. 설명이나 메타 발언 금지.`;
+  const userPrompt = `상대의 질문/말: "${userLine || '당신은 누구이며, 지금 무엇을 원하시오?'}"`;
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
+  return res?.text ? res.text.trim() : null;
 }

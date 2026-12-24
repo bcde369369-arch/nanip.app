@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0] - 2026-12-24 (Visual Relation Graph SVG, 1-Click AI Lore Expansion, Live Character Audition & Official Profile Card)
+- **🕸️ 시각적 인물 관계도 그래프 탭 (`renderCodexRelationGraphSvg`)**: 도감 상단 **`🕸️ 관계도`** 탭에서 캐릭터 노드(초상화 포함)와 색상별 관계선(원수·혈맹·연인·사제)을 SVG 그래프로 한눈에 시각화
+- **✨ 원클릭 AI 설정 심화 (`requestAICodexExpandLore`)**: **`✨ 심화`** 버튼 1번으로 빈칸 없이 7항목(외형·입체 성격·말투·대표 대사·능력·목표·비밀)을 프로 설정집 수준으로 자동 확장
+- **🎤 캐릭터 즉석 오디션 (`requestAICodexAudition`)**: **`🎤 오디션`** 버튼으로 질문을 던지면 해당 캐릭터의 고유 말투와 성격으로 즉석 연기 답변 출력
+- **🪪 공식 캐릭터 프로필 카드 포스터 (`renderCharacterProfileCardSvg`)**: 초상화와 9항목 설정·명대사가 담긴 공식 캐릭터 소개 카드(`.svg`) 원클릭 다운로드
+- PWA `sw.js` v70, 자동 테스트 **37/37 통과**
+
 ## [4.3.0] - 2026-12-24 (Codex Relationship Graph, 4 Portrait Art Styles, Inline Editor, Multi-Casting & Reverse Harvest)
 - **🕸️ 도감 인물 간 관계망 (`linkCodexRelation`, `CODEX_RELATION_TYPES`)**: `⚔️ 원수` · `🤝 혈맹·동료` · `🎓 사제` · `💘 연인·애증` · `🩸 배신자` · `👑 주종` · `🕵️ 라이벌` 상호 연결 및 소환 시 대사 텐션 자동 반영
 - **🎨 AI 초상화 4종 화풍 선택기 (`PORTRAIT_ART_STYLES`)**: `✨ 웹소설 반실사` · `🖌️ 동양 무협 수묵화` · `⚔️ 다크 판타지 유화` · `👁️ 코즈믹 호러 기괴화` 지원
