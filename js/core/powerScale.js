@@ -91,14 +91,48 @@ export function inferRoleStats100(role = '', baseStageOverride = 0, hintText = '
 
 export function computePowerGapRule(stageA = 15, stageB = 15) {
   const gap = Math.abs((Number(stageA) || 15) - (Number(stageB) || 15));
+  if (gap <= 5) {
+    return {
+      gap,
+      tier: 'equal',
+      tierLabel: '⚖️ 호각 격돌 (±5)',
+      isAbsoluteGap: false,
+      directive: `[🎬 4단계 전투 연출 — 호각 격돌 (${gap}단계 차)] 동급의 강자 간 승부입니다. 수십 합에 걸친 치열한 공방, 체력 소모, 미세한 심리전과 필살기 한 수로 승부가 갈리도록 팽팽하게 묘사하세요.`
+    };
+  }
   if (gap < 15) {
-    return { gap, isAbsoluteGap: false, directive: '' };
+    return {
+      gap,
+      tier: 'edge',
+      tierLabel: '⚔️ 경지 우세 (±6~14)',
+      isAbsoluteGap: false,
+      directive: `[🎬 4단계 전투 연출 — 경지 우세 (${gap}단계 차)] 상급자가 확실한 주도권을 쥐고 압박합니다. 하급자는 방어와 회피 위주로 버티되, 지형·상성·치명적 필살기를 노려야만 역전할 수 있는 긴박한 구도로 묘사하세요.`
+    };
+  }
+  if (gap < 35) {
+    return {
+      gap,
+      tier: 'absolute',
+      tierLabel: '⚠️ 절대 경지 격차 (±15~34)',
+      isAbsoluteGap: true,
+      directive: `[⚖️ 100단계 절대 경지 격차 규칙 (${gap}단계 차)] 경지 차이가 15단계 이상 나는 하급 존재는 정면 대결로 상급 존재를 절대 쉽게 쓰러뜨릴 수 없습니다. 상급자의 기압·살기만으로 숨이 막히고 일반 공격이 무효화되는 압도적 차이를 묘사하며, 약자가 맞서려면 협공·금기 유물·약점 공략 등 합당한 대가가 반드시 필요합니다.`
+    };
   }
   return {
     gap,
+    tier: 'calamity',
+    tierLabel: '🌌 신적 재앙 격차 (±35+)',
     isAbsoluteGap: true,
-    directive: `[⚖️ 100단계 절대 경지 격차 규칙 (${gap}단계 차이)] 경지 차이가 15단계 이상 나는 하급 존재는 정면 대결로 상급 존재를 절대 쉽게 쓰러뜨릴 수 없습니다. 상급자의 압도적 위압감과 차원을 달리하는 위력을 생생히 묘사하고, 약자가 맞서려면 치명적 약점·금기 유물·지형·기책 등 합당한 대가와 개연성이 반드시 필요합니다.`
+    directive: `[🌌 신적 재앙 경지 격차 (${gap}단계 차)] 인간과 자연재해 수준의 차원 격차입니다. 상급자의 존재만으로 공간이 왜곡되고 물리 법칙이 흔들리며, 하급자는 쳐다보는 것만으로 무릎이 꺾이고 이성이 흔들리는 경외와 공포를 압도적으로 묘사하세요.`
   };
+}
+
+export function buildCombatChoreographyDirective(playerStage = 15, opponentStages = []) {
+  const valid = (opponentStages || []).map(Number).filter(n => Number.isFinite(n) && n > 0);
+  if (!valid.length) return '';
+  const maxOpp = Math.max(...valid);
+  const rule = computePowerGapRule(playerStage, maxOpp);
+  return `\n${rule.directive}`;
 }
 
 export function formatUnifiedStatsCompact(stats = {}) {
@@ -190,20 +224,77 @@ export function getRealmAwakeningTitle(rawStage = 15, systemHint = '') {
 }
 
 export const LEGENDARY_ARTIFACTS = [
-  { id: 'none', name: '미장착 (맨몸 경지)', stageBonus: 0, bonuses: {} },
-  { id: 'cheonma_sword', name: '🗡️ 천마신검', stageBonus: 5, bonuses: { PWR: 14, INF: 6 } },
-  { id: 'plum_scroll', name: '📜 화산 매화비급', stageBonus: 4, bonuses: { AGI: 12, ARC: 8 } },
-  { id: 'poison_box', name: '☠️ 당가 만독함', stageBonus: 4, bonuses: { SNS: 12, ARC: 10 } },
-  { id: 'akashic_tome', name: '📖 아카식 마도서', stageBonus: 6, bonuses: { ARC: 16, SNS: 8 } },
-  { id: 'holy_grail', name: '🏆 성광의 성배', stageBonus: 4, bonuses: { VIT: 12, INF: 10 } },
-  { id: 'archmage_staff', name: '🪄 영원의 마탑 지팡이', stageBonus: 5, bonuses: { ARC: 14, INF: 6 } },
-  { id: 'omega_exosuit', name: '🤖 오메가 엑소수트', stageBonus: 5, bonuses: { PWR: 10, VIT: 14 } },
-  { id: 'quantum_core', name: '💻 양자 해킹 코어', stageBonus: 5, bonuses: { ARC: 14, SNS: 12 } },
-  { id: 'phase_blade', name: '⚡ 차원 위상 검', stageBonus: 4, bonuses: { AGI: 14, PWR: 8 } },
-  { id: 'outer_god_eye', name: '👁️ 봉인된 외신의 눈', stageBonus: 7, bonuses: { ARC: 18, INF: 10 } },
-  { id: 'necronomicon', name: '📕 네크로노미콘 단편', stageBonus: 6, bonuses: { ARC: 15, SNS: 10 } },
-  { id: 'crimson_ring', name: '💍 진홍의 군주 반지', stageBonus: 5, bonuses: { VIT: 12, INF: 12 } }
+  { id: 'none', name: '미장착 (맨몸 경지)', system: null, stageBonus: 0, bonuses: {} },
+  { id: 'cheonma_sword', name: '🗡️ 천마신검', system: 'murim', stageBonus: 5, bonuses: { PWR: 14, INF: 6 } },
+  { id: 'plum_scroll', name: '📜 화산 매화비급', system: 'murim', stageBonus: 4, bonuses: { AGI: 12, ARC: 8 } },
+  { id: 'poison_box', name: '☠️ 당가 만독함', system: 'murim', stageBonus: 4, bonuses: { SNS: 12, ARC: 10 } },
+  { id: 'akashic_tome', name: '📖 아카식 마도서', system: 'magic', stageBonus: 6, bonuses: { ARC: 16, SNS: 8 } },
+  { id: 'holy_grail', name: '🏆 성광의 성배', system: 'magic', stageBonus: 4, bonuses: { VIT: 12, INF: 10 } },
+  { id: 'archmage_staff', name: '🪄 영원의 마탑 지팡이', system: 'magic', stageBonus: 5, bonuses: { ARC: 14, INF: 6 } },
+  { id: 'omega_exosuit', name: '🤖 오메가 엑소수트', system: 'scifi', stageBonus: 5, bonuses: { PWR: 10, VIT: 14 } },
+  { id: 'quantum_core', name: '💻 양자 해킹 코어', system: 'scifi', stageBonus: 5, bonuses: { ARC: 14, SNS: 12 } },
+  { id: 'phase_blade', name: '⚡ 차원 위상 검', system: 'scifi', stageBonus: 4, bonuses: { AGI: 14, PWR: 8 } },
+  { id: 'outer_god_eye', name: '👁️ 봉인된 외신의 눈', system: 'cosmic', stageBonus: 7, bonuses: { ARC: 18, INF: 10 } },
+  { id: 'necronomicon', name: '📕 네크로노미콘 단편', system: 'cosmic', stageBonus: 6, bonuses: { ARC: 15, SNS: 10 } },
+  { id: 'crimson_ring', name: '💍 진홍의 군주 반지', system: 'cosmic', stageBonus: 5, bonuses: { VIT: 12, INF: 12 } }
 ];
+
+export function evaluateArtifactResonance(artifactId = 'none', charSystem = 'murim') {
+  const art = LEGENDARY_ARTIFACTS.find(a => a.id === artifactId) || LEGENDARY_ARTIFACTS[0];
+  if (!art || art.id === 'none' || !art.system) {
+    return { type: 'none', bonusMult: 1.0, label: '' };
+  }
+  if (art.system === charSystem) {
+    return { type: 'resonance', bonusMult: 1.06, label: '✨ 체계 공명 (+6%)' };
+  }
+  return { type: 'cross', bonusMult: 1.02, label: '🌀 이계 융합 (+2% 변칙)' };
+}
+
+const SIGNATURE_SKILL_POOL = {
+  murim: {
+    low: ['쾌속 삼연참', '유성보법', '강기 파열장'],
+    mid: ['매화만개검(梅花滿開劍)', '혈마쇄혼장', '허공섬전보'],
+    high: ['천마멸세검(天魔滅世劍)', '만검귀종(萬劍歸宗)', '일검단공'],
+    ex: ['무극개천(無極開天)', '태극귀일·천지붕괴', '천마군림·절대영역']
+  },
+  magic: {
+    low: ['아케인 미사일 연사', '플레임 랜스', '마력 역장 전개'],
+    mid: ['6서클 체인 라이트닝', '빙결 고유결계', '시간 가속 영창'],
+    high: ['9서클 메테오 스웜', '차원 단절 슬래시', '아카식 법칙 개변'],
+    ex: ['창세언령·세계재구축', '별의 종말(슈퍼노바)', '영원의 시간 정지']
+  },
+  scifi: {
+    low: ['플라즈마 펄스 사격', '광학 위장 기습', '전술 드론 포화'],
+    mid: ['양자 위상 절단', 'EMP 광역 마비', '오버클럭 고속 기동'],
+    high: ['궤도 양자 포격 요청', '나노 분해 폭풍', '특이점 중력 붕괴포'],
+    ex: ['차원 도약 함대 일제사격', '엔트로피 역전 필드', '은하 소멸 광선']
+  },
+  cosmic: {
+    low: ['원령의 저주 속삭임', '피의 갈고리', '그림자 늪 침식'],
+    mid: ['심마 환각 전개', '진홍의 혈액 폭풍', '망자의 군세 소환'],
+    high: ['심연의 눈 개안', '비유클리드 공간 붕괴', '이성 붕괴의 광기 합창'],
+    ex: ['인식재해·존재 말소', '공허 외신 강림', '인과율 역행 포식']
+  }
+};
+
+export function generateSignatureTechniques(char = {}, stage = 15, sysHint = '') {
+  const sysId = POWER_SYSTEMS[sysHint] ? sysHint : detectPowerSystem(`${char.role || ''} ${char.ability || ''} ${char.faction || ''} ${sysHint}`);
+  const pool = SIGNATURE_SKILL_POOL[sysId] || SIGNATURE_SKILL_POOL.murim;
+  const tierKey = stage >= 81 ? 'ex' : stage >= 61 ? 'high' : stage >= 35 ? 'mid' : 'low';
+  const tierLabel = tierKey === 'ex' ? '신화급 권능' : tierKey === 'high' ? '초절정 오의' : tierKey === 'mid' ? '상급 비기' : '실전 초식';
+  const list = pool[tierKey];
+  const seed = String(char.name || char.role || 'npc').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const autoPrimary = list[seed % list.length];
+  const autoUltimate = list[(seed + 1) % list.length];
+  const custom = String(char.signatureSkill || '').trim();
+  return {
+    sysId,
+    tierLabel,
+    primary: custom || autoPrimary,
+    ultimate: custom ? autoPrimary : autoUltimate,
+    display: custom ? `⚡ ${custom} (${tierLabel})` : `⚡ ${autoPrimary} · ${autoUltimate}`
+  };
+}
 
 export const COMBAT_CONDITIONS = {
   normal: { id: 'normal', label: '✅ 최상 컨디션', mult: 1.0, stageDelta: 0 },
@@ -269,8 +360,13 @@ export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral', c
   const diagB = diagnoseStatProfile(statsB);
   const gapRule = computePowerGapRule(stageA, stageB);
 
-  let effA = diagA.cp * (1 + stageA * 0.012) * condA.mult;
-  let effB = diagB.cp * (1 + stageB * 0.012) * condB.mult;
+  const resA = evaluateArtifactResonance(charA.artifactId || 'none', sysA);
+  const resB = evaluateArtifactResonance(charB.artifactId || 'none', sysB);
+  const skillsA = generateSignatureTechniques(charA, stageA, sysA);
+  const skillsB = generateSignatureTechniques(charB, stageB, sysB);
+
+  let effA = diagA.cp * (1 + stageA * 0.012) * condA.mult * resA.bonusMult;
+  let effB = diagB.cp * (1 + stageB * 0.012) * condB.mult * resB.bonusMult;
   if (counter.advantage === 'A') effA *= 1.08;
   if (counter.advantage === 'B') effB *= 1.08;
   if (terrain.boost === sysA) effA *= 1.1;
@@ -281,27 +377,111 @@ export function simulateDuel1v1(charA = {}, charB = {}, terrainId = 'neutral', c
   const winRateB = 100 - winRateA;
   const favorite = winRateA >= winRateB ? (charA.name || 'A') : (charB.name || 'B');
   const underdog = winRateA >= winRateB ? (charB.name || 'B') : (charA.name || 'A');
+  const favSkill = winRateA >= winRateB ? skillsA.primary : skillsB.primary;
+  const underSkill = winRateA >= winRateB ? skillsB.primary : skillsA.primary;
   const favDiag = winRateA >= winRateB ? diagA : diagB;
   const underDiag = winRateA >= winRateB ? diagB : diagA;
 
-  const artNoteA = artA.artifact.id !== 'none' ? ` [${artA.artifact.name}]` : '';
-  const artNoteB = artB.artifact.id !== 'none' ? ` [${artB.artifact.name}]` : '';
-  const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${counter.label} · 전장: ${terrain.label} · ${underdog}의 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val}) 공략`;
+  const artNoteA = artA.artifact.id !== 'none' ? ` [${artA.artifact.name}${resA.label ? ` · ${resA.label}` : ''}]` : '';
+  const artNoteB = artB.artifact.id !== 'none' ? ` [${artB.artifact.name}${resB.label ? ` · ${resB.label}` : ''}]` : '';
+  const battleLog = [
+    `1합: ${charA.name}이(가) [${skillsA.primary}] 전개 ↔ ${charB.name}이(가) [${skillsB.primary}]으로 맞대응`,
+    `2합: ${terrain.label} · ${counter.label} 변수 작동 → ${favorite} 측이 ${underdog}의 약점(${underDiag.weakest.name}) 압박`,
+    `결착: ${favorite}의 결정타 [${favSkill}] 적중! (${underdog}의 [${underSkill}] 반격 여부로 승부 분기)`
+  ];
+  const summary = `${favorite} 우세 (${Math.max(winRateA, winRateB)}%) · ${gapRule.tierLabel} · ${counter.label} · 역전 열쇠: ${favorite}의 약점(${favDiag.weakest.name} ${favDiag.weakest.val}) 공략`;
   const writeDirective =
     `[⚔️ 1:1 격전 구도: ${charA.name}${artNoteA}(${infoA.badge}, ${condA.label}) vs ${charB.name}${artNoteB}(${infoB.badge}, ${condB.label})]\n` +
+    `- 필살기 격돌: ${charA.name} 《${skillsA.primary}》 vs ${charB.name} 《${skillsB.primary}》\n` +
     `- 전장 환경: ${terrain.label} | 예상 승률: ${charA.name} ${winRateA}% vs ${charB.name} ${winRateB}% | 상성: ${counter.label}\n` +
     `- ${charA.name} 강점/약점: ${diagA.strongest.name}(${diagA.strongest.val}) / ${diagA.weakest.name}(${diagA.weakest.val})\n` +
     `- ${charB.name} 강점/약점: ${diagB.strongest.name}(${diagB.strongest.val}) / ${diagB.weakest.name}(${diagB.weakest.val})\n` +
-    `${gapRule.directive || '- 호각의 승부: 서로의 강점과 약점, 유물·전장 지형을 파고드는 치밀한 공방과 심리전으로 묘사하세요.'}`;
+    `${gapRule.directive}`;
 
   return {
     winRateA, winRateB,
     stageA, stageB, infoA, infoB,
-    statsA, statsB, artA: artA.artifact, artB: artB.artifact, condA, condB,
+    statsA, statsB, artA: artA.artifact, artB: artB.artifact, resA, resB, condA, condB,
+    skillsA, skillsB, battleLog,
     sysA: POWER_SYSTEMS[sysA], sysB: POWER_SYSTEMS[sysB],
     terrain, counter, diagA, diagB, gapRule,
     summary, writeDirective
   };
+}
+
+// Party vs Boss Raid Simulator (2v1 / 3v1 Cooperation & Synergy, v4.9.0)
+export function simulateBossRaid(party = [], boss = {}, terrainId = 'neutral') {
+  const allies = (party || []).filter(Boolean).slice(0, 3);
+  if (!allies.length || !boss?.name) return null;
+  const terrain = BATTLEFIELD_TERRAINS[terrainId] || BATTLEFIELD_TERRAINS.neutral;
+
+  const evalUnit = (u) => {
+    const sc = inferRoleStats100(u.role || '', u.powerStage || 0, `${u.ability || ''} ${u.appearance || ''}`);
+    const art = applyArtifactToStats(u.powerStage || sc.powerStage, u.stats6 || sc.stats6, u.artifactId || 'none');
+    const cond = COMBAT_CONDITIONS[u.condition || 'normal'] || COMBAT_CONDITIONS.normal;
+    const stage = Math.max(1, Math.min(100, art.effectiveStage + cond.stageDelta));
+    const sys = detectPowerSystem(`${u.role || ''} ${u.ability || ''} ${u.faction || ''}`);
+    const res = evaluateArtifactResonance(u.artifactId || 'none', sys);
+    const diag = diagnoseStatProfile(art.stats6);
+    const skills = generateSignatureTechniques(u, stage, sys);
+    let power = diag.cp * (1 + stage * 0.012) * cond.mult * res.bonusMult;
+    if (terrain.boost === sys) power *= 1.1;
+    return { char: u, stage, info: resolvePowerStage(stage, sys), sys, diag, skills, power };
+  };
+
+  const evalAllies = allies.map(evalUnit);
+  const evalBoss = evalUnit(boss);
+
+  const coopBonusPct = allies.length >= 3 ? 20 : allies.length === 2 ? 12 : 0;
+  const hasFront = evalAllies.some(a => a.diag.strongest.key === 'PWR' || a.diag.strongest.key === 'VIT');
+  const hasBack = evalAllies.some(a => a.diag.strongest.key === 'ARC' || a.diag.strongest.key === 'SNS' || a.diag.strongest.key === 'INF');
+  const roleBonusPct = (hasFront && hasBack && allies.length >= 2) ? 6 : 0;
+
+  let partyPower = evalAllies.reduce((sum, a) => sum + a.power, 0) * (1 + (coopBonusPct + roleBonusPct) / 100);
+  // Boss gets slight solo-aura weight when facing multiple lower foes
+  const maxAllyStage = Math.max(...evalAllies.map(a => a.stage));
+  const gapRule = computePowerGapRule(maxAllyStage, evalBoss.stage);
+  let bossPower = evalBoss.power * (allies.length >= 3 ? 1.55 : allies.length === 2 ? 1.25 : 1.0);
+  if (evalBoss.stage - maxAllyStage >= 15) bossPower *= 1.15;
+
+  const partyWinRate = Math.max(5, Math.min(95, Math.round((partyPower / Math.max(1, partyPower + bossPower)) * 100)));
+  const bossWinRate = 100 - partyWinRate;
+  const partyNames = evalAllies.map(a => `${a.char.name}(${a.info.shortBadge})`).join(' + ');
+  const synergyLabel = `🤝 ${allies.length}인 협공 (+${coopBonusPct}%)${roleBonusPct ? ` · 🛡️ 전위/후위 조합 (+${roleBonusPct}%)` : ''}`;
+
+  const writeDirective =
+    `[🐉 보스 레이드 협공 구도: 파티 ${partyNames} (${partyWinRate}%) vs 보스 ${boss.name}(${evalBoss.info.badge}, ${bossWinRate}%)]\n` +
+    `- 협공 시너지: ${synergyLabel} | 전장: ${terrain.label}\n` +
+    `- 필살기 연계: 아군(${evalAllies.map(a => `《${a.skills.primary}》`).join(' + ')}) vs 보스 《${evalBoss.skills.primary}》\n` +
+    `${gapRule.directive}`;
+
+  return {
+    partyWinRate, bossWinRate,
+    evalAllies, evalBoss,
+    coopBonusPct, roleBonusPct, synergyLabel,
+    terrain, gapRule, writeDirective
+  };
+}
+
+// Combat Aftermath & Loot Progression (v4.9.0)
+export function computeCombatAftermath(winner = {}, loser = {}, options = {}) {
+  const winBase = Number(winner.powerStage) || inferRoleStats100(winner.role || '').powerStage;
+  const loseBase = Number(loser.powerStage) || inferRoleStats100(loser.role || '').powerStage;
+  const gain = loseBase >= winBase ? 2 : 1;
+  const nextStage = Math.min(100, winBase + gain);
+  const lootedId = (options.lootArtifact && loser.artifactId && loser.artifactId !== 'none') ? loser.artifactId : null;
+  const lootedArt = lootedId ? LEGENDARY_ARTIFACTS.find(a => a.id === lootedId) : null;
+
+  const winnerPatch = {
+    powerStage: nextStage,
+    ...(lootedId ? { artifactId: lootedId } : {})
+  };
+  const loserPatch = {
+    condition: 'injured',
+    ...(lootedId ? { artifactId: 'none' } : {})
+  };
+  const logText = `💥 ${winner.name} 승리! 실전 깨달음으로 경지 +${gain}단계 (${winBase}→${nextStage}단계)${lootedArt ? ` · ${loser.name}의 ${lootedArt.name} 약탈!` : ''} / ${loser.name}은(는) 🩸 중상 상태 전환`;
+  return { winnerPatch, loserPatch, gain, nextStage, lootedArtifact: lootedArt, logText };
 }
 
 // Faction vs Faction Large-Scale War Simulator (v4.7.0)

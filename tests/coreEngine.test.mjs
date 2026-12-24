@@ -1038,12 +1038,17 @@ import {
   resolvePowerStage,
   inferRoleStats100,
   applyArtifactToStats,
+  evaluateArtifactResonance,
+  generateSignatureTechniques,
   computePowerGapRule,
+  buildCombatChoreographyDirective,
   evaluateSystemCounter,
   diagnoseStatProfile,
   getRealmAwakeningTitle,
   renderOmniverseRealmChartHtml,
   simulateDuel1v1,
+  simulateBossRaid,
+  computeCombatAftermath,
   simulateFactionWar,
   getBreakthroughInfo
 } from '../js/core/powerScale.js';
@@ -1063,7 +1068,8 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
 
   const gap = computePowerGapRule(95, 20);
   assert.equal(gap.isAbsoluteGap, true);
-  assert.ok(gap.directive.includes('절대 경지 격차'));
+  assert.equal(gap.tier, 'calamity');
+  assert.ok(gap.directive.includes('신적 재앙'));
 
   assert.equal(ORIGINS.length, 6);
   assert.ok(ORIGINS.some(o => o.id === 'cosmic'));
@@ -1117,4 +1123,40 @@ test('100-Stage Omniverse Power Scale unifies Murim/Magic/Sci-Fi/Cosmic realms, 
   const top5 = getTopStrongestNpcs10k(sim10k, 5);
   assert.equal(top5.length, 5);
   assert.ok(top5[0].power >= top5[4].power);
+
+  // Verify v4.9.0 Signature Techniques, Artifact Resonance, 4-Tier Choreography, Boss Raid 3v1 & Combat Aftermath
+  assert.equal(evaluateArtifactResonance('cheonma_sword', 'murim').type, 'resonance');
+  assert.equal(evaluateArtifactResonance('cheonma_sword', 'magic').type, 'cross');
+  const sig = generateSignatureTechniques({ name: '우솔', role: '검객', signatureSkill: '혈매화참' }, 67, 'murim');
+  assert.equal(sig.primary, '혈매화참');
+  assert.ok(injuredDuel.battleLog.length === 3);
+
+  assert.equal(computePowerGapRule(50, 52).tier, 'equal');
+  assert.equal(computePowerGapRule(50, 60).tier, 'edge');
+  assert.equal(computePowerGapRule(50, 70).tier, 'absolute');
+  assert.ok(buildCombatChoreographyDirective(20, [75]).includes('신적 재앙'));
+
+  const raid = simulateBossRaid(
+    [
+      { name: '우솔', role: '검객', powerStage: 55 },
+      { name: '아리아', role: '마법사', powerStage: 54 },
+      { name: '제로', role: '사이버 해커', powerStage: 52 }
+    ],
+    { name: '마왕', role: '마왕', powerStage: 76 },
+    'neutral'
+  );
+  assert.equal(raid.partyWinRate + raid.bossWinRate, 100);
+  assert.equal(raid.coopBonusPct, 20);
+  assert.equal(raid.roleBonusPct, 6);
+  assert.ok(raid.writeDirective.includes('보스 레이드 협공 구도'));
+
+  const aft = computeCombatAftermath(
+    { name: '우솔', role: '검객', powerStage: 65 },
+    { name: '마왕', role: '마왕', powerStage: 75, artifactId: 'crimson_ring' },
+    { lootArtifact: true }
+  );
+  assert.equal(aft.winnerPatch.powerStage, 67);
+  assert.equal(aft.winnerPatch.artifactId, 'crimson_ring');
+  assert.equal(aft.loserPatch.condition, 'injured');
+  assert.equal(aft.loserPatch.artifactId, 'none');
 });

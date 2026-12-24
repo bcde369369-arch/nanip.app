@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.9.0] - 2026-12-24 (Signature Techniques, Artifact Resonance, Boss Raid 3v1, Combat Aftermath & 4-Tier Power-Gap Choreography)
+- **⚔️ 캐릭터별 고유 필살기·절학·권능 엔진 (`generateSignatureTechniques`)**: 무협·마법·SF·코즈믹 4대 체계와 경지 구간별 고유 필살기 자동 부여 + 도감 인라인 편집기에서 커스텀 기술명 지정 가능, 1:1 대결 3합 배틀 로그 및 집필 프롬프트 자동 반영
+- **🐉 보스 레이드 & 다대일 협공 시뮬레이터 (`simulateBossRaid`)**: 도감 시뮬레이터에 **`🐉 보스 레이드 (3:1)`** 모드 신설 — 최대 3인 파티 vs 보스 1인 구도에서 협공 보너스(+12~20%)와 전위/후위 조합 보너스(+6%)를 정밀 계산하고 작가 메모로 원클릭 집필 투입
+- **⚡ 유물–체계 공명 시너지 & 전투 결과 도감 영구 반영 (`evaluateArtifactResonance`, `computeCombatAftermath`)**: 본인 체계 유물 장착 시 **✨ 체계 공명(+6%)**, 타 체계 유물 장착 시 **🌀 이계 융합(+2%)** 적용 + 1:1 대결 종료 후 **`💥 결과 도감 반영`** 버튼으로 승자 경지 +1~2단계 자동 성장, 패자 `🩸 중상` 전환, 선택 시 **🗡️ 패자 유물 약탈**까지 세계관에 영구 반영
+- **🎬 경지 격차별 4단계 AI 전투 연출 프리셋 (`computePowerGapRule`, `buildCombatChoreographyDirective`)**: `호각(±5)` · `우세(±6~14)` · `절대 격차(±15~34)` · `신적 재앙(±35+)` 4구간별 서사 연출 지침을 TRPG `js/ai.js` 시스템 프롬프트와 대결/레이드 집필 지시에 자동 주입
+- PWA `sw.js` v75, 자동 테스트 **38/38 통과**
+
 ## [4.8.0] - 2026-12-24 (12 Legendary Artifacts, Combat Conditions, 10K Top 5 Strongest Ranking & Official 100-Stage Realm Chart)
 - **🗡️ 전설 무기·비급·유물 12종 장착 보정 (`LEGENDARY_ARTIFACTS`, `applyArtifactToStats`)**: `천마신검`, `아카식 마도서`, `오메가 엑소수트`, `봉인된 외신의 눈` 등 12종 전설 유물을 도감 캐릭터에 장착해 6대 능력치와 실효 경지 단계(+4~+7단계) 실시간 상승
 - **🩸 1:1 대결 전투 컨디션 4종 (`COMBAT_CONDITIONS`)**: `✅ 최상` · `🩸 중상(-18%)` · `🔥 광폭화(+12%)` · `⚡ 금기 각성(+10단계)` 변수를 조합해 강적 상대 극적 역전 시나리오를 정밀 시뮬레이션

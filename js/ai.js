@@ -4,7 +4,8 @@ import { getNpcsAtLocation } from './core/characterBrain.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { buildPortraitPrompt } from './core/npcCodex.js?v=4.5.0';
+import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
+import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 
@@ -195,6 +196,10 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하고, 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.'
     : '';
   const destinyRule = buildDestinyPromptDirective(evaluateGameDestiny(state, world));
+  const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
+  const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);
+  const oppStages = localNpcs.map(n => Number(n.powerStage) || 0).filter(Boolean);
+  const combatChoreoRule = buildCombatChoreographyDirective(playerStage, oppStages);
   const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
   const topMems = retrieveRelevantMemories(state.memories || [], {
     queryText: userAction,
@@ -222,10 +227,10 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
 현재 지역: ${loc.name} (${loc.desc})
 현재 시간: ${state.worldTime ? formatWorldTime(state.worldTime) : '1일차 · 심야'}
 원작 예고: ${state.currentOmen}
-플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 골드 ${state.gold || 0}G)
+플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 경지: ${playerRealmInfo.badge} / 골드 ${state.gold || 0}G)
 통합 6대 능력치: ${statText}
 현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
-현장 NPC: ${npcText}${npcVoiceRule}${destinyRule}
+현장 NPC: ${npcText}${npcVoiceRule}${destinyRule}${combatChoreoRule}
 절대 재등장 금지(사망 NPC): ${deadNpcs.join(', ') || '없음'}
 관련 장기 기억(Memory Brain):
 ${memoryText}

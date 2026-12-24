@@ -49,7 +49,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=4.4.0';
+} from './ai.js?v=4.9.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -143,10 +143,15 @@ import {
   applyArtifactToStats,
   formatUnifiedStatsCompact,
   renderOmniverseRealmChartHtml,
+  evaluateArtifactResonance,
+  generateSignatureTechniques,
+  detectPowerSystem,
   simulateDuel1v1,
+  simulateBossRaid,
+  computeCombatAftermath,
   simulateFactionWar,
   getBreakthroughInfo
-} from './core/powerScale.js?v=4.8.0';
+} from './core/powerScale.js?v=4.9.0';
 import {
   loadFirebaseConfig,
   saveFirebaseConfig,
@@ -2993,6 +2998,7 @@ function initEvents() {
         <div style="grid-column:1/-1; display:flex; flex-direction:column; gap:10px;">
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <button id="duelMode1v1Btn" type="button" class="rewrite-btn active-ai" style="padding:4px 10px; font-size:0.74rem;">⚔️ 1:1 개인 대결</button>
+            <button id="duelModeRaidBtn" type="button" class="rewrite-btn" style="padding:4px 10px; font-size:0.74rem;">🐉 보스 레이드 (3:1)</button>
             <button id="duelModeWarBtn" type="button" class="rewrite-btn" style="padding:4px 10px; font-size:0.74rem;">🏰 세력 대규모 전쟁</button>
             <select id="duelTerrainSelect" style="margin-left:auto; padding:4px 8px; font-size:0.74rem; border-radius:8px; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid rgba(255,255,255,0.16);">${terrainOpts}</select>
           </div>
@@ -3003,11 +3009,66 @@ function initEvents() {
       let simMode = '1v1';
       const renderSimView = () => {
         $('duelMode1v1Btn')?.classList.toggle('active-ai', simMode === '1v1');
+        $('duelModeRaidBtn')?.classList.toggle('active-ai', simMode === 'raid');
         $('duelModeWarBtn')?.classList.toggle('active-ai', simMode === 'war');
         const picker = $('duelPickerRow');
         const box = $('duelResultBox');
         if (!picker || !box) return;
         const terrainId = $('duelTerrainSelect')?.value || 'neutral';
+
+        if (simMode === 'raid') {
+          if (chars.length < 2) {
+            picker.innerHTML = '';
+            box.innerHTML = '보스 레이드를 진행하려면 도감에 캐릭터가 최소 2명 이상 필요합니다.';
+            return;
+          }
+          if (!$('raidBossSelect')) {
+            const optNone = '<option value="">(미배치)</option>';
+            picker.innerHTML = `
+              <div style="display:flex; flex-direction:column; gap:4px;">
+                <select id="raidAlly1Select" style="padding:5px 8px; font-size:0.76rem;">${charOpts(0)}</select>
+                <select id="raidAlly2Select" style="padding:5px 8px; font-size:0.76rem;">${optNone}${charOpts(chars.length > 2 ? 1 : -1)}</select>
+                <select id="raidAlly3Select" style="padding:5px 8px; font-size:0.76rem;">${optNone}${charOpts(chars.length > 3 ? 2 : -1)}</select>
+              </div>
+              <strong style="color:#fda4af;">VS 🐉</strong>
+              <select id="raidBossSelect" style="padding:8px 10px; font-size:0.82rem;">${charOpts(chars.length - 1)}</select>`;
+            ['raidAlly1Select', 'raidAlly2Select', 'raidAlly3Select', 'raidBossSelect'].forEach(id => {
+              $(id)?.addEventListener('change', renderSimView);
+            });
+          }
+          const boss = chars.find(x => x.id === $('raidBossSelect')?.value) || chars[chars.length - 1];
+          const allyIds = [...new Set([$('raidAlly1Select')?.value, $('raidAlly2Select')?.value, $('raidAlly3Select')?.value].filter(v => v && v !== boss.id))];
+          const party = allyIds.map(id => chars.find(x => x.id === id)).filter(Boolean);
+          const raid = simulateBossRaid(party.length ? party : [chars[0]], boss, terrainId);
+          if (!raid) {
+            box.innerHTML = '파티원과 보스를 서로 다른 캐릭터로 선택해 주세요.';
+            return;
+          }
+          box.innerHTML = `
+            <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;">
+              <span style="color:#93c5fd;">🤝 레이드 파티 ${raid.evalAllies.length}인 (${raid.partyWinRate}%)</span>
+              <span style="color:#fda4af;">🐉 ${escapeHtml(boss.name)} (${raid.bossWinRate}%)</span>
+            </div>
+            <div class="bar-track" style="height:10px; display:flex; overflow:hidden; margin-bottom:8px;">
+              <div style="width:${raid.partyWinRate}%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
+              <div style="width:${raid.bossWinRate}%; background:linear-gradient(90deg,#f43f5e,#fb7185);"></div>
+            </div>
+            <div><b>⚡ 협공 시너지:</b> <span style="color:#6ee7b7;">${escapeHtml(raid.synergyLabel)}</span> · <b>🌍 전장:</b> ${escapeHtml(raid.terrain.label)}</div>
+            <div><b>⚔️ 파티 필살기 연계:</b> ${raid.evalAllies.map(u => `${escapeHtml(u.char.name)} 《${escapeHtml(u.skills.primary)}》`).join(' + ')}</div>
+            <div><b>🐉 보스 경지 & 권능:</b> ${escapeHtml(raid.evalBoss.info.badge)} · 《${escapeHtml(raid.evalBoss.skills.primary)}》</div>
+            <div style="margin-top:4px; color:#fde68a;"><b>🎬 서사 연출 등급:</b> ${escapeHtml(raid.gapRule.tierLabel)}</div>
+            <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              <button id="injectRaidToStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:5px 11px; font-size:0.75rem;">✍️ 이 보스 레이드 구도로 이번 화 집필 투입</button>
+            </div>
+          `;
+          $('injectRaidToStudioBtn')?.addEventListener('click', () => {
+            const noteEl = $('authorDirectionNote');
+            if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${raid.writeDirective}` : raid.writeDirective;
+            $('npcCodexModal')?.classList.add('hidden');
+            showToast(`🐉 ${boss.name} 보스 레이드 구도가 작가 지시 메모에 투입되었습니다!`);
+          });
+          return;
+        }
 
         if (simMode === 'war') {
           if (facs.length < 2) {
@@ -3083,15 +3144,36 @@ function initEvents() {
             <div style="width:${sim.winRateA}%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div>
             <div style="width:${sim.winRateB}%; background:linear-gradient(90deg,#f43f5e,#fb7185);"></div>
           </div>
-          <div><b>⚖️ 경지:</b> ${escapeHtml(sim.infoA.badge)}${sim.infoA.awakening ? ` ${escapeHtml(sim.infoA.awakening.label)}` : ''} vs ${escapeHtml(sim.infoB.badge)}${sim.infoB.awakening ? ` ${escapeHtml(sim.infoB.awakening.label)}` : ''}</div>
+          <div><b>⚖️ 경지:</b> ${escapeHtml(sim.infoA.badge)}${sim.infoA.awakening ? ` ${escapeHtml(sim.infoA.awakening.label)}` : ''}${sim.resA.label ? ` <span style="color:#6ee7b7;">${escapeHtml(sim.resA.label)}</span>` : ''} vs ${escapeHtml(sim.infoB.badge)}${sim.infoB.awakening ? ` ${escapeHtml(sim.infoB.awakening.label)}` : ''}${sim.resB.label ? ` <span style="color:#6ee7b7;">${escapeHtml(sim.resB.label)}</span>` : ''}</div>
+          <div><b>⚡ 필살기 격돌:</b> ${escapeHtml(a.name)} 《${escapeHtml(sim.skillsA.primary)}》 vs ${escapeHtml(b.name)} 《${escapeHtml(sim.skillsB.primary)}》</div>
           <div><b>🌍 전장:</b> ${escapeHtml(sim.terrain.label)} · <b>🔄 상성:</b> <span style="color:var(--gold-bright);">${escapeHtml(sim.counter.label)}</span></div>
           <div><b>📊 강점/약점:</b> ${escapeHtml(a.name)} [강:${sim.diagA.strongest.name}(${sim.diagA.strongest.val}) / 약:${sim.diagA.weakest.name}(${sim.diagA.weakest.val})] · ${escapeHtml(b.name)} [강:${sim.diagB.strongest.name}(${sim.diagB.strongest.val}) / 약:${sim.diagB.weakest.name}(${sim.diagB.weakest.val})]</div>
+          <div style="margin-top:5px; padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.03); font-size:0.72rem; color:var(--text-soft);">
+            ${sim.battleLog.map(l => `<div>• ${escapeHtml(l)}</div>`).join('')}
+          </div>
           <div style="margin-top:5px; color:#6ee7b7;">💡 ${escapeHtml(sim.summary)}</div>
-          ${sim.gapRule.isAbsoluteGap ? `<div style="margin-top:4px; color:#fda4af; font-weight:700;">⚠️ 절대 경지 격차 (${sim.gapRule.gap}단계 차이) 감지!</div>` : ''}
-          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.71rem; margin:0; cursor:pointer;">
+                <input id="duelLootCheck" type="checkbox" style="width:auto;" /> 🗡️ 패자 유물 약탈
+              </label>
+              <button id="applyDuelAftermathBtn" type="button" class="rewrite-btn" style="padding:4px 9px; font-size:0.72rem;" title="승자 경지 +1~2성 성장 & 패자 중상 상태를 도감에 영구 반영">💥 결과 도감 반영</button>
+            </div>
             <button id="injectDuelToStudioBtn" type="button" class="rewrite-btn active-ai" style="padding:5px 11px; font-size:0.75rem;">✍️ 이 1:1 대결 구도로 이번 화 집필 투입</button>
           </div>
         `;
+        $('applyDuelAftermathBtn')?.addEventListener('click', async () => {
+          const winner = sim.winRateA >= sim.winRateB ? a : b;
+          const loser = sim.winRateA >= sim.winRateB ? b : a;
+          const lootArtifact = Boolean($('duelLootCheck')?.checked);
+          const aft = computeCombatAftermath(winner, loser, { lootArtifact });
+          Object.assign(winner, aft.winnerPatch);
+          winner.stats6 = inferRoleStats100(winner.role, winner.powerStage, winner.ability || '').stats6;
+          Object.assign(loser, aft.loserPatch);
+          await saveCodex(codexCache);
+          renderSimView();
+          showToast(aft.logText);
+        });
         $('injectDuelToStudioBtn')?.addEventListener('click', () => {
           const noteEl = $('authorDirectionNote');
           if (noteEl) noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}\n\n${sim.writeDirective}` : sim.writeDirective;
@@ -3100,6 +3182,7 @@ function initEvents() {
         });
       };
       $('duelMode1v1Btn')?.addEventListener('click', () => { simMode = '1v1'; if ($('duelPickerRow')) $('duelPickerRow').innerHTML = ''; renderSimView(); });
+      $('duelModeRaidBtn')?.addEventListener('click', () => { simMode = 'raid'; if ($('duelPickerRow')) $('duelPickerRow').innerHTML = ''; renderSimView(); });
       $('duelModeWarBtn')?.addEventListener('click', () => { simMode = 'war'; if ($('duelPickerRow')) $('duelPickerRow').innerHTML = ''; renderSimView(); });
       $('duelTerrainSelect')?.addEventListener('change', renderSimView);
       renderSimView();
@@ -3237,7 +3320,11 @@ function initEvents() {
       const artApplied = applyArtifactToStats(c.powerStage || sc.powerStage, c.stats6 || sc.stats6, c.artifactId || 'none');
       const pInfo = resolvePowerStage(artApplied.effectiveStage, `${c.role} ${c.ability || ''}`);
       const pStats = artApplied.stats6;
-      const artBadge = artApplied.artifact.id !== 'none' ? ` · <span style="color:#6ee7b7;">${escapeHtml(artApplied.artifact.name)} (+${artApplied.artifact.stageBonus})</span>` : '';
+      const charSys = detectPowerSystem(`${c.role} ${c.ability || ''} ${c.faction || ''}`);
+      const artRes = evaluateArtifactResonance(c.artifactId || 'none', charSys);
+      const sigSkill = generateSignatureTechniques(c, artApplied.effectiveStage, charSys);
+      const condBadge = c.condition === 'injured' ? ' · <span style="color:#fda4af;">🩸 중상</span>' : '';
+      const artBadge = artApplied.artifact.id !== 'none' ? ` · <span style="color:#6ee7b7;">${escapeHtml(artApplied.artifact.name)} (+${artApplied.artifact.stageBonus})${artRes.label ? ` ${escapeHtml(artRes.label)}` : ''}</span>` : '';
       const editFormHtml = isEditing
         ? `<div style="display:flex; flex-direction:column; gap:5px; padding:7px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(223,192,138,0.3); margin:3px 0;">
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
@@ -3246,6 +3333,7 @@ function initEvents() {
                 ${LEGENDARY_ARTIFACTS.map(a => `<option value="${escapeHtml(a.id)}" ${(c.artifactId || 'none') === a.id ? 'selected' : ''}>${escapeHtml(a.name)}${a.stageBonus ? ` (+${a.stageBonus})` : ''}</option>`).join('')}
               </select>
             </div>
+            <input type="text" data-cedit-field="signatureSkill" value="${escapeHtml(c.signatureSkill || '')}" placeholder="⚡ 고유 필살기·절학·권능 (비워두면 자동 생성)" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="appearance" value="${escapeHtml(c.appearance || '')}" placeholder="👤 외형·인상 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="personality" value="${escapeHtml(c.personality || '')}" placeholder="🧠 입체 성격 묘사" style="font-size:0.74rem; padding:4px 6px;" />
             <input type="text" data-cedit-field="speechStyle" value="${escapeHtml(c.speechStyle || '')}" placeholder="🗣️ 고유 말투·말버릇" style="font-size:0.74rem; padding:4px 6px;" />
@@ -3277,8 +3365,8 @@ function initEvents() {
                 </label>
                 <span class="dna-tag" style="font-size:0.64rem;">${escapeHtml(c.role)}</span>
               </div>
-              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b>${pInfo.awakening ? ` <span style="color:#c4b5fd;">${escapeHtml(pInfo.awakening.label)}</span>` : ''}${artBadge}</div>
-              <div style="font-size:0.66rem; color:#93c5fd; margin-top:1px;">${escapeHtml(formatUnifiedStatsCompact(pStats))}</div>
+              <div style="font-size:0.7rem; color:var(--muted); margin-top:2px;">🏛️ ${escapeHtml(c.faction)} · ⚖️ <b style="color:#fde68a;">${escapeHtml(pInfo.badge)}</b>${pInfo.awakening ? ` <span style="color:#c4b5fd;">${escapeHtml(pInfo.awakening.label)}</span>` : ''}${artBadge}${condBadge}</div>
+              <div style="font-size:0.66rem; color:#93c5fd; margin-top:1px;">${escapeHtml(formatUnifiedStatsCompact(pStats))} · <span style="color:#fbbf24;">${escapeHtml(sigSkill.display)}</span></div>
             </div>
             <div style="display:flex; gap:3px;">
               <button type="button" class="rewrite-btn" data-cchar-edit="${escapeHtml(c.id)}" style="padding:2px 6px; font-size:0.69rem;" title="상세 묘사·관계 편집">✏️</button>
