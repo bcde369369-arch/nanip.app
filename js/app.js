@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.8.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.9.0';
 import {
   getStatMod,
   formatMod,
@@ -27,7 +27,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.13.0';
+} from './engine.js?v=1.14.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -52,7 +52,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.7.0';
+} from './ai.js?v=5.8.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -186,12 +186,13 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.6.0';
-import { getStoryEpilogue } from './core/storyArc.js?v=1.7.0';
-import { contestSummary, oddsLabel, rollAction } from './core/contest.js?v=1.0.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.5.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.7.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.8.0';
+import { applyScenario } from './core/scenario.js?v=1.7.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.8.0';
+import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.0.0';
+import { contestSummary, oddsLabel, rollAction } from './core/contest.js?v=1.1.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.6.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.8.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.9.0';
 import {
   chapterBrief,
   chapterLength,
@@ -201,7 +202,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.0.2';
+} from './core/scenarioChapters.js?v=1.0.3';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -2713,6 +2714,7 @@ function renderStoryStatus(status) {
     ${gauge('세계 안정', status.stability)}
     ${gauge('서아와의 유대', status.bond)}
     <div class="story-paths">${status.paths.map(p => `<span class="${p.awakened ? 'awakened' : ''}">${escapeHtml(p.label)} ${p.points}</span>`).join('')}</div>
+    ${status.marks.length ? `<div class="story-remembers">다음 대결에 남는 것: ${status.marks.map(m => `${escapeHtml(m.label)} ${m.by > 0 ? '+' : ''}${m.by}`).join(' / ')}</div>` : ''}
     ${status.remembers.length ? `<div class="story-remembers">앞날이 달라진 사람: ${status.remembers.map(escapeHtml).join(', ')}</div>` : ''}
   `;
 }
@@ -3014,6 +3016,7 @@ function renderGame() {
           <div class="dice-detail">
             <strong>🎲 ${r.contest ? `대결 판정 · ${escapeHtml(r.contest.name)}` : `${escapeHtml(r.statName)}(${r.statKey}) D20 판정`}</strong>
             <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (${r.contest ? `${escapeHtml(r.contest.name)} ${r.dc}` : `목표 DC ${r.dc}`})</span>
+            ${r.charge ? `<span class="dice-contest">${r.charge.sure ? `필살기 ‘${ULTIMATES[r.charge.path].name}’` : r.contest ? '' : `세 문양 +${r.charge.by}`}</span>` : ''}
             ${r.contest ? `<span class="dice-contest">${escapeHtml(contestSummary(r))}</span>` : ''}
           </div>
         </div>
@@ -3044,6 +3047,8 @@ function renderGame() {
   } else {
     $('endingCard').classList.add('hidden');
     $('actionDeck').classList.remove('hidden');
+
+    renderFatePanel(w, s);
 
     const skillBar = $('skillBar');
     skillBar.innerHTML = '';
@@ -3083,6 +3088,77 @@ function renderGame() {
     $('freeSubmitBtn').disabled = isBusy;
     $('freeSubmitBtn').textContent = isBusy ? '🎲 판정 중...' : '🎲 난입 실행';
   }
+}
+
+const REEL_ICONS = {
+  angel: '<path d="M12 19V9"/><path d="M12 10C10 5 6 3 2 3c0 3 1 5 3 6-1 0-1 0-2 0 1 3 3 4 5 4-1 1-1 1-2 1 1 2 4 3 6 2"/><path d="M12 10c2-5 6-7 10-7 0 3-1 5-3 6 1 0 1 0 2 0-1 3-3 4-5 4 1 1 1 1 2 1-1 2-4 3-6 2"/>',
+  demon: '<path d="M8 11C4 10 3 7 4 3c1 3 3 4 6 5M16 11c4-1 5-4 4-8-1 3-3 4-6 5"/><path d="M7 13a5 5 0 0 0 10 0c0-3-2-5-5-5s-5 2-5 5z"/>',
+  human: '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7s-5-2-7-6l-1-3c1-1 2-1 3 0z"/>',
+  watcher: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>'
+};
+const reelIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${ULTIMATES[path].symbol}">${REEL_ICONS[path]}</svg>`;
+let reelsSpinning = false;
+
+function renderFatePanel(w, s) {
+  const panel = $('fatePanel');
+  const actIndex = s.story ? getScene(w, s.story).actIndex : 0;
+  const status = reelStatus(s, actIndex);
+  panel.classList.toggle('hidden', !status?.open);
+  if (!status?.open || reelsSpinning) return;
+  const odds = reelOdds(s.story.paths);
+  const percent = value => `${(value * 100).toFixed(1)}%`;
+  const { charge } = status;
+  const shown = charge?.symbols || ['angel', 'human', 'demon'];
+  const result = !charge ? '' : charge.sure
+    ? `<strong>필살기 ‘${ULTIMATES[charge.path].name}’</strong> ${ULTIMATES[charge.path].desc} 다음 행동은 반드시 성공합니다.`
+    : `<strong>다음 행동 +${charge.by}</strong> 어떤 선택에 쓸지 고르세요.`;
+  panel.innerHTML = `
+    <div class="fate-head"><strong>운명의 세 문양</strong><span>절박함 ${status.resolve} / ${RESOLVE_FULL}</span></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${status.resolve}%"></div></div>
+    <div class="fate-row">
+      <div class="fate-reels ${charge ? 'landed' : ''} ${charge?.sure ? 'sure' : ''}">${shown.map(p => `<span class="fate-reel">${reelIcon(p)}</span>`).join('')}</div>
+      <button id="fateLever" type="button" class="btn btn-primary" ${status.ready && !isBusy ? '' : 'disabled'}>레버 당기기</button>
+    </div>
+    <p class="fate-note" aria-live="polite">${result || status.reason || '막마다 한 번 당길 수 있습니다. 결과는 다음 행동에 쓰입니다.'}</p>
+    <details class="fate-odds"><summary>확률과 효과</summary>
+      <ul>
+        <li>세 개 일치 ${percent(odds.triple)}: 그 길의 필살기. 반드시 성공하고 대가를 치릅니다.</li>
+        <li>두 개 일치 ${percent(odds.pair)}: 다음 행동 +${PULL_BONUS.pair}</li>
+        <li>모두 다름 ${percent(odds.mixed)}: 다음 행동 +${PULL_BONUS.mixed}</li>
+      </ul>
+      ${odds.favourite ? `<p>가장 많이 걸은 ${STORY_PATHS[odds.favourite].label}의 문양이 두 배로 잘 나옵니다.</p>` : '<p>지금은 네 문양이 똑같이 나옵니다. 한 길을 더 걸으면 그 문양이 두 배로 잘 나옵니다.</p>'}
+    </details>`;
+  $('fateLever').addEventListener('click', pullLever);
+}
+
+/** The result is decided and saved first; the turning symbols only show it. */
+async function pullLever() {
+  if (isBusy || reelsSpinning) return;
+  const next = pullReels(currentState, getScene(currentWorld, currentState.story).actIndex);
+  if (next === currentState) return;
+  currentState = next;
+  saveWorldState(currentState);
+  cloudSync.request();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reelsSpinning = true;
+    isBusy = true;
+    renderGame();
+    $('fateLever').disabled = true;
+    const reels = [...document.querySelectorAll('#fatePanel .fate-reel')];
+    reels.forEach(r => r.classList.add('turning'));
+    for (const [i, reel] of reels.entries()) {
+      const end = Date.now() + (i ? 450 : 750);
+      while (Date.now() < end) {
+        for (const r of reels.slice(i)) r.innerHTML = reelIcon(REEL_PATHS[Math.floor(Math.random() * REEL_PATHS.length)]);
+        await new Promise(done => setTimeout(done, 80));
+      }
+      reel.classList.remove('turning');
+      reel.innerHTML = reelIcon(next.story.charge.symbols[i]);
+    }
+    reelsSpinning = false;
+    isBusy = false;
+  }
+  renderGame();
 }
 
 async function handleAction(actionText, choiceMeta = null) {

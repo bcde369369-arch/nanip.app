@@ -1,7 +1,7 @@
 // Ending Tuner: finds the smallest change of difficulties and needed gauges that brings an ending to the wanted share of games.
-import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.6.0';
-import { ENDING_PATHS, allEndings } from './storyArc.js?v=1.7.0';
-import { simulatePlays } from './endingEngine.js?v=1.5.0';
+import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.7.0';
+import { ENDING_PATHS, allEndings } from './storyArc.js?v=1.8.0';
+import { simulatePlays } from './endingEngine.js?v=1.6.0';
 
 const TRIAL = 3; // How far a group is moved to see whether it matters
 const STRONGEST = 8;
@@ -65,6 +65,7 @@ export function tuneEnding(scenario, world, key, target, { runs = 600, onProgres
 
   const inScenes = ({ group }) => 'a' in group[0].place;
 
+  const ease = x => (inScenes(x) ? 1 : 5);
   const now = share(scenario);
   const wanted = Math.sign(target - now);
   // The last choice and the needed gauges leave the game before them untouched, so only scene changes are noisy
@@ -74,7 +75,7 @@ export function tuneEnding(scenario, world, key, target, { runs = 600, onProgres
     return { group, direction: gain >= 0 ? -1 : 1, gain: Math.abs(gain) };
   }).filter(x => x.gain > (inScenes(x) ? noise : 1 / runs))
     // Changing one or two places is worth more to the writer than changing many scenes
-    .sort((x, y) => y.gain * (inScenes(y) ? 1 : 2) - x.gain * (inScenes(x) ? 1 : 2));
+    .sort((x, y) => y.gain * ease(y) - x.gain * ease(x));
 
   const plan = [];
   let best = { distance: Math.abs(target - now), moves: [] };

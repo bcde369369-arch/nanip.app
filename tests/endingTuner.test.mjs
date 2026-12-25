@@ -48,7 +48,7 @@ test('Routes meet the conditions of added endings, also when stability has to dr
 
 test('The tuner brings the best ending closer to the goal with few changes, and its result can be published', () => {
   const steps = [];
-  const result = tuneEnding(edited(), world, 'wayHome', 0.04, { runs: 300, onProgress: (done, total) => steps.push(done / total) });
+  const result = tuneEnding(edited(), world, 'wayHome', 0.04, { runs: 600, onProgress: (done, total) => steps.push(done / total) });
   assert.ok(result.after > result.before && result.after < 0.09, `${result.before} -> ${result.after}`);
   assert.ok(result.changes.length >= 1 && result.changes.length <= 3, JSON.stringify(result.changes));
   assert.deepEqual(checkScenario(result.scenario, world).errors, []);

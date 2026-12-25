@@ -57,8 +57,18 @@ export function getStoryStatus(world, state) {
     stability: state.story.stability,
     bond: state.story.bond,
     paths: Object.entries(STORY_PATHS).map(([id, p]) => ({ id, label: p.label, points: state.story.paths[id], awakened: state.story.awakened.includes(id) })),
+    marks: state.story.marks || [],
     remembers: supportingCast(world).filter(npc => state.story.fates?.[npc.id]).map(npc => npc.name)
   };
+}
+
+/** People whose first scene is still ahead. They are nowhere to be seen until then. */
+export function notYetMet(world, storyState) {
+  const scenes = [...allScenes(world.story), world.story.finale];
+  return world.npcs.filter(npc => {
+    const first = scenes.findIndex(s => s.npcs.includes(npc.id));
+    return first > storyState.scene;
+  });
 }
 
 /** True from the first scene that has the daughter in it. */
@@ -202,8 +212,12 @@ export function formatScene(scene) {
   return `── ${scene.actIndex + 1}막 · ${scene.act.title}${scene.isFinale ? '' : ` : ${scene.title}`} ──\n\n${scene.text}`;
 }
 
-function enterScene(state, scene) {
+const OFFSTAGE = 'offstage'; // Not a place anyone can go
+
+function enterScene(state, scene, world) {
   state.locationId = scene.loc;
+  const waiting = new Set(notYetMet(world, state.story).map(npc => npc.id));
+  for (const npc of state.npcs) if (waiting.has(npc.id)) npc.locationId = OFFSTAGE;
   for (const npc of state.npcs) {
     if (npc.isAlive && scene.npcs.includes(npc.id)) npc.locationId = scene.loc;
   }
@@ -211,7 +225,7 @@ function enterScene(state, scene) {
 
 /** Puts a new campaign, or a turn taken while elsewhere, into the current scene's place. */
 export function placeInScene(state, world) {
-  enterScene(state, getScene(world, state.story));
+  enterScene(state, getScene(world, state.story), world);
 }
 
 /** A scene that teaches something teaches it on the way out, whichever way the player got through. */
@@ -268,6 +282,13 @@ export function applyStoryTurn(state, world, verdict) {
     deltas.push({ label: `${world.npcs.find(n => n.id === fate.npc).name}의 앞날이 달라졌다`, kind: 'div' });
   }
 
+  // What the player found out, or whom the player put on guard, counts when they meet again
+  const mark = verdict.success && story.contests ? verdict.choice?.mark : null;
+  if (mark) {
+    story.marks = [...(story.marks || []).filter(m => m.label !== mark.label), { ...mark }];
+    deltas.push({ label: `${mark.by > 0 ? '알아낸 것' : '경계를 샀다'}: ${mark.label}`, kind: mark.by > 0 ? 'pos' : 'neg' });
+  }
+
   let sceneText = '';
   if (verdict.kind === 'scene') {
     if (verdict.advances) {
@@ -276,7 +297,7 @@ export function applyStoryTurn(state, world, verdict) {
       story.scene += 1;
       story.tries = 0;
       const scene = getScene(world, story);
-      enterScene(state, scene);
+      enterScene(state, scene, world);
       sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(scene);
     } else {
       story.tries += 1;
@@ -343,6 +364,10 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     lines.push(verdict.kind === 'scene' && verdict.advances
       ? '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
       : '장면은 아직 끝나지 않았다. 새로운 장소로 옮기거나 사건을 해결하지 마라.');
+    const waiting = notYetMet(world, state.story).filter(npc => npc.id !== world.story.bondNpcId);
+    if (waiting.length) lines.push(`아직 등장하지 않은 인물: ${waiting.map(npc => npc.name).join(', ')}. 이름도, 모습도, 목소리도 쓰지 마라.`);
+    lines.push('인물의 숨은 사연이나 비밀을 새로 밝히지 마라. 위에 적힌 장면과 결과에 나온 것만 쓴다.');
+    if (state.story.marks?.length) lines.push(`주인공이 이미 겪거나 알아낸 것: ${state.story.marks.map(m => m.label).join(' / ')}`);
     if (!hasMetBond(world, state.story)) lines.push('서아를 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
     lines.push('"isEnding"은 false로 둔다. "choices"는 시스템이 정하므로 빈 배열로 둔다.');
   }

@@ -1,5 +1,5 @@
 // The scenario visitors get: the published one, else the last one seen, else the built-in story.
-import { checkScenario } from './core/scenario.js?v=1.6.0';
+import { checkScenario } from './core/scenario.js?v=1.7.0';
 
 const CACHE_KEY = 'nanip_live_scenario_v1';
 

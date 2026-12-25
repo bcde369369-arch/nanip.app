@@ -4492,3 +4492,106 @@ body:not(.library-open):not(.library-admin) .library-only {
     gap: 6px;
   }
 }
+
+.fate-panel {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.05);
+}
+
+.fate-head,
+.fate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fate-head {
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+}
+
+.fate-head strong {
+  color: var(--gold);
+}
+
+.fate-row {
+  margin-top: 12px;
+}
+
+.fate-row .btn {
+  flex: 0 0 auto;
+}
+
+.fate-row .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.fate-reels {
+  display: flex;
+  gap: 8px;
+}
+
+.fate-reel {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 54px;
+  border: 1px solid var(--border-accent);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text-soft);
+  opacity: 0.55;
+}
+
+.fate-reel svg {
+  width: 30px;
+  height: 30px;
+}
+
+.fate-reel.turning {
+  opacity: 0.8;
+  filter: blur(1px);
+}
+
+.fate-reels.landed .fate-reel {
+  opacity: 1;
+  color: var(--gold);
+}
+
+.fate-reels.sure .fate-reel {
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.45);
+}
+
+.fate-note {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.fate-note strong {
+  color: var(--gold);
+}
+
+.fate-odds {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.fate-odds summary {
+  cursor: pointer;
+}
+
+.fate-odds ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}

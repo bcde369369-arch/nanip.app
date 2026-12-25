@@ -19,7 +19,8 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { marginOf } from './contest.js?v=1.0.0';
+import { settleReels } from './fateReels.js?v=1.0.0';
+import { marginOf } from './contest.js?v=1.1.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
 import {
@@ -28,7 +29,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.1.0';
+} from './questBrain.js?v=2.2.0';
 import {
   createStoryState,
   placeInScene,
@@ -40,7 +41,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.7.0';
+} from './storyArc.js?v=1.8.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -107,7 +108,7 @@ export function createCampaignState(world, playerName, cls, customStats) {
 
 /** Starts the story at a scene. Used for a new game, and by the editor to try out a later scene. */
 export function openStoryScene(state, world, sceneIndex) {
-  state.story = { ...createStoryState(), learnsSkills: true, contests: true, scene: sceneIndex };
+  state.story = { ...createStoryState(), learnsSkills: true, contests: true, marks: [], resolve: 0, pulledIn: [], charge: null, scene: sceneIndex };
   state.skills = [];
   learnSkillsBefore(state, world, sceneIndex);
   const scene = getScene(world, state.story);
@@ -413,6 +414,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     if (idx !== -1) next.memories.splice(idx, 1);
   }
 
+  if (verdict) deltas.push(...settleReels(next, { roll, hpDelta: outcome.hpDelta, used: Boolean(roll?.charge) }));
   const storyResult = verdict ? applyStoryTurn(next, world, verdict) : null;
   if (storyResult) deltas.push(...storyResult.deltas);
 

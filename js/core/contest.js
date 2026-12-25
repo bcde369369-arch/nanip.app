@@ -2,12 +2,14 @@
 // The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
-import { getScene } from './storyArc.js?v=1.7.0';
+import { getScene } from './storyArc.js?v=1.8.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
 export const EVEN = 11; // Equal abilities succeed on 11 to 20, half of the time
 export const NORMAL_DC = 13; // The writer's difficulty for an ordinary situation; every point away from it tips the scale by one
+const CRUSHING = 7;
+const MOST_KNOWN = 4; // However much the player knows, the abilities still matter
 const FREE_WORDS = new Set(['INF', 'SNS']); // Acts on which being trusted helps
 
 const statName = key => STAT_DEFS.find(s => s.key === key).name;
@@ -44,18 +46,24 @@ export function weighAction(world, state, actionText, meta) {
   const mine = state.stats?.[stat] ?? 10;
   const skillBonus = meta?.skillBonus || 0;
   const foe = findFoe(world, state, meta, actionText);
+  // Looking around never uses up a finishing move
+  const charge = meta?.tag !== 'explore' && state.story?.charge || null;
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
-    return { stat, dc, bonus: skillBonus, chance: successChance(getStatMod(mine) + skillBonus, dc), contest: null };
+    const bonus = skillBonus + (charge?.by || 0);
+    return { stat, dc, bonus, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), contest: null, charge };
   }
 
   const reasons = [];
   const add = (label, by) => { if (by) reasons.push({ label, by }); };
   add('기술', skillBonus);
+  add('세 문양', charge?.by || 0);
   add(foe.dc < NORMAL_DC ? '유리한 상황' : '불리한 상황', NORMAL_DC - foe.dc);
   const trust = state.npcs?.find(n => n.id === foe.npc.id)?.trust ?? foe.npc.trust;
   if (FREE_WORDS.has(stat)) add('쌓인 신뢰', trust >= 75 ? 2 : trust >= 50 ? 1 : 0);
   const health = state.hp / (state.maxHp || 100);
+  const known = Math.max(-MOST_KNOWN, Math.min(MOST_KNOWN, (state.story.marks || []).filter(m => m.npc === foe.npc.id).reduce((sum, m) => sum + m.by, 0)));
+  add(known > 0 ? '약점' : '경계', known);
   add('부상', health < 0.25 ? -2 : health < 0.5 ? -1 : 0);
   add('두 번째 시도', state.story.tries > 0 ? 1 : 0);
 
@@ -63,21 +71,24 @@ export function weighAction(world, state, actionText, meta) {
   const theirs = foe.npc.stats[answer];
   const bonus = reasons.reduce((sum, r) => sum + r.by, 0);
   const dc = EVEN + getStatMod(theirs);
-  return { stat, dc, bonus, chance: successChance(getStatMod(mine) + bonus, dc), contest: { npcId: foe.npc.id, name: foe.npc.name, stat: answer, theirs, mine, reasons } };
+  return { stat, dc, bonus, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), charge, contest: { npcId: foe.npc.id, name: foe.npc.name, stat: answer, theirs, mine, reasons } };
 }
 
 /** Rolls for an action. The result is an ordinary D20 roll, with `contest` added when it was against somebody. */
 export function rollAction(world, state, actionText, meta, rng = Math.random) {
-  const { stat, dc, bonus, chance, contest } = weighAction(world, state, actionText, meta);
-  const roll = rollD20Check(state.stats, stat, dc, rng, bonus);
-  return contest ? { ...roll, contest: { ...contest, chance, margin: roll.total - roll.dc } } : roll;
+  const { stat, dc, bonus, chance, contest, charge } = weighAction(world, state, actionText, meta);
+  let roll = rollD20Check(state.stats, stat, dc, rng, bonus);
+  if (charge) roll.charge = charge;
+  if (charge?.sure && !roll.outcome.includes('success')) roll = { ...roll, outcome: 'success', outcomeLabel: '필살기 성공' };
+  const margin = charge?.sure ? Math.max(CRUSHING, roll.total - roll.dc) : roll.total - roll.dc;
+  return contest ? { ...roll, contest: { ...contest, chance, margin } } : roll;
 }
 
 /** 'crushed', 'narrow' or 'clear': how far apart the two sides ended up. */
 export function marginOf(roll) {
   const { margin } = roll.contest;
   if (roll.outcome.startsWith('crit')) return 'clear';
-  return Math.abs(margin) >= 7 ? 'crushed' : margin >= -2 && margin <= 1 ? 'narrow' : 'clear';
+  return Math.abs(margin) >= CRUSHING ? 'crushed' : margin >= -2 && margin <= 1 ? 'narrow' : 'clear';
 }
 
 /** One line for a button: who it is against and how likely it is to work. */
@@ -86,7 +97,8 @@ export function oddsLabel(world, state, actionText, meta) {
   const percent = `성공 ${Math.round(chance * 100)}%`;
   if (!contest) return `${statName(stat)}(${stat}) DC ${dc} · ${percent}`;
   const both = contest.stat === stat ? `${statName(stat)} 대결` : `${statName(stat)} 대 ${statName(contest.stat)}`;
-  return `${contest.name} · ${both} · ${percent}`;
+  const known = contest.reasons.find(r => ['약점', '경계'].includes(r.label));
+  return [contest.name, both, known && `${known.label} ${known.by > 0 ? '+' : ''}${known.by}`, percent].filter(Boolean).join(' · ');
 }
 
 /** What decided a contest, for the record of the roll. */

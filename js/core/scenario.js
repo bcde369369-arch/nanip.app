@@ -6,7 +6,7 @@ export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 12000, fate: 600, extraEndings: 12, links: 40, npcStat: [1, 30]
+  title: 60, choiceText: 120, premise: 400, text: 12000, fate: 600, extraEndings: 12, links: 40, npcStat: [1, 30], mark: 40
 };
 const FATE_NAMES = { good: '좋은 쪽', middle: '그대로', bad: '나쁜 쪽' };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
@@ -44,7 +44,7 @@ function addMissing(field, scenario, world) {
 
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
 export function addMissingFates(original, world) {
-  const given = addMissing('foe', addMissing('skill', original, world), world);
+  const given = addMissing('mark', addMissing('foe', addMissing('skill', original, world), world), world);
   // Written before texts about two characters existed
   const scenario = given && !given.links ? { ...given, links: structuredClone(world.story.links || []) } : given;
   if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
@@ -121,6 +121,15 @@ export function checkScenario(given, world) {
     return null;
   };
 
+  const markOf = (raw, at, label) => {
+    if (!raw) return null;
+    if (!npcs.has(raw.npc) || ![2, -2].includes(raw.by)) {
+      fail(at, `${label} 선택지에서 ‘다음 대결에 남는 것’의 인물과 효과를 다시 골라 주세요.`);
+      return null;
+    }
+    return { npc: raw.npc, by: raw.by, label: text(raw.label, SCENARIO_LIMITS.mark, at, `${label} 선택지에서 다음 대결에 남는 것`) };
+  };
+
   const scenario = {
     title: text(input?.title, T, 'intro', '작품 제목'),
     premise: text(input?.premise, SCENARIO_LIMITS.premise, 'intro', '작품 소개'),
@@ -154,7 +163,7 @@ export function checkScenario(given, world) {
           choices: choices.map((raw, i) => {
             const c = choice(raw, here, `${i + 1}번 선택지`);
             const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
-            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null, foe: foeOf(raw?.foe, scene, here, name) };
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null, foe: foeOf(raw?.foe, scene, here, name), mark: markOf(raw?.mark, here, name) };
           })
         };
       })

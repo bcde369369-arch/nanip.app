@@ -1,8 +1,9 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective } from './core/storyArc.js?v=1.7.0';
-import { contestDirective } from './core/contest.js?v=1.0.0';
+import { buildStoryDirective } from './core/storyArc.js?v=1.8.0';
+import { contestDirective } from './core/contest.js?v=1.1.0';
+import { reelDirective } from './core/fateReels.js?v=1.0.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
@@ -191,15 +192,15 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
   const deadNpcs = (state.npcs || []).filter(n => !n.isAlive).map(n => n.name);
   const npcText = localNpcs.map(n => {
     const voicePart = n.voice ? `, 말투:${n.voice}` : '';
-    const secretPart = n.secret ? `, 숨긴비밀:${n.secret}` : '';
+    const secretPart = n.secret && !world.story ? `, 숨긴비밀:${n.secret}` : '';
     return `${n.name}(${n.faction || n.role}, 신뢰도 ${n.trust}/100, 목표:${n.goal}${voicePart}${secretPart})`;
   }).join(', ') || '현재 현장 NPC 없음';
   const npcVoiceRule = localNpcs.some(n => n.voice)
-    ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하고, 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.'
+    ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하세요.' + (world.story ? '' : ' 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.')
     : '';
   // An authored story has its own endings, so the generic ending forecast would contradict it
   const destinyRule = world.story && state.story
-    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}`
+    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}\n${reelDirective(roll?.charge)}`
     : buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
   const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);
