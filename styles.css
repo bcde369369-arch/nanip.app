@@ -4345,3 +4345,72 @@ body.editor-zen-active #studioPrologue {
     grid-template-columns: 1fr;
   }
 }
+
+/* Ending engine report */
+.sc-form h4 {
+  margin: 18px 0 6px;
+}
+
+.sc-report {
+  display: grid;
+  gap: 8px;
+}
+
+.sc-report strong {
+  margin-top: 12px;
+  color: var(--gold-bright);
+}
+
+.sc-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr 4.5rem;
+  align-items: center;
+  gap: 10px;
+}
+
+.sc-bar meter {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sc-bar meter::-webkit-meter-inner-element {
+  display: block;
+}
+
+.sc-bar meter::-webkit-meter-bar {
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sc-bar meter::-webkit-meter-optimum-value {
+  border-radius: 4px;
+  background: var(--gold-bright);
+}
+
+.sc-bar meter::-moz-meter-bar {
+  border-radius: 4px;
+  background: var(--gold-bright);
+}
+
+.sc-bar b {
+  text-align: right;
+}
+
+.sc-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.sc-report th,
+.sc-report td {
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+}

@@ -192,7 +192,7 @@ import { applyScenario } from './core/scenario.js?v=1.1.0';
 import { getStoryEpilogue } from './core/storyArc.js?v=1.2.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.0.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.2.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.2.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.3.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,

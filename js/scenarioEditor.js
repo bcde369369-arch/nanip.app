@@ -2,6 +2,7 @@
 // Edits stay in this browser as a draft until the writer publishes them.
 import { SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.1.0';
 import { STORY_PATHS, canReachTrueEnding, supportingCast } from './core/storyArc.js?v=1.2.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.0.0';
 import { STAT_DEFS } from './worlds.js?v=5.3.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
@@ -104,7 +105,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a, s] = at.split(':');
     if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
     if (kind === 'act') return `${Number(a) + 1}막`;
-    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', fates: '뒷이야기' }[kind];
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', fates: '뒷이야기', engine: '결말 엔진' }[kind];
   }
 
   function select(at) {
@@ -127,6 +128,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       item('finale', `${doc.acts.length + 1}막 · ${doc.finale.title || '제목 없음'} (마지막)`, 'sc-act'),
       item('endings', '결말', 'sc-act'),
       item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
+      item('engine', '결말 엔진', 'sc-act'),
       button('+ 새 막', addAct)
     );
   }
@@ -251,8 +253,101 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('fieldset', { className: 'sc-choice' },
           el('legend', {}, '서울'),
           ...Object.entries(CITY_WHEN).map(([to, when]) => field(when, bind(doc.city, to, { rows: 3 }))))
-      ]
+      ],
+      engine: () => {
+        const { scenario, errors } = check();
+        return [
+          el('h3', {}, '결말 엔진'),
+          el('p', { className: 'field-help' }, '지금 편집 중인 시나리오로 어떤 결말이 나오는지 계산합니다. AI를 쓰지 않아 비용이 들지 않습니다.'),
+          ...(errors.length
+            ? [el('p', {}, '위에 있는 ‘올리기 전에 고칠 곳’을 먼저 고치면 계산할 수 있습니다.')]
+            : [...linkFields(scenario), ...reportFields(scenario)])
+        ];
+      }
     }[kind]());
+  }
+
+  // ----- ending engine -----
+  function linkFields(scenario) {
+    const suggestions = suggestFates(scenario, world);
+    if (!suggestions.length) return [el('h4', {}, '자동 연결'), el('p', { className: 'field-help' }, '새로 연결할 선택지가 없습니다.')];
+    const chosen = new Set(suggestions);
+    return [
+      el('h4', {}, `자동 연결 제안 ${suggestions.length}개`),
+      el('p', { className: 'field-help' }, '등장인물과 고른 길을 보고 제안합니다. 글의 뜻까지 읽지는 못하니 맞는 것만 남겨 주세요. 이미 정한 연결은 바꾸지 않습니다.'),
+      ...suggestions.map(x => el('label', { className: 'sc-check' },
+        el('input', { type: 'checkbox', checked: true, onchange: e => (e.target.checked ? chosen.add(x) : chosen.delete(x)) }),
+        `${describe(`scene:${x.a}:${x.s}`)} “${doc.acts[x.a].scenes[x.s].choices[x.c].text}” → ${cast.find(n => n.id === x.npc).name} · ${FATE_LABELS[x.to]} (${x.reason})`)),
+      button('선택한 연결 적용', () => {
+        for (const x of chosen) doc.acts[x.a].scenes[x.s].choices[x.c].fate = { npc: x.npc, to: x.to };
+        if (!chosen.size) return toast('적용할 제안을 골라 주세요.');
+        touch();
+        toast(`${chosen.size}개를 연결했습니다. 결말을 다시 계산합니다.`);
+        renderForm();
+      })
+    ];
+  }
+
+  let report = { of: '', scenario: null, workers: [], reach: null, plays: null, note: '' };
+
+  /** Two tasks run side by side. A newer scenario stops the older run. */
+  function startReport(scenario, of) {
+    report.workers.forEach(w => w.terminate());
+    const run = { of, scenario, workers: [], reach: null, plays: null, note: '결말을 계산하고 있습니다…' };
+    report = run;
+    const update = () => { if (report === run && selected === 'engine') renderReport(); };
+    for (const task of ['reach', 'plays']) {
+      const worker = new Worker(new URL('./endingWorker.js?v=1.0.0', import.meta.url), { type: 'module' });
+      run.workers.push(worker);
+      worker.onmessage = ({ data }) => {
+        if (data.result) {
+          run[task] = data.result;
+          worker.terminate();
+        } else run.note = `가상 플레이 ${data.done} / ${data.total}판`;
+        update();
+      };
+      worker.onerror = () => {
+        run.workers.forEach(w => w.terminate());
+        run.of = ''; // Opening the panel again retries
+        run.note = '계산하지 못했습니다. 새로고침한 뒤 다시 열어 주세요.';
+        update();
+      };
+      worker.postMessage({ task, scenario });
+    }
+  }
+
+  const reportBox = el('div', { className: 'sc-report', 'aria-live': 'polite' });
+
+  function reportFields(scenario) {
+    const of = JSON.stringify(scenario);
+    if (report.of !== of) startReport(scenario, of);
+    renderReport();
+    return [el('h4', {}, '결말 점검'), reportBox];
+  }
+
+  function renderReport() {
+    const { reach, plays, scenario, note } = report;
+    if (!reach || !plays) return reportBox.replaceChildren(el('p', {}, note));
+    const tested = applyScenario(world, scenario);
+    const advice = adviseScenario(tested, reach, plays);
+    const percent = n => (!n ? '거의 없음' : n < plays.runs * 0.01 ? '1% 미만' : `${Math.round((n / plays.runs) * 100)}%`);
+    const bar = (label, n) => el('div', { className: 'sc-bar' },
+      el('span', {}, label), el('meter', { min: 0, max: plays.runs, value: n, 'aria-label': label }), el('b', {}, percent(n)));
+    reportBox.replaceChildren(
+      el('p', {}, el('b', {}, `가능한 결말 조합 ${reach.exact ? '' : '최소 '}${reach.combinations.toLocaleString('ko-KR')}가지`),
+        ` (가장 많을 때 ${possibleCombinations(tested).toLocaleString('ko-KR')}가지)`),
+      el('strong', {}, advice.length ? `살펴볼 곳 ${advice.length}개` : '모든 결말과 뒷이야기를 볼 수 있습니다.'),
+      ...advice.map(x => button(`${describe(x.at)}: ${x.message}`, () => select(x.at), 'sc-problem')),
+      el('strong', {}, '큰 결말이 나올 확률'),
+      ...Object.entries(scenario.endings).sort(([x], [y]) => plays.endings[y] - plays.endings[x]).map(([key, e]) => bar(e.title, plays.endings[key])),
+      bar(scenario.deathTitle, plays.died),
+      el('strong', {}, '인물과 서울의 앞날'),
+      el('table', {},
+        el('tr', {}, el('th', {}, ''), ...Object.values(FATE_LABELS).map(label => el('th', {}, label))),
+        ...cast.map(npc => el('tr', {}, el('th', {}, npc.name), ...Object.keys(FATE_LABELS).map(to => el('td', {}, percent(plays.fates[`${npc.id}:${to}`]))))),
+        el('tr', {}, el('th', {}, '서울 (안정 50 이상 / 25~49 / 25 미만)'), ...Object.keys(CITY_WHEN).map(to => el('td', {}, percent(plays.cities[to]))))),
+      el('p', { className: 'field-help' }, `가상 플레이 ${plays.runs}판의 결과이고, 한 판은 평균 ${Math.round(plays.averageTurns)}턴입니다. 한 가지 길을 좋아하는 사람과 아무렇게나 고르는 사람을 섞었습니다. 쉬거나 물건을 쓰지 않는다고 보아 실제 플레이와는 조금 다를 수 있습니다.`)
+    );
   }
 
   // ----- structure -----
