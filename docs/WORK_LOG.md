@@ -20,11 +20,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: 클라우드 저장 실패 안내, 자동 재시도, 저장 충돌 감지 (NEXT_TASK 2번)
+- 끝낸 단계: 원인 확인. 저장 중에 상태가 복제되거나 응답이 유실되면 revision이 뒤처져 자기 저장을 다른 기기의 기록으로 오인한다.
+- 다음 한 단계: 저장마다 고유 ID를 stateJson 안에 넣고 _cloud.pending과 비교한다. js/core/cloudSync.js에 재시도와 상태 표시를 구현한다. firestore.rules는 바꾸지 않는다.
+- 고치는 파일: js/core/cloudSync.js, js/cloud.js, js/engine.js, js/app.js, index.html, styles.css, sw.js, tests/cloud.test.mjs, tests/cloudSync.test.mjs, docs
 - 테스트 상태: 58 / 58 통과
 
 ## 인계 기록
