@@ -245,11 +245,13 @@ import {
   summarizeClairvoyance,
   exportClairvoyanceCsv,
   clearClairvoyanceData,
+  ADMIN_SESSION_KEY,
   isAdminAuthenticated,
   getAdminRoadmap,
   logoutAdminSession,
+  recheckAdminSession,
   verifyAdminPassword
-} from './clairvoyance.js?v=1.3.5';
+} from './clairvoyance.js?v=1.4.0';
 
 let currentWorld = null;
 
@@ -2161,6 +2163,12 @@ function openAdminPage() {
     $('adminLoginError').textContent = '';
     $('adminPasswordInput').focus();
   }
+}
+
+/** Takes admin-only parts off the screen once the login has ended. */
+function leaveAdminScreens() {
+  $('roadmapFrame').removeAttribute('srcdoc');
+  if (!$('adminView').classList.contains('hidden') || !$('lobbyView').classList.contains('hidden')) renderLobby();
 }
 
 let scenarioEditor = null;
@@ -4949,8 +4957,7 @@ function initEvents() {
 
   $('adminLogoutBtn').addEventListener('click', () => {
     logoutAdminSession();
-    $('roadmapFrame').removeAttribute('srcdoc');
-    renderLobby();
+    leaveAdminScreens();
     showToast('관리자 로그아웃 완료');
   });
 
@@ -7046,3 +7053,15 @@ if (params.get('admin') === '1' || window.location.hash === '#admin') {
   trackPageView(window.location.pathname || '/', '난입 메인 로비');
   renderLobby();
 }
+
+recheckAdminSession().then(held => {
+  if (held) return;
+  const onAdminPage = !$('adminView').classList.contains('hidden');
+  leaveAdminScreens();
+  if (onAdminPage) openAdminPage();
+  showToast('관리자 로그인이 풀렸습니다. 다시 로그인해 주세요.');
+});
+// Logging out in one tab logs out the others
+window.addEventListener('storage', e => {
+  if (e.key === ADMIN_SESSION_KEY && !e.newValue) leaveAdminScreens();
+});

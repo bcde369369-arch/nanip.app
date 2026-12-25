@@ -18,7 +18,7 @@ for (const prior of [false,true]) {
     const before = day();
     trackPageView(); trackPageView();
     let allowed = false;
-    t.mock.method(globalThis,'fetch',async()=>allowed ? Response.json({ok:true,expiresAt:Date.now()+1800000}) : Response.json({}, {status:401}));
+    t.mock.method(globalThis,'fetch',async()=>allowed ? Response.json({ok:true,token:'t'}) : Response.json({}, {status:401}));
     await verifyAdminPassword('mock');
     assert.equal(day().pageviews,before.pageviews+2);
     allowed = true;

@@ -3,7 +3,8 @@
 
 const STORE_KEY = 'nanip_clairvoyance_days_v1';
 const EVENTS_KEY = 'nanip_clairvoyance_events_v1';
-const ADMIN_SESSION_KEY = 'nanip_admin_session_v3';
+// Kept until logout. Holds the server's token, never the password
+export const ADMIN_SESSION_KEY = 'nanip_admin_session_v4';
 
 
 export const TOOL_DEFS = [
@@ -73,10 +74,7 @@ function ensureDayDoc(map, dateKey) {
 }
 
 const VISIT_KEY = 'nanip_visit_batch_v1';
-const ADMIN_UNTIL = 'nanip_exclude_until_v1';
-function excludeAnalytics() {
-  return isAdminAuthenticated() || Number(localStorage.getItem(ADMIN_UNTIL)) > Date.now();
-}
+const excludeAnalytics = () => isAdminAuthenticated();
 
 // Only undo page views from the current tab's recent visit, never older daily totals.
 function forgetAdminVisit() {
@@ -260,51 +258,55 @@ export function clearClairvoyanceData() {
   localStorage.removeItem(EVENTS_KEY);
 }
 
-// Admin session verified by /api/admin only
-export function isAdminAuthenticated() {
-  try {
-    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
-    if (!raw) return false;
-    const { expiresAt } = JSON.parse(raw);
-    return Number(expiresAt) > Date.now();
-  } catch {
-    return false;
-  }
-}
+const adminSession = () => {
+  try { return JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY)); } catch { return null; }
+};
 
-export function getAdminRoadmap() {
-  if (!isAdminAuthenticated()) return '';
-  return JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY)).roadmap || '';
-}
+// Admin session verified by /api/admin only
+export const isAdminAuthenticated = () => Boolean(adminSession()?.token);
+
+export const getAdminRoadmap = () => adminSession()?.roadmap || '';
 
 export function logoutAdminSession() {
-  try {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    localStorage.removeItem(ADMIN_UNTIL);
-  } catch {}
+  try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch {}
 }
 
+const askAdminServer = body => fetch('/api/admin', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body)
+});
+
 export async function verifyAdminPassword(password) {
-  // Try Cloudflare Pages Function /api/admin first
   try {
-    const res = await fetch('/api/admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.ok) {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ roadmap: data.roadmap, expiresAt: data.expiresAt || Date.now() + 1800000 }));
-        forgetAdminVisit();
-        try { localStorage.setItem(ADMIN_UNTIL, String(data.expiresAt || Date.now() + 1800000)); } catch {}
-        return { ok: true };
-      }
-    } else if (res.status === 401) {
-      return { ok: false, error: '관리자 비밀번호가 일치하지 않습니다.' };
+    const res = await askAdminServer({ password });
+    if (res.status === 401) return { ok: false, error: '관리자 비밀번호가 일치하지 않습니다.' };
+    const data = await res.json();
+    if (res.ok && data.ok && data.token) {
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ token: data.token, roadmap: data.roadmap }));
+      forgetAdminVisit();
+      return { ok: true };
     }
   } catch {
     // Network failures must not grant access.
   }
   return { ok: false, error: '관리자 인증 서버를 확인해 주세요.' };
+}
+
+/** Asks the server whether the kept login still holds. Only a clear no ends it, so being offline does not. */
+export async function recheckAdminSession() {
+  const token = adminSession()?.token;
+  if (!token) return true;
+  try {
+    const res = await askAdminServer({ token });
+    // The login may have been replaced or ended while waiting
+    if (adminSession()?.token !== token) return true;
+    if (res.status === 401) {
+      logoutAdminSession();
+      return false;
+    }
+    const data = await res.json();
+    if (res.ok && data.ok) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ token, roadmap: data.roadmap }));
+  } catch {}
+  return true;
 }
