@@ -1,5 +1,9 @@
 // 도시괴전기: the official world. Pure data. js/core/storyArc.js runs it.
 
+import { fillOpening } from './scenario.js';
+
+const OPENING = `밤 열한 시 사십칠 분, 서울 하늘에 금이 갔다.\n\n{이름}. {과거}. 그리고 스무 살 서아의 아버지. 당신은 오늘도 늦었다. 식탁에는 랩을 씌운 밥그릇이 하나, 쪽지가 하나.\n\n‘아빠, 밥 먹어. 나 잠깐 나갔다 올게.’\n\n글씨가 아직 번질 만큼 젖어 있다. 창밖에서 사이렌이 한꺼번에 울리기 시작한다.`;
+
 const LOCATIONS = [
   { id: 'home', name: '한강변 아파트 단지', danger: 1, priceMultiplier: 1, safeRest: true, neighbors: ['gate-plaza', 'under-market'],
     desc: '서아와 함께 살던 집이 있는 곳. 정전된 창문 사이로 촛불이 하나둘 켜져 있고, 강 건너 하늘에는 금이 가 있다.' },
@@ -156,7 +160,7 @@ const ENDINGS = {
   fallen: { title: '날개 없는 추락', text: '날개는 끝까지 펴지지 않았다. 문은 반쯤 닫힌 채 멈췄고, 당신은 기억도 힘도 잃은 채 탑 아래에서 발견된다.\n\n병실에서 낯선 아가씨가 사과를 깎는다. “아저씨, 딸 있으세요?” 당신은 대답하지 못한다. 그가 웃으며 말한다. “있으실 것 같아요.”' },
   abyssFather: { title: '심연의 아버지', text: '서아는 살았다. 당신의 그림자가 닿는 곳에는 어떤 괴수도 들어오지 못한다. 햇빛도 들어오지 못한다.\n\n도시의 사람들은 당신의 이름을 소리 내어 부르지 않는다. 저녁마다 서아가 두 사람 몫의 밥을 차린다. “아빠, 오늘은 사람으로 와.” 당신은 문 앞에서 한참을 서 있다.' },
   contract: { title: '계약의 끝', text: '벨로크가 장부를 덮는다. “아쉽네요. 값은 받았는데 물건을 못 드렸으니.”\n\n당신은 서아를 붙잡았지만, 붙잡은 손이 먼저 재가 된다. 서아는 재를 쥔 채 문 앞에 남는다. 그 뒤로 남산에서는 밤마다 누군가 문을 미는 소리가 들린다.' },
-  wayHome: { title: '집으로 가는 길', isTrue: true, text: '열쇠는 셋이 함께 놓자 그저 쇳조각이 되었다. 하늘의 금이 아물고, 문틈으로 윤하가 걸어 나온다. 십 년 전 옷차림 그대로다.\n\n산을 내려오는 길은 어둡고 길다. 서아가 가운데에서 두 사람의 손을 잡는다. “배고파.” 누가 먼저랄 것 없이 웃는다. 세상은 여전히 엉망이고, 세 사람은 집으로 간다.' },
+  wayHome: { title: '집으로 가는 길', text: '열쇠는 셋이 함께 놓자 그저 쇳조각이 되었다. 하늘의 금이 아물고, 문틈으로 윤하가 걸어 나온다. 십 년 전 옷차림 그대로다.\n\n산을 내려오는 길은 어둡고 길다. 서아가 가운데에서 두 사람의 손을 잡는다. “배고파.” 누가 먼저랄 것 없이 웃는다. 세상은 여전히 엉망이고, 세 사람은 집으로 간다.' },
   twoOfUs: { title: '둘만의 새벽', text: '문은 닫혔지만 윤하는 돌아오지 못했다. 마지막 순간 안쪽에서 문을 밀어 준 손이 있었다.\n\n무너진 도시에 해가 뜬다. 서아와 당신은 말없이 산을 내려온다. 할 말은 많고 시간도 이제 있다. 서아가 우산을 편다. 비는 오지 않는다.' },
   unfinished: { title: '끝나지 않은 문', text: '열쇠는 버려지지 않았다. 문은 닫히지도 열리지도 않은 채 남았고, 누군가는 계속 붙들고 있어야 한다.\n\n당신과 서아는 교대로 문을 지킨다. 하루는 아빠가, 하루는 딸이. 교대하는 십 분 동안 둘은 컵라면을 나눠 먹는다. 나쁘지 않다고, 둘 다 거짓말을 한다.' },
   window: { title: '닫지 않은 창문', text: '서아는 혼자 문 안으로 들어갔고, 문은 닫혔다. 세계는 무사하다. 당신도 무사하다.\n\n당신은 서아의 방 창문을 닫지 않는다. 겨울에도 닫지 않는다. 가끔 바람에 공책이 넘어가 마흔여덟 번째 장이 펼쳐진다. 거기에는 문이 아니라, 문 앞에 선 당신이 그려져 있다.' },
@@ -205,8 +209,8 @@ export const URBAN_CHRONICLE = {
     { id: 'q-market', title: '지하의 등불', desc: '을지로 지하 이계시장에서 판정 2회 성공', targetLoc: 'under-market', goal: 2, progress: 0, completed: false, reward: { xp: 80, gold: 80, item: '전술 보급팩' } },
     { id: 'q-records', title: '십 년 전의 기록', desc: '각성자 관리국에서 판정 1회 성공', targetLoc: 'bureau', goal: 1, progress: 0, completed: false, reward: { xp: 90, gold: 100, item: '윤하의 편지' } }
   ],
-  opening: (playerName, cls) =>
-    `밤 열한 시 사십칠 분, 서울 하늘에 금이 갔다.\n\n${playerName}. ${cls.name}. 그리고 스무 살 서아의 아버지. 당신은 오늘도 늦었다. 식탁에는 랩을 씌운 밥그릇이 하나, 쪽지가 하나.\n\n‘아빠, 밥 먹어. 나 잠깐 나갔다 올게.’\n\n글씨가 아직 번질 만큼 젖어 있다. 창밖에서 사이렌이 한꺼번에 울리기 시작한다.`,
+  openingText: OPENING,
+  opening: (playerName, cls) => fillOpening(OPENING, playerName, cls),
   story: {
     acts: ACTS.map(act => ({ ...act, scenes: act.scenes.map(scene => ({ ...scene, choices: scene.choices.map(toChoice) })) })),
     finale: FINALE,

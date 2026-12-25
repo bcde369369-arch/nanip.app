@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.1.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.2.0';
 import {
   getStatMod,
   formatMod,
@@ -7,6 +7,7 @@ import {
   saveWorldState,
   saveCloudLink,
   getStoryStatus,
+  openStoryScene,
   onLocalSaveError,
   clearWorldSave,
   createInitialState,
@@ -28,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.6.1';
+} from './engine.js?v=1.7.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -53,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.0.1';
+} from './ai.js?v=5.1.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -184,6 +185,9 @@ import {
   publishWorldToCloud,
   getCloudUser
 } from './cloud.js?v=1.6.0';
+import { applyScenario } from './core/scenario.js';
+import { loadLiveScenario } from './scenarioStore.js';
+import { createScenarioEditor } from './scenarioEditor.js';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -231,6 +235,21 @@ import {
 } from './clairvoyance.js?v=1.3.5';
 
 let currentWorld = null;
+
+// The official world as visitors get it: the published scenario, or the built-in story
+let liveScenario = { version: 0, scenario: null, connected: null };
+const officialWorlds = () => WORLDS.map(w => (liveScenario.scenario ? applyScenario(w, liveScenario.scenario) : w));
+const scenarioReady = loadLiveScenario(WORLDS[0]).then(live => {
+  liveScenario = live;
+  if (live.scenario && !$('lobbyView').classList.contains('hidden')) renderLobby();
+});
+
+/** A saved game continues with the scenario it was started with. */
+function worldForState(world, state) {
+  if (!world.story) return world;
+  if (state.scenario) return applyScenario(world, state.scenario);
+  return WORLDS.find(w => w.id === world.id) || world;
+}
 let currentState = null;
 let livingWorld10k = null;
 let sim10kTimer = null;
@@ -425,7 +444,7 @@ function renderLobby() {
 
   renderPublishedWorldsSection();
 
-  for (const world of WORLDS) {
+  for (const world of officialWorlds()) {
     const saved = loadWorldSave(world.id);
     const card = document.createElement('article');
     card.className = 'world-card featured';
@@ -435,8 +454,8 @@ function renderLobby() {
           <span class="genre-tag ${world.theme}">${world.genreLabel}</span>
           ${saved ? `<span class="save-badge">저장됨 · Turn ${saved.turn}</span>` : ''}
         </div>
-        <h3>${world.title}</h3>
-        <p class="world-premise">${world.premise}</p>
+        <h3>${escapeHtml(world.title)}</h3>
+        <p class="world-premise">${escapeHtml(world.premise)}</p>
         <div class="world-meta">
           ${(world.tags || []).map(tag => `<span class="meta-chip">${tag}</span>`).join('')}
         </div>
@@ -446,6 +465,7 @@ function renderLobby() {
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
+        ${isAdminAuthenticated() ? '<button class="btn btn-secondary" data-edit-scenario>시나리오 수정</button>' : ''}
       </div>
     `;
     grid.appendChild(card);
@@ -460,11 +480,14 @@ function renderLobby() {
   });
 
   grid.querySelectorAll('[data-new]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const world = WORLDS.find(w => w.id === btn.dataset.new);
+    btn.addEventListener('click', async () => {
+      await scenarioReady;
+      const world = officialWorlds().find(w => w.id === btn.dataset.new);
       if (world) openEntryModal(world);
     });
   });
+
+  grid.querySelector('[data-edit-scenario]')?.addEventListener('click', () => openScenarioEditor());
 }
 
 function renderPublishedWorldsSection() {
@@ -1875,7 +1898,42 @@ function openAdminPage() {
   }
 }
 
+let scenarioEditor = null;
+
+async function mountScenarioEditor() {
+  await scenarioReady;
+  scenarioEditor ||= createScenarioEditor({
+    root: $('scenarioEditor'),
+    world: WORLDS[0],
+    live: liveScenario,
+    toast: showToast,
+    onPublished: live => { liveScenario = live; },
+    onPreview: startScenarioPreview
+  });
+}
+
+function openScenarioEditor() {
+  openAdminPage();
+  $('scenarioPanel').open = true;
+  $('scenarioPanel').scrollIntoView();
+}
+
+// Trial games use their own save, so the writer's real game is never touched
+function startScenarioPreview(scenario, sceneIndex) {
+  const base = WORLDS[0];
+  const world = { ...applyScenario({ ...base, id: `${base.id}-preview` }, scenario), isPreview: true };
+  const cls = world.origins[0].classes[0];
+  const state = createInitialState(world, '', cls, { ...cls.stats });
+  if (sceneIndex > 0) {
+    state.log = [];
+    openStoryScene(state, world, sceneIndex);
+  }
+  enterGame(world, state);
+  showToast('미리 플레이입니다. ‘세계관 로비’를 누르면 편집기로 돌아갑니다.');
+}
+
 function renderAdminDashboard() {
+  mountScenarioEditor();
   const frame = $('roadmapFrame');
   const roadmap = getAdminRoadmap();
   if (frame && frame.srcdoc !== roadmap) frame.srcdoc = roadmap;
@@ -2411,6 +2469,7 @@ function renderStoryStatus(status) {
 
 function renderGame() {
   if (!currentWorld || !currentState) return;
+  currentWorld = worldForState(currentWorld, currentState);
   const w = currentWorld;
   const s = currentState;
 
@@ -2826,7 +2885,12 @@ function escapeHtml(str) {
 
 function initEvents() {
   $('brandBtn').addEventListener('click', () => { stopLivingWorld10kLoop(); renderLobby(); });
-  $('backToLobbyBtn').addEventListener('click', () => { stopLivingWorld10kLoop(); renderLobby(); });
+  $('backToLobbyBtn').addEventListener('click', () => {
+    stopLivingWorld10kLoop();
+    const inPreview = currentWorld?.isPreview && !$('gameView').classList.contains('hidden');
+    if (inPreview) openScenarioEditor();
+    else renderLobby();
+  });
 
   $('toggleSim10kBtn')?.addEventListener('click', () => {
     sim10kRunning = !sim10kRunning;
@@ -4418,6 +4482,7 @@ function initEvents() {
 
   $('adminLogoutBtn').addEventListener('click', () => {
     logoutAdminSession();
+    scenarioEditor?.clearPassword();
     $('roadmapFrame').removeAttribute('srcdoc');
     renderLobby();
     showToast('관리자 로그아웃 완료');

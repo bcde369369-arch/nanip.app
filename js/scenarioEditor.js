@@ -1,0 +1,366 @@
+// Scenario Editor: the admin page form for the official world's story.
+// Edits stay in this browser as a draft until the writer publishes them.
+import { SCENARIO_STATS, applyScenario, checkScenario, extractScenario } from './core/scenario.js';
+import { STORY_PATHS, canReachTrueEnding } from './core/storyArc.js?v=1.1.0';
+import { STAT_DEFS } from './worlds.js?v=5.2.0';
+import { callScenarioApi } from './scenarioStore.js';
+
+const DRAFT_KEY = 'nanip_scenario_draft_v1';
+const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
+const STAT_OPTIONS = SCENARIO_STATS.map(key => [key, STAT_DEFS.find(s => s.key === key).name]);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(child => child !== null));
+  return node;
+}
+
+const button = (label, onclick, className = 'pill-btn') => el('button', { type: 'button', className, onclick }, label);
+const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+
+/**
+ * root: element to fill. world: the built-in world. live: result of loadLiveScenario.
+ * onPreview(scenario, sceneIndex) starts a trial game. onPublished(live) is called with what visitors now get.
+ */
+export function createScenarioEditor({ root, world, live, onPreview, onPublished, toast }) {
+  const liveScenario = () => live.scenario || extractScenario(world);
+  const readDraft = () => {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
+  };
+  const draft = readDraft();
+  let doc = structuredClone(draft?.scenario || liveScenario());
+  let baseVersion = draft?.baseVersion ?? live.version;
+  let dirty = Boolean(draft);
+  let selected = 'intro';
+
+  const outline = el('nav', { className: 'sc-outline', 'aria-label': '시나리오 목차' });
+  const form = el('div', { className: 'sc-form' });
+  const status = el('p', { className: 'field-help' });
+  const problems = el('div', { className: 'sc-problems' });
+  const history = el('div', { className: 'sc-history' });
+  const password = el('input', { type: 'password', autocomplete: 'current-password', id: 'scenarioPassword' });
+  const note = el('input', { type: 'text', maxLength: 60, id: 'scenarioNote', placeholder: '예: 2막 대사 수정' });
+  const publishBtn = button('올리기', publish, 'btn btn-primary');
+
+  root.replaceChildren(
+    status,
+    el('div', { className: 'sc-tools' },
+      button('처음부터 미리 플레이', () => preview(0)),
+      button('수정 취소', discard),
+      button('기본 이야기 불러오기', () => replaceDoc(extractScenario(world), '기본 이야기를 편집기에 불러왔습니다. 올리기 전까지는 반영되지 않습니다.'))),
+    problems,
+    el('div', { className: 'sc-body' }, outline, form),
+    el('div', { className: 'sc-publish' },
+      el('div', { className: 'field' }, el('label', { htmlFor: 'scenarioNote' }, '이번 수정 메모 (선택)'), note),
+      el('div', { className: 'field' }, el('label', { htmlFor: 'scenarioPassword' }, '관리자 비밀번호'), password),
+      publishBtn,
+      button('이전 버전 보기', showHistory)),
+    history
+  );
+
+  function touch() {
+    dirty = true;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ baseVersion, scenario: doc }));
+    } catch {
+      toast('이 브라우저에 수정본을 저장하지 못했습니다. 저장 공간을 확인해 주세요.');
+    }
+    renderStatus();
+  }
+
+  function render() {
+    renderOutline();
+    renderForm();
+    renderStatus();
+  }
+
+  function check() {
+    const result = checkScenario(doc, world);
+    if (!result.errors.length && !canReachTrueEnding(applyScenario(world, result.scenario))) {
+      result.errors.push({ at: 'intro', message: `‘${result.scenario.endings.wayHome.title}’ 결말에 갈 수 있는 길이 없습니다. 인간 선택지를 늘리거나 장면 수를 줄여 주세요.` });
+    }
+    return result;
+  }
+
+  function renderStatus() {
+    const published = live.scenario ? `사이트에는 버전 ${live.version}이 올라가 있습니다. (${formatDate(live.publishedAt)})` : '사이트에는 기본 이야기가 나오고 있습니다.';
+    const connection = live.connected === false ? ' 저장 공간이 연결되지 않아 아직 올릴 수 없습니다. 수정과 미리 플레이는 할 수 있습니다.' : '';
+    status.textContent = `${published}${connection} ${dirty ? '올리지 않은 수정본이 이 브라우저에 있습니다.' : ''}`;
+    const { errors } = check();
+    problems.replaceChildren(...(errors.length
+      ? [el('strong', {}, `올리기 전에 고칠 곳 ${errors.length}개`), ...errors.slice(0, 8).map(e => button(`${describe(e.at)}: ${e.message}`, () => select(e.at), 'sc-problem'))]
+      : []));
+    return errors;
+  }
+
+  function describe(at) {
+    const [kind, a, s] = at.split(':');
+    if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
+    if (kind === 'act') return `${Number(a) + 1}막`;
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말' }[kind];
+  }
+
+  function select(at) {
+    selected = at;
+    renderOutline();
+    renderForm();
+    form.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderOutline() {
+    const item = (at, label, extra = '') => el('button', {
+      type: 'button', className: `sc-item ${extra}`, 'aria-current': String(at === selected), onclick: () => select(at)
+    }, label);
+    outline.replaceChildren(
+      item('intro', '작품 소개와 첫 장면'),
+      ...doc.acts.flatMap((act, a) => [
+        item(`act:${a}`, `${a + 1}막 · ${act.title || '제목 없음'}`, 'sc-act'),
+        ...act.scenes.map((scene, s) => item(`scene:${a}:${s}`, `${s + 1}. ${scene.title || '제목 없음'}`, 'sc-scene'))
+      ]),
+      item('finale', `${doc.acts.length + 1}막 · ${doc.finale.title || '제목 없음'} (마지막)`, 'sc-act'),
+      item('endings', '결말', 'sc-act'),
+      button('+ 새 막', addAct)
+    );
+  }
+
+  // ----- form fields -----
+  function field(label, input, className = '') {
+    input.id ||= `sc-${Math.random().toString(36).slice(2, 9)}`;
+    return el('div', { className: `field ${className}` }, el('label', { htmlFor: input.id }, label), input);
+  }
+  const bind = (target, key, { rows = 0, renames = false } = {}) => el(rows ? 'textarea' : 'input', {
+    value: target[key] || '', ...(rows ? { rows } : { type: 'text' }),
+    oninput: e => { target[key] = e.target.value; touch(); if (renames) renderOutline(); }
+  });
+  const choose = (target, key, options) => el('select', { onchange: e => { target[key] = e.target.value; touch(); } },
+    ...options.map(([value, label]) => el('option', { value, selected: target[key] === value }, label)));
+
+  function placeFields(scene) {
+    return [
+      field('장소', choose(scene, 'loc', world.locations.map(l => [l.id, l.name]))),
+      el('fieldset', { className: 'sc-npcs' }, el('legend', {}, '등장인물'),
+        ...world.npcs.map(npc => el('label', {}, el('input', {
+          type: 'checkbox', checked: scene.npcs.includes(npc.id),
+          onchange: e => { scene.npcs = e.target.checked ? [...scene.npcs, npc.id] : scene.npcs.filter(id => id !== npc.id); touch(); }
+        }), npc.name)))
+    ];
+  }
+
+  function choiceFields(choice, { fixedPath = false, onRemove = null } = {}) {
+    return el('fieldset', { className: 'sc-choice' },
+      el('legend', {}, fixedPath ? STORY_PATHS[choice.path].label : '선택지'),
+      field('선택지 문장', bind(choice, 'text')),
+      el('div', { className: 'sc-row' },
+        fixedPath ? null : field('길', choose(choice, 'path', PATH_OPTIONS)),
+        field('능력치', choose(choice, 'stat', STAT_OPTIONS)),
+        field('난이도', el('input', { type: 'number', min: 8, max: 20, value: choice.dc, oninput: e => { choice.dc = e.target.valueAsNumber; touch(); } }))),
+      ...(fixedPath ? [] : [
+        field('성공했을 때', bind(choice, 'win', { rows: 4 })),
+        field('실패했을 때', bind(choice, 'lose', { rows: 4 })),
+        el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)')
+      ]),
+      onRemove ? button('이 선택지 삭제', onRemove) : null);
+  }
+
+  function renderForm() {
+    const [kind, a, s] = selected.split(':');
+    const act = doc.acts[a];
+    if ((kind === 'act' && !act) || (kind === 'scene' && !act?.scenes[s])) return select('intro');
+    form.replaceChildren(...{
+      intro: () => [
+        el('h3', {}, '작품 소개와 첫 장면'),
+        field('작품 제목', bind(doc, 'title')),
+        field('작품 소개 (메인 화면 카드)', bind(doc, 'premise', { rows: 4 })),
+        field('첫 장면 글', bind(doc, 'opening', { rows: 10 })),
+        el('p', { className: 'field-help' }, '{이름}은 아버지의 이름, {과거}는 고른 직업으로 바뀝니다.')
+      ],
+      act: () => [
+        el('h3', {}, `${Number(a) + 1}막`),
+        field('막 제목', bind(act, 'title', { renames: true })),
+        field('막의 목표 (‘지금 할 일’에 표시)', bind(act, 'goal')),
+        el('div', { className: 'sc-tools' }, button('+ 이 막에 새 장면', () => addScene(Number(a))), button('이 막 삭제', () => removeAct(Number(a))))
+      ],
+      scene: () => {
+        const scene = act.scenes[s];
+        const index = doc.acts.slice(0, a).reduce((sum, x) => sum + x.scenes.length, 0) + Number(s);
+        return [
+          el('h3', {}, `${Number(a) + 1}막 ${Number(s) + 1}장면`),
+          el('div', { className: 'sc-tools' },
+            button('이 장면부터 미리 플레이', () => preview(index)),
+            button('위로', () => moveScene(Number(a), Number(s), -1)),
+            button('아래로', () => moveScene(Number(a), Number(s), 1)),
+            button('장면 삭제', () => removeScene(Number(a), Number(s)))),
+          field('장면 제목', bind(scene, 'title', { renames: true })),
+          field('장면 글', bind(scene, 'text', { rows: 7 })),
+          ...placeFields(scene),
+          ...scene.choices.map((c, i) => choiceFields(c, { onRemove: () => { scene.choices.splice(i, 1); touch(); renderForm(); } })),
+          scene.choices.length < PATH_OPTIONS.length ? button('+ 선택지 추가', () => { scene.choices.push(newChoice(scene)); touch(); renderForm(); }) : ''
+        ];
+      },
+      finale: () => [
+        el('h3', {}, '마지막 막'),
+        el('div', { className: 'sc-tools' }, button('마지막 막 미리 플레이', () => preview(doc.acts.reduce((sum, x) => sum + x.scenes.length, 0)))),
+        field('막 제목', bind(doc.finale, 'title', { renames: true })),
+        field('막의 목표', bind(doc.finale, 'goal')),
+        field('장면 글', bind(doc.finale, 'text', { rows: 7 })),
+        ...placeFields(doc.finale),
+        ...doc.finale.choices.map(c => choiceFields(c, { fixedPath: true }))
+      ],
+      endings: () => [
+        el('h3', {}, '결말'),
+        ...Object.entries(doc.endings).map(([key, ending]) => el('fieldset', { className: 'sc-choice' },
+          el('legend', {}, ENDING_WHEN[key] || key),
+          field('결말 제목', bind(ending, 'title')),
+          field('결말 글', bind(ending, 'text', { rows: 7 })))),
+        field('체력이 다해 쓰러졌을 때의 결말 제목', bind(doc, 'deathTitle'))
+      ]
+    }[kind]());
+  }
+
+  // ----- structure -----
+  function newChoice(scene) {
+    const used = scene.choices.map(c => c.path);
+    const path = PATH_OPTIONS.map(([id]) => id).find(id => !used.includes(id));
+    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false };
+  }
+  function newScene(like) {
+    const scene = { loc: like?.loc || world.locations[0].id, npcs: [], title: '', text: '', choices: [] };
+    for (let i = 0; i < 3; i++) scene.choices.push(newChoice(scene));
+    return scene;
+  }
+  function addAct() {
+    doc.acts.push({ title: '', goal: '', scenes: [newScene()] });
+    touch();
+    select(`act:${doc.acts.length - 1}`);
+  }
+  function removeAct(a) {
+    if (!confirm(`${a + 1}막과 그 안의 장면 ${doc.acts[a].scenes.length}개를 삭제할까요?`)) return;
+    doc.acts.splice(a, 1);
+    touch();
+    select('intro');
+  }
+  function addScene(a) {
+    const { scenes } = doc.acts[a];
+    scenes.push(newScene(scenes.at(-1)));
+    touch();
+    select(`scene:${a}:${scenes.length - 1}`);
+  }
+  function removeScene(a, s) {
+    if (!confirm(`‘${doc.acts[a].scenes[s].title || '제목 없음'}’ 장면을 삭제할까요?`)) return;
+    doc.acts[a].scenes.splice(s, 1);
+    touch();
+    select(`act:${a}`);
+  }
+  function moveScene(a, s, step) {
+    const from = doc.acts[a].scenes;
+    let [toAct, toIndex] = [a, s + step];
+    if (toIndex < 0) { toAct -= 1; toIndex = doc.acts[toAct]?.scenes.length; }
+    else if (toIndex >= from.length) { toAct += 1; toIndex = 0; }
+    if (!doc.acts[toAct]) return;
+    const [scene] = from.splice(s, 1);
+    doc.acts[toAct].scenes.splice(toIndex, 0, scene);
+    touch();
+    select(`scene:${toAct}:${toIndex}`);
+  }
+
+  function replaceDoc(scenario, message) {
+    if (dirty && !confirm('지금 수정 중인 내용이 사라집니다. 계속할까요?')) return;
+    doc = structuredClone(scenario);
+    selected = 'intro';
+    touch();
+    render();
+    toast(message);
+  }
+
+  function discard() {
+    if (!dirty || !confirm('올리지 않은 수정 내용을 모두 버릴까요?')) return;
+    localStorage.removeItem(DRAFT_KEY);
+    doc = structuredClone(liveScenario());
+    baseVersion = live.version;
+    dirty = false;
+    selected = 'intro';
+    render();
+  }
+
+  // ----- preview, publish, history -----
+  function preview(sceneIndex) {
+    const { scenario, errors } = check();
+    if (errors.length) return stopForErrors(errors);
+    onPreview(scenario, sceneIndex);
+  }
+
+  function stopForErrors(errors) {
+    toast(`${describe(errors[0].at)}: ${errors[0].message}`);
+    select(errors[0].at);
+  }
+
+  const secret = () => password.value.normalize('NFKC');
+
+  async function publish() {
+    const { scenario, errors } = check();
+    if (errors.length) return stopForErrors(errors);
+    if (!password.value) { password.focus(); return toast('관리자 비밀번호를 입력해 주세요.'); }
+    if (!confirm('이 시나리오를 모든 방문자에게 올릴까요?')) return;
+    publishBtn.disabled = true;
+    try {
+      const info = await callScenarioApi({ action: 'publish', password: secret(), baseVersion, note: note.value, scenario });
+      live = { ...info, scenario, connected: true };
+      baseVersion = live.version;
+      // Keep anything typed while the upload was running
+      if (JSON.stringify(checkScenario(doc, world).scenario) === JSON.stringify(scenario)) {
+        localStorage.removeItem(DRAFT_KEY);
+        dirty = false;
+      } else touch();
+      note.value = '';
+      history.replaceChildren();
+      renderStatus();
+      onPublished(live);
+      toast(`버전 ${live.version}을 올렸습니다. 모든 방문자에게 보이기까지 1분쯤 걸릴 수 있습니다.`);
+    } catch (err) {
+      if (err.status === 409 && confirm(`다른 곳에서 먼저 버전 ${err.data.version}을 올렸습니다. 그 버전은 이전 버전에 남아 있습니다. 지금 수정본으로 바꿔 올릴 준비를 할까요? 다시 ‘올리기’를 누르면 올라갑니다.`)) {
+        baseVersion = err.data.version;
+        touch();
+      } else toast(err.message);
+    } finally {
+      publishBtn.disabled = false;
+    }
+  }
+
+  async function showHistory() {
+    if (!password.value) { password.focus(); return toast('관리자 비밀번호를 입력해 주세요.'); }
+    try {
+      const { versions } = await callScenarioApi({ action: 'history', password: secret() });
+      history.replaceChildren(el('strong', {}, '이전 버전'), ...(versions.length
+        ? versions.map(v => el('div', { className: 'sc-version' },
+            el('span', {}, `버전 ${v.version} · ${formatDate(v.publishedAt)}${v.note ? ` · ${v.note}` : ''}`),
+            button('편집기로 불러오기', () => loadVersion(v.version))))
+        : [el('p', { className: 'field-help' }, '아직 올린 버전이 없습니다.')]));
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  async function loadVersion(version) {
+    try {
+      const saved = await callScenarioApi({ action: 'version', password: secret(), version });
+      replaceDoc(saved.scenario, `버전 ${version}을 불러왔습니다. ‘올리기’를 누르면 이 버전으로 돌아갑니다.`);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  render();
+  return { clearPassword: () => { password.value = ''; } };
+}
+
+const ENDING_WHEN = {
+  gatekeeper: '천사 선택 · 성공', fallen: '천사 선택 · 실패',
+  abyssFather: '악마 선택 · 성공', contract: '악마 선택 · 실패',
+  wayHome: '인간 선택 · 성공 (유대 60, 세계 안정 40 이상)', twoOfUs: '인간 선택 · 성공 (유대나 안정이 부족할 때)',
+  unfinished: '인간 선택 · 실패', window: '방관 선택 · 성공', darkRoom: '방관 선택 · 실패'
+};

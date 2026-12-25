@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.3.2" />
+  <link rel="stylesheet" href="./styles.css?v=4.4.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -165,6 +165,11 @@
         <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">개발 로드맵 · 100개 과제</summary>
         <button type="button" class="pill-btn" id="roadmapFull">크게 보기</button>
         <iframe id="roadmapFrame" title="난입 개발 로드맵" style="display:block;width:100%;height:75vh;border:0;margin-top:10px"></iframe>
+      </details>
+
+      <details id="scenarioPanel" class="panel" style="margin-bottom:18px">
+        <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">도시괴전기 시나리오 편집</summary>
+        <div id="scenarioEditor" class="sc-editor"></div>
       </details>
 
       <!-- 6 KPI Cards -->
@@ -1340,6 +1345,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.3.4"></script>
+  <script type="module" src="./js/app.js?v=7.4.0"></script>
 </body>
 </html>

@@ -1,0 +1,127 @@
+// Scenario: the part of an authored world that its writer may change from the admin page.
+// No imports, because the Cloudflare function that stores scenarios runs the same checks.
+
+export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
+export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
+export const SCENARIO_LIMITS = {
+  acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
+  title: 60, choiceText: 120, premise: 400, text: 3000, bytes: 600000
+};
+const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
+const PATH_NAMES = { angel: '천사', demon: '악마', human: '인간', watcher: '방관' };
+
+/** {이름} and {과거} stand for the player's name and chosen past. */
+export function fillOpening(text, playerName, cls) {
+  return text.replaceAll('{이름}', () => playerName).replaceAll('{과거}', () => cls.name);
+}
+
+export function extractScenario(world) {
+  const { acts, finale, endings, deathTitle } = world.story;
+  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle });
+}
+
+/** The same world, telling the given scenario. */
+export function applyScenario(world, scenario) {
+  const { title, premise, opening, acts, finale, endings, deathTitle } = scenario;
+  return {
+    ...world,
+    title,
+    premise,
+    openingText: opening,
+    opening: (playerName, cls) => fillOpening(opening, playerName, cls),
+    story: { ...world.story, acts, finale, endings, deathTitle },
+    scenario
+  };
+}
+
+/**
+ * Keeps only known fields and lists what must be fixed before publishing.
+ * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale' or 'endings'.
+ */
+export function checkScenario(input, world) {
+  const errors = [];
+  const fail = (at, message) => errors.push({ at, message });
+  const text = (value, max, at, name) => {
+    const clean = typeof value === 'string' ? value.trim() : '';
+    if (!clean) fail(at, `비어 있는 칸: ${name}`);
+    else if (clean.length > max) fail(at, `${name}: ${max}자까지 쓸 수 있습니다. 지금 ${clean.length}자입니다.`);
+    return clean;
+  };
+  const list = value => (Array.isArray(value) ? value : []);
+  const locations = new Set(world.locations.map(l => l.id));
+  const npcs = new Set(world.npcs.map(n => n.id));
+  const { title: T, text: LONG, choiceText: SHORT, dc: [minDc, maxDc] } = SCENARIO_LIMITS;
+
+  const place = (raw, at) => {
+    if (!locations.has(raw?.loc)) fail(at, '장소를 골라 주세요.');
+    return { loc: raw?.loc, npcs: [...new Set(list(raw?.npcs))].filter(id => npcs.has(id)) };
+  };
+  const choice = (raw, at, label) => {
+    const name = PATH_NAMES[raw?.path] || label;
+    if (!SCENARIO_PATHS.includes(raw?.path)) fail(at, `${label}의 길을 골라 주세요.`);
+    if (!SCENARIO_STATS.includes(raw?.stat)) fail(at, `${name} 선택지의 능력치를 골라 주세요.`);
+    if (!Number.isInteger(raw?.dc) || raw.dc < minDc || raw.dc > maxDc) fail(at, `${name} 선택지의 난이도는 ${minDc}~${maxDc} 사이 숫자여야 합니다.`);
+    return { path: raw?.path, stat: raw?.stat, dc: raw?.dc, text: text(raw?.text, SHORT, at, `${name} 선택지 문장`) };
+  };
+
+  const scenario = {
+    title: text(input?.title, T, 'intro', '작품 제목'),
+    premise: text(input?.premise, SCENARIO_LIMITS.premise, 'intro', '작품 소개'),
+    opening: text(input?.opening, LONG, 'intro', '첫 장면 글')
+  };
+
+  const acts = list(input?.acts);
+  if (!acts.length) fail('intro', '막이 하나 이상 필요합니다.');
+  if (acts.length > SCENARIO_LIMITS.acts) fail('intro', `막은 ${SCENARIO_LIMITS.acts}개까지 만들 수 있습니다.`);
+  scenario.acts = acts.map((act, a) => {
+    const at = `act:${a}`;
+    if (!list(act?.scenes).length) fail(at, '이 막에 장면이 없습니다.');
+    return {
+      title: text(act?.title, T, at, '막 제목'),
+      goal: text(act?.goal, SHORT, at, '막의 목표'),
+      scenes: list(act?.scenes).map((scene, s) => {
+        const here = `scene:${a}:${s}`;
+        const choices = list(scene?.choices);
+        const [min, max] = SCENARIO_LIMITS.choices;
+        if (choices.length < min || choices.length > max) fail(here, `선택지는 ${min}~${max}개여야 합니다.`);
+        if (new Set(choices.map(c => c?.path)).size !== choices.length) fail(here, '한 장면에 같은 길의 선택지가 두 개 있습니다.');
+        return {
+          ...place(scene, here),
+          title: text(scene?.title, T, here, '장면 제목'),
+          text: text(scene?.text, LONG, here, '장면 글'),
+          choices: choices.map((raw, i) => {
+            const c = choice(raw, here, `${i + 1}번 선택지`);
+            const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true };
+          })
+        };
+      })
+    };
+  });
+  const scenes = scenario.acts.flatMap(act => act.scenes);
+  if (scenes.length > SCENARIO_LIMITS.scenes) fail('intro', `장면은 모두 ${SCENARIO_LIMITS.scenes}개까지 만들 수 있습니다.`);
+  for (const path of ['angel', 'demon']) {
+    const count = scenes.filter(s => s.choices.some(c => c.path === path)).length;
+    if (count < AWAKEN_SCENES) fail('intro', `${PATH_NAMES[path]} 선택지가 있는 장면이 ${count}개입니다. ${AWAKEN_SCENES}개 이상이어야 ${PATH_NAMES[path]} 결말에 갈 수 있습니다.`);
+  }
+
+  const finale = input?.finale;
+  const finalChoices = SCENARIO_PATHS.map(path => choice({ ...list(finale?.choices).find(c => c?.path === path), path }, 'finale', PATH_NAMES[path]));
+  scenario.finale = {
+    ...place(finale, 'finale'),
+    title: text(finale?.title, T, 'finale', '막 제목'),
+    goal: text(finale?.goal, SHORT, 'finale', '막의 목표'),
+    text: text(finale?.text, LONG, 'finale', '장면 글'),
+    choices: finalChoices
+  };
+
+  scenario.endings = Object.fromEntries(Object.entries(world.story.endings).map(([key, original]) => {
+    const raw = input?.endings?.[key];
+    return [key, {
+      title: text(raw?.title, T, 'endings', `결말 제목(${original.title})`),
+      text: text(raw?.text, LONG, 'endings', `결말 글(${original.title})`)
+    }];
+  }));
+  scenario.deathTitle = text(input?.deathTitle, T, 'endings', '쓰러졌을 때의 결말 제목');
+  return { scenario, errors };
+}

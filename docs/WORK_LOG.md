@@ -20,13 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: Claude
-- 목표: 로비 제목을 ‘출판된 세계관’으로 바꾸고, 관리자 페이지에 도시괴전기 시나리오 편집기를 만든다.
-- 끝낸 단계: 설계. 편집본은 Cloudflare KV(SCENARIO_KV)에 버전별로 저장하고 functions/api/scenario.js가 올릴 때마다 비밀번호를 확인한다. 진행 중인 게임은 시작할 때의 시나리오를 저장 기록에 담아 끝까지 쓴다. KV가 없으면 코드에 든 이야기로 작동한다.
-- 다음 한 단계: js/core/scenario.js(검사·적용), API, 편집 화면
-- 고치는 파일: js/core/scenario.js, js/core/storyArc.js, js/core/turnPipeline.js, js/scenarioEditor.js, functions/api/scenario.js, js/app.js, index.html, styles.css, sw.js, tests, docs
-- 이후 순서: 조합형 결말(인물·도시의 운명) → 저작권 보호 → 1화부터 난입하기
-- 테스트 상태: 83 / 83 통과
+- 도구: 없음
+- 목표: 없음 (진행 중인 작업 없음)
+- 끝낸 단계:
+- 다음 한 단계:
+- 고치는 파일:
+- 테스트 상태: 91 / 91 통과
 
 ## 인계 기록
 
@@ -40,6 +39,13 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
     - 남은 일:
     - 테스트: 통과 수 / 전체 수, 실패 내용
     - 주의할 점:
+
+### 2026-12-25 · Claude → 다음 도구 (시나리오 편집기)
+- 브랜치: develop, main
+- 끝낸 일: 관리자 페이지에 도시괴전기 시나리오 편집기를 만들었다. 검사는 js/core/scenario.js, 저장 API는 functions/api/scenario.js, 화면은 js/scenarioEditor.js에 있다. 로비 제목은 ‘출판된 세계관’이다.
+- 남은 일: Cloudflare Pages에 KV를 SCENARIO_KV 이름으로 연결해야 올리기가 된다. 순서는 docs/SCENARIO_EDITOR.md에 있다.
+- 테스트: 91 / 91 통과. wrangler 로컬 서버와 로컬 KV로 수정, 미리 플레이, 올리기, 방문자 반영을 확인했다. 실제 KV로는 확인하지 않았다.
+- 주의할 점: js/core/scenario.js와 urbanChronicle.js는 서버 함수도 불러온다. 두 파일에 브라우저 전용 코드를 넣지 않는다. 올린 시나리오가 있으면 코드의 기본 이야기보다 먼저 쓰이므로, 코드의 이야기 글을 고쳐도 사이트에 보이지 않는다.
 
 ### 2026-12-25 · Claude → 다음 도구 (로비 정리)
 - 브랜치: develop, main

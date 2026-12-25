@@ -48,6 +48,12 @@ export function getStoryStatus(world, state) {
   };
 }
 
+/** True from the first scene that has the daughter in it. */
+function hasMetBond(world, storyState) {
+  const first = allScenes(world.story).findIndex(s => s.npcs.includes(world.story.bondNpcId));
+  return storyState.scene >= (first < 0 ? allScenes(world.story).length : first);
+}
+
 function finaleChoices(world, storyState) {
   return world.story.finale.choices.filter(c => !['angel', 'demon'].includes(c.path) || storyState.awakened.includes(c.path));
 }
@@ -175,6 +181,35 @@ export function applyStoryTurn(state, world, verdict) {
   return { deltas, ending: null, sceneText };
 }
 
+/** Plays every mix of successful human and angel choices, the only ones that raise the gauges the best ending needs. */
+export function canReachTrueEnding(world) {
+  const total = allScenes(world.story).length;
+  let reached = new Map([['start', { story: createStoryState(), stats: { ARC: 10, INF: 10 }, npcs: [] }]]);
+  for (let i = 0; i < total; i++) {
+    const next = new Map();
+    for (const state of reached.values()) {
+      for (const choice of getScene(world, state.story).choices) {
+        if (choice.path !== 'human' && choice.path !== 'angel') continue;
+        const after = structuredClone(state);
+        applyStoryTurn(after, world, judgeStoryTurn(world, state, choice.text, choice, null));
+        const { bond, stability, paths } = after.story;
+        next.set(`${bond}|${stability}|${Math.min(AWAKEN_AT, paths.angel)}`, after);
+      }
+    }
+    // A scene without either choice still has to be passed somehow; assume it at the cost of time
+    if (!next.size) {
+      for (const [key, state] of reached) {
+        const after = structuredClone(state);
+        after.story.scene += 1;
+        after.story.stability = clamp(after.story.stability - TURN_DECAY, 0, 100);
+        next.set(key, after);
+      }
+    }
+    reached = next;
+  }
+  return [...reached.values()].some(({ story }) => pickEnding(world, story, 'human', true) === world.story.endings.wayHome);
+}
+
 /** Tells the AI which scene to write and where to stop. */
 export function buildStoryDirective(world, state, actionText, choiceMeta, roll) {
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
@@ -193,7 +228,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     lines.push(verdict.kind === 'scene' && verdict.advances
       ? '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
       : '장면은 아직 끝나지 않았다. 새로운 장소로 옮기거나 사건을 해결하지 마라.');
-    if (verdict.scene.actIndex < 3) lines.push('서아를 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
+    if (!hasMetBond(world, state.story)) lines.push('서아를 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
     lines.push('"isEnding"은 false로 둔다. "choices"는 시스템이 정하므로 빈 배열로 둔다.');
   }
   return lines.join('\n');

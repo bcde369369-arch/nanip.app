@@ -38,7 +38,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.0.1';
+} from './storyArc.js?v=1.1.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -96,13 +96,23 @@ export function createCampaignState(world, playerName, cls, customStats) {
     ]
   };
   if (world.story) {
-    state.story = createStoryState();
-    placeInScene(state, world);
-    state.log.push({ type: 'narrator', turn: 1, text: formatScene(getScene(world, state.story)) });
-    state.choices = buildStoryChoices(world, state);
-    state.currentOmen = storyOmen(world, state);
+    // A game keeps the scenario it began with, so a later edit cannot shift the scenes under it
+    if (world.scenario) state.scenario = structuredClone(world.scenario);
+    openStoryScene(state, world, 0);
   }
   return state;
+}
+
+/** Starts the story at a scene. Used for a new game, and by the editor to try out a later scene. */
+export function openStoryScene(state, world, sceneIndex) {
+  state.story = { ...createStoryState(), scene: sceneIndex };
+  const scene = getScene(world, state.story);
+  // The angel and demon choices of the finale are normally earned on the way
+  if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
+  placeInScene(state, world);
+  state.log.push({ type: 'narrator', turn: 1, text: formatScene(scene) });
+  state.choices = buildStoryChoices(world, state);
+  state.currentOmen = storyOmen(world, state);
 }
 
 function storyOmen(world, state) {
