@@ -1,9 +1,11 @@
 // Cloud Sync: decides when a campaign is pushed, retried or held back. No Firebase or DOM here.
 //
-// state._cloud = { uid, revision, turn, pending }
+// state._cloud = { uid, revision, turn, pending, slot, key }
 //   revision/turn: the last cloud save this copy is known to descend from
 //   pending: ids of pushes whose result we never learned. Copies of the state carry them along,
 //            so if the cloud holds one of these ids, that save is our own and not a conflict.
+//   slot: which separate save this game lives in (absent for the world's main save)
+//   key: identifies one use of a slot, so a slot that was emptied and reused is not mistaken for ours
 
 const RETRY_DELAYS_MS = [5000, 15000, 45000, 120000];
 const PUSH_TIMEOUT_MS = 20000;
@@ -16,17 +18,18 @@ export class CloudSaveError extends Error {
   }
 }
 
-function readSaveId(remote) {
+function readIds(remote) {
   try {
-    return JSON.parse(remote.stateJson)._saveId;
+    return JSON.parse(remote.stateJson);
   } catch {
-    return undefined;
+    return {};
   }
 }
 
 function isOwnSave(link, remote) {
+  if (link.slot && readIds(remote)._slotKey !== link.key) return false;
   if (link.revision === remote.revision) return true;
-  const id = link.pending?.length && remote.revision > link.revision ? readSaveId(remote) : null;
+  const id = link.pending?.length && remote.revision > link.revision ? readIds(remote)._saveId : null;
   return Boolean(id && link.pending.includes(id));
 }
 
@@ -49,7 +52,7 @@ function classify(err) {
 }
 
 /**
- * push(state, saveId) -> Promise<revision>   peek(worldId) -> Promise<{revision, turn, stateJson} | null>
+ * push(state, saveId) -> Promise<revision>   peek(worldId, slot) -> Promise<{revision, turn, stateJson} | null>
  * persist(state): stores state._cloud on this device   onStatus({kind, message, manual})
  */
 export function createCloudSync({
@@ -88,7 +91,7 @@ export function createCloudSync({
     persist(current?._cloud && current.worldId === game.worldId ? current : game);
   }
 
-  async function pushOnce(manual) {
+  async function pushOnce(manual, fallbackLink) {
     const game = getState();
     const uid = getUser().uid;
     const saveId = newId();
@@ -99,7 +102,7 @@ export function createCloudSync({
     report('saving', '', manual);
     try {
       const revision = await withTimeout(push(game, saveId));
-      updateDescendants(game, saveId, () => ({ uid, revision, turn, pending: [] }));
+      updateDescendants(game, saveId, old => ({ ...old, revision, turn, pending: [] }));
       failures = 0;
       if (isLinked(getState())) report('saved', '', manual);
     } catch (err) {
@@ -108,7 +111,7 @@ export function createCloudSync({
         // Definitely not written, so this id can never show up in the cloud
         updateDescendants(game, saveId, old => {
           const pending = old.pending.filter(id => id !== saveId);
-          return old.revision || pending.length ? { ...old, pending } : undefined; // The first save never linked
+          return old.revision || pending.length ? { ...old, pending } : fallbackLink; // The first save never linked
         });
       } else {
         const delay = RETRY_DELAYS_MS[failures++];
@@ -119,7 +122,7 @@ export function createCloudSync({
   }
 
   /** Saves the current game. Only a manual request may link a game to the account for the first time. */
-  function request({ manual = false } = {}) {
+  function request({ manual = false, fallbackLink } = {}) {
     const state = getState();
     if (!state || !getUser()) return Promise.resolve();
     if (state._cloud && !isLinked(state)) {
@@ -133,7 +136,7 @@ export function createCloudSync({
       return running;
     }
     cancelRetry();
-    running = pushOnce(manual).finally(() => {
+    running = pushOnce(manual, fallbackLink).finally(() => {
       running = null;
       if (queued) {
         queued = false;
@@ -141,6 +144,28 @@ export function createCloudSync({
       }
     });
     return running;
+  }
+
+  /** Moves the current game into an empty slot. Its later turns are saved there, not in the old place. */
+  async function saveToSlot(slot) {
+    while (running) await running;
+    const state = getState();
+    if (!state || !getUser()) return;
+    const fallbackLink = state._cloud;
+    if (!fallbackLink || isLinked(state)) {
+      state._cloud = { uid: getUser().uid, revision: 0, pending: [], slot, key: newId() };
+    }
+    await request({ manual: true, fallbackLink });
+  }
+
+  /** Call when a cloud save was deleted, so the game that lived there stops saving to it. */
+  function unlink(slot, key) {
+    const state = getState();
+    if (!isLinked(state) || state._cloud.slot !== slot || state._cloud.key !== key) return;
+    cancelRetry();
+    state._cloud = undefined;
+    persist(state);
+    report('idle');
   }
 
   /** Call after sign-in, on entering a game, and when the network returns. */
@@ -155,7 +180,7 @@ export function createCloudSync({
     const link = state._cloud;
     if (running || link.pending?.length || link.turn !== state.turn) return request();
     try {
-      const remote = await peek(state.worldId);
+      const remote = await peek(state.worldId, link.slot);
       if (getState() !== state || state._cloud !== link || running) return;
       checkCloudRevision(state, link.uid, remote);
       report('saved');
@@ -166,5 +191,5 @@ export function createCloudSync({
     }
   }
 
-  return { request, resume, settled: () => running || Promise.resolve() };
+  return { request, resume, saveToSlot, unlink, settled: () => running || Promise.resolve() };
 }

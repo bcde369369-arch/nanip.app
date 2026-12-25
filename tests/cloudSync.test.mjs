@@ -7,21 +7,24 @@ const tick = () => new Promise(r => setImmediate(r));
 
 // In-memory cloud with the same revision and turn rules as firestore.rules
 function fakeCloud() {
-  const cloud = { doc: null, mode: 'ok', writes: 0 };
+  const cloud = { doc: null, slots: {}, mode: 'ok', writes: 0 };
+  const at = slot => (slot ? cloud.slots[slot] || null : cloud.doc);
   cloud.push = async (state, saveId) => {
     const { _cloud, ...snapshot } = structuredClone(state);
     await tick();
     if (cloud.mode === 'offline') throw Object.assign(new Error('offline'), { code: 'unavailable' });
     if (cloud.mode === 'denied') throw Object.assign(new Error('denied'), { code: 'permission-denied' });
     if (cloud.gate) await cloud.gate;
-    const revision = checkCloudRevision({ turn: snapshot.turn, _cloud }, 'me', cloud.doc);
-    assert.equal(revision, (cloud.doc?.revision || 0) + 1);
-    cloud.doc = { revision, turn: snapshot.turn, stateJson: JSON.stringify({ ...snapshot, _saveId: saveId }) };
+    const remote = at(_cloud.slot);
+    const revision = checkCloudRevision({ turn: snapshot.turn, _cloud }, 'me', remote);
+    assert.equal(revision, (remote?.revision || 0) + 1);
+    const doc = { revision, turn: snapshot.turn, stateJson: JSON.stringify({ ...snapshot, _saveId: saveId, _slotKey: _cloud.key }) };
+    if (_cloud.slot) cloud.slots[_cloud.slot] = doc; else cloud.doc = doc;
     cloud.writes++;
     if (cloud.mode === 'lost-ack') throw Object.assign(new Error('timeout'), { code: 'deadline-exceeded' });
     return revision;
   };
-  cloud.peek = async () => { if (cloud.mode === 'offline') throw new Error('offline'); return cloud.doc; };
+  cloud.peek = async (worldId, slot) => { if (cloud.mode === 'offline') throw new Error('offline'); return at(slot); };
   return cloud;
 }
 
@@ -147,6 +150,63 @@ test('Another account is never written to, and a silent push times out into a re
   assert.equal([...d.timers.values()][0].ms, 20000);
   [...d.timers.values()][0].fn(); await saving;
   assert.equal(d.last(), 'retry');
+});
+
+test('A new game can live in a slot and keeps saving there without touching the main save', async () => {
+  const cloud = fakeCloud(); const d = device(cloud, { worldId: 'w', turn: 9 });
+  await d.sync.request({ manual: true });
+  const main = structuredClone(cloud.doc);
+  d.state = { worldId: 'w', turn: 1 };
+  await d.sync.saveToSlot(2);
+  d.play(); await d.sync.request();
+  assert.deepEqual([d.last(), cloud.slots[2].turn, cloud.slots[2].revision], ['saved', 2, 2]);
+  assert.deepEqual(cloud.doc, main);
+  await d.sync.resume();
+  assert.equal(d.last(), 'saved');
+});
+
+test('A conflicting game moves to a slot, and an occupied slot is never replaced', async () => {
+  const cloud = fakeCloud(); const pc = device(cloud);
+  await pc.sync.request({ manual: true });
+  const laptop = device(cloud, structuredClone(pc.state));
+  pc.play(); await pc.sync.request();
+  laptop.play(); await laptop.sync.request();
+  assert.equal(laptop.last(), 'conflict');
+  await laptop.sync.saveToSlot(1);
+  assert.deepEqual([laptop.last(), cloud.slots[1].turn], ['saved', 2]);
+
+  const kept = structuredClone(cloud.slots[1]); const link = structuredClone(pc.state._cloud);
+  await pc.sync.saveToSlot(1);
+  assert.equal(pc.last(), 'conflict');
+  assert.deepEqual(cloud.slots[1], kept);
+  assert.deepEqual(pc.state._cloud, link); // Goes back to its own save
+  pc.play(); await pc.sync.request();
+  assert.deepEqual([pc.last(), cloud.doc.turn], ['saved', 3]);
+});
+
+test('A slot that was emptied and reused is not overwritten by the game that lived there before', async () => {
+  const cloud = fakeCloud(); const old = device(cloud); const other = device(cloud);
+  await old.sync.saveToSlot(1);
+  delete cloud.slots[1];
+  await other.sync.saveToSlot(1);
+  const kept = structuredClone(cloud.slots[1]);
+  old.play(); await old.sync.request(); // Same slot, same revision number, different game
+  assert.equal(old.last(), 'conflict');
+  assert.deepEqual(cloud.slots[1], kept);
+});
+
+test('A lost reply while storing in a slot recovers, and deleting the slot unlinks the game', async () => {
+  const cloud = fakeCloud(); const d = device(cloud);
+  cloud.mode = 'lost-ack'; await d.sync.saveToSlot(3);
+  cloud.mode = 'ok'; await d.fireRetry();
+  assert.deepEqual([d.last(), cloud.slots[3].revision], ['saved', 2]);
+  d.sync.unlink(2, d.state._cloud.key);
+  assert.ok(d.state._cloud);
+  delete cloud.slots[3];
+  d.sync.unlink(3, d.state._cloud.key);
+  assert.equal(d.state._cloud, undefined);
+  d.play(); await d.sync.request();
+  assert.deepEqual(cloud.slots, {});
 });
 
 test('The cloud link is stored on this device without letting an old tab overwrite progress', () => {
