@@ -22,16 +22,21 @@ This file defines the mandatory development principles for any AI agent or devel
 7. Update `docs/DEVELOPMENT_STATUS.md` and `docs/CHANGELOG.md` after every milestone.
 8. Never claim unimplemented features as completed.
 
-## 4. 도구 간 이어받기 (Antigravity → Codex → Claude)
-한 번에 한 도구만 작업한다. 공유 브랜치는 `develop`이며, 푸시하지 않은 작업은 다음 도구가 볼 수 없다.
+## 4. 도구 간 이어받기 (Antigravity · Codex · Claude)
+토큰이 떨어지면 도구가 예고 없이 멈춘다. **언제 끊겨도 다음 도구가 바로 이어갈 수 있게** 작업한다. 순서는 정해져 있지 않으며, 한 번에 한 도구만 작업한다. 공유 브랜치는 `develop`이다.
 
-**시작할 때**
-1. `git status -sb`로 커밋하지 않은 변경을 확인한다. 있으면 덮어쓰지 말고 사용자에게 알린다.
-2. `git fetch origin develop` 후 최신 `origin/develop`에서 시작한다. 갈라졌으면 강제로 덮어쓰지 않는다.
-3. `docs/WORK_LOG.md`의 최신 인계 기록과 `docs/NEXT_TASK.md`를 읽고, 테스트를 실행해 인계 내용과 맞는지 확인한다.
+**사용자가 "이어받아"라고 하면**
+1. `git status -sb`와 `git diff`로 커밋하지 않은 변경을 본다. 있으면 앞 도구가 끊기며 남긴 작업일 수 있다. 지우거나 되돌리지 않는다. 비밀 키가 없는지 확인하고 `WIP:` 커밋으로 보존한다.
+2. `git fetch origin develop` 후 합친다. 로컬에 새 커밋이 없으면 `git merge --ff-only origin/develop`, 갈라졌으면 `git merge origin/develop`을 쓴다. 강제 푸시와 `reset --hard`는 쓰지 않는다.
+3. `docs/WORK_LOG.md`의 `## 현재 작업`과 최근 커밋을 읽고 테스트를 실행한다. 기록과 코드가 다르면 코드를 믿는다.
+4. 적힌 "다음 한 단계"부터 다시 묻지 않고 이어서 한다. 현재 작업이 비어 있으면 `docs/NEXT_TASK.md`의 첫 항목을 제안한다.
 
-**끝낼 때**
-1. `node --test tests/*.test.mjs`를 실행한다. 실패가 남으면 숨기지 말고 인계 기록에 적는다.
-2. `docs/WORK_LOG.md`의 `## 인계 기록` 바로 아래에 양식대로 기록을 추가하고 `docs/NEXT_TASK.md`를 갱신한다.
-3. 커밋하고 `develop`에 푸시한다. 도구 권한상 자기 브랜치에만 푸시할 수 있으면 인계 기록에 브랜치 이름을 적고, `develop`에 합친 뒤 다음 도구가 시작한다.
-4. `main`은 운영 배포 브랜치이므로 사용자가 배포를 요청할 때만 갱신한다.
+**작업하는 동안**
+1. 코드를 고치기 전에 `## 현재 작업`에 목표와 단계를 적고 커밋해 푸시한다.
+2. 작은 단계 하나가 끝날 때마다 `## 현재 작업`을 갱신하고 코드와 함께 커밋해 `develop`에 푸시한다. 마지막에 몰아서 하지 않는다.
+3. 테스트가 실패하는 중간 상태는 커밋 제목을 `WIP:`로 시작하고 실패 내용을 적는다.
+4. 변경한 파일만 지정해 커밋한다. 키나 토큰은 올리지 않는다.
+
+**작업이 끝나면**
+1. `node --test tests/*.test.mjs`를 실행하고, `## 인계 기록` 맨 위에 결과를 추가하고, `## 현재 작업`을 비우고, `docs/NEXT_TASK.md`를 갱신해 푸시한다.
+2. `main`은 운영 배포 브랜치다. 사용자가 배포를 요청하고 테스트가 모두 통과할 때만 갱신한다. `WIP` 상태는 배포하지 않는다.
