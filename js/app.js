@@ -448,11 +448,13 @@ function toggleViewerAutoScroll() {
 }
 
 // The library (서재), where people write and publish their own works, is closed to visitors for now.
-// Set this to true to open it to everyone. Until then only the signed-in admin sees anything marked library-only.
+// Set this to true to open it to everyone. Until then nobody sees the main-screen buttons (library-front):
+// the admin opens it from the admin page, and is the only one who sees the smaller tools marked library-only.
 const LIBRARY_OPEN = false;
 
 function renderLibraryAccess() {
-  document.body.classList.toggle('library-open', LIBRARY_OPEN || isAdminAuthenticated());
+  document.body.classList.toggle('library-open', LIBRARY_OPEN);
+  document.body.classList.toggle('library-admin', isAdminAuthenticated());
 }
 
 function renderLobby() {
@@ -4674,9 +4676,9 @@ function initEvents() {
   $('viewerToStudioBtn').addEventListener('click', sendViewerBookToStudio);
 
   // 5-Step Library Studio Modal Events
-  $('studioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
-  $('heroStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
-  $('openStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
+  for (const id of ['studioBtn', 'heroStudioBtn', 'openStudioBtn', 'adminStudioBtn']) {
+    $(id).addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
+  }
   $('closeStudioModal').addEventListener('click', closeStudio);
 
   // Hidden Admin Trigger (5 clicks on footer NANIP.APP) + Admin Events
@@ -6548,7 +6550,7 @@ function initEvents() {
     showToast(`🚀 《${worldObj.title}》 작품이 NANIP 서재에 출판되었습니다!`);
   });
 
-  $('importCodeBtn').addEventListener('click', () => {
+  const importWorldCode = () => {
     const code = window.prompt('공유받은 NANIP 출판 코드(NANIP1:...)를 붙여넣으세요:');
     if (!code) return;
     try {
@@ -6559,7 +6561,9 @@ function initEvents() {
     } catch (err) {
       showToast(err.message);
     }
-  });
+  };
+  $('importCodeBtn').addEventListener('click', importWorldCode);
+  $('adminImportCodeBtn').addEventListener('click', importWorldCode);
   $('endingRestartBtn').addEventListener('click', () => {
     clearWorldSave(currentWorld.id);
     openEntryModal(currentWorld);

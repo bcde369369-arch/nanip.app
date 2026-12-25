@@ -4465,6 +4465,7 @@ body.editor-zen-active #studioPrologue {
   margin-bottom: 14px;
 }
 
-body:not(.library-open) .library-only {
+body:not(.library-open) .library-front,
+body:not(.library-open):not(.library-admin) .library-only {
   display: none !important;
 }
