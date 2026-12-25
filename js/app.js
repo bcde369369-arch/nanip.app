@@ -435,7 +435,7 @@ function renderLobby() {
           <span class="genre-tag ${world.theme}">${world.genreLabel}</span>
           ${saved ? `<span class="save-badge">저장됨 · Turn ${saved.turn}</span>` : ''}
         </div>
-        <h2>${world.title}</h2>
+        <h3>${world.title}</h3>
         <p class="world-premise">${world.premise}</p>
         <div class="world-meta">
           ${(world.tags || []).map(tag => `<span class="meta-chip">${tag}</span>`).join('')}
@@ -476,7 +476,7 @@ function renderPublishedWorldsSection() {
   if (customWorlds.length === 0) {
     pubGrid.innerHTML = `
       <article class="world-card" style="grid-column: 1 / -1; text-align:center; padding:32px 24px;">
-        <p class="world-premise" style="margin-bottom:14px;">아직 출판한 세계관이 없습니다. 직접 쓴 소설이나 아이디어를 1분 만에 플레이 가능한 D20 TRPG로 출판해 보세요!</p>
+        <p class="world-premise" style="margin-bottom:14px;">아직 직접 출판한 세계관이 없습니다. 내가 쓴 소설이나 아이디어를 1분 만에 플레이 가능한 D20 TRPG로 출판해 보세요!</p>
         <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
           <button id="emptyStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">✍️ 첫 번째 세계관 집필·출판하기</button>
         </div>

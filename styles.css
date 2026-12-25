@@ -463,12 +463,16 @@ button, input, select, textarea {
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
 }
 
+#worldGrid {
+  margin-bottom: 20px;
+}
+
 .world-card.featured {
   padding: 40px;
   border-color: var(--border-gold);
 }
 
-.world-card.featured h2 {
+.world-card.featured h3 {
   font-family: var(--font-serif);
   font-size: 1.9rem;
   line-height: 1.35;
@@ -2178,7 +2182,7 @@ footer strong {
     padding: 20px;
   }
 
-  .world-card.featured h2 {
+  .world-card.featured h3 {
     font-size: 1.45rem;
   }
 

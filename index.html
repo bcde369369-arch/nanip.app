@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.3.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.3.1" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -68,7 +68,7 @@
           천사와 악마, 사람 사이에서 D20 주사위와 당신의 선택으로 결말을 쓰세요.
         </p>
         <div class="hero-cta-row">
-          <a href="#worldsSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
+          <a href="#publishedSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
           <button id="heroViewerBtn" class="btn btn-secondary" type="button">📖 소설 뷰어 열기</button>
           <button id="heroStudioBtn" class="btn btn-secondary" type="button">📚 내 서재 · 출판</button>
         </div>
@@ -107,10 +107,6 @@
 
     <div class="section-divider"></div>
 
-    <section id="worldsSection" aria-label="대표 작품">
-      <div id="worldGrid" class="world-grid"></div>
-    </section>
-
     <section id="publishedSection">
       <div class="section-head">
         <div>
@@ -122,6 +118,7 @@
           <button id="importCodeBtn" class="btn btn-secondary" type="button">📥 코드로 가져오기</button>
         </div>
       </div>
+      <div id="worldGrid" class="world-grid"></div>
       <div id="publishedWorldGrid" class="world-grid"></div>
     </section>
 
@@ -1343,6 +1340,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.3.2"></script>
+  <script type="module" src="./js/app.js?v=7.3.3"></script>
 </body>
 </html>
