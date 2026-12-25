@@ -1,3 +1,5 @@
+import { roadmap } from '../_lib/roadmap.mjs';
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -23,6 +25,7 @@ export async function onRequestPost(context) {
 
   return Response.json({
     ok: true,
+    roadmap,
     expiresAt: Date.now() + 30 * 60 * 1000
-  });
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

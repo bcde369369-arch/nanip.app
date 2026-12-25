@@ -219,9 +219,10 @@ import {
   exportClairvoyanceCsv,
   clearClairvoyanceData,
   isAdminAuthenticated,
+  getAdminRoadmap,
   logoutAdminSession,
   verifyAdminPassword
-} from './clairvoyance.js?v=1.3.4';
+} from './clairvoyance.js?v=1.3.5';
 
 let currentWorld = null;
 let currentState = null;
@@ -1897,6 +1898,9 @@ function openAdminPage() {
 }
 
 function renderAdminDashboard() {
+  const frame = $('roadmapFrame');
+  const roadmap = getAdminRoadmap();
+  if (frame && frame.srcdoc !== roadmap) frame.srcdoc = roadmap;
   const days = getClairvoyanceRange(adminRangeDays);
   const summary = summarizeClairvoyance(days);
   const publishedCount = loadPublishedWorlds().length;
@@ -2024,6 +2028,7 @@ function renderAdminDashboard() {
   renderAdminEngineRegistry();
 }
 
+const expandedEngines = new Set();
 function renderAdminEngineRegistry() {
   const filtersEl = $('adminEngineFilters');
   const gridEl = $('adminEngineGrid');
@@ -2052,16 +2057,23 @@ function renderAdminEngineRegistry() {
     : NANIP_ENGINES.filter(e => e.category === adminEngineCategory);
 
   gridEl.innerHTML = visible.map(eng => `
-    <div class="engine-card">
-      <div class="engine-card-head">
+    <details class="engine-card" data-engine="${escapeHtml(eng.id)}" ${expandedEngines.has(eng.id) ? "open" : ""}>
+      <summary class="engine-card-head">
         <div class="engine-card-title">${escapeHtml(eng.name)}</div>
         <span class="engine-ver-badge">🟢 ${escapeHtml(eng.version)}</span>
-      </div>
+      </summary>
       <div class="engine-file">${escapeHtml(eng.files.join(' · '))}</div>
       <div class="engine-desc">${escapeHtml(eng.summary)}</div>
       <div class="engine-next-tip"><strong>💡 다음 업데이트 추천:</strong> ${escapeHtml(eng.nextUpdate)}</div>
-    </div>
+    </details>
   `).join('');
+  for (const card of gridEl.querySelectorAll('details')) {
+    card.addEventListener('toggle', () => {
+      if (!card.isConnected) return;
+      if (card.open) expandedEngines.add(card.dataset.engine);
+      else expandedEngines.delete(card.dataset.engine);
+    });
+  }
 }
 
 function toggleReaderHud(force) {
@@ -4400,8 +4412,15 @@ function initEvents() {
     showToast('천리안 로컬 통계를 초기화했습니다.');
   });
 
+  $('roadmapFull').addEventListener('click', () => {
+    const frame = $('roadmapFrame');
+    if (frame.requestFullscreen) frame.requestFullscreen().catch(() => showToast('전체 화면을 사용할 수 없습니다.'));
+    else frame.style.height = frame.style.height === '95vh' ? '75vh' : '95vh';
+  });
+
   $('adminLogoutBtn').addEventListener('click', () => {
     logoutAdminSession();
+    $('roadmapFrame').removeAttribute('srcdoc');
     renderLobby();
     showToast('관리자 로그아웃 완료');
   });

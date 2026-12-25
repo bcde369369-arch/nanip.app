@@ -3,7 +3,7 @@
 
 const STORE_KEY = 'nanip_clairvoyance_days_v1';
 const EVENTS_KEY = 'nanip_clairvoyance_events_v1';
-const ADMIN_SESSION_KEY = 'nanip_admin_session_v2';
+const ADMIN_SESSION_KEY = 'nanip_admin_session_v3';
 
 
 export const TOOL_DEFS = [
@@ -72,6 +72,37 @@ function ensureDayDoc(map, dateKey) {
   return map[dateKey];
 }
 
+const VISIT_KEY = 'nanip_visit_batch_v1';
+const ADMIN_UNTIL = 'nanip_exclude_until_v1';
+function excludeAnalytics() {
+  return isAdminAuthenticated() || Number(localStorage.getItem(ADMIN_UNTIL)) > Date.now();
+}
+
+// Only undo page views from the current tab's recent visit, never older daily totals.
+function forgetAdminVisit() {
+  try {
+    const batch = JSON.parse(sessionStorage.getItem(VISIT_KEY) || 'null');
+    sessionStorage.removeItem(VISIT_KEY);
+    if (!batch || Date.now() - batch.started > 1800000) return;
+    const map = loadDaysMap();
+    for (const {dateKey, device, source, hourKey} of batch.views) {
+      const doc = map[dateKey];
+      if (!doc || !doc.pageviews) continue;
+      doc.pageviews--;
+      for (const [group, key] of [[doc.devices,device],[doc.sources,source],[doc.hourly,hourKey]]) {
+        group[key] = Math.max(0, (group[key] || 0) - 1);
+      }
+      if (!doc.pageviews) {
+        doc.visitors = 0;
+        localStorage.removeItem('nanip_cv_uv_' + dateKey);
+      }
+    }
+    saveDaysMap(map);
+    const events = JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]');
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events.filter(e => e.visitId !== batch.id)));
+  } catch {}
+}
+
 function pushLiveEvent(eventObj) {
   try {
     const list = JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]');
@@ -81,7 +112,7 @@ function pushLiveEvent(eventObj) {
 }
 
 export function trackPageView(path = '/', label = '로비') {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined' || excludeAnalytics()) return;
   const now = new Date();
   const dateKey = getDateKey(now);
   const hourKey = String(now.getHours()).padStart(2, '0');
@@ -103,11 +134,21 @@ export function trackPageView(path = '/', label = '로비') {
   doc.updatedAt = Date.now();
   saveDaysMap(map);
 
-  pushLiveEvent({ path, label, pageType: 'pageview', source, device });
+  let visitId;
+  try {
+    let batch = JSON.parse(sessionStorage.getItem(VISIT_KEY) || 'null');
+    if (!batch || Date.now() - batch.started > 1800000) {
+      batch = { id: crypto.randomUUID(), started: Date.now(), views: [] };
+    }
+    batch.views.push({dateKey, device, source, hourKey});
+    sessionStorage.setItem(VISIT_KEY, JSON.stringify(batch));
+    visitId = batch.id;
+  } catch {}
+  pushLiveEvent({ path, label, pageType: 'pageview', source, device, visitId });
 }
 
 export function trackToolActivity(toolKey, label = '', worldTitle = '') {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined' || excludeAnalytics()) return;
   const dateKey = getDateKey(new Date());
   const map = loadDaysMap();
   const doc = ensureDayDoc(map, dateKey);
@@ -213,6 +254,8 @@ export function exportClairvoyanceCsv(days) {
 
 export function clearClairvoyanceData() {
   if (typeof localStorage === 'undefined') return;
+  sessionStorage.removeItem(VISIT_KEY);
+  localStorage.removeItem('nanip_cv_uv_' + getDateKey());
   localStorage.removeItem(STORE_KEY);
   localStorage.removeItem(EVENTS_KEY);
 }
@@ -229,9 +272,15 @@ export function isAdminAuthenticated() {
   }
 }
 
+export function getAdminRoadmap() {
+  if (!isAdminAuthenticated()) return '';
+  return JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY)).roadmap || '';
+}
+
 export function logoutAdminSession() {
   try {
     sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    localStorage.removeItem(ADMIN_UNTIL);
   } catch {}
 }
 
@@ -246,7 +295,9 @@ export async function verifyAdminPassword(password) {
     if (res.ok) {
       const data = await res.json();
       if (data.ok) {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ expiresAt: data.expiresAt || Date.now() + 1800000 }));
+        sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ roadmap: data.roadmap, expiresAt: data.expiresAt || Date.now() + 1800000 }));
+        forgetAdminVisit();
+        try { localStorage.setItem(ADMIN_UNTIL, String(data.expiresAt || Date.now() + 1800000)); } catch {}
         return { ok: true };
       }
     } else if (res.status === 401) {

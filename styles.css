@@ -3554,6 +3554,15 @@ body.reader-active #viewerView {
   margin-bottom: 14px;
 }
 
+.engine-list > summary, .engine-card-head { cursor:pointer; color:var(--gold); list-style:none; }
+.engine-list summary::-webkit-details-marker { display:none; }
+.engine-list > summary { padding:12px 0; font-weight:700; }
+.engine-list summary::after { content:'＋'; color:var(--gold); margin-left:8px; }
+.engine-list details[open] > summary::after, .engine-list[open] > summary::after { content:'−'; }
+.engine-list .engine-card { display:block; min-width:0; overflow-wrap:anywhere; }
+.engine-card > div { margin-top:8px; }
+.engine-card-title { flex:1; }
+.engine-list .engine-grid { align-items:start; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); }
 .engine-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
