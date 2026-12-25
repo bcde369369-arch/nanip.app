@@ -60,10 +60,30 @@ export function loadWorldSave(worldId) {
   }
 }
 
+let notifyLocalSaveError = () => {};
+export function onLocalSaveError(handler) {
+  notifyLocalSaveError = handler;
+}
+
+/** Returns false when this device could not store the game (for example, storage is full). */
 export function saveWorldState(state) {
-  if (typeof localStorage !== 'undefined') {
+  if (typeof localStorage === 'undefined') return false;
+  try {
     localStorage.setItem(SAVE_PREFIX + state.worldId, JSON.stringify(state));
+    return true;
+  } catch (err) {
+    notifyLocalSaveError(err);
+    return false;
   }
+}
+
+/** Updates only the cloud link of the stored game, so an old tab never overwrites newer progress. */
+export function saveCloudLink(state) {
+  // Keys starting with "_" are the link itself or values the screen derives while rendering
+  const progress = game => JSON.stringify(Object.entries(game).filter(([key]) => !key.startsWith('_')));
+  const stored = loadWorldSave(state.worldId);
+  if (!stored || progress(stored) !== progress(state)) return false;
+  return saveWorldState(state);
 }
 
 export function clearWorldSave(worldId) {

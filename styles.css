@@ -170,6 +170,23 @@ button, input, select, textarea {
   box-shadow: 0 0 8px var(--success);
 }
 
+.pill-btn.cloud-warn {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+}
+
+.cloud-sync-status {
+  margin: 0 0 16px;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.cloud-sync-status.cloud-warn {
+  color: #fcd34d;
+}
+
 /* Container */
 .container {
   max-width: 1180px;

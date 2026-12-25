@@ -1,3 +1,5 @@
+import { checkCloudRevision, CloudSaveError } from './core/cloudSync.js';
+
 // Public Firebase web app identifiers. Firestore rules enforce ownership.
 const cfg = {
   "projectId": "nanip-43895",
@@ -59,33 +61,32 @@ export async function signOutCloud() {
   currentUser = null;
 }
 
-export function checkCloudRevision(state, uid, remote) {
-  const saved = state._cloud;
-  if (remote && (saved?.uid !== uid || saved.revision !== remote.revision || state.turn < remote.turn)) {
-    throw new Error('다른 저장 기록이 있습니다. 덮어쓰지 않았습니다. 클라우드 기록을 먼저 확인하세요.');
-  }
-  if (!remote && saved) throw new Error('원격 원본을 찾지 못했습니다. 로컬 기록을 유지합니다.');
-  return (remote?.revision || 0) + 1;
-}
-
 function campaignRef(uid, worldId) {
   return fsMod.doc(dbInstance, 'users', uid, 'campaigns', worldId);
 }
 
-export async function syncCampaignToCloud(state) {
-  if (!currentUser || !state?.worldId) throw new Error('로그인 후 세계관에 입장해 주세요.');
+/** Writes one save and returns its new revision. saveId lets a later save recognise this one as its own. */
+export async function pushCampaign(state, saveId) {
+  if (!fsMod || !currentUser) throw new Error('클라우드에 연결되지 않았습니다.');
   const uid = currentUser.uid;
   const ref = campaignRef(uid, state.worldId);
-  const { _cloud, ...snapshot } = state;
-  const stateJson = JSON.stringify(snapshot);
-  if (new TextEncoder().encode(stateJson).length > 900000) throw new Error('저장 용량을 초과했습니다. 로컬 기록은 유지됩니다.');
-  const revision = await fsMod.runTransaction(dbInstance, async tx => {
+  const { _cloud: link, ...snapshot } = state;
+  const turn = snapshot.turn;
+  const stateJson = JSON.stringify({ ...snapshot, _saveId: saveId });
+  if (new TextEncoder().encode(stateJson).length >= 900000) {
+    throw new CloudSaveError('rejected', '클라우드 저장 용량을 초과했습니다.');
+  }
+  return fsMod.runTransaction(dbInstance, async tx => {
     const doc = await tx.get(ref);
-    const revision = checkCloudRevision({turn:snapshot.turn, _cloud}, uid, doc.data());
-    tx.set(ref, { revision, turn:snapshot.turn, updatedAt:fsMod.serverTimestamp(), stateJson });
+    const revision = checkCloudRevision({ turn, _cloud: link }, uid, doc.data());
+    tx.set(ref, { revision, turn, updatedAt: fsMod.serverTimestamp(), stateJson });
     return revision;
   });
-  state._cloud = { uid, revision };
+}
+
+export async function peekCampaign(worldId) {
+  const snap = await fsMod.getDocFromServer(campaignRef(currentUser.uid, worldId));
+  return snap.exists() ? snap.data() : null;
 }
 
 export async function loadCampaignFromCloud(worldId) {
@@ -94,12 +95,13 @@ export async function loadCampaignFromCloud(worldId) {
   const snap = await fsMod.getDocFromServer(campaignRef(uid, worldId));
   if (!snap.exists()) return null;
   const data = snap.data();
-  const state = JSON.parse(data.stateJson);
+  const { _saveId, ...state } = JSON.parse(data.stateJson);
   if (currentUser?.uid !== uid || state?.worldId !== worldId || state.turn !== data.turn || !Array.isArray(state.log)) {
     throw new Error('기록을 확인할 수 없습니다.');
   }
-  return { ...state, _cloud:{uid, revision:data.revision} };
+  return { ...state, _cloud: { uid, revision: data.revision, turn: data.turn, pending: [] } };
 }
+
 export async function publishWorldToCloud(worldObj) {
   if (!dbInstance || !fsMod || !currentUser || !worldObj?.id) return false;
   const { opening, ...serializable } = worldObj;

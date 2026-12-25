@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.1.2" />
+  <link rel="stylesheet" href="./styles.css?v=4.1.3" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -1141,6 +1141,7 @@
       <div id="cloudAuthStatus" class="omen-box" style="margin-bottom:16px;">
         현재 로컬 자동 저장 모드로 동작 중입니다.
       </div>
+      <p id="cloudSyncStatus" class="cloud-sync-status hidden" role="status"></p>
       <div id="cloudUserActions" style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
         <button id="googleSignInBtn" class="btn btn-primary" type="button">Google 로그인</button>
         <button id="cloudSaveBtn" class="btn btn-secondary hidden" type="button">현재 게임 저장</button><button id="cloudPullBtn" class="btn btn-secondary hidden" type="button">클라우드 불러오기</button>
@@ -1348,6 +1349,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.2.4"></script>
+  <script type="module" src="./js/app.js?v=7.2.5"></script>
 </body>
 </html>

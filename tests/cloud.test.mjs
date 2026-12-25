@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkCloudRevision } from '../js/cloud.js';
+import { checkCloudRevision } from '../js/core/cloudSync.js';
 
 test('New local campaign may only create an empty slot', () => {
   assert.equal(checkCloudRevision({turn:1}, 'a'),1);
