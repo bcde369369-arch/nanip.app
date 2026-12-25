@@ -5,7 +5,7 @@ export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 3000, fate: 600, extraEndings: 12
+  title: 60, choiceText: 120, premise: 400, text: 3000, fate: 600, extraEndings: 12, links: 40
 };
 const FATE_NAMES = { good: '좋은 쪽', middle: '그대로', bad: '나쁜 쪽' };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
@@ -17,12 +17,14 @@ export function fillOpening(text, playerName, cls) {
 }
 
 export function extractScenario(world) {
-  const { acts, finale, endings, deathTitle, fates, city, extraEndings = [], endingSerial = 0 } = world.story;
-  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle, fates, city, extraEndings, endingSerial });
+  const { acts, finale, endings, deathTitle, fates, city, trueEnding, links = [], extraEndings = [], endingSerial = 0 } = world.story;
+  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial });
 }
 
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
-export function addMissingFates(scenario, world) {
+export function addMissingFates(given, world) {
+  // Written before texts about two characters existed
+  const scenario = given && !given.links ? { ...given, links: structuredClone(world.story.links || []) } : given;
   if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
   const known = world.story.acts.flatMap(act => act.scenes.flatMap(scene => scene.choices)).filter(c => c.fate);
   const filled = structuredClone(scenario);
@@ -35,21 +37,21 @@ export function addMissingFates(scenario, world) {
 /** The same world, telling the given scenario. */
 export function applyScenario(world, given) {
   const scenario = addMissingFates(given, world);
-  const { title, premise, opening, acts, finale, endings, deathTitle, fates, city, extraEndings = [], endingSerial = 0 } = scenario;
+  const { title, premise, opening, acts, finale, endings, deathTitle, fates, city, links, trueEnding = world.story.trueEnding, extraEndings = [], endingSerial = 0 } = scenario;
   return {
     ...world,
     title,
     premise,
     openingText: opening,
     opening: (playerName, cls) => fillOpening(opening, playerName, cls),
-    story: { ...world.story, acts, finale, endings, deathTitle, fates, city, extraEndings, endingSerial },
+    story: { ...world.story, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial },
     scenario
   };
 }
 
 /**
  * Keeps only known fields and lists what must be fixed before publishing.
- * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale', 'endings', 'extras' or 'fates'.
+ * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale', 'endings', 'extras', 'fates' or 'links'.
  */
 export function checkScenario(given, world) {
   const input = addMissingFates(given, world);
@@ -152,12 +154,27 @@ export function checkScenario(given, world) {
   scenario.fates = Object.fromEntries(cast.map(npc => [npc.id, three(input?.fates?.[npc.id], npc.name)]));
   scenario.city = three(input?.city, '서울');
 
+  const links = list(input?.links);
+  if (links.length > SCENARIO_LIMITS.links) fail('links', `이어지는 뒷이야기는 ${SCENARIO_LIMITS.links}개까지 만들 수 있습니다.`);
+  scenario.links = links.map((raw, i) => {
+    const name = `이어지는 뒷이야기 ${i + 1}`;
+    const who = list(raw?.who).map(w => ({ npc: w?.npc, to: w?.to }))
+      .filter(w => cast.some(n => n.id === w.npc) && Object.hasOwn(FATE_NAMES, w.to ?? ''));
+    if (who.length !== 2 || who[0].npc === who[1].npc) fail('links', `${name}: 서로 다른 두 인물을 골라 주세요.`);
+    return { who, text: text(raw?.text, SCENARIO_LIMITS.fate, 'links', name) };
+  });
+
   const gauge = (value, name) => {
     if (value === null || value === undefined) return null;
     if (Number.isInteger(value) && value >= 0 && value <= 100) return value;
     fail('extras', `${name}: 0~100 사이 숫자를 적거나 비워 두세요.`);
     return null;
   };
+  scenario.trueEnding = Object.fromEntries([['bond', '서아와의 유대'], ['stability', '세계 안정']].map(([key, label]) => {
+    const value = input?.trueEnding ? input.trueEnding[key] : world.story.trueEnding[key];
+    if (!Number.isInteger(value) || value < 0 || value > 100) fail('endings', `‘${scenario.endings.wayHome.title}’에 필요한 ${label}: 0~100 사이 숫자를 적어 주세요.`);
+    return [key, value];
+  }));
   const extras = list(input?.extraEndings);
   if (extras.length > SCENARIO_LIMITS.extraEndings) fail('extras', `추가 결말은 ${SCENARIO_LIMITS.extraEndings}개까지 만들 수 있습니다.`);
   scenario.extraEndings = extras.map((raw, i) => {

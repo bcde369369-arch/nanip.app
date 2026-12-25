@@ -1,9 +1,9 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.2.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.3.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.1.0';
-import { STAT_DEFS } from './worlds.js?v=5.4.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.3.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.4.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.2.0';
+import { STAT_DEFS } from './worlds.js?v=5.5.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -105,7 +105,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a, s] = at.split(':');
     if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
     if (kind === 'act') return `${Number(a) + 1}막`;
-    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', extras: '추가 결말', fates: '뒷이야기', engine: '결말 엔진' }[kind];
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', extras: '추가 결말', links: '이어지는 뒷이야기', fates: '뒷이야기', engine: '결말 엔진' }[kind];
   }
 
   function select(at) {
@@ -129,6 +129,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       item('endings', '결말', 'sc-act'),
       item('extras', `추가 결말 ${doc.extraEndings.length}개`, 'sc-act'),
       item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
+      item('links', `이어지는 뒷이야기 ${doc.links.length}개`, 'sc-act'),
       item('engine', '결말 엔진', 'sc-act'),
       button('+ 새 막', addAct)
     );
@@ -248,6 +249,13 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     });
   }
 
+  function whoSelect(who) {
+    const options = cast.flatMap(npc => Object.entries(FATE_LABELS).map(([to, label]) => [`${npc.id}:${to}`, `${npc.name} · ${label}`]));
+    return el('select', {
+      onchange: e => { [who.npc, who.to] = e.target.value.split(':'); touch(); }
+    }, ...options.map(([value, label]) => el('option', { value, selected: value === `${who.npc}:${who.to}` }, label)));
+  }
+
   function countFateChoices(npc, to) {
     return doc.acts.flatMap(act => act.scenes.flatMap(scene => scene.choices)).filter(c => c.fate?.npc === npc && c.fate.to === to).length;
   }
@@ -299,9 +307,14 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       endings: () => [
         el('h3', {}, '결말'),
         ...Object.entries(doc.endings).map(([key, ending]) => el('fieldset', { className: 'sc-choice' },
-          el('legend', {}, ENDING_WHEN[key] || key),
+          el('legend', {}, ENDING_WHEN[key]),
           field('결말 제목', bind(ending, 'title')),
-          field('결말 글', bind(ending, 'text', { rows: 7 })))),
+          field('결말 글', bind(ending, 'text', { rows: 7 })),
+          key !== 'wayHome' ? null : el('div', { className: 'sc-row' },
+            ...[['bond', '필요한 서아와의 유대'], ['stability', '필요한 세계 안정']].map(([name, label]) => field(label, el('input', {
+              type: 'number', min: 0, max: 100, value: doc.trueEnding[name],
+              oninput: e => { doc.trueEnding[name] = e.target.valueAsNumber; touch(); }
+            })))))),
         field('체력이 다해 쓰러졌을 때의 결말 제목', bind(doc, 'deathTitle'))
       ],
       extras: () => [
@@ -321,6 +334,20 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('fieldset', { className: 'sc-choice' },
           el('legend', {}, '서울'),
           ...Object.entries(CITY_WHEN).map(([to, when]) => field(when, bind(doc.city, to, { rows: 3 }))))
+      ],
+      links: () => [
+        el('h3', {}, '이어지는 뒷이야기'),
+        el('p', { className: 'field-help' }, '두 인물의 앞날이 모두 고른 대로 되었을 때만 두 사람의 글 뒤에 이어서 나옵니다. 결말 번호는 바뀌지 않습니다.'),
+        ...doc.links.map((link, i) => el('fieldset', { className: 'sc-choice' },
+          el('legend', {}, `이어지는 뒷이야기 ${i + 1}`),
+          el('div', { className: 'sc-row' }, ...link.who.map((who, n) => field(n ? '그리고' : '앞날', whoSelect(who)))),
+          field('글', bind(link, 'text', { rows: 3 })),
+          button('이 글 삭제', () => { doc.links.splice(i, 1); touch(); render(); }))),
+        doc.links.length < SCENARIO_LIMITS.links ? button('+ 새 글', () => {
+          doc.links.push({ who: cast.slice(0, 2).map(npc => ({ npc: npc.id, to: 'good' })), text: '' });
+          touch();
+          render();
+        }) : ''
       ],
       engine: () => {
         const { scenario, errors } = check();
@@ -356,32 +383,117 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     ];
   }
 
-  let report = { of: '', scenario: null, workers: [], reach: null, plays: null, note: '' };
+  /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
+  function runTask(data, onDone, onProgress = () => {}) {
+    const worker = new Worker(new URL('./endingWorker.js?v=1.2.0', import.meta.url), { type: 'module' });
+    const finish = result => { worker.terminate(); onDone(result); };
+    worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
+    worker.onerror = () => finish(null);
+    worker.postMessage(data);
+    return () => worker.terminate();
+  }
+
+  let report = { of: '', scenario: null, stops: [], reach: null, plays: null, note: '' };
 
   /** Two tasks run side by side. A newer scenario stops the older run. */
   function startReport(scenario, of) {
-    report.workers.forEach(w => w.terminate());
-    const run = { of, scenario, workers: [], reach: null, plays: null, note: '결말을 계산하고 있습니다…' };
+    report.stops.forEach(stop => stop());
+    const run = { of, scenario, stops: [], reach: null, plays: null, note: '결말을 계산하고 있습니다…' };
     report = run;
     const update = () => { if (report === run && selected === 'engine') renderReport(); };
     for (const task of ['reach', 'plays']) {
-      const worker = new Worker(new URL('./endingWorker.js?v=1.1.0', import.meta.url), { type: 'module' });
-      run.workers.push(worker);
-      worker.onmessage = ({ data }) => {
-        if (data.result) {
-          run[task] = data.result;
-          worker.terminate();
-        } else run.note = `가상 플레이 ${data.done} / ${data.total}판`;
+      run.stops.push(runTask({ task, scenario }, result => {
+        if (result) run[task] = result.value;
+        else {
+          run.stops.forEach(stop => stop());
+          run.of = ''; // Opening the panel again retries
+          run.note = '계산하지 못했습니다. 새로고침한 뒤 다시 열어 주세요.';
+        }
         update();
-      };
-      worker.onerror = () => {
-        run.workers.forEach(w => w.terminate());
-        run.of = ''; // Opening the panel again retries
-        run.note = '계산하지 못했습니다. 새로고침한 뒤 다시 열어 주세요.';
-        update();
-      };
-      worker.postMessage({ task, scenario });
+      }, ({ done, total }) => { run.note = `가상 플레이 ${done} / ${total}판`; update(); }));
     }
+  }
+
+  /** Shows under an ending how to get there. */
+  function showRoute(key, box) {
+    if (box.childNodes.length) return box.replaceChildren();
+    const { scenario } = report;
+    box.replaceChildren(el('p', {}, '가는 길을 찾고 있습니다…'));
+    runTask({ task: 'route', scenario, key }, result => {
+      if (!result) return box.replaceChildren(el('p', {}, '찾지 못했습니다. 다시 눌러 주세요.'));
+      const route = result.value;
+      if (!route) return box.replaceChildren(el('p', {}, '모든 장면에서 성공하는 길로는 갈 수 없습니다. 몇몇 장면에서 실패해야 나오거나, 볼 수 없는 결말입니다.'));
+      const { last } = route;
+      box.replaceChildren(
+        el('ol', {}, ...route.steps.map(({ a, s: n, c }) => {
+          const scene = scenario.acts[a].scenes[n];
+          const choice = scene.choices[c];
+          return el('li', {}, `${scene.title} · ${STORY_PATHS[choice.path].label} (난이도 ${choice.dc}): ${choice.text}`);
+        }),
+        route.looks ? el('li', {}, `‘주변을 살펴’를 ${route.looks}번 골라 세계 안정을 낮춘다.`) : null,
+        el('li', {}, `마지막 막 · ${STORY_PATHS[last.path].label}: ${scenario.finale.choices.find(c => c.path === last.path).text} → 판정 ${last.success ? '성공' : '실패'}`)),
+        el('p', { className: 'field-help' }, '여러 길 가운데 하나입니다. 장면의 선택은 모두 성공해야 합니다.'));
+    });
+  }
+
+  let stopTuning = () => {};
+
+  /** Lets the writer ask for a share and shows what to change for it. */
+  function tuneFields(tested, plays) {
+    stopTuning();
+    const { scenario } = report;
+    const endings = allEndings(tested);
+    const rarest = Object.keys(endings).sort((x, y) => plays.endings[x] - plays.endings[y])[0];
+    const pick = el('select', {}, ...Object.entries(endings).map(([key, e]) => el('option', { value: key, selected: key === rarest }, e.title)));
+    const goal = el('input', { type: 'number', min: 1, max: 60, value: 4 });
+    const box = el('div', { className: 'sc-tune', 'aria-live': 'polite' });
+    const asPercent = share => (share < 0.01 ? '1% 미만' : `약 ${Math.round(share * 100)}%`);
+    const where = change => {
+      if (change.gauge) {
+        const label = /bond/i.test(change.gauge) ? '서아와의 유대' : '세계 안정';
+        const limit = change.gauge.startsWith('max') ? '최대' : '최소';
+        return `${'e' in change ? `추가 결말 ${change.e + 1}` : `‘${scenario.endings.wayHome.title}’`}의 ${label} ${limit}`;
+      }
+      return 'a' in change
+        ? `${describe(`scene:${change.a}:${change.s}`)} ${STORY_PATHS[scenario.acts[change.a].scenes[change.s].choices[change.c].path].label} 난이도`
+        : `마지막 막 ${STORY_PATHS[scenario.finale.choices[change.c].path].label} 난이도`;
+    };
+    const start = button('방법 찾기', () => {
+      const target = goal.valueAsNumber;
+      if (!(target >= 1 && target <= 60)) return toast('확률은 1~60 사이 숫자로 적어 주세요.');
+      stopTuning();
+      start.disabled = true;
+      const note = el('p', {}, '방법을 찾고 있습니다…');
+      box.replaceChildren(note);
+      const stop = runTask({ task: 'tune', scenario, key: pick.value, target: target / 100 }, result => {
+        start.disabled = false;
+        if (!result) return box.replaceChildren(el('p', {}, '찾지 못했습니다. 다시 눌러 주세요.'));
+        const { before, after, reached, changes, scenario: tuned } = result.value;
+        if (!changes.length) {
+          return box.replaceChildren(el('p', {}, reached
+            ? `이미 목표에 가깝습니다. (${asPercent(before)})`
+            : `지금은 ${asPercent(before)}이고, 난이도로는 더 가까워지지 않습니다. 장면이나 결말의 조건을 바꿔 보세요.`));
+        }
+        box.replaceChildren(
+          el('p', {}, el('b', {}, `${asPercent(before)} → ${asPercent(after)}`),
+            reached ? ` 다음 ${changes.length}곳을 바꾸면 됩니다.` : ' 난이도로는 여기까지가 가장 가깝습니다. 더 바꾸려면 장면을 고쳐야 합니다.'),
+          el('ul', {}, ...changes.map(change => el('li', {}, `${where(change)} ${change.from} → ${change.to}`))),
+          el('p', { className: 'field-help' }, '다른 결말의 확률도 함께 달라집니다. 적용하면 전체를 다시 계산합니다.'),
+          button('이대로 적용', () => {
+            doc = load(tuned);
+            touch();
+            toast('바꾼 값을 적용했습니다. 올리기 전까지는 사이트에 반영되지 않습니다.');
+            render();
+          }));
+      }, ({ done, total }) => { note.textContent = `방법을 찾고 있습니다… ${Math.round((done / total) * 100)}%`; });
+      stopTuning = () => { stop(); start.disabled = false; };
+    });
+    return [
+      el('strong', {}, '확률 맞춤'),
+      el('div', { className: 'sc-row' }, field('결말', pick), field('원하는 확률 (%)', goal)),
+      start,
+      box
+    ];
   }
 
   const reportBox = el('div', { className: 'sc-report', 'aria-live': 'polite' });
@@ -399,21 +511,27 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const tested = applyScenario(world, scenario);
     const advice = adviseScenario(tested, reach, plays);
     const percent = n => (!n ? '거의 없음' : n < plays.runs * 0.01 ? '1% 미만' : `${Math.round((n / plays.runs) * 100)}%`);
-    const bar = (label, n) => el('div', { className: 'sc-bar' },
-      el('span', {}, label), el('meter', { min: 0, max: plays.runs, value: n, 'aria-label': label }), el('b', {}, percent(n)));
+    const bar = (label, n, head = el('span', {}, label)) => el('div', { className: 'sc-bar' },
+      head, el('meter', { min: 0, max: plays.runs, value: n, 'aria-label': label }), el('b', {}, percent(n)));
     reportBox.replaceChildren(
       el('p', {}, el('b', {}, `가능한 결말 조합 ${reach.exact ? '' : '최소 '}${reach.combinations.toLocaleString('ko-KR')}가지`),
         ` (가장 많을 때 ${possibleCombinations(tested).toLocaleString('ko-KR')}가지)`),
       el('strong', {}, advice.length ? `살펴볼 곳 ${advice.length}개` : '모든 결말과 뒷이야기를 볼 수 있습니다.'),
       ...advice.map(x => button(`${describe(x.at)}: ${x.message}`, () => select(x.at), 'sc-problem')),
       el('strong', {}, '큰 결말이 나올 확률'),
-      ...Object.entries(allEndings(tested)).sort(([x], [y]) => plays.endings[y] - plays.endings[x]).map(([key, e]) => bar(e.title, plays.endings[key])),
+      el('p', { className: 'field-help' }, '결말 이름을 누르면 그 결말까지 가는 길이 나옵니다.'),
+      ...Object.entries(allEndings(tested)).sort(([x], [y]) => plays.endings[y] - plays.endings[x]).flatMap(([key, e]) => {
+        const box = el('div', { className: 'sc-route', 'aria-live': 'polite' });
+        return [bar(e.title, plays.endings[key], button(e.title, () => showRoute(key, box), 'sc-problem')), box];
+      }),
       bar(scenario.deathTitle, plays.died),
+      ...tuneFields(tested, plays),
       el('strong', {}, '인물과 서울의 앞날'),
       el('table', {},
         el('tr', {}, el('th', {}, ''), ...Object.values(FATE_LABELS).map(label => el('th', {}, label))),
         ...cast.map(npc => el('tr', {}, el('th', {}, npc.name), ...Object.keys(FATE_LABELS).map(to => el('td', {}, percent(plays.fates[`${npc.id}:${to}`]))))),
         el('tr', {}, el('th', {}, '서울 (안정 50 이상 / 25~49 / 25 미만)'), ...Object.keys(CITY_WHEN).map(to => el('td', {}, percent(plays.cities[to]))))),
+      el('p', {}, `이어지는 뒷이야기가 하나라도 나올 확률 ${percent(plays.linked)}`),
       el('p', { className: 'field-help' }, `가상 플레이 ${plays.runs}판의 결과이고, 한 판은 평균 ${Math.round(plays.averageTurns)}턴입니다. 한 가지 길을 좋아하는 사람과 아무렇게나 고르는 사람을 섞었습니다. 쉬거나 물건을 쓰지 않는다고 보아 실제 플레이와는 조금 다를 수 있습니다.`)
     );
   }
@@ -589,6 +707,6 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 const ENDING_WHEN = {
   gatekeeper: '천사 선택 · 성공', fallen: '천사 선택 · 실패',
   abyssFather: '악마 선택 · 성공', contract: '악마 선택 · 실패',
-  wayHome: '인간 선택 · 성공 (유대 60, 세계 안정 40 이상)', twoOfUs: '인간 선택 · 성공 (유대나 안정이 부족할 때)',
+  wayHome: '인간 선택 · 성공 (유대와 안정이 충분할 때)', twoOfUs: '인간 선택 · 성공 (유대나 안정이 부족할 때)',
   unfinished: '인간 선택 · 실패', window: '방관 선택 · 성공', darkRoom: '방관 선택 · 실패'
 };

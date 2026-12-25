@@ -14,7 +14,11 @@ const START = { stability: 70, bond: 40 };
 const TURN_DECAY = 1; // The gates widen every turn
 const AWAKEN_AT = 3;
 const MAX_TRIES = 2; // A failed scene can be tried once more, then the story moves on
-const TRUE_ENDING = { bond: 60, stability: 40 };
+/** Which last choice leads to each built-in ending. */
+export const ENDING_PATHS = {
+  gatekeeper: 'angel', fallen: 'angel', abyssFather: 'demon', contract: 'demon',
+  wayHome: 'human', twoOfUs: 'human', unfinished: 'human', window: 'watcher', darkRoom: 'watcher'
+};
 
 export const FATES = ['good', 'middle', 'bad'];
 export const CITY_STATES = ['good', 'middle', 'bad'];
@@ -100,15 +104,16 @@ export function fitsLastMoment({ when }, { bond, stability }, path, success) {
 function pickEndingKey(world, storyState, path, success) {
   const extra = (world.story.extraEndings || []).find(e => fitsLastMoment(e, storyState, path, success)
     && Object.entries(e.when.fates).every(([npc, to]) => (storyState.fates?.[npc]?.to || 'middle') === to));
-  return extra ? extraEndingKey(extra) : defaultEndingKey(storyState, path, success);
+  return extra ? extraEndingKey(extra) : defaultEndingKey(world, storyState, path, success);
 }
 
-function defaultEndingKey(storyState, path, success) {
+function defaultEndingKey(world, storyState, path, success) {
   if (path === 'angel') return success ? 'gatekeeper' : 'fallen';
   if (path === 'demon') return success ? 'abyssFather' : 'contract';
   if (path === 'watcher') return success ? 'window' : 'darkRoom';
   if (!success) return 'unfinished';
-  return storyState.bond >= TRUE_ENDING.bond && storyState.stability >= TRUE_ENDING.stability ? 'wayHome' : 'twoOfUs';
+  const needed = world.story.trueEnding;
+  return storyState.bond >= needed.bond && storyState.stability >= needed.stability ? 'wayHome' : 'twoOfUs';
 }
 
 /** Everyone whose life after the story depends on the player's choices. */
@@ -137,11 +142,18 @@ export function getStoryEpilogue(world, state) {
   let index = ending.no ? Object.keys(world.story.endings).length + ending.no - 1 : Object.keys(world.story.endings).indexOf(key);
   for (const { to } of cast) index = index * FATES.length + FATES.indexOf(to);
   index = index * CITY_STATES.length + CITY_STATES.indexOf(city);
-  return { key, title: ending.title, number: index + 1, cast, city: { to: city, text: world.story.city[city] } };
+  const links = (world.story.links || []).flatMap(({ who, text }, i) =>
+    (who.every(({ npc, to }) => cast.find(c => c.id === npc).to === to) ? [{ index: i, who: who.map(w => w.npc), text }] : []));
+  return { key, title: ending.title, number: index + 1, cast, links, city: { to: city, text: world.story.city[city] } };
 }
 
-function formatEpilogue({ cast, city }) {
-  return `── 그 뒤의 이야기 ──\n\n${[city.text, ...cast.map(c => c.text)].join('\n\n')}`;
+/** A text about two characters follows the later of their own texts. */
+function formatEpilogue({ cast, city, links }) {
+  const told = cast.flatMap((c, i) => {
+    const known = cast.slice(0, i + 1).map(x => x.id);
+    return [c.text, ...links.filter(link => link.who.includes(c.id) && link.who.every(id => known.includes(id))).map(link => link.text)];
+  });
+  return `── 그 뒤의 이야기 ──\n\n${[city.text, ...told].join('\n\n')}`;
 }
 
 /** Works out what this turn means for the story without changing anything. */
@@ -277,7 +289,7 @@ export function canReachTrueEnding(world) {
     }
     reached = next;
   }
-  return [...reached.values()].some(({ story }) => defaultEndingKey(story, 'human', true) === 'wayHome');
+  return [...reached.values()].some(({ story }) => defaultEndingKey(world, story, 'human', true) === 'wayHome');
 }
 
 /** Tells the AI which scene to write and where to stop. */

@@ -4414,3 +4414,28 @@ body.editor-zen-active #studioPrologue {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   text-align: left;
 }
+
+.sc-bar .sc-problem {
+  text-align: left;
+}
+
+.sc-route:empty {
+  display: none;
+}
+
+.sc-route,
+.sc-tune {
+  color: var(--text-soft);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.sc-route ol,
+.sc-tune ul {
+  margin: 0 0 6px;
+  padding-left: 22px;
+}
+
+.sc-tune b {
+  color: var(--text);
+}

@@ -64,6 +64,13 @@ test('The count stays right with added endings, including ones that ask for a lo
   }
 });
 
+test('Endings that need a low bond or stability are counted in full', async () => {
+  for (const trueEnding of [{ bond: 45, stability: 40 }, { bond: 41, stability: 62 }, { bond: 0, stability: 0 }]) {
+    const w = applyScenario(world, short(s => { s.acts[0].scenes.length = 2; s.acts[1].scenes.length = 2; s.trueEnding = trueEnding; }));
+    assert.equal(findReachable(w).combinations, await countSlowly(w), JSON.stringify(trueEnding));
+  }
+});
+
 test('Every ending, fate and city state of the built-in story can be reached', () => {
   const reach = findReachable(world);
   assert.equal(reach.exact, true);

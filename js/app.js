@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.4.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.5.0';
 import {
   getStatMod,
   formatMod,
@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.9.0';
+} from './engine.js?v=1.10.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.3.0';
+} from './ai.js?v=5.4.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -188,11 +188,11 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.2.0';
-import { getStoryEpilogue } from './core/storyArc.js?v=1.3.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.1.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.3.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.4.0';
+import { applyScenario } from './core/scenario.js?v=1.3.0';
+import { getStoryEpilogue } from './core/storyArc.js?v=1.4.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.2.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.4.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.5.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,

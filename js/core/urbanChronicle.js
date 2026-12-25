@@ -1,6 +1,6 @@
 // 도시괴전기: the official world. Pure data. js/core/storyArc.js runs it.
 
-import { fillOpening } from './scenario.js?v=1.2.0';
+import { fillOpening } from './scenario.js?v=1.3.0';
 
 const OPENING = `밤 열한 시 사십칠 분, 서울 하늘에 금이 갔다.\n\n{이름}. {과거}. 그리고 스무 살 서아의 아버지. 당신은 오늘도 늦었다. 식탁에는 랩을 씌운 밥그릇이 하나, 쪽지가 하나.\n\n‘아빠, 밥 먹어. 나 잠깐 나갔다 올게.’\n\n글씨가 아직 번질 만큼 젖어 있다. 창밖에서 사이렌이 한꺼번에 울리기 시작한다.`;
 
@@ -207,6 +207,19 @@ const FATES = {
   }
 };
 
+// Added when both lives turned out this way: [npc:fate, npc:fate, text]
+const LINKS = [
+  ['taekang:good', 'dohyun:good', '곽도현이 내놓은 기록에는 십 년 전 사라진 사람들의 이름이 모두 있었다. 윤태강은 그 종이를 명단 옆에 나란히 놓았다. 동생의 이름이 두 번 적혀 있다. 그날 밤 그는 처음으로 책상에 엎드려 울었다.'],
+  ['taekang:good', 'jeokgak:middle', '산에 물그릇을 놓아둔 사람은 윤태강이다. 그는 그 일도 명단에 적었다. ‘적각. 새끼를 찾는 중.’ 이름 옆은 아직 비어 있다.'],
+  ['taekang:bad', 'liena:bad', '리에나가 떠나던 날 윤태강은 길 건너에 서 있었다. 서로를 알아보았지만 둘 다 부르지 않았다. 신호가 세 번 바뀌는 동안 아무도 건너지 않았다.'],
+  ['mujin:good', 'liena:good', '청운문의 아이들은 수업이 끝나면 리에나의 병원으로 달려간다. 붕대를 나르고 그 값으로 은귀족의 자장가를 배운다. 백무진은 그 노래에 맞춰 호흡을 고르라고 가르친다.'],
+  ['mujin:good', 'jeokgak:good', '밤 수련이 있는 날이면 청운문의 아이들은 남산 쪽으로 귀를 기울인다. 두 울음의 간격이 들숨과 날숨에 꼭 맞는다고 한다. 백무진은 그것에 이름을 붙이려다 그만두었다.'],
+  ['mujin:bad', 'jeokgak:bad', '서울을 떠나기 전 백무진은 남산에 올라 붉은 뿔 앞에 술을 따랐다. “그대도 누군가를 찾고 있었구려.” 그는 절을 두 번 하고, 올라올 때보다 천천히 내려갔다.'],
+  ['liena:good', 'belok:good', '벨로크는 아침마다 리에나의 병원 대기실에 차 한 주전자를 두고 간다. 외상이라고 말하지만 장부의 그 쪽은 비어 있다. 리에나는 빈 주전자에 약초를 넣어 돌려보낸다.'],
+  ['dohyun:bad', 'belok:bad', '곽도현의 결재 서류와 벨로크의 계약서는 글씨 크기가 똑같다. 두 사람은 만난 적이 없다고 한다. 벨로크는 거짓말을 하지 않지만, 아무도 그에게 묻지 않았다.'],
+  ['serael:good', 'belok:good', '세라엘이 벨로크의 찻집에 앉아 이름을 물었다. 벨로크가 되물었다. “그러는 손님은요?” 천상과 심연이 한 탁자에 마주 앉은 것은 처음이었다. 차가 식을 때까지 둘 다 일어나지 않았다.']
+].map(([a, b, text]) => ({ who: [a, b].map(x => { const [npc, to] = x.split(':'); return { npc, to }; }), text }));
+
 const CITY = {
   good: '서울은 버텼다. 무너진 건물보다 불이 켜진 창이 많다. 버스가 다시 다니고, 정류장마다 누군가 적어 둔 안부가 붙어 있다. 대답이 적힌 쪽지도 있다.',
   middle: '서울은 반쯤 남았다. 지도에는 갈 수 없는 동네가 회색으로 칠해져 있다. 사람들은 돌아가는 길을 새로 외우고, 회색 동네의 이름을 아직 옛날처럼 부른다.',
@@ -266,6 +279,8 @@ export const URBAN_CHRONICLE = {
     endings: ENDINGS,
     fates: FATES,
     city: CITY,
+    links: LINKS,
+    trueEnding: { bond: 60, stability: 40 }, // What the family's best ending asks for
     bondNpcId: 'seoa',
     deathTitle: '돌아오지 못한 아버지'
   }
