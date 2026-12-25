@@ -36,6 +36,7 @@ service cloud.firestore {
       match /versions/{number} {
         allow read: if scenarioAdmin();
         allow create: if scenarioAdmin() && validScenario() && number == string(request.resource.data.version);
+        allow delete: if scenarioAdmin() && number != string(get(/databases/$(database)/documents/worlds/$(id)).data.version);
       }
     }
     match /publishedWorlds/{id} {

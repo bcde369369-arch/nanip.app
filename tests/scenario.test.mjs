@@ -89,6 +89,18 @@ test('Visitors get the published scenario, then the last one seen when offline, 
   assert.equal((await loadLiveScenario(world, offline)).scenario.title, '셋째');
   assert.deepEqual(await loadLiveScenario(world, async () => documentOf(4, { title: '망가짐' })), { version: 4, scenario: null });
 
+  // Taken down: the built-in story comes back, also for someone who saw the published one and is now offline
+  assert.deepEqual(await loadLiveScenario(world, async () => documentOf(5, null)), { version: 5, scenario: null });
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+
   assert.deepEqual(await loadLiveScenario(world, async () => null), { version: 0, scenario: null });
   assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+});
+
+test('The delete rule shown in the editor is the one in the rules file and the guide', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { DELETE_RULE } = await import('../js/scenarioEditor.js');
+  for (const file of ['firestore.rules', 'docs/SCENARIO_EDITOR.md']) {
+    assert.ok((await readFile(new URL(`../${file}`, import.meta.url), 'utf8')).includes(DELETE_RULE), file);
+  }
 });

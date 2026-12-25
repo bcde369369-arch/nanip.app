@@ -4468,6 +4468,20 @@ body.editor-zen-active .studio-modal {
   margin: 0;
 }
 
+.sc-danger {
+  color: #fda4af;
+  justify-self: start;
+}
+
+.sc-history .sc-check {
+  flex-wrap: wrap;
+}
+
+.sc-history .sc-check > :not(button) {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
 .sc-version {
   display: flex;
   flex-wrap: wrap;

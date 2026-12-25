@@ -24,7 +24,7 @@ export function parseScenarioDocument({ fields }) {
   };
 }
 
-/** fetchDocument returns the REST document, or null when nothing was published. scenario is null for the built-in story. */
+/** fetchDocument returns the REST document, or null when nothing was published. scenario is null for the built-in story, also after a take-down. */
 export async function loadLiveScenario(world, fetchDocument) {
   try {
     const document = await fetchDocument(world.id);
@@ -33,6 +33,7 @@ export async function loadLiveScenario(world, fetchDocument) {
       return { version: 0, scenario: null };
     }
     const live = parseScenarioDocument(document);
+    if (!live.scenario) localStorage.removeItem(CACHE_KEY); // Taken down
     if (!usable(live, world)) return { version: live.version, scenario: null };
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(live)); } catch {}
     return live;

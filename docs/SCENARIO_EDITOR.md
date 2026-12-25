@@ -1,6 +1,6 @@
 # 도시괴전기 시나리오 편집기
 
-시나리오는 Firebase 프로젝트 nanip-43895의 Firestore에 저장한다. worlds/urban-chronicle이 방문자가 보는 이야기이고, 그 아래 versions에 올린 버전이 모두 남는다.
+시나리오는 Firebase 프로젝트 nanip-43895의 Firestore에 저장한다. worlds/urban-chronicle이 방문자가 보는 이야기이고, 그 아래 versions에 올린 버전이 남는다.
 
 ## 처음 한 번: 보안 규칙 추가
 1. Firebase 콘솔에서 nanip-43895 프로젝트의 Firestore Database → 규칙을 연다.
@@ -27,6 +27,7 @@
       match /versions/{number} {
         allow read: if scenarioAdmin();
         allow create: if scenarioAdmin() && validScenario() && number == string(request.resource.data.version);
+        allow delete: if scenarioAdmin() && number != string(get(/databases/$(database)/documents/worlds/$(id)).data.version);
       }
     }
 ```
@@ -44,6 +45,10 @@ admins는 콘솔에서만 바꿀 수 있다. 등록된 계정은 시나리오를
 2. 미리 플레이로 확인한다. 미리 플레이는 원래 게임 기록을 건드리지 않는다.
 3. 올리기를 누르면 사이트를 새로 여는 방문자부터 보인다.
 4. 되돌리려면 이전 버전 보기에서 버전을 불러와 다시 올린다.
+5. 사이트에서 내리기를 누르면 새로 난입하는 사람은 기본 이야기를 본다. 내린 시나리오는 이전 버전에 남는다. (worlds 문서의 scenarioJson을 "null"로 바꾸며 versions에는 기록을 만들지 않아 버전 번호가 하나 건너뛴다.)
+6. 이전 버전 보기의 삭제는 그 버전을 완전히 지운다. 지금 사이트에 나오는 버전은 규칙에서도 지울 수 없다.
+
+삭제 규칙을 나중에 넣는 경우: `match /versions/{number}` 안의 `allow create` 줄 바로 아래에 `allow delete`로 시작하는 줄만 더하고 게시한다.
 
 진행 중인 게임은 시작할 때의 시나리오로 끝까지 이어진다. 새로 난입하면 새 시나리오가 나온다.
 

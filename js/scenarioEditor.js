@@ -53,6 +53,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   const account = el('div', { className: 'sc-account' });
   const note = el('input', { type: 'text', maxLength: 60, id: 'scenarioNote', placeholder: '예: 2막 대사 수정' });
   const publishBtn = button('올리기', publish, 'btn btn-primary');
+  const takeDownBtn = button('사이트에서 내리기', takeDown, 'pill-btn sc-danger');
 
   root.replaceChildren(
     status,
@@ -66,7 +67,8 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     el('div', { className: 'sc-publish' },
       el('div', { className: 'field' }, el('label', { htmlFor: 'scenarioNote' }, '이번 수정 메모 (선택)'), note),
       publishBtn,
-      button('이전 버전 보기', showHistory)),
+      button('이전 버전 보기', showHistory),
+      takeDownBtn),
     account,
     history
   );
@@ -96,8 +98,9 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   }
 
   function renderStatus() {
-    const published = live.scenario ? `사이트에는 버전 ${live.version}이 올라가 있습니다. (${formatDate(live.publishedAt)})` : '사이트에는 기본 이야기가 나오고 있습니다.';
+    const published = live.scenario ? `사이트에는 버전 ${live.version} 시나리오가 올라가 있습니다. (${formatDate(live.publishedAt)})` : '사이트에는 기본 이야기가 나오고 있습니다.';
     status.textContent = `${published} ${dirty ? '올리지 않은 수정본이 이 브라우저에 있습니다.' : ''}`;
+    takeDownBtn.classList.toggle('hidden', !live.scenario);
     const { errors } = check();
     problems.replaceChildren(...(errors.length
       ? [el('strong', {}, `올리기 전에 고칠 곳 ${errors.length}개`), ...errors.slice(0, 8).map(e => button(`${describe(e.at)}: ${e.message}`, () => select(e.at), 'sc-problem'))]
@@ -779,10 +782,10 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       history.replaceChildren();
       renderStatus();
       onPublished(live);
-      toast(`버전 ${live.version}을 올렸습니다. 지금부터 새로 난입하는 사람에게 보입니다.`);
+      toast(`버전 ${live.version} 시나리오를 올렸습니다. 지금부터 새로 난입하는 사람에게 보입니다.`);
     } catch (err) {
       if (err.kind === 'conflict') {
-        if (confirm(`다른 곳에서 먼저 버전 ${err.version}을 올렸습니다. 그 버전은 이전 버전에 남아 있습니다. 지금 수정본으로 바꿔 올릴 준비를 할까요? 다시 ‘올리기’를 누르면 올라갑니다.`)) {
+        if (confirm(`다른 곳에서 먼저 버전 ${err.version} 시나리오를 올렸습니다. 그 버전은 이전 버전에 남아 있습니다. 지금 수정본으로 바꿔 올릴 준비를 할까요? 다시 ‘올리기’를 누르면 올라갑니다.`)) {
           baseVersion = err.version;
           touch();
         }
@@ -792,13 +795,63 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     }
   }
 
+  async function takeDown() {
+    if (!cloud.getUser()) return toast('먼저 Google 계정으로 로그인해 주세요.');
+    if (!confirm(`버전 ${live.version} 시나리오를 사이트에서 내릴까요? 새로 난입하는 사람은 기본 이야기를 보게 됩니다. 내린 시나리오는 ‘이전 버전’에 남아 다시 올릴 수 있습니다.`)) return;
+    takeDownBtn.disabled = true;
+    try {
+      const info = await cloud.publish({ baseVersion: live.version, note: '', scenario: null });
+      const upToDate = baseVersion === live.version;
+      live = { ...info, scenario: null };
+      if (upToDate) baseVersion = live.version;
+      if (dirty) touch();
+      else {
+        doc = load(liveScenario());
+        selected = 'intro';
+      }
+      history.replaceChildren();
+      render();
+      onPublished(live);
+      toast('시나리오를 내렸습니다. 지금부터 새로 난입하는 사람은 기본 이야기를 봅니다.');
+    } catch (err) {
+      if (err.kind === 'conflict') toast('다른 곳에서 먼저 바꿨습니다. 페이지를 새로고침한 뒤 다시 확인해 주세요.');
+      else explain(err);
+    } finally {
+      takeDownBtn.disabled = false;
+    }
+  }
+
+  async function removeVersion(v, row) {
+    if (!confirm(`버전 ${v.version}${v.note ? ` (${v.note})` : ''} 시나리오를 완전히 지울까요? 지우면 되돌릴 수 없습니다.`)) return;
+    try {
+      await cloud.deleteVersion(v.version);
+      row.remove();
+      toast(`버전 ${v.version} 시나리오를 지웠습니다.`);
+    } catch (err) {
+      if (err.code !== 'permission-denied') return toast(err.message);
+      history.querySelector('.sc-check')?.remove();
+      // This account can list versions, so what is missing is the delete rule
+      row.after(el('div', { className: 'sc-check' },
+        el('p', {}, '아직 지울 수 없습니다. Firebase 콘솔의 Firestore Database → 규칙에서 match /versions/{number} 안의 allow create 줄 바로 아래에 다음 줄을 넣고 ‘게시’를 눌러 주세요. 이미 넣었다면 이 버전이 지금 사이트에 나오고 있는 것입니다.'),
+        el('code', { className: 'sc-uid' }, DELETE_RULE),
+        button('규칙 복사', () => navigator.clipboard.writeText(DELETE_RULE).then(() => toast('규칙을 복사했습니다.'), () => toast('복사하지 못했습니다. 글을 직접 선택해 주세요.')))));
+    }
+  }
+
+  function versionRow(v) {
+    const row = el('div', { className: 'sc-version' },
+      el('span', {}, `버전 ${v.version} · ${formatDate(v.publishedAt)}${v.note ? ` · ${v.note}` : ''}${v.version === live.version ? ' · 지금 사이트에 나오는 버전' : ''}`),
+      el('div', { className: 'sc-tools' },
+        button('편집기로 불러오기', () => replaceDoc(v.scenario, `버전 ${v.version} 시나리오를 불러왔습니다. ‘올리기’를 누르면 이 버전으로 돌아갑니다.`)),
+        v.version === live.version ? null : button('삭제', () => removeVersion(v, row), 'pill-btn sc-danger')));
+    return row;
+  }
+
   async function showHistory() {
     try {
       const versions = await readVersions();
       history.replaceChildren(el('strong', {}, '이전 버전'), ...(versions.length
-        ? versions.map(v => el('div', { className: 'sc-version' },
-            el('span', {}, `버전 ${v.version} · ${formatDate(v.publishedAt)}${v.note ? ` · ${v.note}` : ''}`),
-            button('편집기로 불러오기', () => replaceDoc(v.scenario, `버전 ${v.version}을 불러왔습니다. ‘올리기’를 누르면 이 버전으로 돌아갑니다.`))))
+        ? versions.map(versionRow)
         : [el('p', { className: 'field-help' }, '아직 올린 버전이 없습니다.')]));
     } catch (err) {
       explain(err);
@@ -809,6 +862,9 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   refreshAccount();
   return { refreshAccount };
 }
+
+// The same line stands in firestore.rules. The version visitors are getting cannot be deleted.
+export const DELETE_RULE = 'allow delete: if scenarioAdmin() && number != string(get(/databases/$(database)/documents/worlds/$(id)).data.version);';
 
 const ENDING_WHEN = {
   gatekeeper: '천사 선택 · 성공', fallen: '천사 선택 · 실패',

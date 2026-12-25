@@ -155,7 +155,10 @@ export async function fetchScenarioDocument(worldId) {
   return res.json();
 }
 
-/** Publishes the next version. Only accounts listed in the admins collection pass the Firestore rules. */
+/**
+ * Publishes the next version. Only accounts listed in the admins collection pass the Firestore rules.
+ * A null scenario takes the published one down: visitors get the built-in story, and the earlier versions stay.
+ */
 export async function publishScenario(worldId, { baseVersion, note, scenario }) {
   if (!fsMod || !currentUser) throw new Error('Google 로그인이 필요합니다.');
   const scenarioJson = JSON.stringify(scenario);
@@ -169,7 +172,7 @@ export async function publishScenario(worldId, { baseVersion, note, scenario }) 
     const version = current + 1;
     const saved = { version, note, scenarioJson, updatedAt: fsMod.serverTimestamp() };
     tx.set(ref, saved);
-    tx.set(fsMod.doc(ref, 'versions', String(version)), saved);
+    if (scenario) tx.set(fsMod.doc(ref, 'versions', String(version)), saved);
     return { version, note, publishedAt: Date.now() };
   });
 }
@@ -182,6 +185,12 @@ export async function listScenarioVersions(worldId, max = 30) {
   return snap.docs.map(d => d.data()).map(v => ({
     version: v.version, note: v.note, publishedAt: v.updatedAt.toMillis(), scenario: JSON.parse(v.scenarioJson)
   }));
+}
+
+/** The rules refuse the version visitors are getting now. */
+export async function deleteScenarioVersion(worldId, version) {
+  if (!fsMod || !currentUser) throw new Error('Google 로그인이 필요합니다.');
+  await fsMod.deleteDoc(fsMod.doc(dbInstance, 'worlds', worldId, 'versions', String(version)));
 }
 
 export async function publishWorldToCloud(worldObj) {

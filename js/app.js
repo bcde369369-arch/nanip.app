@@ -183,9 +183,10 @@ import {
   publishWorldToCloud,
   fetchScenarioDocument,
   publishScenario,
+  deleteScenarioVersion,
   listScenarioVersions,
   getCloudUser
-} from './cloud.js?v=1.7.0';
+} from './cloud.js?v=1.8.0';
 import { applyScenario } from './core/scenario.js?v=1.8.0';
 import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.9.0';
 import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.1.0';
@@ -193,8 +194,8 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExc
 import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.0.1';
 import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.3.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.7.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.9.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.12.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.10.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.13.0';
 import {
   chapterBrief,
   chapterLength,
@@ -2183,7 +2184,8 @@ async function mountScenarioEditor() {
       getUser: getCloudUser,
       signIn: signInWithGoogleCloud,
       publish: edit => publishScenario(WORLDS[0].id, edit),
-      listVersions: () => listScenarioVersions(WORLDS[0].id)
+      listVersions: () => listScenarioVersions(WORLDS[0].id),
+      deleteVersion: version => deleteScenarioVersion(WORLDS[0].id, version)
     },
     toast: showToast,
     onPublished: live => { liveScenario = live; },
