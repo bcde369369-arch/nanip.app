@@ -221,7 +221,7 @@ import {
   isAdminAuthenticated,
   logoutAdminSession,
   verifyAdminPassword
-} from './clairvoyance.js?v=1.3.3';
+} from './clairvoyance.js?v=1.3.4';
 
 let currentWorld = null;
 let currentState = null;
@@ -4339,6 +4339,7 @@ function initEvents() {
   $('closeStudioModal').addEventListener('click', () => $('studioModal').classList.add('hidden'));
 
   // Hidden Admin Trigger (5 clicks on footer NANIP.APP) + Admin Events
+  $('adminKeyBtn')?.addEventListener('click', openAdminPage);
   let footerClicks = 0;
   let footerTimer = null;
   const footerTrigger = $('footerAdminTrigger');
@@ -4357,7 +4358,8 @@ function initEvents() {
   $('adminLoginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const pw = $('adminPasswordInput').value;
-    const res = await verifyAdminPassword(pw);
+    const res = await verifyAdminPassword(pw.normalize('NFKC'));
+    $('adminPasswordInput').value = '';
     if (!res.ok) {
       $('adminLoginError').textContent = res.error || '인증에 실패했습니다.';
       return;

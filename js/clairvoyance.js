@@ -3,8 +3,8 @@
 
 const STORE_KEY = 'nanip_clairvoyance_days_v1';
 const EVENTS_KEY = 'nanip_clairvoyance_events_v1';
-const ADMIN_SESSION_KEY = 'nanip_admin_session_v1';
-const ADMIN_HASH = 'fd5b338be2c765061f43152c301d573b6e53000e13e5584c4070d0d39fc8c7ba';
+const ADMIN_SESSION_KEY = 'nanip_admin_session_v2';
+
 
 export const TOOL_DEFS = [
   { key: 'play', label: '세계관 난입', color: '#dfc08a' },
@@ -217,15 +217,7 @@ export function clearClairvoyanceData() {
   localStorage.removeItem(EVENTS_KEY);
 }
 
-// Admin Session & SHA-256 Verification
-async function sha256HexClient(str) {
-  const buf = new TextEncoder().encode(str);
-  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hashBuf))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
+// Admin session verified by /api/admin only
 export function isAdminAuthenticated() {
   try {
     const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
@@ -261,13 +253,7 @@ export async function verifyAdminPassword(password) {
       return { ok: false, error: '관리자 비밀번호가 일치하지 않습니다.' };
     }
   } catch {
-    // Fallback to client SHA-256 when offline or local preview
+    // Network failures must not grant access.
   }
-
-  const hash = await sha256HexClient(password);
-  if (hash === ADMIN_HASH) {
-    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ expiresAt: Date.now() + 30 * 60 * 1000 }));
-    return { ok: true };
-  }
-  return { ok: false, error: '관리자 비밀번호가 일치하지 않습니다.' };
+  return { ok: false, error: '관리자 인증 서버를 확인해 주세요.' };
 }
