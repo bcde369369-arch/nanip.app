@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.6.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.7.0';
 import {
   getStatMod,
   formatMod,
@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.11.0';
+} from './engine.js?v=1.12.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.5.0';
+} from './ai.js?v=5.6.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -188,11 +188,11 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.4.0';
-import { getStoryEpilogue } from './core/storyArc.js?v=1.5.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.3.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.5.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.6.0';
+import { applyScenario } from './core/scenario.js?v=1.5.0';
+import { getStoryEpilogue } from './core/storyArc.js?v=1.6.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.4.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.6.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.7.0';
 import {
   chapterBrief,
   chapterLength,
@@ -202,7 +202,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.0.0';
+} from './core/scenarioChapters.js?v=1.0.1';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3060,7 +3060,7 @@ function renderGame() {
         handleAction(`[스킬 발동: ${sk.name}] ${sk.desc}`, {
           stat: sk.stat,
           dc: sk.dc,
-          tag: 'fight',
+          tag: sk.tag || 'fight',
           skillId: sk.id,
           skillBonus: bonus,
           mpCost: sk.mpCost

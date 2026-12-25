@@ -2,6 +2,7 @@
 // path costs, and which ending is reached. The AI only writes how the current scene plays out.
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
+import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.1.0';
 
 export const STORY_PATHS = {
   angel: { label: '천사', stability: 6, bond: -3, stat: 'ARC', gift: '이능', cost: { bond: -8 }, costLabel: '서아에 대한 기억이 흐려진다' },
@@ -37,6 +38,9 @@ export function createStoryState() {
   return { scene: 0, tries: 0, ...START, paths: { angel: 0, demon: 0, human: 0, watcher: 0 }, awakened: [], fates: {} };
 }
 
+// Games begun before skills were part of the story keep the ones they started with
+const learnsSkills = state => Boolean(state.story.learnsSkills && Array.isArray(state.skills));
+
 /** The scene the player is in now. After the last act this is the finale. */
 export function getScene(world, storyState) {
   const scenes = allScenes(world.story);
@@ -71,9 +75,10 @@ export function buildStoryChoices(world, state) {
   const scene = getScene(world, state.story);
   const statName = key => STAT_DEFS.find(s => s.key === key).name;
   const list = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
+  const teaches = c => c.skill && learnsSkills(state) && !state.skills.some(s => s.id === c.skill);
   const choices = list.map(c => ({
     text: c.text,
-    hint: `${statName(c.stat)}(${c.stat}) DC ${c.dc} · ${STORY_PATHS[c.path].label}`,
+    hint: `${statName(c.stat)}(${c.stat}) DC ${c.dc} · ${STORY_PATHS[c.path].label}${teaches(c) ? ' · 새 기술' : ''}`,
     tag: scene.isFinale ? 'story_final' : c.isFight ? 'fight' : 'story',
     stat: c.stat,
     dc: c.dc,
@@ -162,17 +167,19 @@ export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
   const success = !roll || roll.outcome === 'success' || roll.outcome === 'crit_success';
   if (choiceMeta?.tag === 'explore') return { kind: 'explore', scene, success };
 
+  // A skill is an act of its own: it counts for its path, but never stands in for one of the scene's choices
+  const skill = choiceMeta?.skillId ? STORY_SKILLS.find(s => s.id === choiceMeta.skillId) || null : null;
   const offered = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
-  const choice = offered.find(c => c.path === choiceMeta?.path) || null;
+  const choice = choiceMeta?.skillId ? null : offered.find(c => c.path === choiceMeta?.path) || null;
   if (scene.isFinale) {
     // Words alone do not end the story: the last step has to be one of the final choices
-    if (!choice) return { kind: 'talk', scene, success };
+    if (!choice) return { kind: 'talk', scene, success, skill };
     const endingKey = pickEndingKey(world, state.story, choice.path, success);
     return { kind: 'final', scene, success, path: choice.path, ending: allEndings(world)[endingKey], endingKey };
   }
-  const path = choice?.path || FREE_ACTION_PATHS.find(([, words]) => words.test(actionText || ''))?.[0] || null;
+  const path = choice?.path || skill?.path || FREE_ACTION_PATHS.find(([, words]) => words.test(actionText || ''))?.[0] || null;
   const advances = success || state.story.tries + 1 >= MAX_TRIES;
-  return { kind: 'scene', scene, success, path, choice, advances };
+  return { kind: 'scene', scene, success, path, choice, skill, advances };
 }
 
 /** What happened, in the author's words. Used when no AI narrative is available. */
@@ -184,6 +191,7 @@ export function describeStoryTurn(verdict, actionText) {
       : '아무것도 찾지 못했다. 먼지 속에서 낯선 울음소리가 가까워져 서둘러 자리를 뜬다.';
   }
   if (verdict.choice) return verdict.success ? verdict.choice.win : verdict.choice.lose;
+  if (verdict.skill) return verdict.success ? verdict.skill.win : verdict.skill.lose;
   return verdict.success
     ? `“${actionText}”\n\n생각한 대로 몸이 움직였다. 서아에게 한 걸음 가까워졌다는 느낌이 든다.`
     : `“${actionText}”\n\n뜻대로 되지 않았다. 하늘의 금이 조금 더 벌어진다.`;
@@ -203,6 +211,19 @@ function enterScene(state, scene) {
 /** Puts a new campaign, or a turn taken while elsewhere, into the current scene's place. */
 export function placeInScene(state, world) {
   enterScene(state, getScene(world, state.story));
+}
+
+/** A scene that teaches something teaches it on the way out, whichever way the player got through. */
+function learnFromScene(state, { scene, path, choice, success }) {
+  if (!learnsSkills(state)) return null;
+  // Someone who found an own way through took no one's hand, which is the human path
+  const taught = choice || scene.choices.find(c => c.path === path) || scene.choices.find(c => c.path === 'human');
+  return taught?.skill ? learnStorySkill(state.skills, taught.skill, success) : null;
+}
+
+/** For trying out a later scene: what someone who stayed human would have learned by then. */
+export function learnSkillsBefore(state, world, sceneIndex) {
+  for (const scene of allScenes(world.story).slice(0, sceneIndex)) learnFromScene(state, { scene, path: 'human', choice: null, success: true });
 }
 
 /** Applies a verdict to the (already cloned) state. Returns badges, the next scene's text and any ending. */
@@ -249,11 +270,13 @@ export function applyStoryTurn(state, world, verdict) {
   let sceneText = '';
   if (verdict.kind === 'scene') {
     if (verdict.advances) {
+      const learned = learnFromScene(state, verdict);
+      if (learned) deltas.push({ label: `${learned.isNew ? '새 기술' : '기술 성장'}: ${learned.skill.name} Lv.${learned.skill.level}`, kind: 'div' });
       story.scene += 1;
       story.tries = 0;
       const scene = getScene(world, story);
       enterScene(state, scene);
-      sceneText = formatScene(scene);
+      sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(scene);
     } else {
       story.tries += 1;
     }
@@ -306,6 +329,11 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     `장면 상황: ${shorten(verdict.scene.text)}`,
     `세계 안정 ${status.stability}/100, 서아와의 유대 ${status.bond}/100, 걸어온 길: ${status.paths.map(p => `${p.label} ${p.points}`).join(', ')}`
   ];
+  if (learnsSkills(state)) {
+    lines.push(state.skills.length
+      ? `주인공이 익힌 기술: ${state.skills.map(s => `${s.name}(${s.desc})`).join(' / ')}. 여기에 없는 기술은 쓰지 못한다.`
+      : '주인공은 아직 아무 기술도 모르는 평범한 아버지다. 무공, 마법, 특수 능력을 쓰게 하지 마라.');
+  }
   if (verdict.kind === 'final') {
     lines.push(`이번 턴에 이야기가 끝난다. 결말은 '${verdict.ending.title}'로 확정됐다. 다음 내용을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`);
     lines.push('조연들과 도시의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라.');

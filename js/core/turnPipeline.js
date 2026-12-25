@@ -20,7 +20,7 @@ import {
   applyXpAndLevel
 } from './gameBrain.js';
 import { createMemoryEntry } from './memoryBrain.js';
-import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js';
+import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
 import {
   createInitialFactions,
   createInitialQuests,
@@ -34,11 +34,12 @@ import {
   getScene,
   getStoryStatus,
   formatScene,
+  learnSkillsBefore,
   buildStoryChoices,
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.5.0';
+} from './storyArc.js?v=1.6.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -68,7 +69,7 @@ export function createCampaignState(world, playerName, cls, customStats) {
     worldTime: createInitialWorldTime(),
     locationId: locations[0].id,
     npcs,
-    skills: createInitialSkills(cls.origin),
+    skills: world.story ? [] : createInitialSkills(cls.origin), // A story teaches skills as it goes
     quests: createInitialQuests(world),
     factions: createInitialFactions(world),
     inventory: [...cls.items],
@@ -105,7 +106,9 @@ export function createCampaignState(world, playerName, cls, customStats) {
 
 /** Starts the story at a scene. Used for a new game, and by the editor to try out a later scene. */
 export function openStoryScene(state, world, sceneIndex) {
-  state.story = { ...createStoryState(), scene: sceneIndex };
+  state.story = { ...createStoryState(), learnsSkills: true, scene: sceneIndex };
+  state.skills = [];
+  learnSkillsBefore(state, world, sceneIndex);
   const scene = getScene(world, state.story);
   // The angel and demon choices of the finale are normally earned on the way
   if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
@@ -228,7 +231,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
     narrative = crit + describeStoryTurn(verdict, actionText);
   }
 
-  const isCombat = tag === 'fight' || choiceMeta?.skillId;
+  const isCombat = tag === 'fight' || (choiceMeta?.skillId && tag !== 'story');
   const combat = isCombat ? resolveTacticalCombat(roll, loc.danger) : null;
 
   const hpDelta = combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : -10;

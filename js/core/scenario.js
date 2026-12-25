@@ -1,5 +1,6 @@
 // Scenario: the part of an authored world that its writer may change from the admin page.
 // The same checks run before publishing and again before a visitor plays a published scenario.
+import { STORY_SKILLS } from './skillBrain.js?v=1.1.0';
 
 export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
@@ -21,8 +22,25 @@ export function extractScenario(world) {
   return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, cover: world.cover || null, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial });
 }
 
+const isObject = value => Boolean(value) && typeof value === 'object';
+const choicesOf = acts => acts.flatMap(act => (Array.isArray(act?.scenes) ? act.scenes : []).flatMap(scene =>
+  (Array.isArray(scene?.choices) ? scene.choices : []).filter(isObject).map(choice => ({ scene, choice }))));
+
+/** Scenarios written before choices taught skills get the world's own, matched by scene or by text. */
+function addMissingSkills(scenario, world) {
+  if (!Array.isArray(scenario?.acts) || choicesOf(scenario.acts).some(({ choice }) => choice.skill !== undefined)) return scenario;
+  const known = choicesOf(world.story.acts).filter(({ choice }) => choice.skill);
+  const filled = structuredClone(scenario);
+  for (const { scene, choice } of choicesOf(filled.acts)) {
+    choice.skill = known.find(k => k.choice.path === choice.path
+      && (k.scene.title === scene.title || k.choice.text === choice.text || k.choice.win === choice.win))?.choice.skill || null;
+  }
+  return filled;
+}
+
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
-export function addMissingFates(given, world) {
+export function addMissingFates(original, world) {
+  const given = addMissingSkills(original, world);
   // Written before texts about two characters existed
   const scenario = given && !given.links ? { ...given, links: structuredClone(world.story.links || []) } : given;
   if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
@@ -124,7 +142,7 @@ export function checkScenario(given, world) {
           choices: choices.map((raw, i) => {
             const c = choice(raw, here, `${i + 1}번 선택지`);
             const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
-            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name) };
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null };
           })
         };
       })

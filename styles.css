@@ -1384,6 +1384,10 @@ footer strong {
   margin-bottom: 12px;
 }
 
+.skill-bar:empty {
+  display: none;
+}
+
 .skill-btn {
   display: inline-flex;
   align-items: center;
