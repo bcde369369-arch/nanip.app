@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { SCENARIO_LIMITS, applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { chapterBrief, chapterLength, pourNovel, realignSummaries, scenarioBible, scenarioCast, scenarioChapters, writeChapters } from '../js/core/scenarioChapters.js';
 import { parseProjectBackup, serializeProjectBackup } from '../js/core/serialStorage.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const withExtra = () => ({
   ...extractScenario(world), endingSerial: 3,
   extraEndings: [{ no: 3, title: '숨은 결말', text: '글', when: { path: 'human', success: true, fates: {}, minStability: null, maxStability: null, minBond: null, maxBond: null } }]

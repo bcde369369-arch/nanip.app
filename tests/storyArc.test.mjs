@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS, STAT_DEFS } from '../js/worlds.js';
+import { STAT_DEFS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { rollD20Check } from '../js/core/gameBrain.js';
 import { ORIGIN_SKILLS } from '../js/core/skillBrain.js';
 import { createCampaignState, generateOfflineOutcome, executeTurnCommit, travelToRegion } from '../js/core/turnPipeline.js';
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
 import { STORY_PATHS, getScene, getStoryStatus, judgeStoryTurn, buildStoryDirective } from '../js/core/storyArc.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const scenes = world.story.acts.flatMap(a => a.scenes);
 const start = () => createCampaignState(world, '', cls, { ...cls.stats });
@@ -25,8 +26,7 @@ function play(order, finalPath, rng = 0.9, finalRng = 0.9) {
   return act(s, s.choices.find(c => c.path === finalPath), finalRng);
 }
 
-test('도시괴전기 is the only official world and its data is complete', () => {
-  assert.equal(WORLDS.length, 1);
+test('The story data is complete', () => {
   const locs = new Map(world.locations.map(l => [l.id, l]));
   const npcs = new Set(world.npcs.map(n => n.id));
   const stats = new Set(STAT_DEFS.map(s => s.key));
@@ -126,7 +126,7 @@ test('The AI writes the scene but cannot change choices, gauges or the final end
   const s = start(); const choice = pick(s, 'human');
   const roll = rollD20Check(s.stats, choice.stat, choice.dc, () => 0.9);
   const directive = buildStoryDirective(world, s, choice.text, choice, roll);
-  assert.ok(directive.includes(scenes[0].choices[0].win) && directive.includes('서아를 아직 만나게 하지 마라'));
+  assert.ok(directive.includes(scenes[0].choices[0].win) && directive.includes('딸을 아직 만나게 하지 마라'));
   assert.ok(!directive.includes(scenes[1].text));
   const outcome = validateAIOutcome(world, s, choice.text, choice, roll, { narrative: 'AI 장면', isEnding: true, endingTitle: 'AI 결말', choices: [{ text: '끝낸다', stat: 'PWR', dc: 10 }], story: { bond: 100 } });
   const next = executeTurnCommit(s, world, { turnId: 'ai', actionText: choice.text, roll, outcome, choiceMeta: choice }).state;

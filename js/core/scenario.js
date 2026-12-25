@@ -1,6 +1,6 @@
 // Scenario: the part of an authored world that its writer may change from the admin page.
 // The same checks run before publishing and again before a visitor plays a published scenario.
-import { STORY_SKILLS } from './skillBrain.js?v=1.1.0';
+import { STORY_SKILLS } from './skillBrain.js?v=1.3.0';
 
 export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
@@ -165,6 +165,7 @@ export function checkScenario(given, world) {
         if (new Set(choices.map(c => c?.path)).size !== choices.length) fail(here, '한 장면에 같은 길의 선택지가 두 개 있습니다.');
         return {
           ...place(scene, here),
+          ...(scene?.soul === true ? { soul: true } : {}),
           title: text(scene?.title, T, here, '장면 제목'),
           text: text(scene?.text, LONG, here, '장면 글'),
           choices: choices.map((raw, i) => {
@@ -204,7 +205,7 @@ export function checkScenario(given, world) {
   const three = (raw, name) => Object.fromEntries(Object.entries(FATE_NAMES).map(([to, label]) =>
     [to, text(raw?.[to], SCENARIO_LIMITS.fate, 'fates', `${name} 뒷이야기(${label})`)]));
   scenario.fates = Object.fromEntries(cast.map(npc => [npc.id, three(input?.fates?.[npc.id], npc.name)]));
-  scenario.city = three(input?.city, '서울');
+  scenario.city = three(input?.city, '세상');
 
   const links = list(input?.links);
   if (links.length > SCENARIO_LIMITS.links) fail('links', `이어지는 뒷이야기는 ${SCENARIO_LIMITS.links}개까지 만들 수 있습니다.`);
@@ -229,7 +230,7 @@ export function checkScenario(given, world) {
     fail('extras', `${name}: 0~100 사이 숫자를 적거나 비워 두세요.`);
     return null;
   };
-  scenario.trueEnding = Object.fromEntries([['bond', '서아와의 유대'], ['stability', '세계 안정']].map(([key, label]) => {
+  scenario.trueEnding = Object.fromEntries([['bond', '딸과의 유대'], ['stability', '세계 안정']].map(([key, label]) => {
     const value = input?.trueEnding ? input.trueEnding[key] : world.story.trueEnding[key];
     if (!Number.isInteger(value) || value < 0 || value > 100) fail('endings', `‘${scenario.endings.wayHome.title}’에 필요한 ${label}: 0~100 사이 숫자를 적어 주세요.`);
     return [key, value];
@@ -244,7 +245,7 @@ export function checkScenario(given, world) {
       success: typeof given.success === 'boolean' ? given.success : null,
       fates: Object.fromEntries(cast.map(npc => [npc.id, given.fates?.[npc.id]]).filter(([, to]) => Object.hasOwn(FATE_NAMES, to ?? '')))
     };
-    for (const [key, label] of [['Stability', '세계 안정'], ['Bond', '서아와의 유대']]) {
+    for (const [key, label] of [['Stability', '세계 안정'], ['Bond', '딸과의 유대']]) {
       const min = when[`min${key}`] = gauge(given[`min${key}`], `${name} ${label}`);
       const max = when[`max${key}`] = gauge(given[`max${key}`], `${name} ${label}`);
       if (min !== null && max !== null && min > max) fail('extras', `${name} ${label}: 최소가 최대보다 큽니다.`);

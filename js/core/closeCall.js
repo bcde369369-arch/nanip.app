@@ -1,12 +1,12 @@
 // Close call: an action that fails by a hair can still be won, for a price the player chooses.
-import { getScene } from './storyArc.js?v=1.9.0';
+import { getScene } from './storyArc.js?v=1.10.0';
 
 const HAIR = 2; // Points short of the target
 
 export const PRICES = {
   hp: { label: '체력 25를 내준다', cost: 25, name: '체력', text: '몸이 부서지는 것을 감수했다' },
-  bond: { label: '서아와의 유대 6을 내준다', cost: 6, name: '서아와의 유대', text: '딸과 함께한 기억 하나를 내려놓았다' },
-  stability: { label: '세계 안정 6을 내준다', cost: 6, name: '세계 안정', text: '도시가 그 대가를 대신 치르게 했다' }
+  bond: { label: '딸과의 유대 6을 내준다', cost: 6, name: '딸과의 유대', text: '딸과 함께한 기억 하나를 내려놓았다' },
+  stability: { label: '세계 안정 6을 내준다', cost: 6, name: '세계 안정', text: '세상이 그 대가를 대신 치르게 했다' }
 };
 
 const heldBy = (state, kind) => (kind === 'hp' ? state : state.story);

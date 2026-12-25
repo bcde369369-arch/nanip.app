@@ -19,18 +19,19 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.1.0';
-import { settleReels } from './fateReels.js?v=1.0.1';
-import { marginOf } from './contest.js?v=1.3.0';
+import { settlePrice } from './closeCall.js?v=1.2.0';
+import { settleReels } from './fateReels.js?v=1.1.0';
+import { createSouls, meetSoul, settleSoulPrice } from './soulEngine.js?v=1.0.0';
+import { marginOf } from './contest.js?v=1.4.0';
 import { createMemoryEntry } from './memoryBrain.js';
-import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
+import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
   createInitialFactions,
   createInitialQuests,
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.4.0';
+} from './questBrain.js?v=2.5.0';
 import {
   createStoryState,
   placeInScene,
@@ -42,7 +43,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.9.0';
+} from './storyArc.js?v=1.10.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -113,6 +114,10 @@ export function openStoryScene(state, world, sceneIndex) {
   state.skills = [];
   learnSkillsBefore(state, world, sceneIndex);
   const scene = getScene(world, state.story);
+  if (world.story.hasSouls) {
+    state.story.souls = createSouls();
+    meetSoul(state, scene);
+  }
   // The angel and demon choices of the finale are normally earned on the way
   if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
   placeInScene(state, world);
@@ -422,6 +427,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     delete next.story.pending;
     deltas.push(...settlePrice(next, roll));
   }
+  deltas.push(...settleSoulPrice(next, choiceMeta?.skillId));
   if (verdict) deltas.push(...settleReels(next, { roll, hpDelta: outcome.hpDelta, used: Boolean(roll?.charge) }));
   const storyResult = verdict ? applyStoryTurn(next, world, verdict) : null;
   if (storyResult) deltas.push(...storyResult.deltas);

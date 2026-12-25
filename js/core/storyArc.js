@@ -2,11 +2,12 @@
 // path costs, and which ending is reached. The AI only writes how the current scene plays out.
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
-import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.1.0';
+import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.0.0';
+import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
-  angel: { label: '천사', stability: 6, bond: -3, stat: 'ARC', gift: '이능', cost: { bond: -8 }, costLabel: '서아에 대한 기억이 흐려진다' },
-  demon: { label: '악마', stability: -4, bond: -2, stat: 'PWR', gift: '무력', cost: { stability: -8 }, costLabel: '도시가 그 값을 치른다' },
+  angel: { label: '천사', stability: 6, bond: -3, stat: 'ARC', gift: '이능', cost: { bond: -8 }, costLabel: '딸에 대한 기억이 흐려진다' },
+  demon: { label: '악마', stability: -4, bond: -2, stat: 'PWR', gift: '무력', cost: { stability: -8 }, costLabel: '세상이 그 값을 치른다' },
   human: { label: '인간', stability: 0, bond: 6, stat: 'INF', gift: '영향력', cost: {}, costLabel: '' },
   watcher: { label: '방관', stability: -5, bond: -5, stat: 'SNS', gift: '감각', cost: { bond: -4, stability: -4 }, costLabel: '아무도 당신을 부르지 않는다' }
 };
@@ -29,7 +30,7 @@ const FREE_ACTION_PATHS = [
   ['watcher', /지켜본|지켜보|기다린|외면|모른 척|숨는다|물러선|관망/],
   ['angel', /구한다|구해|지킨|지켜|보호|대피|치료|살린|막아선/],
   ['demon', /부순|부수|죽인|죽여|위협|협박|계약|빼앗|분노|힘으로/],
-  ['human', /설득|대화|말한다|묻는|부탁|서아|사과|찾는/]
+  ['human', /설득|대화|말한다|묻는|부탁|딸|서아|수정|사과|찾는/]
 ];
 
 const allScenes = story => story.acts.flatMap((act, actIndex) => act.scenes.map(scene => ({ ...scene, act, actIndex })));
@@ -160,16 +161,16 @@ export function getStoryEpilogue(world, state) {
   index = index * CITY_STATES.length + CITY_STATES.indexOf(city);
   const links = (world.story.links || []).flatMap(({ who, text }, i) =>
     (who.every(({ npc, to }) => cast.find(c => c.id === npc).to === to) ? [{ index: i, who: who.map(w => w.npc), text }] : []));
-  return { key, title: ending.title, number: index + 1, cast, links, city: { to: city, text: world.story.city[city] } };
+  return { key, title: ending.title, number: index + 1, cast, links, city: { to: city, text: world.story.city[city] }, souls: world.story.soulEndings?.[soulEnding(state)] || '' };
 }
 
 /** A text about two characters follows the later of their own texts. */
-function formatEpilogue({ cast, city, links }) {
+function formatEpilogue({ cast, city, links, souls }) {
   const told = cast.flatMap((c, i) => {
     const known = cast.slice(0, i + 1).map(x => x.id);
     return [c.text, ...links.filter(link => link.who.includes(c.id) && link.who.every(id => known.includes(id))).map(link => link.text)];
   });
-  return `── 그 뒤의 이야기 ──\n\n${[city.text, ...told].join('\n\n')}`;
+  return `── 그 뒤의 이야기 ──\n\n${[city.text, ...told, ...(souls ? [souls] : [])].join('\n\n')}`;
 }
 
 /** Works out what this turn means for the story without changing anything. */
@@ -179,7 +180,7 @@ export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
   if (choiceMeta?.tag === 'explore') return { kind: 'explore', scene, success };
 
   // A skill is an act of its own: it counts for its path, but never stands in for one of the scene's choices
-  const skill = choiceMeta?.skillId ? STORY_SKILLS.find(s => s.id === choiceMeta.skillId) || null : null;
+  const skill = choiceMeta?.skillId ? STORY_SKILLS.find(s => s.id === choiceMeta.skillId) || (state.skills || []).find(s => s.soul && s.id === choiceMeta.skillId) || null : null;
   const offered = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
   const choice = choiceMeta?.skillId ? null : offered.find(c => c.path === choiceMeta?.path) || null;
   if (scene.isFinale) {
@@ -198,14 +199,14 @@ export function describeStoryTurn(verdict, actionText) {
   if (verdict.kind === 'final') return verdict.ending.text;
   if (verdict.kind === 'explore') {
     return verdict.success
-      ? '무너진 진열대 뒤에서 아직 쓸 만한 것을 찾아냈다. 누군가 급히 떠나며 남긴 온기가 남아 있다.'
+      ? '어둠 속을 더듬어 아직 쓸 만한 것을 찾아냈다. 누군가 급히 떠나며 남긴 온기가 남아 있다.'
       : '아무것도 찾지 못했다. 먼지 속에서 낯선 울음소리가 가까워져 서둘러 자리를 뜬다.';
   }
   if (verdict.choice) return verdict.success ? verdict.choice.win : verdict.choice.lose;
   if (verdict.skill) return verdict.success ? verdict.skill.win : verdict.skill.lose;
   return verdict.success
-    ? `“${actionText}”\n\n생각한 대로 몸이 움직였다. 서아에게 한 걸음 가까워졌다는 느낌이 든다.`
-    : `“${actionText}”\n\n뜻대로 되지 않았다. 하늘의 금이 조금 더 벌어진다.`;
+    ? `“${actionText}”\n\n생각한 대로 몸이 움직였다. 딸에게 한 걸음 가까워졌다는 느낌이 든다.`
+    : `“${actionText}”\n\n뜻대로 되지 않았다. 등 뒤의 어둠이 조금 더 가까워진다.`;
 }
 
 export function formatScene(scene) {
@@ -265,14 +266,14 @@ export function applyStoryTurn(state, world, verdict) {
   const effect = value => (verdict.success ? value : Math.min(0, value));
   change('stability', '세계 안정', (path ? effect(path.stability) : 0) - TURN_DECAY);
   if (path) {
-    change('bond', '서아와의 유대', effect(path.bond));
+    change('bond', '딸과의 유대', effect(path.bond));
     story.paths[verdict.path] += 1;
     if (story.paths[verdict.path] >= AWAKEN_AT && !story.awakened.includes(verdict.path)) {
       story.awakened.push(verdict.path);
       state.stats[path.stat] = Math.min(20, state.stats[path.stat] + 2);
       deltas.push({ label: `${path.label}의 길에 들어섰다 · ${path.gift} +2`, kind: 'div' });
       if (path.costLabel) deltas.push({ label: path.costLabel, kind: 'neg' });
-      if (path.cost.bond) change('bond', '서아와의 유대', path.cost.bond);
+      if (path.cost.bond) change('bond', '딸과의 유대', path.cost.bond);
       if (path.cost.stability) change('stability', '세계 안정', path.cost.stability);
     }
   }
@@ -300,6 +301,8 @@ export function applyStoryTurn(state, world, verdict) {
       story.tries = 0;
       const scene = getScene(world, story);
       enterScene(state, scene, world);
+      const met = meetSoul(state, scene);
+      if (met) deltas.push(met);
       sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(scene);
     } else {
       story.tries += 1;
@@ -347,20 +350,22 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
   const status = getStoryStatus(world, state);
   const lines = [
-    '\n[📖 도시괴전기 진행 규칙 — 반드시 지킬 것]',
-    `플레이어 ${state.playerName}은(는) 딸 서아(스무 살)를 찾는 아버지다. 서술에서는 이름 대신 '당신'이라고 부른다. 이름은 다른 인물의 대사에서만 쓴다.`,
+    '\n[📖 이야기 진행 규칙 — 반드시 지킬 것]',
+    `플레이어의 이름은 ${state.playerName}이다. ${world.story.about || '딸을 찾는 아버지다.'} 서술에서는 이름 대신 '당신'이라고 부른다. 이름은 다른 인물의 대사에서만 쓴다.`,
     `주인공이 지금 바라는 것: ${status.goal}`,
     `장면 상황: ${shorten(verdict.scene.text)}`,
-    `도시: ${status.stability >= 50 ? '흔들리지만 버티고 있다' : status.stability >= 25 ? '곳곳이 무너지고 있다' : '거의 무너졌다'}. 딸을 향한 마음과 기억: ${status.bond >= 60 ? '또렷하고 단단하다' : status.bond >= 30 ? '흔들리고 있다' : '많이 흐려졌다'}.`
+    `세상: ${status.stability >= 50 ? '흔들리지만 버티고 있다' : status.stability >= 25 ? '곳곳이 무너지고 있다' : '거의 무너졌다'}. 딸을 향한 마음과 기억: ${status.bond >= 60 ? '또렷하고 단단하다' : status.bond >= 30 ? '흔들리고 있다' : '많이 흐려졌다'}.`
   ];
   if (learnsSkills(state)) {
     lines.push(state.skills.length
       ? `주인공이 익힌 기술: ${state.skills.map(s => `${s.name}(${s.desc})`).join(' / ')}. 여기에 없는 기술은 쓰지 못한다.`
       : '주인공은 아직 아무 기술도 모르는 평범한 아버지다. 무공, 마법, 특수 능력을 쓰게 하지 마라.');
   }
+  const souls = soulDirective(state, choiceMeta?.skillId);
+  if (souls) lines.push(souls);
   if (verdict.kind === 'final') {
     lines.push(`이번 턴에 이야기가 끝난다. 결말은 '${verdict.ending.title}'로 확정됐다. 다음 내용을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`);
-    lines.push('조연들과 도시의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라.');
+    lines.push('조연들과 세상의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라.');
   } else {
     lines.push(`이번 턴의 결과(뼈대, 뜻을 바꾸지 말고 풍부하게 펼칠 것): ${describeStoryTurn(verdict, actionText)}`);
     lines.push(verdict.kind === 'scene' && verdict.advances
@@ -374,7 +379,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     if (waiting.length) lines.push(`아직 등장하지 않은 인물: ${waiting.map(npc => npc.name).join(', ')}. 이름도, 모습도, 목소리도 쓰지 마라.`);
     lines.push('인물의 숨은 사연이나 비밀을 새로 밝히지 마라. 위에 적힌 장면과 결과에 나온 것만 쓴다.');
     if (state.story.marks?.length) lines.push(`주인공이 이미 겪거나 알아낸 것: ${state.story.marks.map(m => m.label).join(' / ')}`);
-    if (!hasMetBond(world, state.story)) lines.push('서아를 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
+    if (!hasMetBond(world, state.story)) lines.push('딸을 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
     lines.push('"isEnding"은 false로 둔다. "choices"는 시스템이 정하므로 빈 배열로 둔다.');
   }
   return lines.join('\n');

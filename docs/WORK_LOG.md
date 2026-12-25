@@ -20,9 +20,8 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: Claude
-- 목표: 공식 작품을 사용자의 새 도시괴전기(윤대성, 칠혼기록경)로 교체. 5막 구조 + 이능력 도감(영혼 뽑기, D20 등급)
-- 원고: Firestore publishedWorlds/custom-my3lfst2-btqi. 페르소나에 남의 소설 문장이 있으니 prologue만 쓴다
+- 도구: 없음
+- 목표: 없음 (진행 중인 작업 없음)
 - 끝낸 단계:
 - 다음 한 단계:
 - 고치는 파일:
@@ -40,6 +39,13 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
     - 남은 일:
     - 테스트: 통과 수 / 전체 수, 실패 내용
     - 주의할 점:
+
+### 2026-12-25 · Claude → 다음 도구
+- 브랜치: develop, main
+- 끝낸 일: 공식 작품을 새 도시괴전기로 교체하고 이능력 도감을 만들었다. 이야기 js/core/sevenSouls.js(id seven-souls), 원고 js/core/sevenSoulsPrologue.js, 능력 재료 js/core/soulBook.js, 뽑기와 대가 js/core/soulEngine.js, 화면 js/soulPanel.js.
+- 주의: 이전 이야기는 tests/fixtures/gateFather.mjs에 있고 엔진 테스트가 쓴다. js/core/urbanChronicle.js는 오래된 캐시가 깨지지 않게 남긴 파일이다. 사용자의 Firestore 글 custom-my3lfst2-btqi의 페르소나에는 남의 소설 문장이 있으니 절대 가져오지 않는다(프롤로그만 썼다).
+- 확인: 테스트 198개 통과, 휴대폰 크기 화면에서 처음부터 결말까지 플레이, 편집기 열기와 영혼 장면 바꾸기.
+- 남은 일: 사용자가 이야기와 능력 이름을 읽어 보고 고칠 곳을 알려 주기.
 
 ### 2026-12-25 · Claude → 다음 도구 (내 글로 기획 자동 채우기)
 - 브랜치: develop, main

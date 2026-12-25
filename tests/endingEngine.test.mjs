@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { adviseScenario, findReachable, possibleCombinations, simulatePlays, suggestFates } from '../js/core/endingEngine.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const edited = change => { const s = extractScenario(world); change(s); return s; };
 const unlink = s => { for (const act of s.acts) for (const scene of act.scenes) for (const c of scene.choices) c.fate = null; };
 /** Acts 1 to 3 shortened, so that walking every mix stays quick. */

@@ -1,4 +1,4 @@
-import { URBAN_CHRONICLE } from './core/urbanChronicle.js?v=1.11.0';
+import { SEVEN_SOULS } from './core/sevenSouls.js?v=1.0.0';
 
 export const STAT_DEFS = [
   { key: 'PWR', name: '무력', desc: '근력·외공·로봇 출력·물리 파괴' },
@@ -162,4 +162,4 @@ export function getAllClasses() {
   return ORIGINS.flatMap(o => o.classes);
 }
 
-export const WORLDS = [URBAN_CHRONICLE];
+export const WORLDS = [SEVEN_SOULS];

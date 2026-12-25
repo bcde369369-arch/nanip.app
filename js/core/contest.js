@@ -2,7 +2,8 @@
 // The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
-import { getScene } from './storyArc.js?v=1.9.0';
+import { momentBonus } from './soulEngine.js?v=1.0.0';
+import { getScene } from './storyArc.js?v=1.10.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -48,15 +49,17 @@ export function weighAction(world, state, actionText, meta) {
   const foe = findFoe(world, state, meta, actionText);
   // Looking around never uses up a finishing move
   const charge = meta?.tag !== 'explore' && state.story?.charge || null;
+  const moment = momentBonus(state, meta?.skillId, foe?.npc?.id);
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
-    const bonus = skillBonus + (charge?.by || 0);
+    const bonus = skillBonus + moment + (charge?.by || 0);
     return { stat, dc, bonus, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), contest: null, charge };
   }
 
   const reasons = [];
   const add = (label, by) => { if (by) reasons.push({ label, by }); };
   add('기술', skillBonus);
+  add('알맞은 때', moment);
   add('세 문양', charge?.by || 0);
   add(foe.dc < NORMAL_DC ? '유리한 상황' : '불리한 상황', NORMAL_DC - foe.dc);
   const trust = state.npcs?.find(n => n.id === foe.npc.id)?.trust ?? foe.npc.trust;

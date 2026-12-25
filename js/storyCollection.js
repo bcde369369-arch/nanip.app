@@ -1,5 +1,5 @@
 // Story Collection: which endings, fates and city states this browser's player has seen.
-import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.9.0';
+import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.10.0';
 
 const KEY = 'nanip_story_endings_v1';
 const FATE_LABELS = { good: '밝은 앞날', middle: '그대로의 날들', bad: '어두운 앞날' };
@@ -47,6 +47,6 @@ export function renderCollection(world, escapeHtml) {
       entry(seenEndings.includes(key), e.title, e.text, hint(key, e))).join('')}</div>
     <h4>인물들의 뒷이야기 ${seen.fates.length} / ${cast.length * FATES.length}</h4>
     ${cast.map(npc => `<div class="sb-person"><strong>${escapeHtml(npc.name)}</strong><div class="sb-grid">${three(FATES, fates[npc.id], to => seen.fates.includes(`${npc.id}:${to}`))}</div></div>`).join('')}
-    <h4>서울의 모습 ${seen.cities.length} / ${CITY_STATES.length}</h4>
+    <h4>세상의 모습 ${seen.cities.length} / ${CITY_STATES.length}</h4>
     <div class="sb-grid">${three(CITY_STATES, city, to => seen.cities.includes(to))}</div>`;
 }

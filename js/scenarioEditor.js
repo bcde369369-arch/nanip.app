@@ -1,14 +1,14 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.8.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.9.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.9.0';
-import { STAT_DEFS } from './worlds.js?v=5.11.0';
-import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.3.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.9.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.10.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.10.0';
+import { STAT_DEFS } from './worlds.js?v=5.12.0';
+import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.4.0';
 import { getStatMod } from './core/gameBrain.js';
-import { STORY_SKILLS } from './core/skillBrain.js?v=1.1.0';
+import { STORY_SKILLS } from './core/skillBrain.js?v=1.3.0';
 
-const DRAFT_KEY = 'nanip_scenario_draft_v1';
+const DRAFT_KEY = 'nanip_scenario_draft_v2'; // v1 held drafts of the former story
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
 const STAT_OPTIONS = SCENARIO_STATS.map(key => [key, STAT_DEFS.find(s => s.key === key).name]);
 
@@ -136,7 +136,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       item('endings', '결말', 'sc-act'),
       item('extras', `추가 결말 ${doc.extraEndings.length}개`, 'sc-act'),
       item('cast', '등장인물 능력치', 'sc-act'),
-      item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
+      item('fates', '인물과 세상의 뒷이야기', 'sc-act'),
       item('links', `이어지는 뒷이야기 ${doc.links.length}개`, 'sc-act'),
       item('engine', '결말 엔진', 'sc-act'),
       button('+ 새 막', addAct)
@@ -206,7 +206,11 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         ...world.npcs.map(npc => el('label', {}, el('input', {
           type: 'checkbox', checked: scene.npcs.includes(npc.id),
           onchange: e => { scene.npcs = e.target.checked ? [...scene.npcs, npc.id] : scene.npcs.filter(id => id !== npc.id); touch(); renderForm(); }
-        }), npc.name)))
+        }), npc.name))),
+      ...(world.story.hasSouls && scene !== doc.finale ? [el('label', { className: 'sc-soul' }, el('input', {
+        type: 'checkbox', checked: scene.soul === true,
+        onchange: e => { if (e.target.checked) scene.soul = true; else delete scene.soul; touch(); renderForm(); }
+      }), '이 장면에서 영혼을 만난다 (한 이야기에 일곱 번까지)')] : [])
     ];
   }
 
@@ -256,7 +260,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   function markField(choice) {
     const label = el('input', {
-      type: 'text', maxLength: SCENARIO_LIMITS.mark, value: choice.mark?.label || '', disabled: !choice.mark, placeholder: '예: 적각의 뿔에 금이 갔다',
+      type: 'text', maxLength: SCENARIO_LIMITS.mark, value: choice.mark?.label || '', disabled: !choice.mark, placeholder: '예: 석상의 손이 부서졌다',
       oninput: e => { choice.mark.label = e.target.value; touch(); }
     });
     const options = [['', '없음'], ...world.npcs.filter(n => n.stats).flatMap(n => [[`${n.id}:2`, `${n.name} · 다음에 유리 +2`], [`${n.id}:-2`, `${n.name} · 다음에 불리 -2`]])];
@@ -310,7 +314,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         field('마지막 판정', pickOne(String(when.success), [['null', '상관없음'], ['true', '성공'], ['false', '실패']], v => { when.success = JSON.parse(v); }))),
       el('div', { className: 'sc-row' },
         field('세계 안정 최소', gauge('minStability')), field('세계 안정 최대', gauge('maxStability')),
-        field('서아와의 유대 최소', gauge('minBond')), field('서아와의 유대 최대', gauge('maxBond'))),
+        field('딸과의 유대 최소', gauge('minBond')), field('딸과의 유대 최대', gauge('maxBond'))),
       el('p', { className: 'field-help' }, '이 인물들의 앞날이 다음과 같을 때'),
       el('div', { className: 'sc-row' }, ...cast.map(npc => field(npc.name,
         pickOne(when.fates[npc.id] || '', [['', '상관없음'], ...Object.entries(FATE_LABELS)], v => {
@@ -409,7 +413,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
           field('결말 제목', bind(ending, 'title')),
           prose('결말 글', ending, 'text', 7, `ending:${key}`),
           key !== 'wayHome' ? null : el('div', { className: 'sc-row' },
-            ...[['bond', '필요한 서아와의 유대'], ['stability', '필요한 세계 안정']].map(([name, label]) => field(label, el('input', {
+            ...[['bond', '필요한 딸과의 유대'], ['stability', '필요한 세계 안정']].map(([name, label]) => field(label, el('input', {
               type: 'number', min: 0, max: 100, value: doc.trueEnding[name],
               oninput: e => { doc.trueEnding[name] = e.target.valueAsNumber; touch(); }
             })))))),
@@ -433,15 +437,15 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('p', { className: 'field-help' }, '싸움(무력, 내구)은 상대의 무력과, 이능은 이능과 겨룹니다. 몰래 움직이거나 설득하면 상대의 감각과, 속마음을 살피면 상대의 영향력과 겨룹니다.')
       ],
       fates: () => [
-        el('h3', {}, '인물과 서울의 뒷이야기'),
-        el('p', { className: 'field-help' }, '어느 결말 뒤에나 이어지는 글입니다. 아버지와 서아가 어떻게 되었는지는 쓰지 않아야 앞의 결말과 어긋나지 않습니다. 어떤 선택이 누구의 앞날을 바꾸는지는 각 장면의 선택지에서 정합니다. 같은 인물을 여러 번 바꾸면 마지막 선택이 남습니다.'),
+        el('h3', {}, '인물과 세상의 뒷이야기'),
+        el('p', { className: 'field-help' }, '어느 결말 뒤에나 이어지는 글입니다. 아버지와 딸이 어떻게 되었는지는 쓰지 않아야 앞의 결말과 어긋나지 않습니다. 어떤 선택이 누구의 앞날을 바꾸는지는 각 장면의 선택지에서 정합니다. 같은 인물을 여러 번 바꾸면 마지막 선택이 남습니다.'),
         ...cast.map(npc => el('fieldset', { className: 'sc-choice' },
           el('legend', {}, npc.name),
           ...Object.entries(FATE_LABELS).map(([to, label]) => prose(
             to === 'middle' ? label : `${label} · 이 앞날로 가는 선택지 ${countFateChoices(npc.id, to)}개`,
             doc.fates[npc.id], to, 3, `fate:${npc.id}:${to}`)))),
         el('fieldset', { className: 'sc-choice' },
-          el('legend', {}, '서울'),
+          el('legend', {}, '세상'),
           ...Object.entries(CITY_WHEN).map(([to, when]) => prose(when, doc.city, to, 3, `city:${to}`)))
       ],
       links: () => [
@@ -494,7 +498,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.9.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.10.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);
@@ -559,7 +563,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const asPercent = share => (share < 0.01 ? '1% 미만' : `약 ${Math.round(share * 100)}%`);
     const where = change => {
       if (change.gauge) {
-        const label = /bond/i.test(change.gauge) ? '서아와의 유대' : '세계 안정';
+        const label = /bond/i.test(change.gauge) ? '딸과의 유대' : '세계 안정';
         const limit = change.gauge.startsWith('max') ? '최대' : '최소';
         return `${'e' in change ? `추가 결말 ${change.e + 1}` : `‘${scenario.endings.wayHome.title}’`}의 ${label} ${limit}`;
       }
@@ -635,11 +639,11 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       }),
       bar(scenario.deathTitle, plays.died),
       ...tuneFields(tested, plays),
-      el('strong', {}, '인물과 서울의 앞날'),
+      el('strong', {}, '인물과 세상의 앞날'),
       el('table', {},
         el('tr', {}, el('th', {}, ''), ...Object.values(FATE_LABELS).map(label => el('th', {}, label))),
         ...cast.map(npc => el('tr', {}, el('th', {}, npc.name), ...Object.keys(FATE_LABELS).map(to => el('td', {}, percent(plays.fates[`${npc.id}:${to}`]))))),
-        el('tr', {}, el('th', {}, '서울 (안정 50 이상 / 25~49 / 25 미만)'), ...Object.keys(CITY_WHEN).map(to => el('td', {}, percent(plays.cities[to]))))),
+        el('tr', {}, el('th', {}, '세상 (안정 50 이상 / 25~49 / 25 미만)'), ...Object.keys(CITY_WHEN).map(to => el('td', {}, percent(plays.cities[to]))))),
       el('p', {}, `이어지는 뒷이야기가 하나라도 나올 확률 ${percent(plays.linked)}`),
       el('p', { className: 'field-help' }, `가상 플레이 ${plays.runs}판의 결과이고, 한 판은 평균 ${Math.round(plays.averageTurns)}턴입니다. 한 가지 길을 좋아하는 사람과 아무렇게나 고르는 사람을 섞었습니다. 쉬거나 물건을 쓰지 않는다고 보아 실제 플레이와는 조금 다를 수 있습니다.`)
     );

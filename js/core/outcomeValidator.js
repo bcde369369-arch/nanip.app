@@ -6,7 +6,7 @@ import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
 import { stripGameNotes } from './plainProse.js?v=1.1.0';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.11.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.12.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],

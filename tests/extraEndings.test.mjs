@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { allEndings, buildStoryDirective, getStoryEpilogue, judgeStoryTurn } from '../js/core/storyArc.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, openStoryScene } from '../js/core/turnPipeline.js';
 import { adviseScenario, findReachable, simulatePlays } from '../js/core/endingEngine.js';
 import { collectEpilogue, renderCollection } from '../js/storyCollection.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const none = { path: null, success: null, minStability: null, maxStability: null, minBond: null, maxBond: null, fates: {} };
 const extra = (no, when, title = `추가 ${no}`) => ({ no, title, text: `${title}의 글`, when: { ...none, ...when } });

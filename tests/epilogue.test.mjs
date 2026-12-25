@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { rollD20Check } from '../js/core/gameBrain.js';
 import { addMissingFates, applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { getScene, getStoryEpilogue, getStoryStatus, supportingCast } from '../js/core/storyArc.js';
 import { createCampaignState, generateOfflineOutcome, executeTurnCommit } from '../js/core/turnPipeline.js';
 import { collectEpilogue, loadCollection, renderCollection } from '../js/storyCollection.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 let turnNo = 0;
 function act(state, choice, rng = 0.9, w = world) {

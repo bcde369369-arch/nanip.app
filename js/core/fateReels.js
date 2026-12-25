@@ -7,8 +7,8 @@ export const PULL_BONUS = { pair: 6, mixed: 4 };
 
 /** One symbol per path. Three of a kind is that path's finishing move, and each has its price. */
 export const ULTIMATES = {
-  angel: { symbol: '날개', name: '하늘을 닫는 손', cost: { bond: -6 }, desc: '눈부신 빛이 모든 것을 멈춰 세운다. 대신 서아에 대한 기억 하나가 흐려진다.' },
-  demon: { symbol: '뿔', name: '심연의 일격', cost: { stability: -6 }, desc: '검은 힘이 앞을 막는 것을 쓸어버린다. 대신 도시 어딘가가 무너진다.' },
+  angel: { symbol: '날개', name: '하늘을 닫는 손', cost: { bond: -6 }, desc: '눈부신 빛이 모든 것을 멈춰 세운다. 대신 딸에 대한 기억 하나가 흐려진다.' },
+  demon: { symbol: '뿔', name: '심연의 일격', cost: { stability: -6 }, desc: '검은 힘이 앞을 막는 것을 쓸어버린다. 대신 세상 어딘가가 무너진다.' },
   human: { symbol: '손', name: '아버지의 손', cost: { hp: -15 }, desc: '부서져도 놓지 않는 손이다. 대신 몸이 그 값을 치른다.' },
   watcher: { symbol: '눈', name: '고요한 눈', cost: { bond: -3, stability: -3 }, desc: '모든 움직임이 멎은 듯 보이고, 단 하나의 틈이 드러난다. 대신 마음이 조금 식는다.' }
 };
@@ -71,7 +71,7 @@ export function settleReels(state, { roll, hpDelta, used }) {
         target[key] = Math.max(Math.min(before, floor), before + cost[key]);
         if (target[key] !== before) deltas.push({ label: `${label} ${target[key] - before}`, kind: 'neg' });
       };
-      take(story, 'bond', '서아와의 유대', 0);
+      take(story, 'bond', '딸과의 유대', 0);
       take(story, 'stability', '세계 안정', 0);
       take(state, 'hp', '체력', 1); // The price itself never kills
     }

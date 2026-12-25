@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS, STAT_DEFS } from '../js/worlds.js';
+import { STAT_DEFS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { rollD20Check } from '../js/core/gameBrain.js';
 import { SCENARIO_PATHS, SCENARIO_STATS, applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { STORY_PATHS, canReachTrueEnding, getScene, buildStoryDirective } from '../js/core/storyArc.js';
 import { createCampaignState, generateOfflineOutcome, executeTurnCommit, openStoryScene } from '../js/core/turnPipeline.js';
 import { loadLiveScenario } from '../js/scenarioStore.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const edit = change => { const s = extractScenario(world); change(s); return s; };
 const errorsOf = change => checkScenario(edit(change), world).errors;

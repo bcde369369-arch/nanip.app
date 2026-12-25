@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, openStoryScene } from '../js/core/turnPipeline.js';
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
 import { contestDirective, contestSummary, marginOf, oddsLabel, rollAction, successChance, weighAction } from '../js/core/contest.js';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const JEOKGAK = 2; // The first gate, where the beast stands in the way
 const at = (scene, w = world) => { const s = createCampaignState(w, '', cls, { ...cls.stats }); openStoryScene(s, w, scene); return s; };

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.17.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.18.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -64,8 +64,8 @@
         <span class="eyebrow">AI INTERACTIVE NOVEL · D20 TRPG</span>
         <h1>소설을 읽지 마라.<br /><em>소설 속으로 들어가라.</em></h1>
         <p class="hero-desc">
-          서울 하늘에 게이트가 열린 밤, 딸이 사라졌습니다. 아버지가 되어
-          천사와 악마, 사람 사이에서 D20 주사위와 당신의 선택으로 결말을 쓰세요.
+          산불 속으로 딸을 찾으러 간 아버지가 천 년 된 무덤에서 경전을 엽니다.
+          소설이 끝난 자리에서, 주사위로 일곱 영혼의 능력을 얻고 결말을 쓰세요.
         </p>
         <div class="hero-cta-row">
           <a href="#publishedSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
@@ -1343,6 +1343,16 @@
     </div>
   </div>
 
+  <div id="soulBookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="soulBookTitle">
+    <div class="modal" style="max-width:820px;">
+      <div class="modal-head">
+        <h3 id="soulBookTitle">이능력 도감</h3>
+        <button id="closeSoulBook" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="soulBookBody" class="sb-body"></div>
+    </div>
+  </div>
+
   <div id="storyCollectionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="storyCollectionTitle">
     <div class="modal" style="max-width:760px;">
       <div class="modal-head">
@@ -1422,6 +1432,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.24.0"></script>
+  <script type="module" src="./js/app.js?v=7.25.0"></script>
 </body>
 </html>

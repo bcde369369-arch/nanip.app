@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, openStoryScene } from '../js/core/turnPipeline.js';
 import { rollAction } from '../js/core/contest.js';
 import { PRICES, openPrices, payFor, priceDirective } from '../js/core/closeCall.js';
 import { STANCE_IDS, bestStance, duelChance, duelDirective, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from '../js/core/duel.js';
 import { checkScenario, applyScenario, extractScenario } from '../js/core/scenario.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const at = scene => { const s = createCampaignState(world, '', cls, { ...cls.stats }); openStoryScene(s, world, scene); return s; };
 const pick = (state, path) => state.choices.find(c => c.path === path);

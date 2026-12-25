@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { applyStoryTurn, createStoryState, judgeStoryTurn } from '../js/core/storyArc.js';
 import { findRoute } from '../js/core/endingEngine.js';
 import { tuneEnding } from '../js/core/endingTuner.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const none = { path: null, success: null, minStability: null, maxStability: null, minBond: null, maxBond: null, fates: {} };
 const edited = change => { const s = extractScenario(world); change?.(s); return s; };
 const roll = ok => ({ outcome: ok ? 'success' : 'fail' });

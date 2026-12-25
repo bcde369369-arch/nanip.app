@@ -1,11 +1,13 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
-import { pullReels, reelStatus } from './fateReels.js?v=1.0.1';
-import { openPrices, payFor } from './closeCall.js?v=1.1.0';
-import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.1.1';
-import { rollAction } from './contest.js?v=1.3.0';
-import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.9.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.11.0';
+import { answerSoul, drawSoul, soulStatus } from './soulEngine.js?v=1.0.0';
+import { getSkillBonus } from './skillBrain.js?v=1.3.0';
+import { pullReels, reelStatus } from './fateReels.js?v=1.1.0';
+import { openPrices, payFor } from './closeCall.js?v=1.2.0';
+import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.2.0';
+import { rollAction } from './contest.js?v=1.4.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.10.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.12.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];
@@ -282,9 +284,13 @@ export function simulatePlays(world, runs, onProgress = () => {}, seed = 2026122
     const cls = classes[run % classes.length];
     const leaning = leanings[Math.floor(run / classes.length) % leanings.length];
     let state = createCampaignState(plain, '', cls, { ...cls.stats });
+    if (state.story.souls) state.story.souls.seed = Math.floor(rng() * 2 ** 31);
     for (let t = 0; t < MAX_TURNS && !state.isEnding; t++) {
+      while (soulStatus(state)) state = answerSoul(drawSoul(state), soulStatus(state).mayRefuse && rng() < 0.3 ? pick(['absorb', 'release']) : 'bind');
       const offered = state.choices.filter(choice => choice.path);
-      const choice = (rng() < 0.6 && offered.find(c => c.path === leaning)) || pick(offered);
+      const powers = state.story.souls && !getScene(plain, state.story).isFinale ? state.skills.filter(sk => sk.mpCost <= state.mp) : [];
+      const power = powers.length && rng() < 0.25 ? pick(powers) : null;
+      const choice = power ? { ...power, text: power.name, skillId: power.id, skillBonus: getSkillBonus(power) } : (rng() < 0.6 && offered.find(c => c.path === leaning)) || pick(offered);
       const { actIndex } = getScene(plain, state.story);
       if (reelStatus(state, actIndex)?.ready) state = pullReels(state, actIndex, rng);
       let roll = null;
@@ -353,7 +359,7 @@ export function adviseScenario(world, reachable, plays) {
   });
   const labels = { good: '세계 안정이 50 이상', middle: '세계 안정이 25~49', bad: '세계 안정이 25 미만' };
   for (const to of CITY_STATES) {
-    if (reachable.exact && !reachable.cities.includes(to)) advice.push({ at: 'fates', message: `${labels[to]}일 때의 서울 뒷이야기는 아무도 볼 수 없습니다.` });
+    if (reachable.exact && !reachable.cities.includes(to)) advice.push({ at: 'fates', message: `${labels[to]}일 때의 세상 뒷이야기는 아무도 볼 수 없습니다.` });
   }
   for (const { scene, a, s } of scenes) {
     if (supportingCast(world).some(npc => scene.npcs.includes(npc.id)) && scene.choices.every(c => !c.fate)) {

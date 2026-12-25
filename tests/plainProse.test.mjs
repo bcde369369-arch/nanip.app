@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { createCampaignState, executeTurnCommit, openStoryScene } from '../js/core/turnPipeline.js';
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
 import { rollAction, contestDirective } from '../js/core/contest.js';
@@ -8,7 +8,7 @@ import { pullReels } from '../js/core/fateReels.js';
 import { buildStoryDirective } from '../js/core/storyArc.js';
 import { stripGameNotes } from '../js/core/plainProse.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const at = scene => { const s = createCampaignState(world, '', cls, { ...cls.stats }); openStoryScene(s, world, scene); return s; };
 const raw = { narrative: '문이 열린다 (D20=3).', hpDelta: -15, mpDelta: -5, xpGain: 20, goldDelta: 0, divergenceDelta: 5 };

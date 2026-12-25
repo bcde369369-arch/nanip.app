@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { applyStoryTurn, createStoryState, getStoryEpilogue } from '../js/core/storyArc.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const finished = fates => ({ story: { ...createStoryState(), ending: 'window', fates: Object.fromEntries(Object.entries(fates).map(([npc, to]) => [npc, { to }])) } });
 const errorsOf = change => { const s = extractScenario(world); change(s); return checkScenario(s, world).errors.map(e => e.at); };
 

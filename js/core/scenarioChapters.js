@@ -1,7 +1,7 @@
 // Scenario Chapters: shows every piece of writing in a scenario as a chapter of the studio (서재),
 // so all of its writing tools work on scenarios. Only words pass through here, never difficulties or conditions.
-import { SCENARIO_LIMITS } from './scenario.js?v=1.8.0';
-import { STORY_PATHS, supportingCast } from './storyArc.js?v=1.9.0';
+import { SCENARIO_LIMITS } from './scenario.js?v=1.9.0';
+import { STORY_PATHS, supportingCast } from './storyArc.js?v=1.10.0';
 
 const { text: LONG, fate: SHORT } = SCENARIO_LIMITS;
 const FATE_LABELS = { good: '좋은 쪽', middle: '바뀌지 않았을 때', bad: '나쁜 쪽' };
@@ -45,7 +45,7 @@ export function scenarioChapters(scenario, world) {
     epilogue(`fate:${npc.id}:${to}`, 'fates', `${npc.name} ${label}`, `${npc.name}의 뒷이야기 · ${label}`, scenario.fates[npc.id]?.[to]);
   }
   for (const [to, label] of Object.entries(CITY_LABELS)) {
-    epilogue(`city:${to}`, 'fates', `서울 ${label}`, `서울의 뒷이야기 · ${label}`, scenario.city[to]);
+    epilogue(`city:${to}`, 'fates', `세상 ${label}`, `세상의 뒷이야기 · ${label}`, scenario.city[to]);
   }
   scenario.links.forEach((link, i) => {
     const who = link.who.map(w => `${nameOf(w.npc)} ${FATE_LABELS[w.to]}`).join(', ');
@@ -113,7 +113,7 @@ export function scenarioBible(world) {
   return {
     canonPins: [
       '주인공은 독자 자신이다. 언제나 ‘당신’이라고 부른다.',
-      `${world.npcs.find(n => n.id === world.story.bondNpcId).name}와 주인공은 가족이다. 가족애만 그린다.`
+      `${world.npcs.find(n => n.id === world.story.bondNpcId).name}과(와) 주인공은 가족이다. 가족애만 그린다.`
     ],
     characterStates: world.npcs.map(npc => ({ name: npc.name, status: '생존', note: `${npc.role}. 바라는 것: ${npc.goal}`, voice: npc.voice }))
   };

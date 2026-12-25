@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLDS } from '../js/worlds.js';
+import { URBAN_CHRONICLE } from './fixtures/gateFather.mjs';
 import { rollD20Check } from '../js/core/gameBrain.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, openStoryScene } from '../js/core/turnPipeline.js';
 import { buildStoryDirective } from '../js/core/storyArc.js';
 import { STORY_SKILLS, getSkillBonus } from '../js/core/skillBrain.js';
 import { applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 
-const world = WORLDS[0];
+const world = URBAN_CHRONICLE;
 const cls = world.origins[0].classes[0];
 const start = () => createCampaignState(world, '', cls, { ...cls.stats });
 let no = 0;
