@@ -81,12 +81,29 @@ export function buildStoryChoices(world, state) {
   return choices;
 }
 
-function pickEnding(world, storyState, path, success) {
-  const e = world.story.endings;
-  return e[pickEndingKey(storyState, path, success)];
+export const extraEndingKey = extra => `extra-${extra.no}`;
+
+/** Every main ending by key: the nine that always exist, then the ones the writer added. */
+export function allEndings(world) {
+  return { ...world.story.endings, ...Object.fromEntries((world.story.extraEndings || []).map(extra => [extraEndingKey(extra), extra])) };
 }
 
-function pickEndingKey(storyState, path, success) {
+/** Whether an added ending fits the last choice and the gauges, leaving fates aside. */
+export function fitsLastMoment({ when }, { bond, stability }, path, success) {
+  return (!when.path || when.path === path)
+    && (when.success === null || when.success === success)
+    && bond >= (when.minBond ?? 0) && bond <= (when.maxBond ?? 100)
+    && stability >= (when.minStability ?? 0) && stability <= (when.maxStability ?? 100);
+}
+
+/** Added endings are tried from the top; the first that fits is used. */
+function pickEndingKey(world, storyState, path, success) {
+  const extra = (world.story.extraEndings || []).find(e => fitsLastMoment(e, storyState, path, success)
+    && Object.entries(e.when.fates).every(([npc, to]) => (storyState.fates?.[npc]?.to || 'middle') === to));
+  return extra ? extraEndingKey(extra) : defaultEndingKey(storyState, path, success);
+}
+
+function defaultEndingKey(storyState, path, success) {
   if (path === 'angel') return success ? 'gatekeeper' : 'fallen';
   if (path === 'demon') return success ? 'abyssFather' : 'contract';
   if (path === 'watcher') return success ? 'window' : 'darkRoom';
@@ -109,14 +126,15 @@ export function cityState(stability) {
  */
 export function getStoryEpilogue(world, state) {
   const { ending: key, fates, stability } = state.story || {};
-  const ending = world.story?.endings[key];
+  const ending = world.story && key ? allEndings(world)[key] : null;
   if (!ending) return null;
   const cast = supportingCast(world).map(npc => {
     const { to, scene, choice } = fates[npc.id] || { to: 'middle' };
     return { id: npc.id, name: npc.name, to, text: world.story.fates[npc.id][to], cause: choice ? { scene, choice } : null };
   });
   const city = cityState(stability);
-  let index = Object.keys(world.story.endings).indexOf(key);
+  // Added endings count on from the built-in ones by their own number, so known numbers never change
+  let index = ending.no ? Object.keys(world.story.endings).length + ending.no - 1 : Object.keys(world.story.endings).indexOf(key);
   for (const { to } of cast) index = index * FATES.length + FATES.indexOf(to);
   index = index * CITY_STATES.length + CITY_STATES.indexOf(city);
   return { key, title: ending.title, number: index + 1, cast, city: { to: city, text: world.story.city[city] } };
@@ -136,9 +154,9 @@ export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
   const choice = offered.find(c => c.path === choiceMeta?.path) || null;
   if (scene.isFinale) {
     // Words alone do not end the story: the last step has to be one of the final choices
-    return choice
-      ? { kind: 'final', scene, success, path: choice.path, ending: pickEnding(world, state.story, choice.path, success), endingKey: pickEndingKey(state.story, choice.path, success) }
-      : { kind: 'talk', scene, success };
+    if (!choice) return { kind: 'talk', scene, success };
+    const endingKey = pickEndingKey(world, state.story, choice.path, success);
+    return { kind: 'final', scene, success, path: choice.path, ending: allEndings(world)[endingKey], endingKey };
   }
   const path = choice?.path || FREE_ACTION_PATHS.find(([, words]) => words.test(actionText || ''))?.[0] || null;
   const advances = success || state.story.tries + 1 >= MAX_TRIES;
@@ -259,7 +277,7 @@ export function canReachTrueEnding(world) {
     }
     reached = next;
   }
-  return [...reached.values()].some(({ story }) => pickEnding(world, story, 'human', true) === world.story.endings.wayHome);
+  return [...reached.values()].some(({ story }) => defaultEndingKey(story, 'human', true) === 'wayHome');
 }
 
 /** Tells the AI which scene to write and where to stop. */

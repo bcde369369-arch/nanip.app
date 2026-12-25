@@ -1,9 +1,9 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.1.0';
-import { STORY_PATHS, canReachTrueEnding, supportingCast } from './core/storyArc.js?v=1.2.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.0.0';
-import { STAT_DEFS } from './worlds.js?v=5.3.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.2.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.3.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.1.0';
+import { STAT_DEFS } from './worlds.js?v=5.4.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -27,11 +27,11 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
 
 /**
  * root: element to fill. world: the built-in world. live: result of loadLiveScenario.
- * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex) starts a trial game. onPublished(live) is called with what visitors now get.
+ * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex, setup) starts a trial game. onPublished(live) is called with what visitors now get.
  */
 export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
-  const load = scenario => structuredClone(addMissingFates(scenario, world));
+  const load = scenario => structuredClone({ extraEndings: [], endingSerial: 0, ...addMissingFates(scenario, world) });
   const cast = supportingCast(world);
   const readDraft = () => {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
@@ -105,7 +105,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a, s] = at.split(':');
     if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
     if (kind === 'act') return `${Number(a) + 1}막`;
-    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', fates: '뒷이야기', engine: '결말 엔진' }[kind];
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', extras: '추가 결말', fates: '뒷이야기', engine: '결말 엔진' }[kind];
   }
 
   function select(at) {
@@ -127,6 +127,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       ]),
       item('finale', `${doc.acts.length + 1}막 · ${doc.finale.title || '제목 없음'} (마지막)`, 'sc-act'),
       item('endings', '결말', 'sc-act'),
+      item('extras', `추가 결말 ${doc.extraEndings.length}개`, 'sc-act'),
       item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
       item('engine', '결말 엔진', 'sc-act'),
       button('+ 새 막', addAct)
@@ -186,6 +187,67 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     }, ...options.map(([value, label]) => el('option', { value, selected: value === current }, label))));
   }
 
+  // ----- added endings -----
+  function extraFields(extra, i) {
+    const { when } = extra;
+    const pickOne = (value, options, set) => el('select', { onchange: e => { set(e.target.value); touch(); } },
+      ...options.map(([v, label]) => el('option', { value: v, selected: v === value }, label)));
+    const gauge = key => el('input', {
+      type: 'number', min: 0, max: 100, placeholder: '상관없음', value: when[key] ?? '',
+      oninput: e => { when[key] = e.target.value === '' ? null : e.target.valueAsNumber; touch(); }
+    });
+    const move = step => {
+      const [item] = doc.extraEndings.splice(i, 1);
+      doc.extraEndings.splice(i + step, 0, item);
+      touch();
+      renderForm();
+    };
+    return el('fieldset', { className: 'sc-choice' },
+      el('legend', {}, `추가 결말 ${i + 1}`),
+      field('결말 제목', bind(extra, 'title')),
+      field('결말 글', bind(extra, 'text', { rows: 7 })),
+      el('div', { className: 'sc-row' },
+        field('마지막에 고른 길', pickOne(when.path || '', [['', '상관없음'], ...PATH_OPTIONS], v => { when.path = v || null; })),
+        field('마지막 판정', pickOne(String(when.success), [['null', '상관없음'], ['true', '성공'], ['false', '실패']], v => { when.success = JSON.parse(v); }))),
+      el('div', { className: 'sc-row' },
+        field('세계 안정 최소', gauge('minStability')), field('세계 안정 최대', gauge('maxStability')),
+        field('서아와의 유대 최소', gauge('minBond')), field('서아와의 유대 최대', gauge('maxBond'))),
+      el('p', { className: 'field-help' }, '이 인물들의 앞날이 다음과 같을 때'),
+      el('div', { className: 'sc-row' }, ...cast.map(npc => field(npc.name,
+        pickOne(when.fates[npc.id] || '', [['', '상관없음'], ...Object.entries(FATE_LABELS)], v => {
+          if (v) when.fates[npc.id] = v;
+          else delete when.fates[npc.id];
+        })))),
+      el('div', { className: 'sc-tools' },
+        button('이 결말 미리 플레이', () => previewExtra(extra)),
+        i > 0 ? button('위로', () => move(-1)) : null,
+        i < doc.extraEndings.length - 1 ? button('아래로', () => move(1)) : null,
+        button('이 결말 삭제', () => {
+          if (!confirm(`‘${extra.title || '제목 없음'}’ 결말을 삭제할까요?`)) return;
+          doc.extraEndings.splice(i, 1);
+          touch();
+          render();
+        })));
+  }
+
+  function addExtraEnding() {
+    doc.endingSerial = Math.max(doc.endingSerial, ...doc.extraEndings.map(e => e.no)) + 1;
+    doc.extraEndings.push({ no: doc.endingSerial, title: '', text: '', when: { path: null, success: null, minStability: null, maxStability: null, minBond: null, maxBond: null, fates: {} } });
+    touch();
+    render();
+  }
+
+  /** Opens the last act with this ending's conditions already met, so only the last choice remains. */
+  function previewExtra({ when }) {
+    const usual = createStoryState();
+    const within = (value, min, max) => Math.min(max ?? 100, Math.max(min ?? 0, value));
+    preview(doc.acts.reduce((sum, act) => sum + act.scenes.length, 0), {
+      stability: within(usual.stability, when.minStability, when.maxStability),
+      bond: within(usual.bond, when.minBond, when.maxBond),
+      fates: Object.fromEntries(Object.entries(when.fates).filter(([, to]) => to !== 'middle').map(([npc, to]) => [npc, { to }]))
+    });
+  }
+
   function countFateChoices(npc, to) {
     return doc.acts.flatMap(act => act.scenes.flatMap(scene => scene.choices)).filter(c => c.fate?.npc === npc && c.fate.to === to).length;
   }
@@ -242,6 +304,12 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
           field('결말 글', bind(ending, 'text', { rows: 7 })))),
         field('체력이 다해 쓰러졌을 때의 결말 제목', bind(doc, 'deathTitle'))
       ],
+      extras: () => [
+        el('h3', {}, '추가 결말'),
+        el('p', { className: 'field-help' }, '조건을 정해 큰 결말을 더 만듭니다. 마지막 선택 뒤에 위에서부터 조건을 확인해 처음 맞는 결말이 나옵니다. 맞는 것이 없으면 기본 결말이 나옵니다. 비워 둔 조건은 따지지 않습니다.'),
+        ...doc.extraEndings.map(extraFields),
+        doc.extraEndings.length < SCENARIO_LIMITS.extraEndings ? button('+ 새 결말', addExtraEnding) : ''
+      ],
       fates: () => [
         el('h3', {}, '인물과 서울의 뒷이야기'),
         el('p', { className: 'field-help' }, '어느 결말 뒤에나 이어지는 글입니다. 아버지와 서아가 어떻게 되었는지는 쓰지 않아야 앞의 결말과 어긋나지 않습니다. 어떤 선택이 누구의 앞날을 바꾸는지는 각 장면의 선택지에서 정합니다. 같은 인물을 여러 번 바꾸면 마지막 선택이 남습니다.'),
@@ -297,7 +365,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     report = run;
     const update = () => { if (report === run && selected === 'engine') renderReport(); };
     for (const task of ['reach', 'plays']) {
-      const worker = new Worker(new URL('./endingWorker.js?v=1.0.0', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('./endingWorker.js?v=1.1.0', import.meta.url), { type: 'module' });
       run.workers.push(worker);
       worker.onmessage = ({ data }) => {
         if (data.result) {
@@ -339,7 +407,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       el('strong', {}, advice.length ? `살펴볼 곳 ${advice.length}개` : '모든 결말과 뒷이야기를 볼 수 있습니다.'),
       ...advice.map(x => button(`${describe(x.at)}: ${x.message}`, () => select(x.at), 'sc-problem')),
       el('strong', {}, '큰 결말이 나올 확률'),
-      ...Object.entries(scenario.endings).sort(([x], [y]) => plays.endings[y] - plays.endings[x]).map(([key, e]) => bar(e.title, plays.endings[key])),
+      ...Object.entries(allEndings(tested)).sort(([x], [y]) => plays.endings[y] - plays.endings[x]).map(([key, e]) => bar(e.title, plays.endings[key])),
       bar(scenario.deathTitle, plays.died),
       el('strong', {}, '인물과 서울의 앞날'),
       el('table', {},
@@ -416,10 +484,10 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   }
 
   // ----- preview, publish, history -----
-  function preview(sceneIndex) {
+  function preview(sceneIndex, setup) {
     const { scenario, errors } = check();
     if (errors.length) return stopForErrors(errors);
-    onPreview(scenario, sceneIndex);
+    onPreview(scenario, sceneIndex, setup);
   }
 
   function stopForErrors(errors) {

@@ -48,6 +48,22 @@ test('The fast count of combinations equals a plain walk through every game', as
   assert.equal(fast.combinations, await countSlowly(w));
 });
 
+test('The count stays right with added endings, including ones that ask for a low bond', async () => {
+  const none = { path: null, success: null, minStability: null, maxStability: null, minBond: null, maxBond: null, fates: {} };
+  const extra = (no, when) => ({ no, title: `추가 ${no}`, text: '글', when: { ...none, ...when } });
+  for (const extraEndings of [
+    [extra(1, { path: 'human', success: true, fates: { taekang: 'good' } }), extra(3, { minStability: 55, fates: { mujin: 'middle' } })],
+    [extra(1, { maxBond: 30 }), extra(2, { maxBond: 45, minStability: 61, maxStability: 64 })]
+  ]) {
+    const { scenario, errors } = checkScenario(short(s => { s.acts[0].scenes.length = 2; s.acts[1].scenes.length = 2; s.extraEndings = extraEndings; }), world);
+    assert.deepEqual(errors.filter(e => e.at !== 'intro'), []);
+    const w = applyScenario(world, scenario);
+    const fast = findReachable(w);
+    assert.equal(fast.combinations, await countSlowly(w));
+    assert.ok(extraEndings.every(e => fast.endings.includes(`extra-${e.no}`)));
+  }
+});
+
 test('Every ending, fate and city state of the built-in story can be reached', () => {
   const reach = findReachable(world);
   assert.equal(reach.exact, true);

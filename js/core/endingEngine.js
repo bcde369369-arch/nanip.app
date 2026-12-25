@@ -1,8 +1,8 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
 import { rollD20Check } from './gameBrain.js';
-import { CITY_STATES, FATES, applyStoryTurn, cityState, createStoryState, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.2.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.2.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.3.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.3.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];
@@ -65,6 +65,9 @@ export function findReachable(world, { maxPositions = positionLimit(world) } = {
   const digit = cast.map((_, k) => 3 ** k);
   const size = 3 ** cast.length;
   const sceneCount = sceneList(world.story).length;
+  const extras = world.story.extraEndings || [];
+  // Usually a higher bond offers everything a lower one does, unless an ending asks for a low bond
+  const bondMayBeTooHigh = extras.some(e => e.when.maxBond !== null);
   let exact = true;
 
   // For each character, the combinations in which that character's digit is 0
@@ -88,7 +91,9 @@ export function findReachable(world, { maxPositions = positionLimit(world) } = {
   };
   /** Drops what a position with better gauges already offers. Lower stability is always one look around away. */
   const prune = layer => {
-    for (const [group, order] of [[k => Math.floor(k / 1e3), k => k % 1e3], [k => Math.floor(k / 1e6) * 1e3 + (k % 1e3), k => Math.floor(k / 1e3) % 1e3]]) {
+    const byStability = [k => Math.floor(k / 1e3), k => k % 1e3];
+    const byBond = [k => Math.floor(k / 1e6) * 1e3 + (k % 1e3), k => Math.floor(k / 1e3) % 1e3];
+    for (const [group, order] of bondMayBeTooHigh ? [byStability] : [byStability, byBond]) {
       const lines = groupBy(layer.keys(), group);
       for (const keys of lines.values()) {
         let better = 0n;
@@ -133,14 +138,30 @@ export function findReachable(world, { maxPositions = positionLimit(world) } = {
   }
 
   const found = new Map(); // ending|city -> fate combinations
+  const add = (ending, city, set) => {
+    if (set) found.set(`${ending}|${city}`, (found.get(`${ending}|${city}`) || 0n) | set);
+  };
+  const asked = extras.map(({ when }) => Object.entries(when.fates).reduce((set, [npc, to]) => {
+    const k = cast.indexOf(npc);
+    return set & (zeroDigit[k] << BigInt(FATES.indexOf(to) * digit[k]));
+  }, (1n << BigInt(size)) - 1n));
+  const plain = { ...world, story: { ...world.story, extraEndings: [] } };
+  // One stability from every stretch in which the city and all conditions stay the same
+  const levels = [...new Set([100, 49, 39, 24, ...extras.flatMap(({ when }) => [when.maxStability ?? 100, (when.minStability || 101) - 1])])];
   for (const { story, set } of layer.values()) {
     for (const choice of world.story.finale.choices) for (const success of [true, false]) {
-      for (const lower of [100, 49, 39, 24]) {
+      for (const lower of levels) {
         const at = { story: { ...story, scene: sceneCount, stability: Math.min(lower, story.stability) } };
-        const verdict = judgeStoryTurn(world, at, choice.text, choice, byRoll(success));
+        const verdict = judgeStoryTurn(plain, at, choice.text, choice, byRoll(success));
         if (verdict.kind !== 'final') continue;
-        const key = `${verdict.endingKey}|${cityState(at.story.stability)}`;
-        found.set(key, (found.get(key) || 0n) | set);
+        const city = cityState(at.story.stability);
+        let rest = set;
+        extras.forEach((extra, i) => {
+          if (!fitsLastMoment(extra, at.story, choice.path, success)) return;
+          add(extraEndingKey(extra), city, rest & asked[i]);
+          rest &= ~asked[i];
+        });
+        add(verdict.endingKey, city, rest);
       }
     }
   }
@@ -190,7 +211,7 @@ export function simulatePlays(world, runs, onProgress = () => {}) {
   const plain = { ...world, scenario: undefined }; // Copying the scenario every turn would only cost time
   const classes = world.origins.flatMap(origin => origin.classes);
   const leanings = ['angel', 'demon', 'human', 'watcher', null];
-  const endings = Object.fromEntries(Object.keys(world.story.endings).map(key => [key, 0]));
+  const endings = Object.fromEntries(Object.keys(allEndings(world)).map(key => [key, 0]));
   const fates = {};
   const cities = Object.fromEntries(CITY_STATES.map(to => [to, 0]));
   const seen = new Set();
@@ -230,7 +251,14 @@ export function simulatePlays(world, runs, onProgress = () => {}) {
 export function adviseScenario(world, reachable, plays) {
   const advice = [];
   const scenes = sceneList(world.story);
-  const name = key => `‘${world.story.endings[key].title}’`;
+  const all = allEndings(world);
+  const name = key => `‘${all[key].title}’`;
+  for (const extra of world.story.extraEndings || []) {
+    const key = extraEndingKey(extra);
+    if (reachable.endings.includes(key)) {
+      if (plays.endings[key] < plays.runs * 0.01) advice.push({ at: 'extras', message: `${name(key)} 결말은 100명 중 1명도 보기 어렵습니다. 숨은 결말로 둘 것이 아니면 조건을 줄여 보세요.` });
+    } else if (reachable.exact) advice.push({ at: 'extras', message: `${name(key)} 결말은 아무도 볼 수 없습니다. 조건이 함께 이루어질 수 없거나, 위에 있는 추가 결말이 먼저 나옵니다.` });
+  }
   for (const key of Object.keys(world.story.endings)) {
     if (reachable.exact && !reachable.endings.includes(key)) advice.push({ at: 'endings', message: `${name(key)} 결말은 아무도 볼 수 없습니다.` });
     else if (plays.endings[key] < plays.runs * 0.01) advice.push({ at: 'endings', message: `${name(key)} 결말은 100명 중 1명도 보기 어렵습니다.${key === 'wayHome' ? ' 인간 선택지를 늘리거나 난이도를 낮추면 더 자주 나옵니다.' : ''}` });
@@ -263,4 +291,4 @@ export function adviseScenario(world, reachable, plays) {
 
 /** Highest number of combinations the texts allow. */
 export const possibleCombinations = world =>
-  Object.keys(world.story.endings).length * FATES.length ** supportingCast(world).length * CITY_STATES.length;
+  Object.keys(allEndings(world)).length * FATES.length ** supportingCast(world).length * CITY_STATES.length;

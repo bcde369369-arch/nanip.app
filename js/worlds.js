@@ -1,4 +1,4 @@
-import { URBAN_CHRONICLE } from './core/urbanChronicle.js?v=1.3.0';
+import { URBAN_CHRONICLE } from './core/urbanChronicle.js?v=1.4.0';
 
 export const STAT_DEFS = [
   { key: 'PWR', name: '무력', desc: '근력·외공·로봇 출력·물리 파괴' },
