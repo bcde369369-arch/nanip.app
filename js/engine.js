@@ -19,10 +19,10 @@ import {
   travelToRegion,
   restAtLocation,
   preValidateAction
-} from './core/turnPipeline.js';
-import { validateAIOutcome } from './core/outcomeValidator.js';
-import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
-import { getNpcsAtLocation } from './core/characterBrain.js';
+} from './core/turnPipeline.js?v=2.0.0';
+import { validateAIOutcome } from './core/outcomeValidator.js?v=2.0.0';
+import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
+import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { getSkillBonus } from './core/skillBrain.js';
 
@@ -51,7 +51,7 @@ export {
   validateAIOutcome
 };
 
-export { getStoryStatus } from './core/storyArc.js';
+export { getStoryStatus } from './core/storyArc.js?v=1.0.1';
 
 export function loadWorldSave(worldId) {
   try {

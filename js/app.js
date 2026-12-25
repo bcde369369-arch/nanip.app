@@ -28,7 +28,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.6.0';
+} from './engine.js?v=1.6.1';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -53,7 +53,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.0.0';
+} from './ai.js?v=5.0.1';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,

@@ -2,10 +2,10 @@
 // The AI may propose integers inside these ranges. Anything else (out of range, strings,
 // decimals, missing) is replaced by the engine's own value for the same roll.
 import { STAT_DEFS } from '../worlds.js';
-import { getNpcsAtLocation } from './characterBrain.js';
-import { getWorldLocations } from './worldBrain.js';
+import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
+import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.0.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],

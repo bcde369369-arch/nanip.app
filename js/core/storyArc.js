@@ -181,7 +181,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
   const status = getStoryStatus(world, state);
   const lines = [
     '\n[📖 도시괴전기 진행 규칙 — 반드시 지킬 것]',
-    `플레이어 ${state.playerName}은(는) 딸 서아(스무 살)를 찾는 아버지다. 서술은 '당신' 시점으로 한다.`,
+    `플레이어 ${state.playerName}은(는) 딸 서아(스무 살)를 찾는 아버지다. 서술에서는 이름 대신 '당신'이라고 부른다. 이름은 다른 인물의 대사에서만 쓴다.`,
     `현재 ${status.actLabel} / 장면 '${status.sceneTitle}' / 막의 목표: ${status.goal}`,
     `장면 상황: ${verdict.scene.text}`,
     `세계 안정 ${status.stability}/100, 서아와의 유대 ${status.bond}/100, 걸어온 길: ${status.paths.map(p => `${p.label} ${p.points}`).join(', ')}`

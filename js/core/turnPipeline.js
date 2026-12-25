@@ -5,14 +5,14 @@ import {
   getWorldLocations,
   getLocationById,
   canTravel
-} from './worldBrain.js';
+} from './worldBrain.js?v=2.0.0';
 import {
   createInitialNpcs,
   getNpcsAtLocation,
   validateNpcConstraints,
   recordNpcFact,
   runAutonomousNpcTick
-} from './characterBrain.js';
+} from './characterBrain.js?v=2.0.0';
 import {
   clamp,
   inferStatFromText,
@@ -27,7 +27,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js';
+} from './questBrain.js?v=2.0.0';
 import {
   createStoryState,
   placeInScene,
@@ -38,7 +38,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js';
+} from './storyArc.js?v=1.0.1';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };

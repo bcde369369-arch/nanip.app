@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v106';
+const CACHE_NAME = 'nanip-pwa-v107';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -53,7 +53,8 @@ self.addEventListener('fetch', (event) => {
 
   if (isCodeAsset) {
     event.respondWith(
-      fetch(req)
+      // Ask the server every time: Cloudflare lets browsers reuse code files for 4 hours, which would mix versions
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
