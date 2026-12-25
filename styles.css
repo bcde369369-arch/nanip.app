@@ -4439,3 +4439,7 @@ body.editor-zen-active #studioPrologue {
 .sc-tune b {
   color: var(--text);
 }
+
+.sc-report > .pill-btn {
+  justify-self: start;
+}

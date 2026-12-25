@@ -321,7 +321,7 @@ export function adviseScenario(world, reachable, plays) {
   }
   for (const key of Object.keys(world.story.endings)) {
     if (reachable.exact && !reachable.endings.includes(key)) advice.push({ at: 'endings', message: `${name(key)} 결말은 아무도 볼 수 없습니다.` });
-    else if (plays.endings[key] < plays.runs * 0.01) advice.push({ at: 'endings', message: `${name(key)} 결말은 100명 중 1명도 보기 어렵습니다.${key === 'wayHome' ? ' 인간 선택지를 늘리거나 난이도를 낮추면 더 자주 나옵니다.' : ''}` });
+    else if (plays.endings[key] < plays.runs * 0.01) advice.push({ at: 'endings', message: `${name(key)} 결말은 100명 중 1명도 보기 어렵습니다.${key === 'wayHome' ? ' ‘확률 맞춤’에서 고칠 방법을 찾을 수 있습니다.' : ''}` });
     else if (plays.endings[key] > plays.runs * 0.4) advice.push({ at: 'finale', message: `${name(key)} 결말에 너무 몰립니다. 마지막 막의 난이도를 조절해 보세요.` });
   }
   if (plays.died > plays.runs * 0.3) advice.push({ at: 'intro', message: '끝까지 가지 못하고 쓰러지는 사람이 많습니다. 전투를 줄이거나 난이도를 낮춰 보세요.' });
