@@ -20,11 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: 로비 제목을 ‘출판된 세계관’으로 바꾸고, 관리자 페이지에 도시괴전기 시나리오 편집기를 만든다.
+- 끝낸 단계: 설계. 편집본은 Cloudflare KV(SCENARIO_KV)에 버전별로 저장하고 functions/api/scenario.js가 올릴 때마다 비밀번호를 확인한다. 진행 중인 게임은 시작할 때의 시나리오를 저장 기록에 담아 끝까지 쓴다. KV가 없으면 코드에 든 이야기로 작동한다.
+- 다음 한 단계: js/core/scenario.js(검사·적용), API, 편집 화면
+- 고치는 파일: js/core/scenario.js, js/core/storyArc.js, js/core/turnPipeline.js, js/scenarioEditor.js, functions/api/scenario.js, js/app.js, index.html, styles.css, sw.js, tests, docs
+- 이후 순서: 조합형 결말(인물·도시의 운명) → 저작권 보호 → 1화부터 난입하기
 - 테스트 상태: 83 / 83 통과
 
 ## 인계 기록
