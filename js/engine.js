@@ -20,6 +20,7 @@ import {
   restAtLocation,
   preValidateAction
 } from './core/turnPipeline.js';
+import { validateAIOutcome } from './core/outcomeValidator.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
@@ -46,7 +47,8 @@ export {
   getSkillBonus,
   travelToRegion,
   restAtLocation,
-  preValidateAction
+  preValidateAction,
+  validateAIOutcome
 };
 
 export function loadWorldSave(worldId) {

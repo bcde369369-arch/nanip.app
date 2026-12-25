@@ -20,12 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: Claude
-- 목표: AI 턴 결과의 골드·XP·체력·신뢰도·아이템·선택지 검증 (NEXT_TASK 2번)
-- 끝낸 단계: 재현. goldDelta "30"이면 120골드가 12030, "abc"면 NaN, 신뢰도 "5"면 30이 100이 된다.
-- 다음 한 단계: js/core/outcomeValidator.js를 만들고 js/app.js handleAction의 AI 경로에 연결한 뒤 테스트를 추가한다.
-- 고치는 파일: js/core/outcomeValidator.js, js/core/turnPipeline.js, js/engine.js, js/app.js, index.html, sw.js, tests/outcomeValidator.test.mjs, docs
-- 테스트 상태: 47 / 47 통과
+- 도구: 없음
+- 목표: 없음 (진행 중인 작업 없음)
+- 끝낸 단계:
+- 다음 한 단계:
+- 고치는 파일:
+- 테스트 상태: 58 / 58 통과
 
 ## 인계 기록
 
@@ -39,6 +39,13 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
     - 남은 일:
     - 테스트: 통과 수 / 전체 수, 실패 내용
     - 주의할 점:
+
+### 2026-12-25 · Claude → 다음 도구 (AI 보상 검증)
+- 브랜치: develop, main
+- 끝낸 일: js/core/outcomeValidator.js를 추가했다. AI 턴 결과는 validateAIOutcome을 거친 뒤에만 executeTurnCommit에 전달한다.
+- 남은 일: docs/NEXT_TASK.md 참조.
+- 테스트: 58 / 58 통과. 로컬 브라우저에서 모의 AI 응답으로 한 턴을 진행했다.
+- 주의할 점: 실제 AI 호출은 확인하지 않았다. AI가 보내는 수치 범위를 바꾸려면 js/ai.js 프롬프트와 AI_OUTCOME_LIMITS를 함께 고친다. AI의 isEnding: true는 여전히 어느 턴에서나 결말을 낼 수 있다.
 
 ### 2026-12-25 · Claude → 다음 도구
 - 브랜치: develop (de39d7a에서 시작)

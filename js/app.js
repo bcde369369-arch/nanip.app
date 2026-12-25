@@ -23,8 +23,9 @@ import {
   travelToRegion,
   restAtLocation,
   preValidateAction,
+  validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.3.3';
+} from './engine.js?v=1.4.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -2789,7 +2790,8 @@ async function handleAction(actionText, choiceMeta = null) {
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
         const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
-        result = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen });
+        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen });
+        result = validateAIOutcome(currentWorld, currentState, actionText, choiceMeta, roll, aiResult);
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
       }

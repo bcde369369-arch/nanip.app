@@ -85,7 +85,7 @@ export function createCampaignState(world, playerName, cls, customStats) {
   };
 }
 
-function buildDynamicChoices(world, state, locations) {
+export function buildDynamicChoices(world, state, locations) {
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs, state.locationId);
   const npcA = localNpcs[0];
@@ -236,12 +236,27 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   };
 }
 
-export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome, skillId = null }) {
+const NUMERIC_OUTCOME_FIELDS = ['hpDelta', 'mpDelta', 'goldDelta', 'xpGain', 'divergenceDelta'];
+
+// Last line of defence: a string or NaN must never reach the save ("30" + 120 gold became 12030)
+function withIntegerDeltas(outcome) {
+  const safe = { ...outcome };
+  for (const field of NUMERIC_OUTCOME_FIELDS) {
+    if (!Number.isInteger(safe[field])) safe[field] = 0;
+  }
+  safe.npcTrustDelta = Array.isArray(safe.npcTrustDelta)
+    ? safe.npcTrustDelta.filter(change => change && Number.isInteger(change.delta))
+    : [];
+  return safe;
+}
+
+export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome: rawOutcome, skillId = null }) {
   // Idempotency check: prevent duplicate rewards if same turnId is re-submitted
   if (turnId && Array.isArray(state.processedTurnIds) && state.processedTurnIds.includes(turnId)) {
     return { state, duplicate: true };
   }
 
+  const outcome = withIntegerDeltas(rawOutcome);
   const next = structuredClone(state);
   if (!Array.isArray(next.processedTurnIds)) next.processedTurnIds = [];
   if (turnId) {
