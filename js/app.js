@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.5.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.6.0';
 import {
   getStatMod,
   formatMod,
@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.10.0';
+} from './engine.js?v=1.11.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.4.0';
+} from './ai.js?v=5.5.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -93,7 +93,7 @@ import {
   loadSerialProject,
   serializeProjectBackup,
   parseProjectBackup
-} from './core/serialStorage.js?v=1.9.0';
+} from './core/serialStorage.js?v=1.10.0';
 import {
   saveBookToShelf,
   listShelfBooks,
@@ -188,11 +188,21 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.3.0';
-import { getStoryEpilogue } from './core/storyArc.js?v=1.4.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.2.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.4.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.5.0';
+import { applyScenario } from './core/scenario.js?v=1.4.0';
+import { getStoryEpilogue } from './core/storyArc.js?v=1.5.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.3.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.5.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.6.0';
+import {
+  chapterBrief,
+  chapterLength,
+  pourNovel,
+  realignSummaries,
+  scenarioBible,
+  scenarioCast,
+  scenarioChapters,
+  writeChapters
+} from './core/scenarioChapters.js?v=1.0.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -298,6 +308,8 @@ let adminEngineCategory = 'all';
 const $ = (id) => document.getElementById(id);
 
 function showToast(msg) {
+  // A scenario has scenes and endings, not numbered chapters
+  if (studioScenario) msg = msg.replace(/제[\d,]+화/g, '이 글');
   const el = $('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
@@ -459,6 +471,7 @@ function renderLobby() {
           <span class="genre-tag ${world.theme}">${world.genreLabel}</span>
           ${saved ? `<span class="save-badge">저장됨 · Turn ${saved.turn}</span>` : ''}
         </div>
+        ${world.cover ? `<div class="pub-card-cover">${renderCoverSvg({ title: world.title, author: 'NANIP', genreLabel: world.genreLabel, ...world.cover })}</div>` : ''}
         <h3>${escapeHtml(world.title)}</h3>
         <p class="world-premise">${escapeHtml(world.premise)}</p>
         <div class="world-meta">
@@ -590,6 +603,17 @@ function renderPublishedWorldsSection() {
   });
 }
 
+// The scenario editor lends its scenario to the studio. Null while the writer works on a novel of their own
+let studioScenario = null;
+const STUDIO_SCENARIO_KEY = 'nanip_scenario_studio_v1';
+
+/** AI tools write into whichever chapter is open, so chapters and projects must not change while one is working. */
+function studioIsBusy(warn = true) {
+  const busy = Boolean(document.querySelector('#studioModal button:disabled:not(#undoChapterBtn)'));
+  if (busy && warn) showToast('AI가 글을 쓰고 있습니다. 끝난 뒤에 다시 눌러 주세요.');
+  return busy;
+}
+
 function getStudioDraftData() {
   const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|OMNIVERSE').split('|');
   const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
@@ -603,7 +627,8 @@ function getStudioDraftData() {
       return { name, role: role || '주요 등장인물', faction: faction || factions[0] || '' };
     });
   syncCurrentChapterFromDom();
-  const compiledPrologue = compileChaptersToText(studioChapters) || $('studioPrologue').value.trim();
+  const chapter = studioChapters[studioCurrentChapterIdx];
+  const compiledPrologue = (studioScenario ? chapter.content.trim() : compileChaptersToText(studioChapters)) || $('studioPrologue').value.trim();
   return {
     id: $('studioWorldId').value || undefined,
     title: $('studioTitle').value.trim() || '이름 없는 세계관',
@@ -614,7 +639,9 @@ function getStudioDraftData() {
     pov: $('studioPov').value || studioExtractedPersona?.pov || '3인칭',
     theme,
     genreLabel,
-    premise: $('studioPremise').value.trim(),
+    premise: studioScenario
+      ? `${$('studioPremise').value.trim()}\n\n${chapterBrief(studioScenario.current(), studioScenario.world, chapter)}`
+      : $('studioPremise').value.trim(),
     originalFate: $('studioFate').value.trim(),
     prologue: compiledPrologue,
     chapters: studioChapters,
@@ -1152,6 +1179,7 @@ function syncCurrentChapterFromDom() {
 
 function saveSerialDraftToStorage() {
   syncCurrentChapterFromDom();
+  if (studioScenario) return saveScenarioStudio();
   saveSerialProject({
     title: $('studioTitle')?.value?.trim() || '',
     chapters: studioChapters,
@@ -1283,18 +1311,22 @@ function renderStudioChaptersUI() {
   const tabs = $('studioChapterTabs');
   const titleEl = $('studioChapterTitle');
   const ta = $('studioPrologue');
-  const badge = $('studioTotalCharsBadge');
   if (!tabs || !ta) return;
 
   const ch = studioChapters[studioCurrentChapterIdx] || studioChapters[0];
   tabs.innerHTML = '';
-  studioChapters.forEach((c, idx) => {
+  // A scenario has far more pieces of writing than fit: the main ones, and those that belong to the open one
+  const shown = !studioScenario ? studioChapters : studioChapters.filter(c => c.main).flatMap(c =>
+    (c.group === ch.group ? [c, ...studioChapters.filter(x => !x.main && x.group === c.group)] : [c]));
+  shown.forEach(c => {
+    const idx = studioChapters.indexOf(c);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `chapter-tab ${idx === studioCurrentChapterIdx ? 'active' : ''}`;
-    btn.textContent = `${idx + 1}화`;
+    btn.textContent = c.tab || `${idx + 1}화`;
     btn.title = c.title || `제${idx + 1}화`;
     btn.addEventListener('click', () => {
+      if (studioIsBusy()) return;
       syncCurrentChapterFromDom();
       studioCurrentChapterIdx = idx;
       renderStudioChaptersUI();
@@ -1303,13 +1335,24 @@ function renderStudioChaptersUI() {
     tabs.appendChild(btn);
   });
 
-  if (titleEl) titleEl.value = ch.title || `제${studioCurrentChapterIdx + 1}화`;
-  ta.value = ch.content || '';
-  const totalChars = studioChapters.reduce((sum, c) => sum + (c.content || '').length, 0);
-  if (badge) {
-    badge.textContent = `총 ${studioChapters.length}화 · 현재 ${(ch.content || '').length.toLocaleString()}자 (전체 ${totalChars.toLocaleString()}자)`;
+  if (titleEl) {
+    titleEl.value = ch.title || (studioScenario ? '' : `제${studioCurrentChapterIdx + 1}화`);
+    titleEl.readOnly = Boolean(studioScenario) && !ch.hasTitle;
   }
+  ta.value = ch.content || '';
+  renderChapterLength();
   updateAuthorMetrics();
+}
+
+function renderChapterLength() {
+  const badge = $('studioTotalCharsBadge');
+  const ch = studioChapters[studioCurrentChapterIdx] || studioChapters[0];
+  const length = (ch.content || '').length;
+  const totalChars = studioChapters.reduce((sum, c) => sum + (c.content || '').length, 0);
+  badge.textContent = studioScenario
+    ? `${length.toLocaleString()} / ${ch.max.toLocaleString()}자${length > ch.max ? ' · 너무 깁니다' : ''} (알맞은 길이 ${chapterLength(ch)}자)`
+    : `총 ${studioChapters.length}화 · 현재 ${length.toLocaleString()}자 (전체 ${totalChars.toLocaleString()}자)`;
+  badge.classList.toggle('over-limit', Boolean(studioScenario) && length > ch.max);
 }
 
 function renderStoryBibleUI() {
@@ -1445,15 +1488,21 @@ function buildInjectOptions(mode = 'draft', directiveOverride = '') {
     ...selectedFactions.map(f => (typeof f === 'string' ? f : f.name)),
     ...selectedNpcs.map(n => n.name)
   ].filter(Boolean).join(' ');
-  const prevCh = studioCurrentChapterIdx > 0 ? studioChapters[studioCurrentChapterIdx - 1] : null;
+  const prevCh = studioScenario
+    ? studioChapters.find(c => c.key === curCh.before) || null
+    : studioCurrentChapterIdx > 0 ? studioChapters[studioCurrentChapterIdx - 1] : null;
+  // The long-form memory looks at the chapter one place earlier, so the one this really follows goes there
+  const inOrder = [...studioChapters];
+  if (studioScenario && studioCurrentChapterIdx > 0) inOrder[studioCurrentChapterIdx - 1] = prevCh || { title: '', content: '' };
   const lastChapterEnding = prevCh?.content ? prevCh.content.trim().slice(-500) : '';
   return {
     mode,
     chapterNumber: studioCurrentChapterIdx + 1,
     chapterTitle: curCh.title || `제${studioCurrentChapterIdx + 1}화`,
-    longFormContext: buildLongFormContextPrompt(studioStoryBible, studioChapters, studioCurrentChapterIdx, ragHint),
+    longFormContext: buildLongFormContextPrompt(studioStoryBible, inOrder, studioCurrentChapterIdx, ragHint),
     styleStrength: $('studioStyleStrength')?.value || 'strong',
     draftLength: $('studioDraftLength')?.value || 'standard',
+    sceneLength: studioScenario ? chapterLength(curCh) : '',
     tensionCurve: $('studioTensionCurve')?.value || 'wave',
     cliffhangerStyle: $('studioCliffhangerStyle')?.value || 'twist',
     povCharacter: ($('studioPovLockInput')?.value || '').trim(),
@@ -1505,6 +1554,7 @@ function updateStudioStepUI(step) {
   }
   if (studioStep === 5) {
     renderCoverControlsAndPreview();
+    if (studioScenario) return renderScenarioSummary();
     const d = getStudioDraftData();
     $('publishSummaryBox').innerHTML = `
       <h4>${escapeHtml(d.title)}</h4>
@@ -1519,7 +1569,182 @@ function updateStudioStepUI(step) {
   }
 }
 
+function saveScenarioStudio() {
+  const { opened } = studioScenario;
+  const scenario = studioScenario.current();
+  const before = JSON.stringify(scenario);
+  writeChapters(scenario, studioChapters);
+  // The remembered title is how a summary finds its chapter again after scenes have moved
+  for (const summary of studioStoryBible.chapterSummaries) summary.title = studioChapters[summary.chapterNo - 1]?.title || summary.title;
+  if ($('studioTitle').value !== opened.title) scenario.title = $('studioTitle').value.trim();
+  // A one-line field drops line breaks, so an untouched introduction is not written back
+  if ($('studioPremise').value !== opened.premise) scenario.premise = $('studioPremise').value.trim();
+  const cover = { paletteId: studioPaletteId, emblemId: studioEmblemId, subtitle: $('studioSubtitle').value.trim() };
+  if (JSON.stringify(cover) !== opened.cover) scenario.cover = cover;
+  if (JSON.stringify(scenario) !== before) studioScenario.save();
+  try {
+    localStorage.setItem(STUDIO_SCENARIO_KEY, JSON.stringify({
+      storyBible: studioStoryBible, persona: studioExtractedPersona, author: $('studioAuthor').value,
+      pov: $('studioPov').value, genre: $('studioGenre').value, regions: $('studioRegions').value,
+      factions: $('studioFactions').value, npcs: $('studioNpcs').value, fate: $('studioFate').value
+    }));
+  } catch {
+    showToast('기억장부를 저장하지 못했습니다. 저장 공간을 확인해 주세요.');
+  }
+}
+
+/** Reads the scenario again after its scenes changed, and opens the chapter with this key. */
+function reloadScenarioChapters(key) {
+  const { world, current } = studioScenario;
+  studioChapters = scenarioChapters(current(), world);
+  studioCurrentChapterIdx = Math.max(0, studioChapters.findIndex(ch => ch.key === key));
+  studioStoryBible.chapterSummaries = realignSummaries(studioStoryBible.chapterSummaries, studioChapters);
+  studioUndoStack = [];
+  updateUndoBtnUI();
+  renderStudioChaptersUI();
+  renderStoryBibleUI();
+}
+
+/** Puts another scenario in place of the open one, for backups and branch points. */
+function replaceStudioScenario(scenario, key) {
+  studioScenario.replace(scenario);
+  loadScenarioPlan(studioScenario.current());
+  loadStudioCover(studioScenario.current().cover);
+  reloadScenarioChapters(key);
+  renderCoverControlsAndPreview();
+  saveSerialDraftToStorage();
+}
+
+function loadScenarioPlan({ title, premise }) {
+  $('studioTitle').value = title;
+  $('studioPremise').value = premise;
+  Object.assign(studioScenario.opened, { title: $('studioTitle').value, premise: $('studioPremise').value });
+}
+
+function loadStudioCover(cover) {
+  studioPaletteId = cover?.paletteId || COVER_PALETTES[0].id;
+  studioEmblemId = cover?.emblemId || COVER_EMBLEMS[0].id;
+  $('studioSubtitle').value = cover?.subtitle || 'ENTER THE STORY';
+  if (studioScenario) {
+    studioScenario.opened.cover = JSON.stringify({ paletteId: studioPaletteId, emblemId: studioEmblemId, subtitle: $('studioSubtitle').value });
+  }
+}
+
+// Writing options and notes of the novel, put aside while the studio is lent to a scenario
+let studioNovelOptions = null;
+const STUDIO_NOTES = ['authorDirectionNote', 'chapterCostNote', 'studioPovLockInput'];
+
+/** Labels and options that differ between a novel and a scenario. */
+function renderStudioMode() {
+  const on = Boolean(studioScenario);
+  $('studioHeading').textContent = on ? '✍️ 시나리오 집필실' : '📚 NANIP 서재 — 나만의 세계관 출판 스튜디오';
+  $('studioScenarioNote').classList.toggle('hidden', !on);
+  document.querySelector('#studioStepper [data-step="5"]').textContent = on ? '5. 확인' : '5. 출판';
+  $('studioPublishBtn').textContent = on ? '시나리오 편집으로 돌아가기' : '🚀 NANIP 서재에 출판하기';
+  $('addChapterBtn').textContent = on ? '+ 새 장면' : '+ 다음 화';
+  $('studioForm').noValidate = on;
+  const length = $('studioDraftLength');
+  length.querySelector('[value="scene"]')?.remove();
+  if (on) {
+    studioNovelOptions = { length: length.value, autoFill: $('autoFillFromNovel').checked, notes: STUDIO_NOTES.map(id => $(id).value) };
+    length.prepend(new Option('🎬 이 칸에 맞는 길이', 'scene'));
+  }
+  length.value = on ? 'scene' : studioNovelOptions.length;
+  $('autoFillFromNovel').checked = !on && studioNovelOptions.autoFill;
+  STUDIO_NOTES.forEach((id, i) => { $(id).value = on ? '' : studioNovelOptions.notes[i]; });
+  for (const id of ['plotSuggestionsBox', 'beatSheetBox', 'studioWhatIfBox', 'studioForksBox', 'sentenceHintsBox', 'consistencyAuditBox', 'betaReaderBox']) $(id).classList.add('hidden');
+}
+
+function renderScenarioSummary() {
+  const scenario = studioScenario.current();
+  const wrong = studioChapters.filter(ch => !ch.content.trim() || ch.content.length > ch.max);
+  $('publishSummaryBox').innerHTML = `
+    <h4>${escapeHtml(scenario.title)}</h4>
+    <div>${escapeHtml(scenario.premise)}</div>
+    <div><strong>장면:</strong> ${scenario.acts.reduce((sum, act) => sum + act.scenes.length, 0)}개</div>
+    ${wrong.length ? `<div><strong>비었거나 너무 긴 글 ${wrong.length}개:</strong> ${wrong.slice(0, 8).map(ch => escapeHtml(ch.title || ch.tab)).join(', ')}</div>` : '<div>비었거나 너무 긴 글이 없습니다.</div>'}
+    <div class="omen-box" style="margin-top:4px;">시나리오 편집으로 돌아가 <strong>올리기</strong>를 누르면 모든 방문자에게 보입니다.</div>
+  `;
+}
+
+/** The persona a scenario starts with: the style of its own scenes, told to ‘당신’. */
+function scenarioPersona(chapters, world) {
+  const scenes = chapters.filter(ch => ch.kind === 'scene').slice(0, 6).map(ch => ch.content).join('\n\n');
+  const { label, styleGuide, ...persona } = extractPersonaFromNovel(scenes);
+  const told = text => text.replace(/[13]인칭/g, '2인칭');
+  return { ...persona, label: told(label), styleGuide: told(styleGuide), pov: '2인칭', ...scenarioCast(world) };
+}
+
+/**
+ * Opens the studio on a scenario. bridge: { world, current(), save(), replace(scenario), addScene(a), removeScene(a, s), closed(key) }.
+ * key: the chapter to open, or 'plan' for the title and introduction.
+ */
+function openScenarioStudio(bridge, key) {
+  if (studioIsBusy()) return;
+  studioScenario = { ...bridge, opened: {} };
+  const { world } = bridge;
+  const scenario = bridge.current();
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(STUDIO_SCENARIO_KEY)); } catch {}
+  studioChapters = scenarioChapters(scenario, world);
+  studioStoryBible = normalizeStoryBible(kept?.storyBible || scenarioBible(world));
+  studioExtractedPersona = kept?.persona || scenarioPersona(studioChapters, world);
+  studioStoryMemory = { summaries: [], foreshadowing: [] };
+  studioFullNovelText = '';
+  studioFullNovelMeta = '';
+  $('studioWorldId').value = '';
+  $('studioSourceNovel').value = '';
+  $('studioAuthor').value = kept?.author || localStorage.getItem('nanip_last_name') || '';
+  $('studioPov').value = kept?.pov || '2인칭';
+  loadScenarioPlan(scenario);
+  $('studioGenre').value = kept?.genre || `${world.theme}|${world.genreLabel}`;
+  $('studioRegions').value = kept?.regions || world.locations.map(l => l.name).join(', ');
+  $('studioFactions').value = kept?.factions || world.factions.join(', ');
+  $('studioNpcs').value = kept?.npcs || world.npcs.map(n => `${n.name}:${n.role}:${n.faction}`).join(', ');
+  $('studioFate').value = kept?.fate || world.originalFate;
+  loadStudioCover(scenario.cover);
+  resetStudioInjectSelection();
+  renderStudioMode();
+  reloadScenarioChapters(key);
+  renderStoryMemoryBar();
+  renderSavedPersonaVaultSelect();
+  renderExtractedPersonaCard();
+  updateStudioStepUI(key === 'plan' ? 2 : 3);
+  $('studioModal').classList.remove('hidden');
+}
+
+/** Saves, hands the scenario back to its editor and frees the studio for novels. */
+function leaveScenarioStudio() {
+  if (!studioScenario) return;
+  saveSerialDraftToStorage();
+  const { closed } = studioScenario;
+  const { key } = studioChapters[studioCurrentChapterIdx];
+  studioScenario = null;
+  studioUndoStack = [];
+  updateUndoBtnUI();
+  renderStudioMode();
+  closed(key);
+}
+
+function closeStudio() {
+  // A novel keeps being written while the studio is hidden, but the editor must not change under a working AI
+  if (studioScenario && studioIsBusy()) return;
+  if ($('editorVoiceBtn').classList.contains('voice-recording')) $('editorVoiceBtn').click();
+  leaveScenarioStudio();
+  $('studioModal').classList.add('hidden');
+}
+
 function openStudioModal(editingWorld = null) {
+  if (studioIsBusy(false)) {
+    if (studioScenario || editingWorld) return void studioIsBusy();
+    $('studioModal').classList.remove('hidden');
+    return;
+  }
+  leaveScenarioStudio();
+  if (editingWorld) {
+    studioUndoStack = [];
+    updateUndoBtnUI();
+  }
   $('studioWorldId').value = editingWorld?.id || '';
   $('studioAuthor').value = editingWorld?.author || localStorage.getItem('nanip_last_name') || '';
   $('studioPov').value = editingWorld?.pov || '3인칭';
@@ -1540,7 +1765,7 @@ function openStudioModal(editingWorld = null) {
     studioCurrentChapterIdx = 0;
     studioStoryBible = createEmptyStoryBible();
     loadSerialProject().then(restored => {
-      if (!restored?.chapters?.length || $('studioWorldId').value) return;
+      if (!restored?.chapters?.length || $('studioWorldId').value || studioScenario) return;
       studioChapters = restored.chapters;
       studioCurrentChapterIdx = Math.min(restored.currentIdx || 0, studioChapters.length - 1);
       studioStoryBible = normalizeStoryBible(restored.storyBible);
@@ -1557,8 +1782,7 @@ function openStudioModal(editingWorld = null) {
   renderStoryMemoryBar();
   studioFullNovelText = editingWorld?.prologue || '';
   studioFullNovelMeta = '';
-  studioPaletteId = editingWorld?.cover?.paletteId || COVER_PALETTES[0].id;
-  studioEmblemId = editingWorld?.cover?.emblemId || COVER_EMBLEMS[0].id;
+  loadStudioCover(editingWorld?.cover);
 
   $('studioSourceNovel').value = editingWorld?.prologue || '';
   $('studioTitle').value = editingWorld?.title || '';
@@ -1569,7 +1793,6 @@ function openStudioModal(editingWorld = null) {
   $('studioFate').value = editingWorld?.originalFate || '';
   $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ') : '';
   $('studioPrologue').value = editingWorld?.prologue || '';
-  $('studioSubtitle').value = editingWorld?.cover?.subtitle || 'ENTER THE STORY';
 
   renderSavedPersonaVaultSelect();
   renderExtractedPersonaCard();
@@ -1921,7 +2144,8 @@ async function mountScenarioEditor() {
     },
     toast: showToast,
     onPublished: live => { liveScenario = live; },
-    onPreview: startScenarioPreview
+    onPreview: startScenarioPreview,
+    onWrite: openScenarioStudio
   });
 }
 
@@ -4443,7 +4667,7 @@ function initEvents() {
   $('studioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
   $('heroStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
   $('openStudioBtn').addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
-  $('closeStudioModal').addEventListener('click', () => $('studioModal').classList.add('hidden'));
+  $('closeStudioModal').addEventListener('click', closeStudio);
 
   // Hidden Admin Trigger (5 clicks on footer NANIP.APP) + Admin Events
   $('adminKeyBtn')?.addEventListener('click', openAdminPage);
@@ -4737,6 +4961,7 @@ function initEvents() {
   ];
   let planIdx = 0;
   $('autoPlanBtn').addEventListener('click', () => {
+    if (studioScenario && !window.confirm('시나리오의 제목과 소개가 다른 이야기의 예시로 바뀝니다. 계속할까요?')) return;
     const p = STARTER_PLANS[planIdx % STARTER_PLANS.length];
     planIdx += 1;
     $('studioTitle').value = p.title;
@@ -5245,6 +5470,7 @@ function initEvents() {
   });
 
   $('undoChapterBtn')?.addEventListener('click', () => {
+    if (studioIsBusy()) return;
     const snap = studioUndoStack.pop();
     if (!snap) return;
     if (studioChapters[snap.chapterIdx]) {
@@ -5404,11 +5630,7 @@ function initEvents() {
 
   $('studioPrologue').addEventListener('input', () => {
     syncCurrentChapterFromDom();
-    const totalChars = studioChapters.reduce((sum, c) => sum + (c.content || '').length, 0);
-    const curLen = (studioChapters[studioCurrentChapterIdx]?.content || '').length;
-    if ($('studioTotalCharsBadge')) {
-      $('studioTotalCharsBadge').textContent = `총 ${studioChapters.length}화 · 현재 ${curLen.toLocaleString()}자 (전체 ${totalChars.toLocaleString()}자)`;
-    }
+    renderChapterLength();
     updateAuthorMetrics();
     saveSerialDraftToStorage();
   });
@@ -5418,8 +5640,21 @@ function initEvents() {
     saveSerialDraftToStorage();
   });
 
+  // In a scenario, the plan fields and the cover are saved as they change too
+  $('studioForm').addEventListener('input', e => {
+    if (studioScenario && !e.target.closest('[data-pane="3"]')) saveSerialDraftToStorage();
+  });
+
   $('addChapterBtn')?.addEventListener('click', () => {
+    if (studioIsBusy()) return;
     syncCurrentChapterFromDom();
+    if (studioScenario) {
+      saveSerialDraftToStorage();
+      const group = studioChapters[studioCurrentChapterIdx].group.split(':');
+      reloadScenarioChapters(studioScenario.addScene(group[0] === 'scene' ? Number(group[1]) : null));
+      showToast('새 장면을 만들었습니다. 장소와 선택지는 시나리오 편집에서 정해 주세요.');
+      return;
+    }
     const nextNo = studioChapters.length + 1;
     studioChapters.push({ title: `제${nextNo}화`, content: '' });
     studioCurrentChapterIdx = nextNo - 1;
@@ -5429,7 +5664,22 @@ function initEvents() {
   });
 
   $('deleteChapterBtn')?.addEventListener('click', () => {
+    if (studioIsBusy()) return;
     syncCurrentChapterFromDom();
+    if (studioScenario) {
+      const { key, title } = studioChapters[studioCurrentChapterIdx];
+      saveSerialDraftToStorage();
+      if (key.startsWith('scene:')) {
+        const [, a, s] = key.split(':').map(Number);
+        if (studioScenario.removeScene(a, s)) reloadScenarioChapters(`scene:${a}:${Math.max(0, s - 1)}`);
+      } else if (window.confirm(`‘${title}’ 글을 비울까요?`)) {
+        pushStudioUndoSnapshot();
+        studioChapters[studioCurrentChapterIdx].content = '';
+        renderStudioChaptersUI();
+        saveSerialDraftToStorage();
+      }
+      return;
+    }
     const chNo = studioCurrentChapterIdx + 1;
     const ch = studioChapters[studioCurrentChapterIdx];
     if (studioChapters.length <= 1) {
@@ -5616,7 +5866,8 @@ function initEvents() {
       title,
       chapters: studioChapters,
       storyBible: studioStoryBible,
-      persona: studioExtractedPersona
+      persona: studioExtractedPersona,
+      scenario: studioScenario?.current()
     });
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -5636,6 +5887,18 @@ function initEvents() {
     try {
       const text = await file.text();
       const restored = parseProjectBackup(text);
+      if (studioIsBusy()) return;
+      if (studioScenario) {
+        saveSerialDraftToStorage();
+        if (!restored.scenario && !window.confirm(`소설 백업입니다. ${restored.chapters.length}화를 장면 순서대로 넣을까요? 지금 장면 글은 바뀝니다.`)) return;
+        if (restored.scenario && !window.confirm('지금 시나리오 전체를 백업으로 바꿀까요?')) return;
+        const next = structuredClone(restored.scenario || studioScenario.current());
+        const poured = restored.scenario ? 0 : pourNovel(next, restored.chapters);
+        studioStoryBible = normalizeStoryBible(restored.storyBible);
+        replaceStudioScenario(next, 'scene:0:0');
+        showToast(restored.scenario ? '백업에서 시나리오를 되살렸습니다.' : `${restored.chapters.length}화 가운데 ${poured}화를 장면에 넣었습니다.`);
+        return;
+      }
       if (restored.title && $('studioTitle')) $('studioTitle').value = restored.title;
       studioChapters = restored.chapters;
       studioCurrentChapterIdx = studioChapters.length - 1;
@@ -5653,8 +5916,9 @@ function initEvents() {
       showToast(`📂 백업 복원 완료! (총 ${studioChapters.length}화 · 기억장부 및 페르소나 복구)`);
     } catch (err) {
       showToast(err.message || '백업 파일 복원에 실패했습니다.');
+    } finally {
+      e.target.value = '';
     }
-    e.target.value = '';
   });
 
   $('bibleAddClueBtn')?.addEventListener('click', () => {
@@ -6016,7 +6280,7 @@ function initEvents() {
   const renderStudioForksBox = () => {
     const box = $('studioForksBox');
     if (!box) return;
-    const forks = loadTimelineForks('studio');
+    const forks = loadTimelineForks(studioScenario ? 'scenario' : 'studio');
     box.innerHTML = `
       <div class="plot-cards-head">
         <span>🌿 소설 타임라인 분기점 (현재 원고를 저장하거나 과거 분기로 타임리프)</span>
@@ -6042,23 +6306,40 @@ function initEvents() {
       syncCurrentChapterFromDom();
       const d = getStudioDraftData();
       const dest = evaluateStudioDestiny(studioChapters, studioStoryBible, d);
+      if (studioScenario) saveSerialDraftToStorage();
+      const before = loadTimelineForks()[0]?.id;
       saveTimelineFork({
-        mode: 'studio',
-        label: `${d.title || '연재 소설'} · ${studioChapters.length}화`,
+        mode: studioScenario ? 'scenario' : 'studio',
+        label: studioScenario ? `${d.title} · ${new Date().toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : `${d.title || '연재 소설'} · ${studioChapters.length}화`,
         endingCode: dest.endingCode,
         endingTitle: dest.endingTitle,
-        payload: {
+        payload: studioScenario ? {
+          scenario: studioScenario.current(),
+          key: studioChapters[studioCurrentChapterIdx].key,
+          storyBible: studioStoryBible
+        } : {
           chapters: JSON.parse(JSON.stringify(studioChapters)),
           currentIdx: studioCurrentChapterIdx,
           storyBible: JSON.parse(JSON.stringify(studioStoryBible))
         }
       });
       renderStudioForksBox();
+      if (loadTimelineForks()[0]?.id === before) return showToast('저장 공간이 부족해 분기점을 저장하지 못했습니다.');
+      if (studioScenario) return showToast('🌿 지금 시나리오를 분기점으로 저장했습니다.');
       showToast(`🌿 제${studioChapters.length}화 시점이 평행 우주 분기점으로 저장되었습니다!`);
     });
     box.querySelectorAll('[data-rewind-studio]').forEach(btn => {
       btn.addEventListener('click', () => {
         const found = forks.find(x => x.id === btn.dataset.rewindStudio);
+        if (studioIsBusy()) return;
+        if (studioScenario && found?.payload?.scenario) {
+          if (!window.confirm('지금 시나리오 전체를 이 분기점으로 바꿀까요?')) return;
+          studioStoryBible = normalizeStoryBible(found.payload.storyBible);
+          replaceStudioScenario(structuredClone(found.payload.scenario), found.payload.key);
+          box.classList.add('hidden');
+          showToast('⏪ 분기점의 시나리오로 돌아갔습니다.');
+          return;
+        }
         if (!found?.payload?.chapters) return;
         pushStudioUndoSnapshot();
         studioChapters = JSON.parse(JSON.stringify(found.payload.chapters));
@@ -6219,6 +6500,7 @@ function initEvents() {
 
   $('studioForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (studioScenario) return closeStudio();
     const d = getStudioDraftData();
     if (!d.title || !d.prologue) {
       showToast('제목과 프롤로그 본문을 입력해 주세요.');

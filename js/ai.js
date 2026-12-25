@@ -1,7 +1,7 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective } from './core/storyArc.js?v=1.4.0';
+import { buildStoryDirective } from './core/storyArc.js?v=1.5.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
@@ -504,6 +504,8 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
         }
       : lengthMode === 'long'
       ? { label: '공백 포함 3,800~5,000자 (최소 3,500자 이상, 20~30문단)', detail: '장면 전환, 대화 티키타카, 심리·감각·전투 공방 묘사를 아끼지 말고 상업 연재 웹소설 1화 분량으로 아주 길고 풍성하게 집필하세요. 절대로 요약하거나 일찍 끝내지 마세요.' }
+      : lengthMode === 'scene'
+      ? { label: `공백 포함 ${options.sceneLength}자`, detail: '게임의 한 칸에 들어갈 글입니다. 이 길이를 넘기지 말고, 소개에 적힌 [지금 쓰는 글]만 완결되게 쓰세요.' }
       : lengthMode === 'short'
       ? { label: '공백 포함 900~1,300자 (6~9문단)', detail: '밀도 있고 속도감 있게 한 장면을 완성하세요.' }
       : { label: '공백 포함 2,200~3,000자 (최소 2,000자 이상, 14~20문단)', detail: '도입 → 탐색/대화 → 갈등 심화 → 클라이맥스·절단신공까지 충분한 호흡과 대사, 감각 묘사를 담아 상업 웹소설 1화답게 풍성하게 집필하세요.' };

@@ -73,7 +73,7 @@ export async function loadSerialProject() {
   return null;
 }
 
-export function serializeProjectBackup({ title = '난입 장편 원고', chapters = [], storyBible = null, persona = null }) {
+export function serializeProjectBackup({ title = '난입 장편 원고', chapters = [], storyBible = null, persona = null, scenario }) {
   return JSON.stringify(
     {
       format: 'NANIP_SERIAL_BACKUP_V1',
@@ -82,7 +82,8 @@ export function serializeProjectBackup({ title = '난입 장편 원고', chapter
       chapterCount: chapters.length,
       chapters,
       storyBible,
-      persona
+      persona,
+      scenario
     },
     null,
     2
@@ -101,6 +102,7 @@ export function parseProjectBackup(jsonStr) {
       content: String(c?.content || '')
     })),
     storyBible: obj.storyBible || null,
-    persona: obj.persona || null
+    persona: obj.persona || null,
+    scenario: obj.scenario || null
   };
 }

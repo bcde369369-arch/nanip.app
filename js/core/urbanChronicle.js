@@ -1,6 +1,6 @@
 // 도시괴전기: the official world. Pure data. js/core/storyArc.js runs it.
 
-import { fillOpening } from './scenario.js?v=1.3.0';
+import { fillOpening } from './scenario.js?v=1.4.0';
 
 const OPENING = `밤 열한 시 사십칠 분, 서울 하늘에 금이 갔다.\n\n{이름}. {과거}. 그리고 스무 살 서아의 아버지. 당신은 오늘도 늦었다. 식탁에는 랩을 씌운 밥그릇이 하나, 쪽지가 하나.\n\n‘아빠, 밥 먹어. 나 잠깐 나갔다 올게.’\n\n글씨가 아직 번질 만큼 젖어 있다. 창밖에서 사이렌이 한꺼번에 울리기 시작한다.`;
 

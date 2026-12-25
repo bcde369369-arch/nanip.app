@@ -1,8 +1,8 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
 import { rollD20Check } from './gameBrain.js';
-import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.4.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.4.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.5.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.5.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];

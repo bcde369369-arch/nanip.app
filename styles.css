@@ -4443,3 +4443,24 @@ body.editor-zen-active #studioPrologue {
 .sc-report > .pill-btn {
   justify-self: start;
 }
+
+.sc-prose {
+  position: relative;
+}
+
+.sc-prose > .rewrite-btn {
+  float: right;
+  margin-bottom: 6px;
+}
+
+.sc-prose textarea {
+  clear: both;
+}
+
+.over-limit {
+  color: #fda4af;
+}
+
+.world-card.featured .pub-card-cover {
+  margin-bottom: 14px;
+}

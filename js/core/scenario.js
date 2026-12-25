@@ -5,7 +5,7 @@ export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 3000, fate: 600, extraEndings: 12, links: 40
+  title: 60, choiceText: 120, premise: 400, text: 12000, fate: 600, extraEndings: 12, links: 40
 };
 const FATE_NAMES = { good: '좋은 쪽', middle: '그대로', bad: '나쁜 쪽' };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
@@ -18,7 +18,7 @@ export function fillOpening(text, playerName, cls) {
 
 export function extractScenario(world) {
   const { acts, finale, endings, deathTitle, fates, city, trueEnding, links = [], extraEndings = [], endingSerial = 0 } = world.story;
-  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial });
+  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, cover: world.cover || null, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial });
 }
 
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
@@ -37,11 +37,12 @@ export function addMissingFates(given, world) {
 /** The same world, telling the given scenario. */
 export function applyScenario(world, given) {
   const scenario = addMissingFates(given, world);
-  const { title, premise, opening, acts, finale, endings, deathTitle, fates, city, links, trueEnding = world.story.trueEnding, extraEndings = [], endingSerial = 0 } = scenario;
+  const { title, premise, opening, cover = null, acts, finale, endings, deathTitle, fates, city, links, trueEnding = world.story.trueEnding, extraEndings = [], endingSerial = 0 } = scenario;
   return {
     ...world,
     title,
     premise,
+    cover,
     openingText: opening,
     opening: (playerName, cls) => fillOpening(opening, playerName, cls),
     story: { ...world.story, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial },
@@ -95,6 +96,11 @@ export function checkScenario(given, world) {
     premise: text(input?.premise, SCENARIO_LIMITS.premise, 'intro', '작품 소개'),
     opening: text(input?.opening, LONG, 'intro', '첫 장면 글')
   };
+
+  // A cover is only a look, so a broken one is dropped instead of stopping the writer
+  const { paletteId, emblemId, subtitle } = input?.cover || {};
+  const isId = value => typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value);
+  scenario.cover = isId(paletteId) && isId(emblemId) ? { paletteId, emblemId, subtitle: String(subtitle || '').trim().slice(0, 32) } : null;
 
   const acts = list(input?.acts);
   if (!acts.length) fail('intro', '막이 하나 이상 필요합니다.');

@@ -1,9 +1,9 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.3.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.4.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.2.0';
-import { STAT_DEFS } from './worlds.js?v=5.5.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.4.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.5.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.3.0';
+import { STAT_DEFS } from './worlds.js?v=5.6.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -27,9 +27,9 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
 
 /**
  * root: element to fill. world: the built-in world. live: result of loadLiveScenario.
- * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex, setup) starts a trial game. onPublished(live) is called with what visitors now get.
+ * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex, setup) starts a trial game. onWrite(bridge, key) opens the studio's writing tools. onPublished(live) is called with what visitors now get.
  */
-export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, toast }) {
+export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, onWrite, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
   const load = scenario => structuredClone({ extraEndings: [], endingSerial: 0, ...addMissingFates(scenario, world) });
   const cast = supportingCast(world);
@@ -54,6 +54,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   root.replaceChildren(
     status,
     el('div', { className: 'sc-tools' },
+      button('✍️ 집필 도구 열기', () => write(chapterFor(selected)), 'pill-btn active-ai'),
       button('처음부터 미리 플레이', () => preview(0)),
       button('수정 취소', discard),
       button('기본 이야기 불러오기', () => replaceDoc(extractScenario(world), '기본 이야기를 편집기에 불러왔습니다. 올리기 전까지는 반영되지 않습니다.'))),
@@ -147,6 +148,50 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   const choose = (target, key, options) => el('select', { onchange: e => { target[key] = e.target.value; touch(); } },
     ...options.map(([value, label]) => el('option', { value, selected: target[key] === value }, label)));
 
+  /** A long text, with a button that opens it in the studio. key is its chapter there. */
+  const prose = (label, target, key, rows, chapter) => {
+    const wrap = field(label, bind(target, key, { rows }), 'sc-prose');
+    wrap.prepend(button('✍️ 집필 도구', () => write(chapter), 'rewrite-btn'));
+    return wrap;
+  };
+
+  // The studio works on this same scenario and saves through touch()
+  function write(key) {
+    onWrite({
+      world,
+      current: () => doc,
+      save: touch,
+      replace: scenario => { doc = load(scenario); touch(); },
+      addScene: a => {
+        const act = a ?? doc.acts.length - 1;
+        addScene(act);
+        return `scene:${act}:${doc.acts[act].scenes.length - 1}`;
+      },
+      removeScene: (a, s) => {
+        const before = doc.acts[a].scenes.length;
+        removeScene(a, s);
+        return doc.acts[a].scenes.length < before;
+      },
+      closed: chapter => {
+        const [kind, a, s] = chapter.split(':');
+        selected = {
+          opening: 'intro', scene: `scene:${a}:${s}`, win: `scene:${a}:${s}`, lose: `scene:${a}:${s}`,
+          ending: 'endings', extra: 'extras', fate: 'fates', city: 'fates', link: 'links'
+        }[kind] || kind;
+        render();
+      }
+    }, key);
+  }
+
+  /** The chapter that fits the panel that is open. */
+  function chapterFor(at) {
+    const [kind, a] = at.split(':');
+    return {
+      intro: 'opening', act: `scene:${a}:0`, endings: 'ending:gatekeeper', links: 'link:0',
+      extras: `extra:${doc.extraEndings[0]?.no}`, fates: `fate:${cast[0].id}:good`
+    }[kind] || at;
+  }
+
   function placeFields(scene) {
     return [
       field('장소', choose(scene, 'loc', world.locations.map(l => [l.id, l.name]))),
@@ -158,7 +203,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     ];
   }
 
-  function choiceFields(choice, { fixedPath = false, onRemove = null } = {}) {
+  function choiceFields(choice, { fixedPath = false, onRemove = null, at = '' } = {}) {
     return el('fieldset', { className: 'sc-choice' },
       el('legend', {}, fixedPath ? STORY_PATHS[choice.path].label : '선택지'),
       field('선택지 문장', bind(choice, 'text')),
@@ -167,8 +212,8 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         field('능력치', choose(choice, 'stat', STAT_OPTIONS)),
         field('난이도', el('input', { type: 'number', min: 8, max: 20, value: choice.dc, oninput: e => { choice.dc = e.target.valueAsNumber; touch(); } }))),
       ...(fixedPath ? [] : [
-        field('성공했을 때', bind(choice, 'win', { rows: 4 })),
-        field('실패했을 때', bind(choice, 'lose', { rows: 4 })),
+        prose('성공했을 때', choice, 'win', 4, `win:${at}`),
+        prose('실패했을 때', choice, 'lose', 4, `lose:${at}`),
         el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)'),
         fateField(choice)
       ]),
@@ -206,7 +251,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     return el('fieldset', { className: 'sc-choice' },
       el('legend', {}, `추가 결말 ${i + 1}`),
       field('결말 제목', bind(extra, 'title')),
-      field('결말 글', bind(extra, 'text', { rows: 7 })),
+      prose('결말 글', extra, 'text', 7, `extra:${extra.no}`),
       el('div', { className: 'sc-row' },
         field('마지막에 고른 길', pickOne(when.path || '', [['', '상관없음'], ...PATH_OPTIONS], v => { when.path = v || null; })),
         field('마지막 판정', pickOne(String(when.success), [['null', '상관없음'], ['true', '성공'], ['false', '실패']], v => { when.success = JSON.parse(v); }))),
@@ -268,8 +313,8 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       intro: () => [
         el('h3', {}, '작품 소개와 첫 장면'),
         field('작품 제목', bind(doc, 'title')),
-        field('작품 소개 (메인 화면 카드)', bind(doc, 'premise', { rows: 4 })),
-        field('첫 장면 글', bind(doc, 'opening', { rows: 10 })),
+        prose('작품 소개 (메인 화면 카드)', doc, 'premise', 4, 'plan'),
+        prose('첫 장면 글', doc, 'opening', 10, 'opening'),
         el('p', { className: 'field-help' }, '{이름}은 아버지의 이름, {과거}는 고른 직업으로 바뀝니다.')
       ],
       act: () => [
@@ -289,9 +334,9 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
             button('아래로', () => moveScene(Number(a), Number(s), 1)),
             button('장면 삭제', () => removeScene(Number(a), Number(s)))),
           field('장면 제목', bind(scene, 'title', { renames: true })),
-          field('장면 글', bind(scene, 'text', { rows: 7 })),
+          prose('장면 글', scene, 'text', 7, `scene:${a}:${s}`),
           ...placeFields(scene),
-          ...scene.choices.map((c, i) => choiceFields(c, { onRemove: () => { scene.choices.splice(i, 1); touch(); renderForm(); } })),
+          ...scene.choices.map((c, i) => choiceFields(c, { at: `${a}:${s}:${i}`, onRemove: () => { scene.choices.splice(i, 1); touch(); renderForm(); } })),
           scene.choices.length < PATH_OPTIONS.length ? button('+ 선택지 추가', () => { scene.choices.push(newChoice(scene)); touch(); renderForm(); }) : ''
         ];
       },
@@ -300,7 +345,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('div', { className: 'sc-tools' }, button('마지막 막 미리 플레이', () => preview(doc.acts.reduce((sum, x) => sum + x.scenes.length, 0)))),
         field('막 제목', bind(doc.finale, 'title', { renames: true })),
         field('막의 목표', bind(doc.finale, 'goal')),
-        field('장면 글', bind(doc.finale, 'text', { rows: 7 })),
+        prose('장면 글', doc.finale, 'text', 7, 'finale'),
         ...placeFields(doc.finale),
         ...doc.finale.choices.map(c => choiceFields(c, { fixedPath: true }))
       ],
@@ -309,7 +354,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         ...Object.entries(doc.endings).map(([key, ending]) => el('fieldset', { className: 'sc-choice' },
           el('legend', {}, ENDING_WHEN[key]),
           field('결말 제목', bind(ending, 'title')),
-          field('결말 글', bind(ending, 'text', { rows: 7 })),
+          prose('결말 글', ending, 'text', 7, `ending:${key}`),
           key !== 'wayHome' ? null : el('div', { className: 'sc-row' },
             ...[['bond', '필요한 서아와의 유대'], ['stability', '필요한 세계 안정']].map(([name, label]) => field(label, el('input', {
               type: 'number', min: 0, max: 100, value: doc.trueEnding[name],
@@ -328,12 +373,12 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('p', { className: 'field-help' }, '어느 결말 뒤에나 이어지는 글입니다. 아버지와 서아가 어떻게 되었는지는 쓰지 않아야 앞의 결말과 어긋나지 않습니다. 어떤 선택이 누구의 앞날을 바꾸는지는 각 장면의 선택지에서 정합니다. 같은 인물을 여러 번 바꾸면 마지막 선택이 남습니다.'),
         ...cast.map(npc => el('fieldset', { className: 'sc-choice' },
           el('legend', {}, npc.name),
-          ...Object.entries(FATE_LABELS).map(([to, label]) => field(
+          ...Object.entries(FATE_LABELS).map(([to, label]) => prose(
             to === 'middle' ? label : `${label} · 이 앞날로 가는 선택지 ${countFateChoices(npc.id, to)}개`,
-            bind(doc.fates[npc.id], to, { rows: 3 }))))),
+            doc.fates[npc.id], to, 3, `fate:${npc.id}:${to}`)))),
         el('fieldset', { className: 'sc-choice' },
           el('legend', {}, '서울'),
-          ...Object.entries(CITY_WHEN).map(([to, when]) => field(when, bind(doc.city, to, { rows: 3 }))))
+          ...Object.entries(CITY_WHEN).map(([to, when]) => prose(when, doc.city, to, 3, `city:${to}`)))
       ],
       links: () => [
         el('h3', {}, '이어지는 뒷이야기'),
@@ -341,7 +386,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         ...doc.links.map((link, i) => el('fieldset', { className: 'sc-choice' },
           el('legend', {}, `이어지는 뒷이야기 ${i + 1}`),
           el('div', { className: 'sc-row' }, ...link.who.map((who, n) => field(n ? '그리고' : '앞날', whoSelect(who)))),
-          field('글', bind(link, 'text', { rows: 3 })),
+          prose('글', link, 'text', 3, `link:${i}`),
           button('이 글 삭제', () => { doc.links.splice(i, 1); touch(); render(); }))),
         doc.links.length < SCENARIO_LIMITS.links ? button('+ 새 글', () => {
           doc.links.push({ who: cast.slice(0, 2).map(npc => ({ npc: npc.id, to: 'good' })), text: '' });
@@ -385,7 +430,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.2.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.3.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);

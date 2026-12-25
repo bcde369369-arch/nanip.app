@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.7.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.8.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -645,7 +645,7 @@
   <div id="studioModal" class="modal-backdrop hidden">
     <div class="modal studio-modal">
       <div class="modal-head">
-        <h3>📚 NANIP 서재 — 나만의 세계관 출판 스튜디오</h3>
+        <h3 id="studioHeading">📚 NANIP 서재 — 나만의 세계관 출판 스튜디오</h3>
         <button id="closeStudioModal" class="icon-close" type="button">&times;</button>
       </div>
 
@@ -657,6 +657,8 @@
         <button type="button" class="step-tab" data-step="4">4. 표지</button>
         <button type="button" class="step-tab" data-step="5">5. 출판</button>
       </div>
+
+      <p id="studioScenarioNote" class="omen-box hidden" style="font-size:0.8rem; margin:0 0 14px;">쓰는 대로 시나리오 수정본에 저장됩니다. ‘올리기’를 누르기 전에는 사이트에 반영되지 않습니다. 난이도와 점수는 여기서 바뀌지 않습니다. 지역, 세력, 등장인물, 운명은 AI가 참고만 하고 게임에는 반영되지 않습니다.</p>
 
       <form id="studioForm">
         <input id="studioWorldId" type="hidden" />
@@ -673,6 +675,7 @@
               <select id="studioPov">
                 <option value="3인칭">3인칭 전지적 / 관찰자 시점</option>
                 <option value="1인칭">1인칭 주인공 시점</option>
+                <option value="2인칭">2인칭 (독자를 ‘당신’으로 부름)</option>
               </select>
             </div>
           </div>
@@ -764,6 +767,7 @@
                 <option value="fantasy|ROMANCE">로맨스 판타지 (ROMANCE)</option>
                 <option value="fantasy|SCI-FI">SF · 우주 (SCI-FI)</option>
                 <option value="apocalypse|COSMIC HORROR">👁️ 코즈믹 호러 (COSMIC HORROR)</option>
+                <option value="urban|URBAN FANTASY">도시 판타지 (URBAN FANTASY)</option>
               </select>
             </div>
           </div>
@@ -809,7 +813,7 @@
               </div>
             </div>
             <div class="chapter-meta-row">
-              <input id="studioChapterTitle" type="text" placeholder="회차 소제목 (예: 제1화 검은 불꽃)" />
+              <input id="studioChapterTitle" class="free-input" type="text" placeholder="회차 소제목 (예: 제1화 검은 불꽃)" />
               <span id="studioTotalCharsBadge" class="dna-tag">1화 · 0자</span>
             </div>
           </div>
@@ -1357,6 +1361,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.9.0"></script>
+  <script type="module" src="./js/app.js?v=7.10.0"></script>
 </body>
 </html>
