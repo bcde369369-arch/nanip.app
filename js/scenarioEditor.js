@@ -1,9 +1,9 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.7.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.8.0';
 import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.8.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.6.0';
-import { STAT_DEFS } from './worlds.js?v=5.9.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.7.0';
+import { STAT_DEFS } from './worlds.js?v=5.10.0';
 import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.1.0';
 import { getStatMod } from './core/gameBrain.js';
 import { STORY_SKILLS } from './core/skillBrain.js?v=1.1.0';
@@ -240,6 +240,9 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         prose('성공했을 때', choice, 'win', 4, `win:${at}`),
         prose('실패했을 때', choice, 'lose', 4, `lose:${at}`),
         el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)'),
+        field('세 합 대결 (두 번 먼저 이기면 성공)', el('select', { onchange: e => { choice.duel = e.target.value || null; touch(); } },
+          ...[['', '아니요, 한 번에 판정'], ['press', '예, 상대는 밀어붙이기를 좋아함'], ['hold', '예, 상대는 버티기를 좋아함'], ['feint', '예, 상대는 빈틈 노리기를 좋아함']]
+            .map(([value, label]) => el('option', { value, selected: value === (choice.duel || '') }, label)))),
         markField(choice),
         fateField(choice),
         field('이 선택으로 장면을 지나면 얻는 기술', el('select', { onchange: e => { choice.skill = e.target.value || null; touch(); } },
@@ -488,7 +491,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.6.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.7.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);
@@ -643,7 +646,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   function newChoice(scene) {
     const used = scene.choices.map(c => c.path);
     const path = PATH_OPTIONS.map(([id]) => id).find(id => !used.includes(id));
-    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false, fate: null, skill: null, foe: null, mark: null };
+    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false, fate: null, skill: null, foe: null, mark: null, duel: null };
   }
   function newScene(like) {
     const scene = { loc: like?.loc || world.locations[0].id, npcs: [], title: '', text: '', choices: [] };

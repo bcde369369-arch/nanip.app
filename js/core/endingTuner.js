@@ -1,7 +1,7 @@
 // Ending Tuner: finds the smallest change of difficulties and needed gauges that brings an ending to the wanted share of games.
-import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.7.0';
+import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.8.0';
 import { ENDING_PATHS, allEndings } from './storyArc.js?v=1.8.0';
-import { simulatePlays } from './endingEngine.js?v=1.6.0';
+import { simulatePlays } from './endingEngine.js?v=1.7.0';
 
 const TRIAL = 3; // How far a group is moved to see whether it matters
 const STRONGEST = 8;
@@ -80,7 +80,7 @@ export function tuneEnding(scenario, world, key, target, { runs = 600, onProgres
   const plan = [];
   let best = { distance: Math.abs(target - now), moves: [] };
   for (const { group, direction } of useful.slice(0, MAX_GROUPS)) {
-    if (best.distance <= closeEnough / 2) break;
+    if (best.distance <= closeEnough) break; // Within what the dice can tell apart, so leave the other places alone
     let low = 1;
     let high = STRONGEST;
     while (low <= high) {

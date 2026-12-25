@@ -4595,3 +4595,25 @@ body:not(.library-open):not(.library-admin) .library-only {
   padding-left: 18px;
   line-height: 1.7;
 }
+
+.encounter {
+  padding: 13px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.06);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.encounter strong {
+  color: var(--gold);
+}
+
+.encounter p {
+  margin: 6px 0 0;
+}
+
+.encounter .duel-line {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}

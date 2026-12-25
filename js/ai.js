@@ -3,6 +3,8 @@ import { formatWorldTime, getWorldLocations, getLocationById } from './core/worl
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { buildStoryDirective } from './core/storyArc.js?v=1.8.0';
 import { contestDirective } from './core/contest.js?v=1.1.0';
+import { duelDirective } from './core/duel.js?v=1.0.0';
+import { priceDirective } from './core/closeCall.js?v=1.0.0';
 import { reelDirective } from './core/fateReels.js?v=1.0.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
@@ -200,7 +202,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     : '';
   // An authored story has its own endings, so the generic ending forecast would contradict it
   const destinyRule = world.story && state.story
-    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}\n${reelDirective(roll?.charge)}`
+    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}\n${[duelDirective(roll), priceDirective(roll), reelDirective(roll?.charge)].filter(Boolean).join('\n')}`
     : buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
   const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);

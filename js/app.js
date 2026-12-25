@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.9.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.10.0';
 import {
   getStatMod,
   formatMod,
@@ -27,7 +27,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.14.0';
+} from './engine.js?v=1.15.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -52,7 +52,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.8.0';
+} from './ai.js?v=5.9.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -186,13 +186,15 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.7.0';
+import { applyScenario } from './core/scenario.js?v=1.8.0';
 import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.8.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.0.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.0.0';
 import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.0.0';
-import { contestSummary, oddsLabel, rollAction } from './core/contest.js?v=1.1.0';
+import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.1.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.6.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.8.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.9.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.9.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.10.0';
 import {
   chapterBrief,
   chapterLength,
@@ -202,7 +204,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.0.3';
+} from './core/scenarioChapters.js?v=1.0.4';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -2762,7 +2764,7 @@ function renderGame() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'travel-btn';
-    btn.disabled = isBusy || s.isEnding;
+    btn.disabled = isBusy || s.isEnding || inEncounter(s);
     btn.textContent = `→ ${target.name}`;
     btn.addEventListener('click', () => {
       const res = travelToRegion(currentState, currentWorld, target.id);
@@ -2783,6 +2785,7 @@ function renderGame() {
     const restBtn = document.createElement('button');
     restBtn.type = 'button';
     restBtn.className = 'travel-btn';
+    restBtn.disabled = isBusy || inEncounter(s);
     restBtn.textContent = '⛺ 휴식 (+체력/에너지)';
     restBtn.addEventListener('click', () => {
       const res = restAtLocation(currentState, currentWorld);
@@ -3018,6 +3021,7 @@ function renderGame() {
             <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (${r.contest ? `${escapeHtml(r.contest.name)} ${r.dc}` : `목표 DC ${r.dc}`})</span>
             ${r.charge ? `<span class="dice-contest">${r.charge.sure ? `필살기 ‘${ULTIMATES[r.charge.path].name}’` : r.contest ? '' : `세 문양 +${r.charge.by}`}</span>` : ''}
             ${r.contest ? `<span class="dice-contest">${escapeHtml(contestSummary(r))}</span>` : ''}
+            ${duelLines(r).map(line => `<span class="dice-contest">${escapeHtml(line)}</span>`).join('')}
           </div>
         </div>
         <span class="dice-outcome">${escapeHtml(r.outcomeLabel)}</span>
@@ -3070,9 +3074,16 @@ function renderGame() {
 
     const choicesBox = $('choicesList');
     choicesBox.innerHTML = '';
+    const encounter = inEncounter(s);
+    skillBar.classList.toggle('hidden', encounter);
+    $('freeForm').classList.toggle('hidden', encounter);
+    if (encounter) {
+      renderEncounter(w, s, choicesBox);
+      return;
+    }
     s.choices.forEach((choice, idx) => {
       // Worked out now, because wounds and trust change the odds
-      const hint = s.story && choice.stat ? [oddsLabel(w, s, choice.text, choice), choice.note || choice.hint?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') : choice.hint;
+      const hint = s.story && choice.stat ? [choiceOdds(w, s, choice), choice.note || choice.hint?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') : choice.hint;
       const btn = document.createElement('button');
       btn.className = 'choice-btn';
       btn.disabled = isBusy;
@@ -3101,6 +3112,7 @@ let reelsSpinning = false;
 
 function renderFatePanel(w, s) {
   const panel = $('fatePanel');
+  if (!panel) return; // An older page can meet newer code for a moment after a release
   const actIndex = s.story ? getScene(w, s.story).actIndex : 0;
   const status = reelStatus(s, actIndex);
   panel.classList.toggle('hidden', !status?.open);
@@ -3161,8 +3173,81 @@ async function pullLever() {
   renderGame();
 }
 
+// ----- A duel in progress, or a price to decide on. Both are saved, so reloading the page cannot undo a roll -----
+const inEncounter = state => Boolean(state?.story?.duel || state?.story?.pending);
+
+function keepState(state) {
+  currentState = state;
+  saveWorldState(state);
+  cloudSync.request();
+}
+
+function choiceOdds(w, s, choice) {
+  if (!duelHabit(w, s, choice)) return oddsLabel(w, s, choice.text, choice);
+  return `${w.npcs.find(n => n.id === weighAction(w, s, choice.text, choice).contest.npcId).name} · 세 합 대결 · 성공 약 ${Math.round(duelChance(w, s, choice.text, choice) * 100)}%`;
+}
+
+function renderEncounter(w, s, box) {
+  const card = document.createElement('div');
+  card.className = 'encounter';
+  const button = (label, hint, onClick) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-btn';
+    btn.disabled = isBusy;
+    btn.innerHTML = `<span>${escapeHtml(label)}</span>${hint ? `<span class="choice-hint">${escapeHtml(hint)}</span>` : ''}`;
+    btn.addEventListener('click', onClick);
+    box.appendChild(btn);
+  };
+  const { duel, pending } = s.story;
+  box.appendChild(card);
+  if (pending) {
+    const { actionText, meta, roll } = pending;
+    const finish = result => finishTurn(actionText, meta, result, { shown: true });
+    const prices = openPrices(w, s, meta, roll);
+    if (!prices.length || isBusy) {
+      card.innerHTML = `<strong>${escapeHtml(roll.outcomeLabel)}</strong><p>${isBusy ? '이야기를 쓰는 중입니다.' : '판정이 끝났습니다. 이야기를 이어 가세요.'}</p>`;
+      if (!isBusy) button('이야기 이어 가기', '', () => finish(roll));
+      return;
+    }
+    card.innerHTML = `<strong>아깝게 졌습니다</strong><p>${roll.duel ? '세 번째 합에서 밀렸습니다.' : `${roll.dc - roll.total}만 더 나왔으면 성공이었습니다.`} 무언가를 내주면 해낼 수 있습니다. 무엇까지 내줄 건가요?</p>`;
+    for (const kind of prices) button(PRICES[kind].label, '대가를 치르고 성공', () => finish(payFor(roll, kind)));
+    button('물러선다', '실패를 받아들인다', () => finish(roll));
+    return;
+  }
+  const lean = foeLean(duel);
+  const won = duel.rounds.filter(r => r.won).length;
+  card.innerHTML = `
+    <strong>${escapeHtml(duel.foe)} · ${duel.rounds.length + 1}합</strong>
+    <p>두 번 먼저 이기면 승리합니다. 지금 ${won} 대 ${duel.rounds.length - won}</p>
+    ${duelLines({ duel: duel.rounds }).map(line => `<p class="duel-line">${escapeHtml(line)}</p>`).join('')}
+    <p>${duel.rounds.length ? '상대가 방금 쓴 방법을 경계합니다.' : `상대는 ${STANCES[duel.habit].label}를 좋아합니다.`} 다음 움직임: ${STANCE_IDS.map(id => `${STANCES[id].label} ${Math.round(lean[id] * 100)}%`).join(' · ')}</p>`;
+  for (const id of STANCE_IDS) button(STANCES[id].label, `${STANCES[id].desc} · ${STAT_DEFS.find(d => d.key === STANCES[id].stat).name} · 성공 ${Math.round(stanceChance(w, s, id) * 100)}%`, () => takeExchange(id));
+}
+
+async function takeExchange(stance) {
+  if (isBusy || !currentState.story?.duel) return;
+  const { actionText, meta } = currentState.story.duel;
+  const { state, rolled, round, roll } = playExchange(currentWorld, currentState, stance);
+  if (roll) state.story.pending = { actionText, meta, roll };
+  keepState(state);
+  isBusy = true;
+  document.querySelectorAll('#actionDeck button').forEach(b => { b.disabled = true; });
+  try {
+    await playD20RollAnimation({ ...rolled, outcomeLabel: roll ? roll.outcomeLabel : round.won ? '이번 합 승리' : '이번 합 패배' }, { title: `${STANCES[round.mine].label} 대 ${STANCES[round.theirs].label}` });
+  } finally {
+    isBusy = false;
+  }
+  if (roll && !openPrices(currentWorld, currentState, meta, roll).length) await finishTurn(actionText, meta, roll, { shown: true });
+  else renderGame();
+}
+
 async function handleAction(actionText, choiceMeta = null) {
   if (isBusy || !actionText.trim()) return;
+  if (inEncounter(currentState)) {
+    showToast('먼저 지금의 대결을 마쳐 주세요.');
+    return;
+  }
 
   // Constraint validation (e.g. dead NPC protection)
   const check = preValidateAction(currentState, actionText);
@@ -3171,15 +3256,37 @@ async function handleAction(actionText, choiceMeta = null) {
     return;
   }
 
+  if (duelHabit(currentWorld, currentState, choiceMeta)) {
+    keepState(startDuel(currentWorld, currentState, actionText, choiceMeta));
+    renderGame();
+    return;
+  }
+  const roll = rollAction(currentWorld, currentState, actionText, choiceMeta);
+  if (openPrices(currentWorld, currentState, choiceMeta, roll).length) {
+    const next = structuredClone(currentState);
+    next.story.pending = { actionText, meta: choiceMeta, roll };
+    keepState(next);
+    isBusy = true;
+    document.querySelectorAll('#actionDeck button').forEach(b => { b.disabled = true; });
+    await playD20RollAnimation(roll);
+    isBusy = false;
+    renderGame();
+    return;
+  }
+  await finishTurn(actionText, choiceMeta, roll);
+}
+
+/** Tells the story of a decided roll and records the turn. */
+async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) {
+  if (isBusy) return;
   isBusy = true;
   renderGame();
 
   const turnId = `t-${currentState.turn}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const roll = rollAction(currentWorld, currentState, actionText, choiceMeta);
   trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', `${currentWorld.title} (${roll.outcomeLabel})`, currentWorld.title);
 
   // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing
-  const animPromise = playD20RollAnimation(roll);
+  const animPromise = shown ? Promise.resolve() : playD20RollAnimation(roll);
 
   try {
     let result = null;

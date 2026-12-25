@@ -1,6 +1,6 @@
 // Scenario Chapters: shows every piece of writing in a scenario as a chapter of the studio (서재),
 // so all of its writing tools work on scenarios. Only words pass through here, never difficulties or conditions.
-import { SCENARIO_LIMITS } from './scenario.js?v=1.7.0';
+import { SCENARIO_LIMITS } from './scenario.js?v=1.8.0';
 import { STORY_PATHS, supportingCast } from './storyArc.js?v=1.8.0';
 
 const { text: LONG, fate: SHORT } = SCENARIO_LIMITS;

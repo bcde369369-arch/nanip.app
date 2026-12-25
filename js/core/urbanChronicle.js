@@ -1,6 +1,6 @@
 // 도시괴전기: the official world. Pure data. js/core/storyArc.js runs it.
 
-import { fillOpening } from './scenario.js?v=1.7.0';
+import { fillOpening } from './scenario.js?v=1.8.0';
 
 const OPENING = `밤 열한 시 사십칠 분, 서울 하늘에 금이 갔다.\n\n{이름}. {과거}. 그리고 스무 살 서아의 아버지. 당신은 오늘도 늦었다. 식탁에는 랩을 씌운 밥그릇이 하나, 쪽지가 하나.\n\n‘아빠, 밥 먹어. 나 잠깐 나갔다 올게.’\n\n글씨가 아직 번질 만큼 젖어 있다. 창밖에서 사이렌이 한꺼번에 울리기 시작한다.`;
 
@@ -47,7 +47,8 @@ const NPCS = [
 // Each scene offers one choice per path: [path, stat, dc, text, win, lose, isFight, 'npc:good' or 'npc:bad']
 // The last one is whose life after the story changes when the choice works. After it: the skill it teaches, and who it is
 // against. Against somebody 13 is an ordinary situation, and their ability makes it easy or hard. Last: what stays for
-// the next contest, as [npc, +2 or -2, what the player knows or did].
+// the next contest, as [npc, +2 or -2, what the player knows or did],
+// and for a fight of up to three exchanges the stance the other side likes best.
 const ACTS = [
   {
     title: '실종', goal: '서아가 어디로 갔는지 알아낸다',
@@ -95,7 +96,7 @@ const ACTS = [
       { loc: 'bureau', npcs: ['dohyun'], title: '열쇠라는 이름',
         text: '관리국장 곽도현의 책상에는 두 장의 사진이 있다. 하나는 서아. 다른 하나는 십 년 전 사라진 당신의 아내 윤하다. 두 사진 모두 ‘열쇠’라고 적혀 있다. 곽도현이 서류를 민다. “따님을 국가에 맡기시죠.”',
         choices: [
-          ['demon', 'PWR', 14, '곽도현의 멱살을 잡고 모두 말하게 한다.', '벽에 금이 간다. 곽도현이 처음으로 숫자가 아닌 말을 한다. “열쇠는… 피로 이어집니다. 문은 남산에 있습니다.”', '경보가 울리고 탄환이 어깨를 뚫는다. 곽도현은 넥타이를 고쳐 맨다. “예상 범위입니다.”', true, '', '', 'dohyun'],
+          ['demon', 'PWR', 14, '곽도현의 멱살을 잡고 모두 말하게 한다.', '벽에 금이 간다. 곽도현이 처음으로 숫자가 아닌 말을 한다. “열쇠는… 피로 이어집니다. 문은 남산에 있습니다.”', '경보가 울리고 탄환이 어깨를 뚫는다. 곽도현은 넥타이를 고쳐 맨다. “예상 범위입니다.”', true, '', '', 'dohyun', null, 'hold'],
           ['human', 'AGI', 13, '서명하는 척하고 기록실로 숨어든다.', '십 년 전 기록에서 윤하의 글씨를 찾는다. ‘남산의 문은 안에서만 닫힌다. 그이에게는 사고였다고 해 줘.’', '기록실 불이 켜진다. 태우다 만 종이 한 귀퉁이만 손에 남는다. ‘…안에서만…’', false, 'dohyun:good', '', 'dohyun', ['seoa', 2, '윤하가 남긴 글을 읽었다']],
           ['watcher', 'INF', 12, '서류에 서명하고 관리국의 결정을 기다린다.', '곽도현이 악수를 청한다. “현명하십니다.” 당신은 남산 출입증을 받는다. 서명란의 ‘보호자’라는 글자가 번져 있다.', '서명은 했지만 출입증은 나오지 않는다. “절차가 남았습니다.” 창밖의 금이 한 뼘 더 길어진다.', false, 'dohyun:bad']
         ] }
@@ -115,7 +116,7 @@ const ACTS = [
         text: '계약상 벨로크가 따뜻한 차를 내온다. “천상 쪽은 비싸죠? 저희는 따님 계신 곳까지 바로 모십니다. 값은 손님 게 아니에요. 이 도시 사람들 수명에서 하루씩만 조금.”',
         choices: [
           ['demon', 'ARC', 14, '계약서에 서명한다.', '펜 끝에서 검은 불이 번진다. 남산까지의 모든 어둠이 당신의 길이 된다. 시장 어딘가에서 노인 하나가 기침을 시작한다.', '이름의 마지막 획에서 손이 멈춘다. 계약은 반쪽이 되고, 값만 온전히 빠져나간다.', false, 'belok:bad', 'shadow-step'],
-          ['angel', 'PWR', 13, '계약서를 찢고 묶인 사람들을 풀어 준다.', '종이가 찢어질 때마다 누군가의 얼굴에 혈색이 돌아온다. 벨로크가 어깨를 으쓱한다. “손해는 장부에 달아 두죠.”', '계약서는 찢을수록 늘어난다. 검은 글자가 팔을 타고 오르고, 백무진이 겨우 끊어 낸다.', true, 'belok:good', 'guarding-fist', 'belok'],
+          ['angel', 'PWR', 13, '계약서를 찢고 묶인 사람들을 풀어 준다.', '종이가 찢어질 때마다 누군가의 얼굴에 혈색이 돌아온다. 벨로크가 어깨를 으쓱한다. “손해는 장부에 달아 두죠.”', '계약서는 찢을수록 늘어난다. 검은 글자가 팔을 타고 오르고, 백무진이 겨우 끊어 낸다.', true, 'belok:good', 'guarding-fist', 'belok', null, 'feint'],
           ['human', 'SNS', 12, '계약서를 끝까지 읽고 숨은 조항을 따져 묻는다.', '“제십사조. 묻는 이에게는 답한다.” 벨로크의 미소가 처음으로 굳는다. 그는 문이 약해지는 시각을 알려 준다.', '글자는 읽을 때마다 바뀐다. 벨로크가 식은 차를 바꿔 준다. “보통은 세 번째 줄에서 포기하세요.”', false, '', 'asking-back', 'belok']
         ] },
       { loc: 'home', npcs: ['taekang', 'liena'], title: '끊어지는 다리',
@@ -133,7 +134,7 @@ const ACTS = [
       { loc: 'namsan', npcs: ['mujin', 'jeokgak'], title: '균열탑',
         text: '탑으로 오르는 길을 붉은 뿔의 괴수가 막고 있다. 괴수는 공격하지 않는다. 잠긴 문을 긁고, 울고, 다시 긁는다. 문틈에 작은 뿔 조각이 끼어 있다. 백무진이 검을 내린다. “저놈도 제 새끼를 찾는구려.”',
         choices: [
-          ['demon', 'PWR', 12, '괴수를 쓰러뜨리고 길을 연다.', '일격에 산이 조용해진다. 괴수의 눈은 끝까지 문을 향해 있다. 백무진은 당신을 앞서 걷지 않는다.', '뿔이 가슴을 받는다. 괴수도 당신도 물러서지 않는다. 둘 다 같은 문 앞이기 때문이다.', true, 'jeokgak:bad', '', 'jeokgak'],
+          ['demon', 'PWR', 12, '괴수를 쓰러뜨리고 길을 연다.', '일격에 산이 조용해진다. 괴수의 눈은 끝까지 문을 향해 있다. 백무진은 당신을 앞서 걷지 않는다.', '뿔이 가슴을 받는다. 괴수도 당신도 물러서지 않는다. 둘 다 같은 문 앞이기 때문이다.', true, 'jeokgak:bad', '', 'jeokgak', null, 'press'],
           ['angel', 'ARC', 14, '괴수의 고통을 잠재우고 돌아갈 길을 열어 준다.', '당신의 손이 뿔에 닿자 작은 문이 열린다. 안쪽에서 가느다란 울음이 답한다. 괴수가 고개를 숙이고 사라진다.', '빛이 상처를 건드린다. 괴수가 몸부림치며 난간을 부순다. 달래려는 말이 닿지 않는다.', false, 'jeokgak:good'],
           ['human', 'AGI', 13, '백무진과 호흡을 맞춰 괴수 곁을 지나고, 뿔 조각을 꺼내 준다.', '당신이 뿔 조각을 내려놓자 괴수가 코끝으로 그것을 감싼다. 길이 비어 있다. 서로 뒤돌아보지 않는다.', '손을 뻗는 순간 괴수가 놀라 꼬리를 휘두른다. 그래도 뿔 조각은 바닥에 떨어졌고, 울음이 조금 낮아졌다.', false, '', '', 'jeokgak']
         ] },
@@ -253,10 +254,11 @@ export const URBAN_ORIGINS = [
   ] }
 ];
 
-function toChoice([path, stat, dc, text, win, lose, isFight, fate, skill, foe, mark]) {
+function toChoice([path, stat, dc, text, win, lose, isFight, fate, skill, foe, mark, duel]) {
   const [npc, to] = fate?.split(':') || [];
   return { path, stat, dc, text, win, lose, isFight: Boolean(isFight), fate: npc ? { npc, to } : null, skill: skill || null, foe: foe || null,
-    mark: mark ? { npc: mark[0], by: mark[1], label: mark[2] } : null };
+    mark: mark ? { npc: mark[0], by: mark[1], label: mark[2] } : null,
+    duel: duel || null };
 }
 
 export const URBAN_CHRONICLE = {

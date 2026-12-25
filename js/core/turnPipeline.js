@@ -19,6 +19,7 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
+import { settlePrice } from './closeCall.js?v=1.0.0';
 import { settleReels } from './fateReels.js?v=1.0.0';
 import { marginOf } from './contest.js?v=1.1.0';
 import { createMemoryEntry } from './memoryBrain.js';
@@ -414,6 +415,12 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     if (idx !== -1) next.memories.splice(idx, 1);
   }
 
+  if (verdict) {
+    // Whatever was being decided before this turn is now decided
+    delete next.story.duel;
+    delete next.story.pending;
+    deltas.push(...settlePrice(next, roll));
+  }
   if (verdict) deltas.push(...settleReels(next, { roll, hpDelta: outcome.hpDelta, used: Boolean(roll?.charge) }));
   const storyResult = verdict ? applyStoryTurn(next, world, verdict) : null;
   if (storyResult) deltas.push(...storyResult.deltas);

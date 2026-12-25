@@ -34,7 +34,7 @@ function addMissing(field, scenario, world) {
   for (const { scene, choice } of choicesOf(filled.acts)) {
     const match = known.find(k => k.choice.path === choice.path
       && (k.scene.title === scene.title || k.choice.text === choice.text || k.choice.win === choice.win))?.choice;
-    const fits = match && (field !== 'foe' || (Array.isArray(scene.npcs) && scene.npcs.includes(match.foe)));
+    const fits = match && (field !== 'foe' || (Array.isArray(scene.npcs) && scene.npcs.includes(match.foe))) && (field !== 'duel' || choice.foe);
     choice[field] = fits ? match[field] : null;
     // A difficulty against somebody only describes the situation, so the old number no longer says the same
     if (fits && field === 'foe') choice.dc = match.dc;
@@ -44,7 +44,7 @@ function addMissing(field, scenario, world) {
 
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
 export function addMissingFates(original, world) {
-  const given = addMissing('mark', addMissing('foe', addMissing('skill', original, world), world), world);
+  const given = ['skill', 'foe', 'mark', 'duel'].reduce((given, field) => addMissing(field, given, world), original);
   // Written before texts about two characters existed
   const scenario = given && !given.links ? { ...given, links: structuredClone(world.story.links || []) } : given;
   if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
@@ -121,6 +121,13 @@ export function checkScenario(given, world) {
     return null;
   };
 
+  const duelOf = (raw, at, label) => {
+    if (!raw?.duel) return null;
+    if (!['press', 'hold', 'feint'].includes(raw.duel)) fail(at, `${label} 선택지에서 상대가 싸우는 방식을 다시 골라 주세요.`);
+    else if (!raw.foe) fail(at, `${label} 선택지를 세 합 대결로 하려면 겨루는 상대를 골라 주세요.`);
+    return raw.duel;
+  };
+
   const markOf = (raw, at, label) => {
     if (!raw) return null;
     if (!npcs.has(raw.npc) || ![2, -2].includes(raw.by)) {
@@ -163,7 +170,7 @@ export function checkScenario(given, world) {
           choices: choices.map((raw, i) => {
             const c = choice(raw, here, `${i + 1}번 선택지`);
             const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
-            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null, foe: foeOf(raw?.foe, scene, here, name), mark: markOf(raw?.mark, here, name) };
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null, foe: foeOf(raw?.foe, scene, here, name), mark: markOf(raw?.mark, here, name), duel: duelOf(raw, here, name) };
           })
         };
       })

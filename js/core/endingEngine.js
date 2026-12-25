@@ -1,9 +1,11 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
 import { pullReels, reelStatus } from './fateReels.js?v=1.0.0';
+import { openPrices, payFor } from './closeCall.js?v=1.0.0';
+import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.0.0';
 import { rollAction } from './contest.js?v=1.1.0';
 import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.8.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.8.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.9.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];
@@ -285,7 +287,13 @@ export function simulatePlays(world, runs, onProgress = () => {}, seed = 2026122
       const choice = (rng() < 0.6 && offered.find(c => c.path === leaning)) || pick(offered);
       const { actIndex } = getScene(plain, state.story);
       if (reelStatus(state, actIndex)?.ready) state = pullReels(state, actIndex, rng);
-      const roll = rollAction(plain, state, choice.text, choice, rng);
+      let roll = null;
+      if (duelHabit(plain, state, choice)) {
+        state = startDuel(plain, state, choice.text, choice);
+        while (!roll) ({ state, roll } = playExchange(plain, state, bestStance(plain, state), rng));
+      } else roll = rollAction(plain, state, choice.text, choice, rng);
+      const prices = openPrices(plain, state, choice, roll);
+      if (prices.length && rng() < 0.5) roll = payFor(roll, pick(prices)); // Half of the players would rather step back
       const outcome = generateOfflineOutcome(plain, state, choice.text, choice, roll);
       state = executeTurnCommit(state, plain, { turnId: `sim-${t}`, actionText: choice.text, roll, outcome, choiceMeta: choice }).state;
       state.log = [];
