@@ -20,11 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: 결말 엔진 2단계. 큰 결말을 새로 추가하고 조건(길, 성공 여부, 안정, 유대, 인물의 앞날)을 정한다
+- 끝낸 단계: 설계
+- 다음 한 단계: storyArc.js(조건 판정) → scenario.js(검사) → endingEngine.js(조합 수) → 도감 → 편집기 → 테스트
+- 고치는 파일: 위 파일과 js/storyCollection.js, js/scenarioEditor.js, js/app.js, tests/extraEndings.test.mjs
+- 설계: story.extraEndings를 위에서부터 확인하고 첫 번째로 맞는 결말을 쓴다. 없으면 기본 9개다. 번호는 endingSerial로 늘리기만 해서 이미 모은 결말 번호와 도감이 바뀌지 않는다.
 - 테스트 상태: 105 / 105 통과
 
 ## 인계 기록
