@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.8.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.9.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -42,7 +42,7 @@
         <button id="installAppBtn" class="pill-btn hidden" type="button">앱 설치</button>
         <button id="sfxToggleBtn" class="pill-btn" type="button" title="주사위 효과음 켜기/끄기">🔊 효과음</button>
         <button id="viewerBtn" class="pill-btn" type="button">📖 뷰어</button>
-        <button id="studioBtn" class="pill-btn" type="button">📚 서재</button>
+        <button id="studioBtn" class="pill-btn library-only" type="button">📚 서재</button>
         <button id="openCodexTopBtn" class="pill-btn" type="button" title="추출·생성한 NPC와 세력을 초상화와 함께 영구 보관하고 언제든 소환">📇 NPC 도감</button>
         <button id="backToLobbyBtn" class="pill-btn hidden" type="button">← 세계관 로비</button>
         <button id="cloudBtn" class="pill-btn" type="button">
@@ -70,7 +70,7 @@
         <div class="hero-cta-row">
           <a href="#publishedSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
           <button id="heroViewerBtn" class="btn btn-secondary" type="button">📖 소설 뷰어 열기</button>
-          <button id="heroStudioBtn" class="btn btn-secondary" type="button">📚 내 서재 · 출판</button>
+          <button id="heroStudioBtn" class="btn btn-secondary library-only" type="button">📚 내 서재 · 출판</button>
         </div>
         <div class="hero-metrics">
           <div class="metric-item">
@@ -111,11 +111,11 @@
       <div class="section-head">
         <div>
           <h2>출판된 세계관</h2>
-          <p>페르소나 · 기획 · AI 집필 · 표지 · 출판 5단계로 나만의 소설을 D20 TRPG로 출판하세요.</p>
+          <p>작품을 골라 이야기 속으로 난입하세요. 당신의 선택과 주사위가 결말을 정합니다.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="openStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">+ 새 작품 집필</button>
-          <button id="importCodeBtn" class="btn btn-secondary" type="button">📥 코드로 가져오기</button>
+          <button id="openStudioBtn" class="btn btn-primary library-only" type="button" style="flex:0 0 auto;">+ 새 작품 집필</button>
+          <button id="importCodeBtn" class="btn btn-secondary library-only" type="button">📥 코드로 가져오기</button>
         </div>
       </div>
       <div id="worldGrid" class="world-grid"></div>
@@ -278,7 +278,7 @@
         </div>
         <div class="reader-hud-right">
           <button id="viewerNanipNowBtn" class="pill-btn active-ai" type="button">⚡ 이 장면 난입</button>
-          <button id="viewerToStudioBtn" class="pill-btn" type="button">📚 서재로</button>
+          <button id="viewerToStudioBtn" class="pill-btn library-only" type="button">📚 서재로</button>
         </div>
       </header>
 
@@ -1256,7 +1256,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:4px;">
           <button id="ccAddToCodexBtn" type="button" class="btn btn-secondary" style="flex:0 0 auto;">📇 영구 도감에 저장</button>
-          <button id="ccAddToStudioBtn" type="button" class="btn btn-secondary" style="flex:0 0 auto;">📚 집필실 기억장부에 등록</button>
+          <button id="ccAddToStudioBtn" type="button" class="btn btn-secondary library-only" style="flex:0 0 auto;">📚 집필실 기억장부에 등록</button>
           <button id="ccAddToGameBtn" type="button" class="btn btn-primary" style="flex:0 0 auto;">🌐 10,000 NPC 세계에 투입</button>
         </div>
       </div>
@@ -1361,6 +1361,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.10.0"></script>
+  <script type="module" src="./js/app.js?v=7.11.0"></script>
 </body>
 </html>

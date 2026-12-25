@@ -4464,3 +4464,7 @@ body.editor-zen-active #studioPrologue {
 .world-card.featured .pub-card-cover {
   margin-bottom: 14px;
 }
+
+body:not(.library-open) .library-only {
+  display: none !important;
+}

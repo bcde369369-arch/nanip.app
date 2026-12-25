@@ -447,7 +447,16 @@ function toggleViewerAutoScroll() {
   showToast('⏬ 자동 스크롤 시작 (화면을 스크롤하거나 클릭하면 정지)');
 }
 
+// The library (서재), where people write and publish their own works, is closed to visitors for now.
+// Set this to true to open it to everyone. Until then only the signed-in admin sees anything marked library-only.
+const LIBRARY_OPEN = false;
+
+function renderLibraryAccess() {
+  document.body.classList.toggle('library-open', LIBRARY_OPEN || isAdminAuthenticated());
+}
+
 function renderLobby() {
+  renderLibraryAccess();
   stopViewerActiveTools();
   document.body.removeAttribute('data-theme');
   $('lobbyView').classList.remove('hidden');
@@ -548,8 +557,8 @@ function renderPublishedWorldsSection() {
           ? `<button class="btn btn-primary" data-pub-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-pub-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-pub-new="${world.id}">난입하기</button>`}
-        <button class="btn btn-secondary" data-pub-share="${world.id}" title="공유 코드 복사">공유</button>
-        <button class="btn btn-secondary" data-pub-edit="${world.id}">수정</button>
+        <button class="btn btn-secondary library-only" data-pub-share="${world.id}" title="공유 코드 복사">공유</button>
+        <button class="btn btn-secondary library-only" data-pub-edit="${world.id}">수정</button>
         <button class="btn btn-secondary" data-pub-del="${world.id}">삭제</button>
       </div>
     `;
@@ -2025,7 +2034,7 @@ function renderLivingWorld10kUI() {
 
         const exportBtn = document.createElement('button');
         exportBtn.type = 'button';
-        exportBtn.className = 'rewrite-btn';
+        exportBtn.className = 'rewrite-btn library-only';
         exportBtn.style.padding = '2px 6px';
         exportBtn.style.fontSize = '0.66rem';
         exportBtn.textContent = '📚 집필';
@@ -2171,6 +2180,7 @@ function startScenarioPreview(scenario, sceneIndex, setup = {}) {
 }
 
 function renderAdminDashboard() {
+  renderLibraryAccess();
   mountScenarioEditor();
   const frame = $('roadmapFrame');
   const roadmap = getAdminRoadmap();
@@ -3788,7 +3798,7 @@ function initEvents() {
         !q || [f.name, f.alignment, f.territory, f.doctrine, f.summary, f.sourceTitle].join(' ').toLowerCase().includes(q)
       );
       if (!list.length) {
-        wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">보관된 세력이 없습니다. 스튜디오 1단계에서 소설 페르소나를 추출하면 세력이 자동 등록됩니다!</div>';
+        wrap.innerHTML = '<div class="omen-box" style="margin:0; grid-column:1/-1;">보관된 세력이 없습니다.</div>';
         return;
       }
       wrap.innerHTML = list.map(f => {
@@ -6193,7 +6203,7 @@ function initEvents() {
     const listEl = $('endingGalleryList');
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<div class="omen-box" style="margin:0;">아직 수집된 고유 결말이 없습니다. 게임 사이드바나 스튜디오에서 [📜 에필로그]를 생성하면 나만의 평행 우주 결말이 이곳에 영구 수집됩니다!</div>';
+      listEl.innerHTML = '<div class="omen-box" style="margin:0;">아직 수집된 고유 결말이 없습니다. 게임 사이드바에서 [📜 에필로그]를 생성하면 나만의 평행 우주 결말이 이곳에 영구 수집됩니다!</div>';
       return;
     }
     listEl.innerHTML = items.map(it => `
@@ -6201,7 +6211,7 @@ function initEvents() {
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong style="color:var(--gold-bright);">${escapeHtml(it.endingCode)} ${escapeHtml(it.endingTitle)}</strong>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="rewrite-btn active-ai" data-ngplus-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;" title="이 결말 100년 뒤의 세계에서 제2부 소설 집필 시작">🔁 2부(NG+) 시작</button>
+            <button type="button" class="rewrite-btn active-ai library-only" data-ngplus-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;" title="이 결말 100년 뒤의 세계에서 제2부 소설 집필 시작">🔁 2부(NG+) 시작</button>
             <button type="button" class="rewrite-btn" data-poster-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">🖼️ 포스터</button>
             <button type="button" class="rewrite-btn" data-copy-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">📋 복사</button>
             <button type="button" class="rewrite-btn" data-del-ending="${it.endingNumber}" style="padding:1px 6px; font-size:0.68rem;">삭제</button>
