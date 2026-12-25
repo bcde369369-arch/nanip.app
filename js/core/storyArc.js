@@ -220,6 +220,8 @@ function enterScene(state, scene, world) {
   for (const npc of state.npcs) if (waiting.has(npc.id)) npc.locationId = OFFSTAGE;
   for (const npc of state.npcs) {
     if (npc.isAlive && scene.npcs.includes(npc.id)) npc.locationId = scene.loc;
+    // Whoever was here for an earlier scene has gone on
+    else if (npc.locationId === scene.loc) npc.locationId = OFFSTAGE;
   }
 }
 
@@ -347,9 +349,9 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
   const lines = [
     '\n[📖 도시괴전기 진행 규칙 — 반드시 지킬 것]',
     `플레이어 ${state.playerName}은(는) 딸 서아(스무 살)를 찾는 아버지다. 서술에서는 이름 대신 '당신'이라고 부른다. 이름은 다른 인물의 대사에서만 쓴다.`,
-    `현재 ${status.actLabel} / 장면 '${status.sceneTitle}' / 막의 목표: ${status.goal}`,
+    `주인공이 지금 바라는 것: ${status.goal}`,
     `장면 상황: ${shorten(verdict.scene.text)}`,
-    `세계 안정 ${status.stability}/100, 서아와의 유대 ${status.bond}/100, 걸어온 길: ${status.paths.map(p => `${p.label} ${p.points}`).join(', ')}`
+    `도시: ${status.stability >= 50 ? '흔들리지만 버티고 있다' : status.stability >= 25 ? '곳곳이 무너지고 있다' : '거의 무너졌다'}. 딸을 향한 마음과 기억: ${status.bond >= 60 ? '또렷하고 단단하다' : status.bond >= 30 ? '흔들리고 있다' : '많이 흐려졌다'}.`
   ];
   if (learnsSkills(state)) {
     lines.push(state.skills.length
@@ -364,6 +366,10 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     lines.push(verdict.kind === 'scene' && verdict.advances
       ? '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
       : '장면은 아직 끝나지 않았다. 새로운 장소로 옮기거나 사건을 해결하지 마라.');
+    // People also come up in the authored text of a scene, not only in its cast
+    const told = [verdict.scene.text, describeStoryTurn(verdict, actionText)].join(' ');
+    const here = world.npcs.filter(npc => verdict.scene.npcs.includes(npc.id) || told.includes(npc.name));
+    lines.push(`이 자리에 있는 인물: ${['주인공', ...here.map(npc => npc.name)].join(', ')}. 앞에서 함께 있던 다른 인물은 이 자리에 없다. 등장시키지 말고 말도 시키지 마라.`);
     const waiting = notYetMet(world, state.story).filter(npc => npc.id !== world.story.bondNpcId);
     if (waiting.length) lines.push(`아직 등장하지 않은 인물: ${waiting.map(npc => npc.name).join(', ')}. 이름도, 모습도, 목소리도 쓰지 마라.`);
     lines.push('인물의 숨은 사연이나 비밀을 새로 밝히지 마라. 위에 적힌 장면과 결과에 나온 것만 쓴다.');

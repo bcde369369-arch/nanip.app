@@ -5,6 +5,7 @@ import { createCampaignState, executeTurnCommit, openStoryScene } from '../js/co
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
 import { rollAction, contestDirective } from '../js/core/contest.js';
 import { pullReels } from '../js/core/fateReels.js';
+import { buildStoryDirective } from '../js/core/storyArc.js';
 import { stripGameNotes } from '../js/core/plainProse.js';
 
 const world = WORLDS[0];
@@ -41,4 +42,23 @@ test('The AI is not given the numbers of a contest', () => {
   const s = at(2);
   const c = s.choices.find(x => x.path === 'demon');
   assert.doesNotMatch(contestDirective(rollAction(world, s, c.text, c, () => 0.3)), /\d/);
+});
+
+test('Step marks from the instructions leave the text', () => {
+  assert.equal(stripGameNotes('금이 갔다. (1단계) 그가 웃었다. (4단계)'), '금이 갔다. 그가 웃었다.');
+});
+
+test('Only the people of the scene are there, and the AI is told so', () => {
+  let s = at(9);
+  const near = () => s.npcs.filter(n => n.locationId === s.locationId).map(n => n.id).sort();
+  assert.deepEqual(near(), ['jeokgak', 'mujin']);
+  for (let i = 0; i < 3 && s.story.scene === 9; i++) {
+    const c = s.choices.find(x => x.path === 'human');
+    const roll = rollAction(world, s, c.text, c, () => 0.99);
+    s = executeTurnCommit(s, world, { turnId: `n${i}`, actionText: c.text, roll, outcome: validateAIOutcome(world, s, c.text, c, roll, raw), choiceMeta: c }).state;
+  }
+  assert.deepEqual(near(), ['seoa']);
+  assert.ok(!s.log.some(l => /세계 동향/.test(l.text || '')));
+  const c = s.choices.find(x => x.path === 'human');
+  assert.match(buildStoryDirective(world, s, c.text, c, { outcome: 'success' }), /이 자리에 있는 인물: 주인공, 서아\./);
 });

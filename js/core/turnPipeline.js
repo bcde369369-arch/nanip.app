@@ -19,9 +19,9 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.0.0';
-import { settleReels } from './fateReels.js?v=1.0.0';
-import { marginOf } from './contest.js?v=1.2.0';
+import { settlePrice } from './closeCall.js?v=1.1.0';
+import { settleReels } from './fateReels.js?v=1.0.1';
+import { marginOf } from './contest.js?v=1.3.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
 import {
@@ -30,7 +30,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.3.0';
+} from './questBrain.js?v=2.4.0';
 import {
   createStoryState,
   placeInScene,
@@ -42,7 +42,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.8.0';
+} from './storyArc.js?v=1.9.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -390,7 +390,8 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
 
   // Advance World Time & Autonomous NPC Tick
   next.worldTime = advanceWorldTime(next.worldTime || createInitialWorldTime(), 1);
-  const npcMoves = runAutonomousNpcTick(next.npcs, locations, next.locationId, next.turn);
+  // In an authored story people are where the scene puts them
+  const npcMoves = world.story ? [] : runAutonomousNpcTick(next.npcs, locations, next.locationId, next.turn);
 
   // Record Knowledge Isolation fact for NPCs currently in the same location
   recordNpcFact(next.npcs, next.locationId, `Turn ${next.turn}: ${actionText.slice(0, 60)}`);

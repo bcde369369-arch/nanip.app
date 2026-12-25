@@ -2,7 +2,7 @@
 // The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
-import { getScene } from './storyArc.js?v=1.8.0';
+import { getScene } from './storyArc.js?v=1.9.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -107,10 +107,14 @@ export function contestSummary({ contest, statName: mineName }) {
   return [parts.join(' 대 '), ...contest.reasons.map(r => `${r.label} ${r.by > 0 ? '+' : ''}${r.by}`)].join(' · ');
 }
 
+// The rest is bookkeeping, which the model would only copy into the text
+const IN_WORDS = { 기술: '주인공이 익힌 기술', '쌓인 신뢰': '두 사람 사이의 믿음', 약점: '주인공이 미리 알아낸 것', 경계: '상대가 주인공을 경계하는 마음', 부상: '주인공의 상처' };
+
 /** Tells the AI how the contest went, so the text fits the distance between the two. */
 export function contestDirective(roll) {
   if (!roll?.contest) return '';
   const won = roll.outcome.includes('success');
+  const told = roll.contest.reasons.map(r => IN_WORDS[r.label]).filter(Boolean);
   const how = { crushed: won ? '압도적으로 이겼다' : '크게 밀렸다', narrow: won ? '아슬아슬하게 이겼다' : '아깝게 졌다', clear: won ? '이겼다' : '졌다' }[marginOf(roll)];
-  return `대결 상대는 ${roll.contest.name}이다. ${roll.contest.reasons.length ? `작용한 것: ${roll.contest.reasons.map(r => `${r.label}(${r.by > 0 ? '주인공에게 유리' : '주인공에게 불리'})`).join(', ')}. ` : ''}주인공이 ${how}. 이 차이가 느껴지게 써라.`;
+  return `대결 상대는 ${roll.contest.name}이다. ${told.length ? `영향을 준 것: ${told.join(', ')}. ` : ''}주인공이 ${how}. 이 차이가 느껴지게 써라.`;
 }

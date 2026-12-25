@@ -1,5 +1,5 @@
 // Close call: an action that fails by a hair can still be won, for a price the player chooses.
-import { getScene } from './storyArc.js?v=1.8.0';
+import { getScene } from './storyArc.js?v=1.9.0';
 
 const HAIR = 2; // Points short of the target
 
@@ -32,4 +32,4 @@ export function settlePrice(state, roll) {
   return [{ label: `치른 대가: ${price.name} -${price.cost}`, kind: 'neg' }];
 }
 
-export const priceDirective = roll => (PRICES[roll?.price] ? `질 뻔한 순간 주인공은 ${PRICES[roll.price].text}. 그 대가로 겨우 해냈다. 무엇을 잃었는지 느껴지게 써라.` : '');
+export const priceDirective = roll => (PRICES[roll?.price] ? `거의 놓칠 뻔했지만 주인공은 ${PRICES[roll.price].text}. 그 덕분에 겨우 해냈다. 무엇을 잃었는지 장면으로 보여 줘라.` : '');

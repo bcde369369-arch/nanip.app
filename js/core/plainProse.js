@@ -5,7 +5,9 @@ const KEYS = STAT_DEFS.map(s => s.key).join('|');
 // Only notes in brackets are taken out, because the sentence around them stands without them
 const BRACKETED = new RegExp(`\\s*[(\\[（](?=[^)\\]）]*(?:\\b(?:${KEYS}|DC|HP|MP|XP)\\b|D20|주사위|판정|난이도))[^)\\]）]{1,60}[)\\]）]`, 'gi');
 
-export const stripGameNotes = text => text.replace(BRACKETED, '');
+const STEP_MARK = /[ \t]*[(\[（]\s*\d+\s*단계\s*[)\]）]/g;
+
+export const stripGameNotes = text => text.replace(BRACKETED, '').replace(STEP_MARK, '');
 
 const RESULT_WORDS = { crit_success: '기대를 넘는 큰 성공', success: '성공', fail: '실패', crit_fail: '최악의 실패' };
 export const resultInWords = roll => (roll ? RESULT_WORDS[roll.outcome] : '정해진 결과 없음');
@@ -15,4 +17,4 @@ export function conditionInWords(state) {
   return share < 0.25 ? '서 있기도 힘들 만큼 크게 다쳤다' : share < 0.5 ? '다쳐서 움직임이 무겁다' : share < 0.8 ? '여기저기 상처가 있다' : '크게 다친 곳은 없다';
 }
 
-export const PROSE_RULE = '본문은 소설이다. 주사위, 판정, 난이도, 능력치, 스탯, 보정, 턴, 체력 수치, ‘1합’처럼 합을 세는 말, PWR나 D20 같은 영문 약어를 절대 쓰지 마라. 성공과 실패는 몸의 움직임과 상황으로만 보여 줘라.';
+export const PROSE_RULE = '본문은 소설이다. 주사위, 판정, 난이도, 능력치, 스탯, 보정, 턴, 체력 수치, ‘1합’처럼 합을 세는 말, PWR나 D20 같은 영문 약어를 절대 쓰지 마라. 성공과 실패는 몸의 움직임과 상황으로만 보여 줘라. ‘1단계’, ‘2막’, ‘장면’처럼 글의 짜임을 가리키는 말도 쓰지 마라. 이 지시문의 문장을 그대로 옮기지 마라. 인물 이름은 적힌 글자 그대로 쓴다.';

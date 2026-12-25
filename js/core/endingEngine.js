@@ -1,11 +1,11 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
-import { pullReels, reelStatus } from './fateReels.js?v=1.0.0';
-import { openPrices, payFor } from './closeCall.js?v=1.0.0';
-import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.1.0';
-import { rollAction } from './contest.js?v=1.2.0';
-import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.8.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.10.0';
+import { pullReels, reelStatus } from './fateReels.js?v=1.0.1';
+import { openPrices, payFor } from './closeCall.js?v=1.1.0';
+import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.1.1';
+import { rollAction } from './contest.js?v=1.3.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.9.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.11.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];

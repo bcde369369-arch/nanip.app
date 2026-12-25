@@ -1,12 +1,12 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective } from './core/storyArc.js?v=1.8.0';
-import { contestDirective } from './core/contest.js?v=1.2.0';
-import { duelDirective } from './core/duel.js?v=1.1.0';
-import { priceDirective } from './core/closeCall.js?v=1.0.0';
-import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.0.0';
-import { reelDirective } from './core/fateReels.js?v=1.0.0';
+import { buildStoryDirective, getScene } from './core/storyArc.js?v=1.9.0';
+import { contestDirective } from './core/contest.js?v=1.3.0';
+import { duelDirective } from './core/duel.js?v=1.1.1';
+import { priceDirective } from './core/closeCall.js?v=1.1.0';
+import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.1.0';
+import { reelDirective } from './core/fateReels.js?v=1.0.1';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
@@ -188,10 +188,21 @@ export const TRPG_NARRATIVE_LENGTHS = {
   }
 };
 
+const RESULT_CRAFT = `2. [⚔️ 판정 결과 4단 고밀도 연출 규칙 (요약 금지)]:
+   - (1단계) 행동·기술·기운이 격돌하는 찰나의 보법, 타격감, 통증, 주변 환경의 변화를 오감(Show, Don't Tell)으로 생생하게 묘사하세요.
+   - (2단계) 주사위가 '대성공/성공'이면 압도적 돌파와 전리품/판도 변화를, '실패/대실패'면 실질적인 역풍·부상·적의 구체적 반격 모션을 영화처럼 펼쳐내세요.
+   - (3단계) 현장 NPC들이 각자의 고유 말투와 감정을 살려 최소 3~5회 이상 대사 티키타카를 주고받게 하세요.
+   - (4단계) 마지막 문단은 다음 선택을 누르지 않고는 못 배길 강렬한 위기·반전·절단신공으로 마무리하세요.`;
+
+// No numbered steps here, because the model copied them into the story
+const AUTHORED_CRAFT = `2. 행동의 순간은 오감으로 생생하게 그리고, 성공이면 무엇이 달라졌는지, 실패면 무엇을 잃거나 다쳤는지 분명히 보여 주세요. 그 자리에 있는 인물은 자기 말투로 말하게 하고, 끝은 다음이 궁금해지게 맺으세요. 순서 표시나 소제목 없이 이어지는 글로 쓰세요.`;
+
 function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel', choiceMeta = null) {
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
-  const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId);
+  const localNpcs = world.story && state.story
+    ? state.npcs.filter(n => n.isAlive && getScene(world, state.story).npcs.includes(n.id))
+    : getNpcsAtLocation(state.npcs || [], state.locationId);
   const deadNpcs = (state.npcs || []).filter(n => !n.isAlive).map(n => n.name);
   const npcText = localNpcs.map(n => {
     const voicePart = n.voice ? `, 말투:${n.voice}` : '';
@@ -250,11 +261,7 @@ ${diceText}
 
 규칙:
 ${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
-2. [⚔️ 판정 결과 4단 고밀도 연출 규칙 (요약 금지)]:
-   - (1단계) 행동·기술·기운이 격돌하는 찰나의 보법, 타격감, 통증, 주변 환경의 변화를 오감(Show, Don't Tell)으로 생생하게 묘사하세요.
-   - (2단계) ${authored ? '결과가' : '주사위가'} '대성공/성공'이면 압도적 돌파와 전리품/판도 변화를, '실패/대실패'면 실질적인 역풍·부상·적의 구체적 반격 모션을 영화처럼 펼쳐내세요.
-   - (3단계) 현장 NPC들이 각자의 고유 말투와 감정을 살려 최소 3~5회 이상 대사 티키타카를 주고받게 하세요.
-   - (4단계) 마지막 문단은 다음 선택을 누르지 않고는 못 배길 강렬한 위기·반전·절단신공으로 마무리하세요.
+${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
 3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
 4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지, narrative 안의 줄바꿈은 \\n\\n 사용):
 {
@@ -286,7 +293,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
 
   const narrativeLength = options.narrativeLength || 'novel';
   const systemPrompt = buildSystemPrompt(world, state, roll, userAction, narrativeLength, options.choiceMeta);
-  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 4단 연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.`;
+  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;
