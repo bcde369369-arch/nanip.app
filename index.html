@@ -1143,23 +1143,10 @@
       </div>
       <div id="cloudUserActions" style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
         <button id="googleSignInBtn" class="btn btn-primary" type="button">Google 로그인</button>
-        <button id="cloudPullBtn" class="btn btn-secondary hidden" type="button">클라우드 불러오기</button>
+        <button id="cloudSaveBtn" class="btn btn-secondary hidden" type="button">현재 게임 저장</button><button id="cloudPullBtn" class="btn btn-secondary hidden" type="button">클라우드 불러오기</button>
         <button id="googleSignOutBtn" class="btn btn-secondary hidden" type="button">로그아웃</button>
       </div>
-      <form id="firebaseConfigForm">
-        <div class="field">
-          <label for="firebaseConfigInput">Firebase Web Config (JSON)</label>
-          <textarea
-            id="firebaseConfigInput"
-            rows="4"
-            class="free-input"
-            style="width:100%; resize:vertical; font-family:monospace; font-size:0.8rem;"
-            placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
-          ></textarea>
-          <p class="field-help">Firebase 콘솔 → 프로젝트 설정 → 웹 앱 구성 JSON을 붙여넣으면 Google 로그인과 Firestore 캠페인 동기화가 즉시 활성화됩니다.</p>
-        </div>
-        <button class="btn btn-secondary" type="submit" style="width:100%;">Firebase 설정 저장</button>
-      </form>
+
     </div>
   </div>
 
@@ -1361,6 +1348,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.2.2"></script>
+  <script type="module" src="./js/app.js?v=7.2.3"></script>
 </body>
 </html>

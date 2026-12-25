@@ -1,8 +1,15 @@
-// Firebase Auth & Firestore Parallel-World Cloud Sync Adapter
-// Works gracefully offline when Firebase web config is not configured yet.
-
-const CONFIG_STORAGE_KEY = 'nanip_firebase_config_v1';
-
+// Public Firebase web app identifiers. Firestore rules enforce ownership.
+const cfg = {
+  "projectId": "nanip-43895",
+  "appId": "1:452916509098:web:69f35cbd625411eea513d3",
+  "storageBucket": "nanip-43895.firebasestorage.app",
+  "apiKey": "AIzaSyBTxh5UveEjYQUu4CavaBjOZ3L3H5T8nXE",
+  "authDomain": "nanip-43895.firebaseapp.com",
+  "messagingSenderId": "452916509098",
+  "measurementId": "G-T9P8FBKVV4",
+  "projectNumber": "452916509098",
+  "version": "2"
+};
 let appInstance = null;
 let authInstance = null;
 let dbInstance = null;
@@ -10,33 +17,11 @@ let fsMod = null;
 let authMod = null;
 let currentUser = null;
 
-export function loadFirebaseConfig() {
-  try {
-    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveFirebaseConfig(configObj) {
-  if (!configObj) {
-    localStorage.removeItem(CONFIG_STORAGE_KEY);
-    return;
-  }
-  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(configObj));
-}
-
 export function getCloudUser() {
   return currentUser;
 }
 
 export async function initFirebaseCloud(onAuthChanged) {
-  const cfg = loadFirebaseConfig();
-  if (!cfg || !cfg.apiKey || !cfg.projectId) {
-    return { enabled: false, reason: 'Firebase 설정 미등록 (로컬 자동 저장 모드)' };
-  }
-
   try {
     const appMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
     authMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
@@ -59,7 +44,7 @@ export async function initFirebaseCloud(onAuthChanged) {
 
 export async function signInWithGoogleCloud() {
   if (!authInstance || !authMod) {
-    throw new Error('먼저 Firebase 프로젝트 설정(JSON)을 저장해 주세요.');
+    throw new Error('클라우드 연결을 준비 중입니다. 잠시 후 다시 시도해 주세요.');
   }
   const provider = new authMod.GoogleAuthProvider();
   const cred = await authMod.signInWithPopup(authInstance, provider);
@@ -74,35 +59,47 @@ export async function signOutCloud() {
   currentUser = null;
 }
 
+export function checkCloudRevision(state, uid, remote) {
+  const saved = state._cloud;
+  if (remote && (saved?.uid !== uid || saved.revision !== remote.revision || state.turn < remote.turn)) {
+    throw new Error('다른 저장 기록이 있습니다. 덮어쓰지 않았습니다. 클라우드 기록을 먼저 확인하세요.');
+  }
+  if (!remote && saved) throw new Error('원격 원본을 찾지 못했습니다. 로컬 기록을 유지합니다.');
+  return (remote?.revision || 0) + 1;
+}
+
+function campaignRef(uid, worldId) {
+  return fsMod.doc(dbInstance, 'users', uid, 'campaigns', worldId);
+}
+
 export async function syncCampaignToCloud(state) {
-  if (!dbInstance || !fsMod || !currentUser || !state?.worldId) return false;
-  const docId = `${currentUser.uid}_${state.worldId}`;
-  const ref = fsMod.doc(dbInstance, 'campaigns', docId);
-  await fsMod.setDoc(
-    ref,
-    {
-      ownerId: currentUser.uid,
-      worldId: state.worldId,
-      turn: state.turn,
-      divergence: state.divergence,
-      updatedAt: Date.now(),
-      stateJson: JSON.stringify(state)
-    },
-    { merge: true }
-  );
-  return true;
+  if (!currentUser || !state?.worldId) throw new Error('로그인 후 세계관에 입장해 주세요.');
+  const uid = currentUser.uid;
+  const ref = campaignRef(uid, state.worldId);
+  const { _cloud, ...snapshot } = state;
+  const stateJson = JSON.stringify(snapshot);
+  if (new TextEncoder().encode(stateJson).length > 900000) throw new Error('저장 용량을 초과했습니다. 로컬 기록은 유지됩니다.');
+  const revision = await fsMod.runTransaction(dbInstance, async tx => {
+    const doc = await tx.get(ref);
+    const revision = checkCloudRevision({turn:snapshot.turn, _cloud}, uid, doc.data());
+    tx.set(ref, { revision, turn:snapshot.turn, updatedAt:fsMod.serverTimestamp(), stateJson });
+    return revision;
+  });
+  state._cloud = { uid, revision };
 }
 
 export async function loadCampaignFromCloud(worldId) {
-  if (!dbInstance || !fsMod || !currentUser) return null;
-  const docId = `${currentUser.uid}_${worldId}`;
-  const ref = fsMod.doc(dbInstance, 'campaigns', docId);
-  const snap = await fsMod.getDoc(ref);
+  if (!currentUser) throw new Error('로그인이 필요합니다.');
+  const uid = currentUser.uid;
+  const snap = await fsMod.getDocFromServer(campaignRef(uid, worldId));
   if (!snap.exists()) return null;
   const data = snap.data();
-  return data?.stateJson ? JSON.parse(data.stateJson) : null;
+  const state = JSON.parse(data.stateJson);
+  if (currentUser?.uid !== uid || state?.worldId !== worldId || state.turn !== data.turn || !Array.isArray(state.log)) {
+    throw new Error('기록을 확인할 수 없습니다.');
+  }
+  return { ...state, _cloud:{uid, revision:data.revision} };
 }
-
 export async function publishWorldToCloud(worldObj) {
   if (!dbInstance || !fsMod || !currentUser || !worldObj?.id) return false;
   const { opening, ...serializable } = worldObj;

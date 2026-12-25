@@ -1,78 +1,28 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Parallel World Isolation: each user can only read/write their own campaigns
-    match /campaigns/{campaignId} {
-      allow read, write: if request.auth != null
-        && (resource == null
-            ? request.resource.data.ownerId == request.auth.uid
-            : resource.data.ownerId == request.auth.uid);
+    match /users/{uid}/campaigns/{worldId} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['stateJson','turn','revision','updatedAt'])
+          && d.stateJson is string && d.stateJson.size() < 900000
+          && d.turn is int && d.turn >= 0 && d.revision is int
+          && d.updatedAt == request.time;
+      }
+      allow get, delete: if owner();
+      allow create: if owner() && valid() && request.resource.data.revision == 1;
+      allow update: if owner() && valid()
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.turn >= resource.data.turn;
     }
-
-    // Public Canon Worlds (read-only for players)
-    match /worlds/{worldId} {
+    match /worlds/{id} { allow read: if true; }
+    match /publishedWorlds/{id} {
       allow read: if true;
-      allow write: if false;
-    }
-
-    // NANIP STUDIO Published Worlds (publicly readable, owner-writable)
-    match /publishedWorlds/{worldId} {
-      allow read: if true;
-      allow create, update, delete: if request.auth != null
-        && (resource == null
-            ? request.resource.data.ownerId == request.auth.uid
-            : resource.data.ownerId == request.auth.uid);
-    }
-
-    // =========================================================================
-    // 천리안(Clairvoyance) 통합 통계용 Firestore 보안 규칙
-    // =========================================================================
-
-    // 1. 일일 트래픽 천리안 집계 (하루 1문서 YYYY-MM-DD, 허용 필드만 기록)
-    match /analytics/{dateId} {
-      allow read: if true;
-      allow create, update: if request.auth != null || (
-        dateId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
-        request.resource.data.keys().hasOnly([
-          'visitors', 'pageviews', 'devices', 'sources',
-          'hourly', 'tools', 'pageTypes', 'topCategories', 'categoryViews', 'updatedAt'
-        ])
-      );
-      allow delete: if request.auth != null;
-    }
-
-    // 2. 사이트 내 검색어 통계 (관리자 전용 조회)
-    match /analytics_searches/{termId} {
-      allow read, delete: if request.auth != null;
-      allow create, update: if request.auth != null || (
-        termId.size() >= 1 && termId.size() <= 80 &&
-        request.resource.data.keys().hasOnly([
-          'query', 'count', 'zeroResultCount', 'lastResultCount', 'lastDate', 'lastSearchedAt'
-        ]) &&
-        request.resource.data.query is string &&
-        request.resource.data.query.size() >= 1 &&
-        request.resource.data.query.size() <= 60
-      );
-    }
-
-    // 3. 실시간 접속 이벤트 피드 (관리자 전용 조회, 방문자 추가만 허용)
-    match /analytics_events/{eventId} {
-      allow read, delete: if request.auth != null;
-      allow create: if request.auth != null || (
-        request.resource.data.keys().hasOnly([
-          'path', 'label', 'pageType', 'source', 'device', 'createdAt'
-        ]) &&
-        request.resource.data.path is string &&
-        request.resource.data.path.size() <= 200 &&
-        request.resource.data.label is string &&
-        request.resource.data.label.size() <= 160
-      );
-      allow update: if false;
-    }
-
-    // (필수) 파일 최하단 기본 규칙 — 민감 컬렉션 무단 읽기 원천 차단
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
     }
   }
 }

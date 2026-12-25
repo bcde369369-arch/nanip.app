@@ -169,8 +169,6 @@ import {
   buildBestiaryStudioDirective
 } from './core/bestiaryCatalog.js?v=7.2.0';
 import {
-  loadFirebaseConfig,
-  saveFirebaseConfig,
   initFirebaseCloud,
   signInWithGoogleCloud,
   signOutCloud,
@@ -178,7 +176,7 @@ import {
   loadCampaignFromCloud,
   publishWorldToCloud,
   getCloudUser
-} from './cloud.js?v=1.3.3';
+} from './cloud.js?v=1.4.0';
 import {
   COVER_PALETTES,
   COVER_EMBLEMS,
@@ -2807,8 +2805,8 @@ async function handleAction(actionText, choiceMeta = null) {
       const locName = locs[curLocIdx]?.name || '현장';
       injectPlayerRumor(livingWorld10k, curLocIdx, `${currentState.playerName}이(가) ${locName}에서 "${actionText.slice(0, 26)}" 행동을 벌였다는 소문`);
     }
-    if (getCloudUser()) {
-      syncCampaignToCloud(currentState).catch(() => {});
+    if (getCloudUser() && currentState._cloud?.uid === getCloudUser().uid) {
+      saveCampaign(currentState,false);
     }
   } finally {
     isBusy = false;
@@ -6152,8 +6150,8 @@ function initEvents() {
 
     savePublishedWorld(worldObj);
     trackToolActivity('publish', worldObj.title, worldObj.title);
-    if (getCloudUser()) {
-      publishWorldToCloud(worldObj).catch(() => {});
+    if (getCloudUser() && confirm('이 작품을 다른 사용자도 읽을 수 있도록 클라우드에 공개할까요?')) {
+      publishWorldToCloud(worldObj).catch(() => showToast('공개 업로드 실패 · 이 기기에만 저장했습니다.'));
     }
     $('studioModal').classList.add('hidden');
     renderLobby();
@@ -6216,30 +6214,14 @@ function initEvents() {
 
   // Cloud Modal Events
   $('cloudBtn').addEventListener('click', () => {
-    const cfg = loadFirebaseConfig();
-    $('firebaseConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
     updateCloudUI(getCloudUser());
     $('cloudModal').classList.remove('hidden');
   });
   $('closeCloudModal').addEventListener('click', () => $('cloudModal').classList.add('hidden'));
 
-  $('firebaseConfigForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const raw = $('firebaseConfigInput').value.trim();
-    if (!raw) {
-      saveFirebaseConfig(null);
-      updateCloudUI(null);
-      showToast('Firebase 설정을 초기화했습니다.');
-      return;
-    }
-    try {
-      const parsed = JSON.parse(raw);
-      saveFirebaseConfig(parsed);
-      const init = await initFirebaseCloud(updateCloudUI);
-      showToast(init.enabled ? 'Firebase 연결 준비 완료! Google 로그인을 눌러주세요.' : init.reason);
-    } catch {
-      showToast('올바른 JSON 형식이 아닙니다.');
-    }
+  $('cloudSaveBtn').addEventListener('click', () => {
+    if (!currentState || !currentWorld || isBusy) return showToast('세계관에 입장해 턴을 마친 뒤 저장해 주세요.');
+    saveCampaign(currentState,true);
   });
 
   $('googleSignInBtn').addEventListener('click', async () => {
@@ -6247,7 +6229,6 @@ function initEvents() {
       const user = await signInWithGoogleCloud();
       updateCloudUI(user);
       showToast(`${user.displayName || user.email} 계정으로 클라우드 연결 완료!`);
-      if (currentState) await syncCampaignToCloud(currentState);
     } catch (err) {
       showToast(err.message);
     }
@@ -6265,11 +6246,15 @@ function initEvents() {
       return;
     }
     try {
+      const previous = currentState;
       const cloudState = await loadCampaignFromCloud(currentWorld.id);
+      if (previous !== currentState || isBusy) return showToast('턴이 끝난 뒤 다시 시도해 주세요.');
       if (!cloudState) {
         showToast('클라우드에 저장된 이 세계관 기록이 없습니다.');
         return;
       }
+      if (!confirm('클라우드 ' + cloudState.turn + '턴 기록으로 교체할까요? 기존 기록은 이 기기에 백업됩니다.')) return;
+      if (previous) localStorage.setItem('nanip_pre_restore_' + previous.worldId, JSON.stringify(previous));
       currentState = cloudState;
       saveWorldState(currentState);
       $('cloudModal').classList.add('hidden');
@@ -6281,24 +6266,32 @@ function initEvents() {
   });
 }
 
+async function saveCampaign(game, manual) {
+  try {
+    await syncCampaignToCloud(game);
+    if (game === currentState) saveWorldState(game);
+    if (manual) showToast('클라우드에 저장했습니다. 이후 턴은 자동 저장됩니다.');
+  } catch (err) {
+    showToast('동기화 실패 · ' + err.message);
+  }
+}
+
 function updateCloudUI(user) {
+  $('cloudSaveBtn').classList.toggle('hidden', !user);
   const btn = $('cloudBtn');
   const label = $('cloudLabel');
   const statusBox = $('cloudAuthStatus');
   if (user) {
     btn.classList.add('active-ai');
     label.textContent = user.displayName ? user.displayName.slice(0, 8) : '동기화됨';
-    statusBox.textContent = `연결됨: ${user.email || user.uid} — 모든 턴이 Firestore 개인 평행 세계에 자동 동기화됩니다.`;
+    statusBox.textContent = `연결됨: ${user.email || user.uid} — 처음에는 게임을 저장하거나 클라우드 기록을 불러오세요. 연결된 게임은 턴마다 저장을 시도합니다.`;
     $('googleSignInBtn').classList.add('hidden');
     $('googleSignOutBtn').classList.remove('hidden');
     $('cloudPullBtn').classList.remove('hidden');
   } else {
     btn.classList.remove('active-ai');
     label.textContent = '클라우드';
-    const hasCfg = !!loadFirebaseConfig();
-    statusBox.textContent = hasCfg
-      ? 'Firebase 설정 완료! Google 로그인을 누르면 기기 간 평행 세계가 동기화됩니다.'
-      : '현재 로컬 자동 저장 모드입니다. Firebase 설정을 넣으면 클라우드 동기화가 활성화됩니다.';
+    statusBox.textContent = '이 기기에 자동 저장 중입니다. Google로 로그인하면 다른 기기에서 게임을 이어갈 수 있습니다.';
     $('googleSignInBtn').classList.remove('hidden');
     $('googleSignOutBtn').classList.add('hidden');
     $('cloudPullBtn').classList.add('hidden');
