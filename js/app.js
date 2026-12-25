@@ -1335,14 +1335,18 @@ function renderStudioChaptersUI() {
     const idx = studioChapters.indexOf(c);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `chapter-tab ${idx === studioCurrentChapterIdx ? 'active' : ''}`;
-    btn.textContent = c.tab || `${idx + 1}화`;
-    btn.title = c.title || `제${idx + 1}화`;
+    btn.className = `chapter-tab ${idx === studioCurrentChapterIdx ? 'active' : ''} ${studioScenario && !c.main ? 'part' : ''}`;
+    // Some labels already hold the title: ‘결말 계약의 끝’
+    const label = c.tab || `${idx + 1}화`;
+    const name = studioScenario && !c.main ? label : (c.title || '').replace(`제${label}`, '').trim();
+    btn.append(...[['chapter-tab-no', label === name ? name : label.replace(name, '').trim()], ['chapter-tab-name', label === name ? '' : name]].filter(([, text]) => text)
+      .map(([className, textContent]) => Object.assign(document.createElement('span'), { className, textContent })));
     btn.addEventListener('click', () => {
       if (studioIsBusy()) return;
       syncCurrentChapterFromDom();
       studioCurrentChapterIdx = idx;
       renderStudioChaptersUI();
+      $('studioPrologue').scrollTop = 0;
       saveSerialDraftToStorage();
     });
     tabs.appendChild(btn);
@@ -1355,6 +1359,14 @@ function renderStudioChaptersUI() {
   ta.value = ch.content || '';
   renderChapterLength();
   updateAuthorMetrics();
+  // The text just changed, so a phone shows it
+  showDesk('write');
+}
+
+/** Phones show one part of the writing desk at a time: 'list', 'write' or 'tools'. */
+function showDesk(view) {
+  $('studioStep3Pane').dataset.view = view;
+  document.querySelectorAll('.desk-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.desk === view)));
 }
 
 function renderChapterLength() {
@@ -1548,7 +1560,12 @@ function updateStudioStepUI(step) {
     const n = Number(tab.dataset.step);
     tab.classList.toggle('active', n === studioStep);
     tab.classList.toggle('done', n < studioStep);
+    // On a phone the steps scroll sideways
+    if (n === studioStep) tab.parentElement.scrollLeft = tab.offsetLeft - tab.offsetWidth;
   });
+
+  document.querySelector('.studio-modal').classList.toggle('writing', studioStep === 3);
+  showDesk('write');
 
   $('studioPrevBtn').classList.toggle('hidden', studioStep === 1);
   $('studioNextBtn').classList.toggle('hidden', studioStep === 5);
@@ -1652,6 +1669,8 @@ function renderStudioMode() {
   const on = Boolean(studioScenario);
   $('studioHeading').textContent = on ? '✍️ 시나리오 집필실' : '📚 NANIP 서재 — 나만의 세계관 출판 스튜디오';
   $('studioScenarioNote').classList.toggle('hidden', !on);
+  $('deskSaveNote').textContent = on ? '쓰는 대로 저장됩니다. ‘올리기’를 누르기 전에는 사이트에 나오지 않습니다.' : '쓰는 대로 이 기기에 저장됩니다.';
+  document.querySelector('[data-desk="list"]').textContent = on ? '장면 목록' : '회차 목록';
   document.querySelector('#studioStepper [data-step="5"]').textContent = on ? '5. 확인' : '5. 출판';
   $('studioPublishBtn').textContent = on ? '시나리오 편집으로 돌아가기' : '🚀 NANIP 서재에 출판하기';
   $('addChapterBtn').textContent = on ? '+ 새 장면' : '+ 다음 화';
@@ -5895,13 +5914,16 @@ function initEvents() {
     showToast(`🗑️ 제${chNo}화가 삭제되었습니다. (남은 회차: ${studioChapters.length}화)`);
   });
 
-  $('toggleWideEditorBtn')?.addEventListener('click', () => {
-    const ta = $('studioPrologue');
-    const btn = $('toggleWideEditorBtn');
-    if (!ta || !btn) return;
-    const isWide = ta.classList.toggle('studio-editor-wide');
-    btn.classList.toggle('active-ai', isWide);
-    btn.textContent = isWide ? '🗗 기본 크기' : '⛶ 넓게 편집';
+  document.querySelectorAll('.desk-switch button').forEach(b => b.addEventListener('click', () => showDesk(b.dataset.desk)));
+  const foldTools = (folded) => {
+    $('studioStep3Pane').classList.toggle('tools-folded', folded);
+    $('toggleWideEditorBtn').textContent = folded ? '도구 펼치기' : '도구 접기';
+  };
+  foldTools(localStorage.getItem('nanip_desk_tools') === 'folded');
+  $('toggleWideEditorBtn').addEventListener('click', () => {
+    const folded = !$('studioStep3Pane').classList.contains('tools-folded');
+    foldTools(folded);
+    localStorage.setItem('nanip_desk_tools', folded ? 'folded' : 'open');
   });
 
   $('copyChapterBtn')?.addEventListener('click', async () => {

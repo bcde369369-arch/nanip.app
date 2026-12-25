@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.14.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.15.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -797,20 +797,26 @@
         </div>
 
         <!-- STEP 3: AI 집필 & 세계관 RPG -->
-        <div id="studioStep3Pane" class="studio-pane hidden" data-pane="3">
-          <div class="write-mode-tabs">
-            <button type="button" class="write-mode-btn active" data-wmode="ai">🤖 AI 협업 집필</button>
-            <button type="button" class="write-mode-btn" data-wmode="direct">✍️ 작가 직접 집필실 (집중 모드)</button>
+        <!-- Scene list, text and tools side by side; one at a time on a phone -->
+        <div id="studioStep3Pane" class="studio-pane desk hidden" data-pane="3" data-view="write">
+          <div class="desk-switch" role="group" aria-label="볼 화면">
+            <button type="button" data-desk="list" aria-pressed="false">장면 목록</button>
+            <button type="button" data-desk="write" aria-pressed="true">글쓰기</button>
+            <button type="button" data-desk="tools" aria-pressed="false">AI 도구</button>
           </div>
-
+          <aside class="desk-list" aria-label="장면 목록">
+              <div id="studioChapterTabs" class="chapter-tabs"></div>
+                <button id="addChapterBtn" type="button" class="pill-btn">+ 다음 화</button>
+            <p id="deskSaveNote" class="field-help"></p>
+          </aside>
+          <div class="desk-main">
           <div class="chapter-bar">
             <div class="chapter-bar-top">
-              <div id="studioChapterTabs" class="chapter-tabs"></div>
               <div class="chapter-bar-actions">
-                <button id="addChapterBtn" type="button" class="pill-btn">+ 다음 화</button>
                 <button id="undoChapterBtn" type="button" class="pill-btn" disabled title="AI 수정/퇴고 직전 원고로 되돌리기 (최대 10단계)">↩️ 되돌리기</button>
                 <button id="deleteChapterBtn" type="button" class="pill-btn" title="현재 선택된 회차 삭제 (1화만 있을 땐 본문 비우기)">🗑️ 삭제</button>
-                <button id="toggleWideEditorBtn" type="button" class="pill-btn" title="긴 글을 편하게 수정하도록 에디터 넓히기">⛶ 넓게 편집</button>
+                <button id="toggleWideEditorBtn" type="button" class="pill-btn" title="오른쪽 도구를 접고 글을 더 넓게 봅니다">도구 접기</button>
+                <button id="editorZenBtn" type="button" class="pill-btn" title="화면 전체를 순수 집필실로 전환">⛶ 몰입 집필</button>
                 <button id="copyChapterBtn" type="button" class="pill-btn" title="현재 회차 본문 복사">📋 복사</button>
                 <button id="syncChapterMemoryBtn" type="button" class="pill-btn active-ai" title="현재 화의 사건·인물 상태·복선을 AI가 장편 기억장부에 자동 기록">✅ 이 화 기억장부 저장</button>
               </div>
@@ -820,7 +826,132 @@
               <span id="studioTotalCharsBadge" class="dna-tag">1화 · 0자</span>
             </div>
           </div>
-
+          <div id="aiChainStatusBar" class="story-memory-bar hidden" style="flex-direction:row; justify-content:space-between; align-items:center;">
+            <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
+            <button id="aiChainStopBtn" type="button" class="rewrite-btn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">⏹️ 중지</button>
+          </div>
+          <div id="writerComfortBar" class="writer-comfort-bar" role="toolbar" aria-label="쾌적 집필 도구">
+            <button type="button" class="punct-btn" data-punct="quote" title="대사 큰따옴표 (커서 안쪽 자동 배치)">“ ”</button>
+            <button type="button" class="punct-btn" data-punct="single" title="속마음 작은따옴표">‘ ’</button>
+            <button type="button" class="punct-btn" data-punct="ellipsis" title="말줄임표">……</button>
+            <button type="button" class="punct-btn" data-punct="dash" title="대시">—</button>
+            <button type="button" class="punct-btn" data-punct="bracket" title="시스템창 괄호">「 」</button>
+            <button type="button" class="punct-btn" data-punct="scene" title="장면 전환 구분선">* * *</button>
+            <span class="comfort-sep"></span>
+            <button id="editorFontMinus" type="button" class="punct-btn" title="글자 작게">A-</button>
+            <button id="editorFontPlus" type="button" class="punct-btn" title="글자 크게">A+</button>
+            <button id="editorFontFamilyBtn" type="button" class="punct-btn" title="명조/고딕 전환">명조</button>
+            <button id="editorThemeBtn" type="button" class="punct-btn" title="다크/종이(세피아) 배경 전환">📜 종이</button>
+            <button id="editorAutoFormatBtn" type="button" class="punct-btn" title="대사 앞뒤 줄바꿈 및 웹소설 문단 자동 정리">🧹 줄바꿈</button>
+            <button id="editorVoiceBtn" type="button" class="punct-btn" title="마이크로 말해서 한국어 소설 받아쓰기">🎤 말로 쓰기</button>
+          </div>
+          <div class="field editor-field-wrap">
+            <button id="exitEditorZenBtn" type="button" class="pill-btn zen-editor-exit hidden">✕ 몰입 집필 종료 (ESC)</button>
+            <textarea
+              id="studioPrologue"
+              rows="10"
+              class="free-input"
+              style="width:100%; resize:vertical; line-height:1.8;"
+              placeholder="여기에 소설을 직접 자유롭게 쓰거나, [✨ AI 집필] · [➕ 이어쓰기]로 AI와 함께 완성해 보세요. 작성한 내용은 즉시 자동 저장됩니다."
+              required
+            ></textarea>
+            <div id="authorMetricsBar" class="author-metrics-bar">공백 포함 0자 · 공백 제외 0자 · 200자 원고지 0.0매 · 예상 읽기 1분</div>
+            <div class="goal-gauge-row">
+              <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">🎯 목표</span>
+              <select id="authorGoalTarget" style="padding:2px 6px; font-size:0.72rem; border-radius:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); color:var(--text-soft);">
+                <option value="3000">3,000자</option>
+                <option value="5000">5,000자</option>
+                <option value="10000" selected>10,000자</option>
+              </select>
+              <div class="bar-track" style="flex:1; height:6px;"><div id="authorGoalFill" class="bar-fill" style="width:0%;"></div></div>
+              <span id="authorGoalPct" style="font-size:0.72rem; color:var(--gold-bright); font-weight:700; min-width:34px; text-align:right;">0%</span>
+            </div>
+          </div>
+          </div>
+          <aside class="desk-tools" aria-label="집필 도구">
+          <div class="write-mode-tabs">
+            <button type="button" class="write-mode-btn active" data-wmode="ai">🤖 AI 협업 집필</button>
+            <button type="button" class="write-mode-btn" data-wmode="direct">✍️ 직접 집필</button>
+          </div>
+          <div class="direct-mode-bar direct-mode-only hidden">
+            <span class="direct-mode-label">✍️ 작가 집중 집필실 — 자유롭게 직접 쓰세요 (자동 저장 중)</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="directHintSentencesBtn" type="button" class="pill-btn">💡 다음 문장 3개 힌트</button>
+              <button id="directContinueAiBtn" type="button" class="pill-btn active-ai">➕ 여기서부터 AI 이어쓰기</button>
+              <button id="directPolishAiBtn" type="button" class="pill-btn">🖋️ 선택/최근 문단 다듬기</button>
+            </div>
+          </div>
+          <div id="sentenceHintsBox" class="plot-cards-wrap hidden"></div>
+          <div class="ai-mode-only" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">AI와 함께 쓰기</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <select id="studioStyleStrength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(223,192,138,0.1); border:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
+                <option value="strong">🔥 원작 문체 강하게 복제</option>
+                <option value="balanced">🌿 자연스럽게 참고</option>
+              </select>
+              <select id="studioDraftLength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(157,107,255,0.12); border:1px solid rgba(157,107,255,0.35); color:#e9d5ff;">
+                <option value="epic10k">🔥 1만 자 풀 1화 (4막 연쇄 · 전투 디테일)</option>
+                <option value="long">📚 장편 1화 (3,500~5,000자)</option>
+                <option value="standard">📖 표준 1화 (2,200~3,000자)</option>
+                <option value="short">⚡ 짧은 장면 (900~1,300자)</option>
+              </select>
+              <select id="studioTensionCurve" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.32); color:#6ee7b7;" title="긴장감 곡선 선택">
+                <option value="wave">🌊 정석 완급 (이완→위기→절정)</option>
+                <option value="storm">🔥 폭풍 액션 (고긴장 연속)</option>
+                <option value="mystery">🕵️ 미스터리·복선 빌드업</option>
+                <option value="emotion">💔 감정·인물 심화</option>
+                <option value="cosmic">👁️ 코즈믹 호러 (이성 붕괴·인식 공포)</option>
+              </select>
+              <select id="studioCliffhangerStyle" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.34); color:#fda4af;" title="4막 결착부 화말 절단신공 스타일">
+                <option value="twist">⚡ 충격 반전 컷 (절단신공)</option>
+                <option value="crisis">🔥 절체절명 위기 컷</option>
+                <option value="dialogue">💬 의미심장한 대사 컷</option>
+                <option value="reveal">🎭 정체 폭로 컷</option>
+                <option value="none">🌿 자연스러운 여운</option>
+              </select>
+              <input id="studioPovLockInput" type="text" placeholder="👁️ 시점 잠금 인물 (선택 · 예: 주인공)" style="padding:5px 10px; font-size:0.76rem; border-radius:999px; width:175px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.16); color:var(--text);" title="특정 인물의 시선·인식으로만 서술하도록 잠금 (정보 비대칭)" />
+              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:#93c5fd; margin:0; cursor:pointer;" title="추상 감정 요약 금지 → 오감·신체 반응 묘사 및 웹소설 단문 리듬 강제">
+                <input id="showDontTellCheck" type="checkbox" checked style="width:auto;" />
+                🎨 감각 묘사(Show)
+              </label>
+              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:var(--gold-bright); margin:0; cursor:pointer;" title="초안 작성 후 수석 편집자 AI가 스스로 채점·개선하는 2단 사고 루프">
+                <input id="selfReflectionCheck" type="checkbox" style="width:auto;" />
+                🧠 자가 비평 2단 퇴고
+              </label>
+              <button id="aiBeatSheetBtn" class="hero-roll-btn" type="button" title="집필 전 4막 설계도를 먼저 짜고 수정한 뒤 집필">🗺️ 4막 설계도 짜기</button>
+              <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
+              <button id="aiContinueSceneBtn" class="hero-roll-btn" type="button">➕ 다음 장면 이어쓰기</button>
+              <button id="aiSuggestPlotsBtn" class="hero-roll-btn" type="button">💡 다음 전개 3갈래</button>
+              <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">🧬 세계관 RPG 변환</button>
+            </div>
+          </div>
+          <div id="beatSheetBox" class="plot-cards-wrap hidden ai-mode-only"></div>
+          <div id="plotSuggestionsBox" class="plot-cards-wrap hidden ai-mode-only"></div>
+          <div id="storyMemoryBar" class="story-memory-bar hidden ai-mode-only"></div>
+          <div class="author-note-box ai-mode-only">
+            <label for="authorDirectionNote">📝 작가 직접 지시 · 필수 대사 메모 (AI 집필·이어쓰기 시 최우선 반영)</label>
+            <textarea
+              id="authorDirectionNote"
+              rows="2"
+              class="free-input"
+              style="width:100%; resize:vertical; font-size:0.82rem; line-height:1.55;"
+              placeholder="직접 넣고 싶은 전개 아이디어, 행동, 필수 대사를 자유롭게 적어두세요. 예: 주인공이 검을 버리고 맨손으로 반격하며 '칼 따윈 필요 없어'라고 외치는 장면"
+            ></textarea>
+          </div>
+            <div class="editor-rewrite-bar">
+              <span class="editor-rewrite-label">🪄 드래그 부분 수술:</span>
+              <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 박진감 ↑</button>
+              <button type="button" class="rewrite-btn" data-rewrite="dialogue">💬 대사 강화</button>
+              <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 오감 확장</button>
+              <button type="button" class="rewrite-btn" data-rewrite="tighten">✂️ 군더더기 압축</button>
+              <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체</button>
+              <button id="deAiPolishBtn" type="button" class="rewrite-btn active-ai" title="감지된 AI 번역투·어미 반복·금지어를 제거하고 1티어 인간 작가 리듬으로 전면 교정">🧬 AI 냄새 제거 (De-AI)</button>
+              <button id="auditConsistencyBtn" type="button" class="rewrite-btn" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
+              <button id="betaReaderBtn" type="button" class="rewrite-btn" title="사이다파·추리파·감정선파 가상 독자 3명의 솔직한 댓글 반응 시뮬레이션">👀 베타 독자 3인 반응</button>
+            </div>
+            <div id="consistencyAuditBox" class="story-memory-bar hidden" style="margin-top:8px;"></div>
+            <div id="betaReaderBox" class="plot-cards-wrap hidden" style="margin-top:8px;"></div>
+            <p class="field-help" style="margin:4px 0 0;">팁: 본문 일부를 드래그해 선택하고 퇴고 버튼을 누르면 해당 구간만, 선택하지 않으면 마지막 장면을 다듬어 줍니다.</p>
           <details id="storyBiblePanel" class="story-bible-box ai-mode-only">
             <summary>
               <span>📖 1,000화 대장편 기억장부 (권별 압축 · 과거 기억 자동 소환 · IndexedDB)</span>
@@ -882,53 +1013,6 @@
               </div>
             </div>
           </details>
-
-          <div class="ai-mode-only" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <label for="studioPrologue" style="margin:0; font-size:0.85rem; font-weight:700;">현재 회차 집필 & 세계관 RPG 변환</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <select id="studioStyleStrength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(223,192,138,0.1); border:1px solid rgba(223,192,138,0.35); color:var(--gold-bright);">
-                <option value="strong">🔥 원작 문체 강하게 복제</option>
-                <option value="balanced">🌿 자연스럽게 참고</option>
-              </select>
-              <select id="studioDraftLength" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(157,107,255,0.12); border:1px solid rgba(157,107,255,0.35); color:#e9d5ff;">
-                <option value="epic10k">🔥 1만 자 풀 1화 (4막 연쇄 · 전투 디테일)</option>
-                <option value="long">📚 장편 1화 (3,500~5,000자)</option>
-                <option value="standard">📖 표준 1화 (2,200~3,000자)</option>
-                <option value="short">⚡ 짧은 장면 (900~1,300자)</option>
-              </select>
-              <select id="studioTensionCurve" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.32); color:#6ee7b7;" title="긴장감 곡선 선택">
-                <option value="wave">🌊 정석 완급 (이완→위기→절정)</option>
-                <option value="storm">🔥 폭풍 액션 (고긴장 연속)</option>
-                <option value="mystery">🕵️ 미스터리·복선 빌드업</option>
-                <option value="emotion">💔 감정·인물 심화</option>
-                <option value="cosmic">👁️ 코즈믹 호러 (이성 붕괴·인식 공포)</option>
-              </select>
-              <select id="studioCliffhangerStyle" style="padding:6px 10px; font-size:0.78rem; border-radius:999px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.34); color:#fda4af;" title="4막 결착부 화말 절단신공 스타일">
-                <option value="twist">⚡ 충격 반전 컷 (절단신공)</option>
-                <option value="crisis">🔥 절체절명 위기 컷</option>
-                <option value="dialogue">💬 의미심장한 대사 컷</option>
-                <option value="reveal">🎭 정체 폭로 컷</option>
-                <option value="none">🌿 자연스러운 여운</option>
-              </select>
-              <input id="studioPovLockInput" type="text" placeholder="👁️ 시점 잠금 인물 (선택 · 예: 주인공)" style="padding:5px 10px; font-size:0.76rem; border-radius:999px; width:175px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.16); color:var(--text);" title="특정 인물의 시선·인식으로만 서술하도록 잠금 (정보 비대칭)" />
-              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:#93c5fd; margin:0; cursor:pointer;" title="추상 감정 요약 금지 → 오감·신체 반응 묘사 및 웹소설 단문 리듬 강제">
-                <input id="showDontTellCheck" type="checkbox" checked style="width:auto;" />
-                🎨 감각 묘사(Show)
-              </label>
-              <label style="display:flex; align-items:center; gap:5px; font-size:0.75rem; color:var(--gold-bright); margin:0; cursor:pointer;" title="초안 작성 후 수석 편집자 AI가 스스로 채점·개선하는 2단 사고 루프">
-                <input id="selfReflectionCheck" type="checkbox" style="width:auto;" />
-                🧠 자가 비평 2단 퇴고
-              </label>
-              <button id="aiBeatSheetBtn" class="hero-roll-btn" type="button" title="집필 전 4막 설계도를 먼저 짜고 수정한 뒤 집필">🗺️ 4막 설계도 짜기</button>
-              <button id="aiDraftWriteBtn" class="hero-roll-btn" type="button">✨ AI 집필 (초안 생성)</button>
-              <button id="aiContinueSceneBtn" class="hero-roll-btn" type="button">➕ 다음 장면 이어쓰기</button>
-              <button id="aiSuggestPlotsBtn" class="hero-roll-btn" type="button">💡 다음 전개 3갈래</button>
-              <button id="analyzeStoryDnaBtn" class="hero-roll-btn" type="button">🧬 세계관 RPG 변환</button>
-            </div>
-          </div>
-          <div id="beatSheetBox" class="plot-cards-wrap hidden ai-mode-only"></div>
-          <div id="plotSuggestionsBox" class="plot-cards-wrap hidden ai-mode-only"></div>
-          <div id="storyMemoryBar" class="story-memory-bar hidden ai-mode-only"></div>
           <details id="memoryInjectPanel" class="memory-inject-box ai-mode-only">
             <summary>
               <span>🧠 기억된 페르소나에서 주인공·인물·세력 투입하기 (원할 때만 선택)</span>
@@ -961,32 +1045,6 @@
               </div>
             </div>
           </details>
-          <div class="author-note-box ai-mode-only">
-            <label for="authorDirectionNote">📝 작가 직접 지시 · 필수 대사 메모 (AI 집필·이어쓰기 시 최우선 반영)</label>
-            <textarea
-              id="authorDirectionNote"
-              rows="2"
-              class="free-input"
-              style="width:100%; resize:vertical; font-size:0.82rem; line-height:1.55;"
-              placeholder="직접 넣고 싶은 전개 아이디어, 행동, 필수 대사를 자유롭게 적어두세요. 예: 주인공이 검을 버리고 맨손으로 반격하며 '칼 따윈 필요 없어'라고 외치는 장면"
-            ></textarea>
-          </div>
-
-          <div id="studioDestinyBar" class="story-memory-bar ai-mode-only" style="margin-bottom:8px;">
-            <div class="story-memory-head">
-              <span id="studioDestinyTitle">🌌 멀티 엔딩 궤적 (28,800+ 자연 분기)</span>
-              <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                <button id="studioForkBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;" title="현재 원고·기억장부를 평행 우주 분기점으로 저장/복원">🌿 분기점</button>
-                <button id="studioWhatIfBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🔀 IF 평행 분기 3갈래</button>
-                <button id="studioOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🏆 엔딩 도감</button>
-                <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;" title="10년·100년·1,000년 뒤 3시대 연대기 에필로그 생성">⏳ 3시대 에필로그</button>
-              </div>
-            </div>
-            <div id="studioDestinyDetail" style="font-size:0.74rem; color:var(--text-soft);"></div>
-            <div id="studioWhatIfBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
-            <div id="studioForksBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
-          </div>
-
           <details id="humanizerPanel" class="memory-inject-box ai-mode-only" style="margin-bottom:10px;">
             <summary>
               <span>🧬 휴머나이저 · 대가/서브텍스트 · 내 필체 각인 & 금지어</span>
@@ -1022,76 +1080,24 @@
               </div>
             </div>
           </details>
-
-          <div class="direct-mode-bar direct-mode-only hidden">
-            <span class="direct-mode-label">✍️ 작가 집중 집필실 — 자유롭게 직접 쓰세요 (자동 저장 중)</span>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="directHintSentencesBtn" type="button" class="pill-btn">💡 다음 문장 3개 힌트</button>
-              <button id="directContinueAiBtn" type="button" class="pill-btn active-ai">➕ 여기서부터 AI 이어쓰기</button>
-              <button id="directPolishAiBtn" type="button" class="pill-btn">🖋️ 선택/최근 문단 다듬기</button>
+          <div id="studioDestinyBar" class="story-memory-bar ai-mode-only" style="margin-bottom:8px;">
+            <div class="story-memory-head">
+              <span id="studioDestinyTitle">🌌 멀티 엔딩 궤적 (28,800+ 자연 분기)</span>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button id="studioForkBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;" title="현재 원고·기억장부를 평행 우주 분기점으로 저장/복원">🌿 분기점</button>
+                <button id="studioWhatIfBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🔀 IF 평행 분기 3갈래</button>
+                <button id="studioOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 8px; font-size:0.7rem;">🏆 엔딩 도감</button>
+                <button id="studioGenEpilogueBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 9px; font-size:0.7rem;" title="10년·100년·1,000년 뒤 3시대 연대기 에필로그 생성">⏳ 3시대 에필로그</button>
+              </div>
             </div>
-          </div>
-          <div id="sentenceHintsBox" class="plot-cards-wrap hidden"></div>
-
-          <div id="aiChainStatusBar" class="story-memory-bar hidden" style="flex-direction:row; justify-content:space-between; align-items:center;">
-            <span id="aiChainStatusText">🎬 1만 자 4막 연쇄 집필 준비 중...</span>
-            <button id="aiChainStopBtn" type="button" class="rewrite-btn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">⏹️ 중지</button>
-          </div>
-          <div id="writerComfortBar" class="writer-comfort-bar" role="toolbar" aria-label="쾌적 집필 도구">
-            <button type="button" class="punct-btn" data-punct="quote" title="대사 큰따옴표 (커서 안쪽 자동 배치)">“ ”</button>
-            <button type="button" class="punct-btn" data-punct="single" title="속마음 작은따옴표">‘ ’</button>
-            <button type="button" class="punct-btn" data-punct="ellipsis" title="말줄임표">……</button>
-            <button type="button" class="punct-btn" data-punct="dash" title="대시">—</button>
-            <button type="button" class="punct-btn" data-punct="bracket" title="시스템창 괄호">「 」</button>
-            <button type="button" class="punct-btn" data-punct="scene" title="장면 전환 구분선">* * *</button>
-            <span class="comfort-sep"></span>
-            <button id="editorFontMinus" type="button" class="punct-btn" title="글자 작게">A-</button>
-            <button id="editorFontPlus" type="button" class="punct-btn" title="글자 크게">A+</button>
-            <button id="editorFontFamilyBtn" type="button" class="punct-btn" title="명조/고딕 전환">명조</button>
-            <button id="editorThemeBtn" type="button" class="punct-btn" title="다크/종이(세피아) 배경 전환">📜 종이</button>
-            <button id="editorAutoFormatBtn" type="button" class="punct-btn" title="대사 앞뒤 줄바꿈 및 웹소설 문단 자동 정리">🧹 줄바꿈</button>
-            <button id="editorVoiceBtn" type="button" class="punct-btn" title="마이크로 말해서 한국어 소설 받아쓰기">🎤 말로 쓰기</button>
-            <button id="editorZenBtn" type="button" class="punct-btn active-ai" title="화면 전체를 순수 집필실로 전환">⛶ 몰입 집필</button>
-          </div>
-          <div class="field editor-field-wrap">
-            <button id="exitEditorZenBtn" type="button" class="pill-btn zen-editor-exit hidden">✕ 몰입 집필 종료 (ESC)</button>
-            <textarea
-              id="studioPrologue"
-              rows="10"
-              class="free-input"
-              style="width:100%; resize:vertical; line-height:1.8;"
-              placeholder="여기에 소설을 직접 자유롭게 쓰거나, [✨ AI 집필] · [➕ 이어쓰기]로 AI와 함께 완성해 보세요. 작성한 내용은 즉시 자동 저장됩니다."
-              required
-            ></textarea>
-            <div id="authorMetricsBar" class="author-metrics-bar">공백 포함 0자 · 공백 제외 0자 · 200자 원고지 0.0매 · 예상 읽기 1분</div>
-            <div class="goal-gauge-row">
-              <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap;">🎯 목표</span>
-              <select id="authorGoalTarget" style="padding:2px 6px; font-size:0.72rem; border-radius:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); color:var(--text-soft);">
-                <option value="3000">3,000자</option>
-                <option value="5000">5,000자</option>
-                <option value="10000" selected>10,000자</option>
-              </select>
-              <div class="bar-track" style="flex:1; height:6px;"><div id="authorGoalFill" class="bar-fill" style="width:0%;"></div></div>
-              <span id="authorGoalPct" style="font-size:0.72rem; color:var(--gold-bright); font-weight:700; min-width:34px; text-align:right;">0%</span>
-            </div>
-            <div class="editor-rewrite-bar">
-              <span class="editor-rewrite-label">🪄 드래그 부분 수술:</span>
-              <button type="button" class="rewrite-btn" data-rewrite="tension">🔥 박진감 ↑</button>
-              <button type="button" class="rewrite-btn" data-rewrite="dialogue">💬 대사 강화</button>
-              <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 오감 확장</button>
-              <button type="button" class="rewrite-btn" data-rewrite="tighten">✂️ 군더더기 압축</button>
-              <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체</button>
-              <button id="deAiPolishBtn" type="button" class="rewrite-btn active-ai" title="감지된 AI 번역투·어미 반복·금지어를 제거하고 1티어 인간 작가 리듬으로 전면 교정">🧬 AI 냄새 제거 (De-AI)</button>
-              <button id="auditConsistencyBtn" type="button" class="rewrite-btn" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
-              <button id="betaReaderBtn" type="button" class="rewrite-btn" title="사이다파·추리파·감정선파 가상 독자 3명의 솔직한 댓글 반응 시뮬레이션">👀 베타 독자 3인 반응</button>
-            </div>
-            <div id="consistencyAuditBox" class="story-memory-bar hidden" style="margin-top:8px;"></div>
-            <div id="betaReaderBox" class="plot-cards-wrap hidden" style="margin-top:8px;"></div>
-            <p class="field-help" style="margin:4px 0 0;">팁: 본문 일부를 드래그해 선택하고 퇴고 버튼을 누르면 해당 구간만, 선택하지 않으면 마지막 장면을 다듬어 줍니다.</p>
+            <div id="studioDestinyDetail" style="font-size:0.74rem; color:var(--text-soft);"></div>
+            <div id="studioWhatIfBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
+            <div id="studioForksBox" class="plot-cards-wrap hidden" style="margin-top:6px;"></div>
           </div>
           <div id="rpgPreviewBox" class="omen-box" style="font-size:0.8rem;">
             세계관 RPG 미리보기: 기획/본문을 바탕으로 탐험 지역, NPC, D20 초기 선택지가 자동 연결됩니다.
           </div>
+          </aside>
         </div>
 
         <!-- STEP 4: 표지 -->
@@ -1364,6 +1370,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.19.0"></script>
+  <script type="module" src="./js/app.js?v=7.20.0"></script>
 </body>
 </html>
