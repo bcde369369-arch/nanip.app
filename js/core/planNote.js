@@ -1,10 +1,10 @@
 // Turns the writer's short note into the plan of a new world. Pure: no DOM, no network.
-export const NOTE_LIMIT = 6000;
+export const NOTE_LIMIT = 100000;
 export const PLAN_KEYS = ['title', 'genre', 'premise', 'regions', 'factions', 'npcs', 'fate', 'rules'];
 
 const GUIDE = {
   title: ['제목', '"작품 제목 (20자 이내)"'],
-  genre: ['장르', '"아래 장르 목록에서 고른 값 하나"'],
+  genre: ['장르', '"아래 장르 목록에서 고른 값 하나. 예: fantasy|FANTASY"'],
   premise: ['한 줄 소개', '"독자를 끌어당길 소개 1~2문장"'],
   regions: ['탐험 지역', '["지역 이름 3~5개"]'],
   factions: ['주요 세력', '["세력 이름 2~6개"]'],
@@ -46,11 +46,13 @@ export function isInNote(name, note) {
     || (/^[가-힣]{3}$/.test(name) && text.includes(name.slice(1)));
 }
 
-/** Whether at least half of the words of a sentence come from the note. Endings are ignored, so only word beginnings count. */
+/** Whether at least half of the words of a sentence come from the note. Endings are ignored, so only word beginnings count.
+ * A long text holds nearly every pair of letters by chance, so it is compared three letters at a time. */
 export function isFromNote(sentence, note) {
   const text = compact(note);
+  const size = text.length > 5000 ? 3 : 2;
   const words = sentence.split(/[^가-힣A-Za-z0-9]+/).filter(word => word.length > 1);
-  return words.filter(word => text.includes(word.slice(0, 2))).length * 2 >= words.length;
+  return words.filter(word => text.includes(word.slice(0, size))).length * 2 >= words.length;
 }
 
 /**
@@ -72,8 +74,9 @@ export function readPlanAnswer(answer, note, { wanted, genres = [] }) {
       values[key] = items.map(i => (key === 'npcs' ? [i.name, i.role || '주요 인물', i.faction].filter(Boolean).join(':') : i.name)).join(', ');
       invented[key] = items.map(i => i.name).filter(name => !isInNote(name, note));
     } else if (key === 'genre') {
-      if (!genres.some(g => g.value === raw)) continue;
-      values.genre = raw;
+      const found = genres.find(g => oneLine(raw).includes(g.value) || oneLine(raw) === g.label);
+      if (!found) continue;
+      values.genre = found.value;
       invented.genre = false;
     } else {
       const text = oneLine(raw).slice(0, TEXT_LIMIT[key]);

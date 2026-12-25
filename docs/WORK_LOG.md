@@ -42,7 +42,7 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ### 2026-12-25 · Claude → 다음 도구 (내 글로 기획 자동 채우기)
 - 브랜치: develop, main
-- 끝낸 일: 서재 기획 단계의 자동 채우기, 세계관 규칙 칸, 기획 자동 저장(js/planNote.js, js/core/planNote.js)
+- 끝낸 일: 서재 기획 단계의 자동 채우기, 세계관 규칙 칸, 기획 자동 저장(js/planNote.js, js/core/planNote.js). 글자 한도 100,000자
 - 남은 일: 저작권 보호(docs/NEXT_TASK.md)
 - 테스트: 184 / 184 통과, 실제 AI로 채우기 확인
 - 주의할 점: 세계관 규칙은 extractedPersona.worldRules에 저장된다. 칸이 비면 고른 페르소나의 규칙을 쓴다.

@@ -28,6 +28,9 @@ test('Names from the note are told apart from the ones the AI made up', () => {
 test('A sentence made of the words of the note is not called a suggestion', () => {
   assert.ok(isFromNote('아버지는 서아를 찾아 검은 숲으로 들어가고 그림자단에게 쫓긴다.', note));
   assert.ok(!isFromNote('마법을 쓸 때마다 수명이 하루씩 줄어든다.', note));
+  const long = `${note} 마을 마차 때문에 수명산 하루방 줄넘기 `.repeat(400);
+  assert.ok(isFromNote('아버지는 그림자단에게 쫓긴다.', long));
+  assert.ok(!isFromNote('마법사는 수명을 하루씩 줄여서 때마다 갚는다.', long));
 });
 
 test('Unusable answers and fields nobody asked for are left out', () => {
@@ -35,5 +38,6 @@ test('Unusable answers and fields nobody asked for are left out', () => {
   assert.deepEqual(readPlanAnswer({ title: 3, genre: '무협', regions: 'a, b', factions: Array.from({ length: 9 }, (_, i) => `세력${i}`), premise: '부탁 안 함' }, note,
     { wanted: ['title', 'genre', 'regions', 'factions'], genres }).values,
   { regions: 'a, b', factions: '세력0, 세력1, 세력2, 세력3, 세력4, 세력5' });
+  for (const genre of ['urban|URBAN FANTASY (도시 판타지)', '도시 판타지']) assert.equal(readPlanAnswer({ genre }, note, { wanted: ['genre'], genres }).values.genre, 'urban|URBAN FANTASY');
   assert.equal(readPlanAnswer({ genre: 'urban|URBAN FANTASY' }, note, { wanted: ['genre'], genres }).values.genre, 'urban|URBAN FANTASY');
 });

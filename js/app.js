@@ -237,7 +237,7 @@ import {
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
-import { createPlanNote } from './planNote.js?v=1.0.0';
+import { createPlanNote } from './planNote.js?v=1.1.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,

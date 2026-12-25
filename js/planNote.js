@@ -1,5 +1,5 @@
 // The planning step's "fill from my note" box: reads the note, fills blank fields, and can undo.
-import { NOTE_LIMIT, PLAN_KEYS, buildPlanPrompt, readPlanAnswer } from './core/planNote.js?v=1.0.0';
+import { NOTE_LIMIT, PLAN_KEYS, buildPlanPrompt, readPlanAnswer } from './core/planNote.js?v=1.1.0';
 import { importNovelFile } from './core/novelImporter.js?v=1.3.3';
 
 const FIELD_IDS = {
@@ -167,6 +167,7 @@ export function createPlanNote({ ask, scope, toast, onFilled }) {
     if (key && !Array.isArray(marks[key])) delete marks[key];
     save();
     render();
+    if (e.target === note && note.value.length >= NOTE_LIMIT) toast(`${NOTE_LIMIT.toLocaleString()}자까지만 넣을 수 있습니다. 넘친 뒷부분은 들어가지 않았습니다.`);
   });
   $('planNoteFile').addEventListener('change', async e => {
     await readFile(e.target.files[0]);
