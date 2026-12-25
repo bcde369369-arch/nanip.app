@@ -467,6 +467,10 @@ button, input, select, textarea {
   margin-bottom: 20px;
 }
 
+#publishedWorldGrid:empty {
+  margin-bottom: 36px;
+}
+
 .world-card.featured {
   padding: 40px;
   border-color: var(--border-gold);
