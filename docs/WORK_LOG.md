@@ -20,11 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: 조합형 결말. 큰 결말 9개 × 조연 7명의 운명(3가지) × 서울의 모습(3가지)
+- 끝낸 단계: 설계
+- 다음 한 단계: storyArc.js(운명 기록, 뒷이야기, 결말 번호) → scenario.js(검사, 예전 시나리오 보완) → urbanChronicle.js(글 24개) → 결말 화면과 결말 도감 → 편집기 → 테스트
+- 고치는 파일: js/core/storyArc.js, js/core/scenario.js, js/core/urbanChronicle.js, js/core/turnPipeline.js, js/scenarioEditor.js, js/storyCollection.js, js/app.js, index.html, styles.css, tests/
+- 설계: 선택지의 fate {npc, to: good|bad}는 성공했을 때만 적용하고 나중 선택이 앞의 것을 덮는다. 없으면 middle이다. fates가 없는 예전 시나리오는 기본 글로 채운다.
 - 테스트 상태: 90 / 90 통과
 
 ## 인계 기록
