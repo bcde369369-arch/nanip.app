@@ -463,14 +463,27 @@ button, input, select, textarea {
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
 }
 
-.world-card.coming-soon {
-  opacity: 0.55;
+.world-card.featured {
+  padding: 40px;
+  border-color: var(--border-gold);
 }
 
-.world-card.coming-soon:hover {
-  transform: none;
-  border-color: var(--border);
-  box-shadow: none;
+.world-card.featured h2 {
+  font-family: var(--font-serif);
+  font-size: 1.9rem;
+  line-height: 1.35;
+  margin-bottom: 12px;
+  word-break: keep-all;
+}
+
+.world-card.featured .world-premise {
+  max-width: 44em;
+  font-size: 1rem;
+  color: var(--text-soft);
+}
+
+.world-card.featured .btn {
+  flex: 0 1 240px;
 }
 
 .world-top {
@@ -2160,8 +2173,17 @@ footer strong {
     gap: 14px;
   }
 
-  .world-card {
+  .world-card,
+  .world-card.featured {
     padding: 20px;
+  }
+
+  .world-card.featured h2 {
+    font-size: 1.45rem;
+  }
+
+  .world-card.featured .btn {
+    flex: 1;
   }
 
   .game-shell,

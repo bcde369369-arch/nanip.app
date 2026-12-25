@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.0.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.1.0';
 import {
   getStatMod,
   formatMod,
@@ -428,14 +428,14 @@ function renderLobby() {
   for (const world of WORLDS) {
     const saved = loadWorldSave(world.id);
     const card = document.createElement('article');
-    card.className = 'world-card';
+    card.className = 'world-card featured';
     card.innerHTML = `
       <div>
         <div class="world-top">
           <span class="genre-tag ${world.theme}">${world.genreLabel}</span>
           ${saved ? `<span class="save-badge">저장됨 · Turn ${saved.turn}</span>` : ''}
         </div>
-        <h3>${world.title}</h3>
+        <h2>${world.title}</h2>
         <p class="world-premise">${world.premise}</p>
         <div class="world-meta">
           ${(world.tags || []).map(tag => `<span class="meta-chip">${tag}</span>`).join('')}
@@ -445,7 +445,7 @@ function renderLobby() {
         ${saved
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
-          : `<button class="btn btn-primary" data-new="${world.id}">세계관에 난입하기</button>`}
+          : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
       </div>
     `;
     grid.appendChild(card);

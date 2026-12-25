@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.3.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -107,28 +107,22 @@
 
     <div class="section-divider"></div>
 
+    <section id="worldsSection" aria-label="대표 작품">
+      <div id="worldGrid" class="world-grid"></div>
+    </section>
+
     <section id="publishedSection">
       <div class="section-head">
         <div>
-          <h2>📚 서재 · 출판된 나의 세계관</h2>
+          <h2>출판된 나의 세계관</h2>
           <p>페르소나 · 기획 · AI 집필 · 표지 · 출판 5단계로 나만의 소설을 D20 TRPG로 출판하세요.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="openStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">+ 서재에서 새 작품 집필</button>
+          <button id="openStudioBtn" class="btn btn-primary" type="button" style="flex:0 0 auto;">+ 새 작품 집필</button>
           <button id="importCodeBtn" class="btn btn-secondary" type="button">📥 코드로 가져오기</button>
         </div>
       </div>
       <div id="publishedWorldGrid" class="world-grid"></div>
-    </section>
-
-    <section id="worldsSection">
-      <div class="section-head">
-        <div>
-          <h2>난입할 세계관 선택</h2>
-          <p>원작의 비극이 시작되기 직전, 당신의 선택과 주사위로 세계선을 뒤바꾸세요.</p>
-        </div>
-      </div>
-      <div id="worldGrid" class="world-grid"></div>
     </section>
 
     <footer>
@@ -1349,6 +1343,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.3.1"></script>
+  <script type="module" src="./js/app.js?v=7.3.2"></script>
 </body>
 </html>

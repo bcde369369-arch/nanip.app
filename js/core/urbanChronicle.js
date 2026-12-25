@@ -191,6 +191,7 @@ export const URBAN_CHRONICLE = {
   originalFate: '정해진 운명: 문은 열쇠 하나를 삼키고 닫힌다. 그 열쇠는 서아다.',
   mpLabel: '내공',
   tags: ['아버지가 되어 플레이', '네 갈래의 길', '아홉 개의 결말'],
+  enterLabel: '아버지로 난입하기',
   defaultPlayerName: '아버지',
   nameLabel: '아버지의 이름',
   originLabel: '당신은 어떤 아버지였나요?',
