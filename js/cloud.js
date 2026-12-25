@@ -142,6 +142,48 @@ export async function deleteCampaignSlot(worldId, slot, save) {
   });
 }
 
+// ----- Official scenario: worlds/{worldId} is what visitors play, worlds/{worldId}/versions/{n} keeps every version -----
+
+const SCENARIO_TIMEOUT_MS = 4000;
+
+/** Reads the published scenario over REST, so visitors do not wait for the Firebase SDK. Null when there is none. */
+export async function fetchScenarioDocument(worldId) {
+  const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/worlds/${worldId}?key=${cfg.apiKey}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(SCENARIO_TIMEOUT_MS) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`시나리오를 불러오지 못했습니다. (${res.status})`);
+  return res.json();
+}
+
+/** Publishes the next version. Only accounts listed in the admins collection pass the Firestore rules. */
+export async function publishScenario(worldId, { baseVersion, note, scenario }) {
+  if (!fsMod || !currentUser) throw new Error('Google 로그인이 필요합니다.');
+  const scenarioJson = JSON.stringify(scenario);
+  if (new TextEncoder().encode(scenarioJson).length >= 900000) throw new CloudSaveError('rejected', '시나리오가 너무 깁니다.');
+  const ref = fsMod.doc(dbInstance, 'worlds', worldId);
+  return fsMod.runTransaction(dbInstance, async tx => {
+    const current = (await tx.get(ref)).data()?.version || 0;
+    if (current !== baseVersion) {
+      throw Object.assign(new CloudSaveError('conflict', '다른 곳에서 먼저 올린 버전이 있습니다.'), { version: current });
+    }
+    const version = current + 1;
+    const saved = { version, note, scenarioJson, updatedAt: fsMod.serverTimestamp() };
+    tx.set(ref, saved);
+    tx.set(fsMod.doc(ref, 'versions', String(version)), saved);
+    return { version, note, publishedAt: Date.now() };
+  });
+}
+
+/** Newest first. Rejects with permission-denied for accounts that may not publish. */
+export async function listScenarioVersions(worldId, max = 30) {
+  if (!fsMod || !currentUser) throw new Error('Google 로그인이 필요합니다.');
+  const versions = fsMod.collection(dbInstance, 'worlds', worldId, 'versions');
+  const snap = await fsMod.getDocsFromServer(fsMod.query(versions, fsMod.orderBy('version', 'desc'), fsMod.limit(max)));
+  return snap.docs.map(d => d.data()).map(v => ({
+    version: v.version, note: v.note, publishedAt: v.updatedAt.toMillis(), scenario: JSON.parse(v.scenarioJson)
+  }));
+}
+
 export async function publishWorldToCloud(worldObj) {
   if (!dbInstance || !fsMod || !currentUser || !worldObj?.id) return false;
   const { opening, ...serializable } = worldObj;

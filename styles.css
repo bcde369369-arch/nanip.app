@@ -4204,7 +4204,7 @@ body.editor-zen-active #studioPrologue {
 
 .sc-publish {
   display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
+  grid-template-columns: 1fr auto auto;
   align-items: end;
   gap: 12px;
 }
@@ -4222,6 +4222,19 @@ body.editor-zen-active #studioPrologue {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   font-size: 0.88rem;
+}
+
+.sc-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sc-uid {
+  user-select: all;
+  overflow-wrap: anywhere;
 }
 
 .sc-history {

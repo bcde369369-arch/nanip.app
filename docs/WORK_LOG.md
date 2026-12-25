@@ -25,7 +25,7 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 - 끝낸 단계:
 - 다음 한 단계:
 - 고치는 파일:
-- 테스트 상태: 91 / 91 통과
+- 테스트 상태: 90 / 90 통과
 
 ## 인계 기록
 
@@ -40,12 +40,19 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
     - 테스트: 통과 수 / 전체 수, 실패 내용
     - 주의할 점:
 
+### 2026-12-25 · Claude → 다음 도구 (시나리오 저장을 Firebase로)
+- 브랜치: develop, main
+- 끝낸 일: 시나리오 저장을 Cloudflare KV에서 Firestore로 바꿨다. functions/api/scenario.js는 지웠다. 권한은 firestore.rules가 admins/{uid} 문서로 확인하고, 통신은 js/cloud.js, 불러오기는 js/scenarioStore.js가 맡는다.
+- 남은 일: 사용자가 Firebase 콘솔에 규칙을 추가하고 관리자 계정을 등록해야 올리기가 된다. 순서는 docs/SCENARIO_EDITOR.md에 있다.
+- 테스트: 90 / 90 통과. Firestore 에뮬레이터에서 규칙과 실제 SDK를, 모의 Firebase로 편집 화면을 확인했다. 실제 프로젝트에 올리기는 확인하지 않았다.
+- 주의할 점: 실제 프로젝트의 규칙에는 저장소에 없는 내용이 있을 수 있다. firestore.rules 전체를 덮어쓰지 말고 필요한 부분만 추가한다. 플랫폼으로 넓힐 때 다른 작가의 작품은 publishedWorlds에 저장한다.
+
 ### 2026-12-25 · Claude → 다음 도구 (시나리오 편집기)
 - 브랜치: develop, main
-- 끝낸 일: 관리자 페이지에 도시괴전기 시나리오 편집기를 만들었다. 검사는 js/core/scenario.js, 저장 API는 functions/api/scenario.js, 화면은 js/scenarioEditor.js에 있다. 로비 제목은 ‘출판된 세계관’이다.
-- 남은 일: Cloudflare Pages에 KV를 SCENARIO_KV 이름으로 연결해야 올리기가 된다. 순서는 docs/SCENARIO_EDITOR.md에 있다.
+- 끝낸 일: 관리자 페이지에 도시괴전기 시나리오 편집기를 만들었다. 검사는 js/core/scenario.js, 화면은 js/scenarioEditor.js에 있다. 로비 제목은 ‘출판된 세계관’이다.
+- 남은 일: 저장 방식은 바로 위 기록에서 Firebase로 바뀌었다.
 - 테스트: 91 / 91 통과. wrangler 로컬 서버와 로컬 KV로 수정, 미리 플레이, 올리기, 방문자 반영을 확인했다. 실제 KV로는 확인하지 않았다.
-- 주의할 점: js/core/scenario.js와 urbanChronicle.js는 서버 함수도 불러온다. 두 파일에 브라우저 전용 코드를 넣지 않는다. 올린 시나리오가 있으면 코드의 기본 이야기보다 먼저 쓰이므로, 코드의 이야기 글을 고쳐도 사이트에 보이지 않는다.
+- 주의할 점: 올린 시나리오가 있으면 코드의 기본 이야기보다 먼저 쓰이므로, 코드의 이야기 글을 고쳐도 사이트에 보이지 않는다.
 
 ### 2026-12-25 · Claude → 다음 도구 (로비 정리)
 - 브랜치: develop, main

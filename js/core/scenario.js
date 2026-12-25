@@ -1,11 +1,11 @@
 // Scenario: the part of an authored world that its writer may change from the admin page.
-// No imports, because the Cloudflare function that stores scenarios runs the same checks.
+// The same checks run before publishing and again before a visitor plays a published scenario.
 
 export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 3000, bytes: 600000
+  title: 60, choiceText: 120, premise: 400, text: 3000
 };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
 const PATH_NAMES = { angel: '천사', demon: '악마', human: '인간', watcher: '방관' };

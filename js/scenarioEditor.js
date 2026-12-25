@@ -3,7 +3,6 @@
 import { SCENARIO_STATS, applyScenario, checkScenario, extractScenario } from './core/scenario.js';
 import { STORY_PATHS, canReachTrueEnding } from './core/storyArc.js?v=1.1.0';
 import { STAT_DEFS } from './worlds.js?v=5.2.0';
-import { callScenarioApi } from './scenarioStore.js';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -25,9 +24,9 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
 
 /**
  * root: element to fill. world: the built-in world. live: result of loadLiveScenario.
- * onPreview(scenario, sceneIndex) starts a trial game. onPublished(live) is called with what visitors now get.
+ * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex) starts a trial game. onPublished(live) is called with what visitors now get.
  */
-export function createScenarioEditor({ root, world, live, onPreview, onPublished, toast }) {
+export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
   const readDraft = () => {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
@@ -43,7 +42,7 @@ export function createScenarioEditor({ root, world, live, onPreview, onPublished
   const status = el('p', { className: 'field-help' });
   const problems = el('div', { className: 'sc-problems' });
   const history = el('div', { className: 'sc-history' });
-  const password = el('input', { type: 'password', autocomplete: 'current-password', id: 'scenarioPassword' });
+  const account = el('div', { className: 'sc-account' });
   const note = el('input', { type: 'text', maxLength: 60, id: 'scenarioNote', placeholder: '예: 2막 대사 수정' });
   const publishBtn = button('올리기', publish, 'btn btn-primary');
 
@@ -57,9 +56,9 @@ export function createScenarioEditor({ root, world, live, onPreview, onPublished
     el('div', { className: 'sc-body' }, outline, form),
     el('div', { className: 'sc-publish' },
       el('div', { className: 'field' }, el('label', { htmlFor: 'scenarioNote' }, '이번 수정 메모 (선택)'), note),
-      el('div', { className: 'field' }, el('label', { htmlFor: 'scenarioPassword' }, '관리자 비밀번호'), password),
       publishBtn,
       button('이전 버전 보기', showHistory)),
+    account,
     history
   );
 
@@ -89,8 +88,7 @@ export function createScenarioEditor({ root, world, live, onPreview, onPublished
 
   function renderStatus() {
     const published = live.scenario ? `사이트에는 버전 ${live.version}이 올라가 있습니다. (${formatDate(live.publishedAt)})` : '사이트에는 기본 이야기가 나오고 있습니다.';
-    const connection = live.connected === false ? ' 저장 공간이 연결되지 않아 아직 올릴 수 없습니다. 수정과 미리 플레이는 할 수 있습니다.' : '';
-    status.textContent = `${published}${connection} ${dirty ? '올리지 않은 수정본이 이 브라우저에 있습니다.' : ''}`;
+    status.textContent = `${published} ${dirty ? '올리지 않은 수정본이 이 브라우저에 있습니다.' : ''}`;
     const { errors } = check();
     problems.replaceChildren(...(errors.length
       ? [el('strong', {}, `올리기 전에 고칠 곳 ${errors.length}개`), ...errors.slice(0, 8).map(e => button(`${describe(e.at)}: ${e.message}`, () => select(e.at), 'sc-problem'))]
@@ -299,17 +297,56 @@ export function createScenarioEditor({ root, world, live, onPreview, onPublished
     select(errors[0].at);
   }
 
-  const secret = () => password.value.normalize('NFKC');
+  // The Firestore rules decide who may publish. Listing versions is allowed to the same accounts, so it doubles as the check.
+  async function readVersions() {
+    const versions = await cloud.listVersions();
+    showAccount(true);
+    return versions;
+  }
+
+  function showAccount(allowed) {
+    const user = cloud.getUser();
+    if (!user) {
+      account.replaceChildren(el('p', { className: 'field-help' }, '올리려면 관리자로 등록한 Google 계정으로 로그인하세요.'), button('Google 로그인', signIn));
+      return;
+    }
+    const lines = [el('p', { className: 'field-help' }, `Google 계정: ${user.email}`)];
+    if (allowed === false) {
+      lines.push(
+        el('p', { className: 'field-help' }, '이 계정은 아직 관리자로 등록되지 않았습니다. 아래 ID를 Firebase 콘솔의 admins 컬렉션에 문서 ID로 추가하세요.'),
+        el('code', { className: 'sc-uid' }, user.uid),
+        button('ID 복사', () => navigator.clipboard.writeText(user.uid).then(() => toast('ID를 복사했습니다.'), () => toast('복사하지 못했습니다. ID를 직접 선택해 주세요.'))),
+        button('다시 확인', refreshAccount));
+    }
+    account.replaceChildren(...lines);
+  }
+
+  async function refreshAccount() {
+    showAccount();
+    if (!cloud.getUser()) return;
+    await readVersions().catch(explain);
+  }
+
+  function explain(err) {
+    if (err.code === 'permission-denied') {
+      showAccount(false);
+      toast('이 Google 계정에는 시나리오를 올릴 권한이 없습니다.');
+    } else toast(err.message);
+  }
+
+  async function signIn() {
+    await cloud.signIn().then(refreshAccount, err => toast(err.message));
+  }
 
   async function publish() {
     const { scenario, errors } = check();
     if (errors.length) return stopForErrors(errors);
-    if (!password.value) { password.focus(); return toast('관리자 비밀번호를 입력해 주세요.'); }
+    if (!cloud.getUser()) return toast('먼저 Google 계정으로 로그인해 주세요.');
     if (!confirm('이 시나리오를 모든 방문자에게 올릴까요?')) return;
     publishBtn.disabled = true;
     try {
-      const info = await callScenarioApi({ action: 'publish', password: secret(), baseVersion, note: note.value, scenario });
-      live = { ...info, scenario, connected: true };
+      const info = await cloud.publish({ baseVersion, note: note.value.trim(), scenario });
+      live = { ...info, scenario };
       baseVersion = live.version;
       // Keep anything typed while the upload was running
       if (JSON.stringify(checkScenario(doc, world).scenario) === JSON.stringify(scenario)) {
@@ -320,42 +357,35 @@ export function createScenarioEditor({ root, world, live, onPreview, onPublished
       history.replaceChildren();
       renderStatus();
       onPublished(live);
-      toast(`버전 ${live.version}을 올렸습니다. 모든 방문자에게 보이기까지 1분쯤 걸릴 수 있습니다.`);
+      toast(`버전 ${live.version}을 올렸습니다. 지금부터 새로 난입하는 사람에게 보입니다.`);
     } catch (err) {
-      if (err.status === 409 && confirm(`다른 곳에서 먼저 버전 ${err.data.version}을 올렸습니다. 그 버전은 이전 버전에 남아 있습니다. 지금 수정본으로 바꿔 올릴 준비를 할까요? 다시 ‘올리기’를 누르면 올라갑니다.`)) {
-        baseVersion = err.data.version;
-        touch();
-      } else toast(err.message);
+      if (err.kind === 'conflict') {
+        if (confirm(`다른 곳에서 먼저 버전 ${err.version}을 올렸습니다. 그 버전은 이전 버전에 남아 있습니다. 지금 수정본으로 바꿔 올릴 준비를 할까요? 다시 ‘올리기’를 누르면 올라갑니다.`)) {
+          baseVersion = err.version;
+          touch();
+        }
+      } else explain(err);
     } finally {
       publishBtn.disabled = false;
     }
   }
 
   async function showHistory() {
-    if (!password.value) { password.focus(); return toast('관리자 비밀번호를 입력해 주세요.'); }
     try {
-      const { versions } = await callScenarioApi({ action: 'history', password: secret() });
+      const versions = await readVersions();
       history.replaceChildren(el('strong', {}, '이전 버전'), ...(versions.length
         ? versions.map(v => el('div', { className: 'sc-version' },
             el('span', {}, `버전 ${v.version} · ${formatDate(v.publishedAt)}${v.note ? ` · ${v.note}` : ''}`),
-            button('편집기로 불러오기', () => loadVersion(v.version))))
+            button('편집기로 불러오기', () => replaceDoc(v.scenario, `버전 ${v.version}을 불러왔습니다. ‘올리기’를 누르면 이 버전으로 돌아갑니다.`))))
         : [el('p', { className: 'field-help' }, '아직 올린 버전이 없습니다.')]));
     } catch (err) {
-      toast(err.message);
-    }
-  }
-
-  async function loadVersion(version) {
-    try {
-      const saved = await callScenarioApi({ action: 'version', password: secret(), version });
-      replaceDoc(saved.scenario, `버전 ${version}을 불러왔습니다. ‘올리기’를 누르면 이 버전으로 돌아갑니다.`);
-    } catch (err) {
-      toast(err.message);
+      explain(err);
     }
   }
 
   render();
-  return { clearPassword: () => { password.value = ''; } };
+  refreshAccount();
+  return { refreshAccount };
 }
 
 const ENDING_WHEN = {

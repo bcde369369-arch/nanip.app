@@ -183,11 +183,14 @@ import {
   deleteCampaignSlot,
   loadCampaignFromCloud,
   publishWorldToCloud,
+  fetchScenarioDocument,
+  publishScenario,
+  listScenarioVersions,
   getCloudUser
-} from './cloud.js?v=1.6.0';
+} from './cloud.js?v=1.7.0';
 import { applyScenario } from './core/scenario.js';
-import { loadLiveScenario } from './scenarioStore.js';
-import { createScenarioEditor } from './scenarioEditor.js';
+import { loadLiveScenario } from './scenarioStore.js?v=1.1.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.1.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -237,9 +240,9 @@ import {
 let currentWorld = null;
 
 // The official world as visitors get it: the published scenario, or the built-in story
-let liveScenario = { version: 0, scenario: null, connected: null };
+let liveScenario = { version: 0, scenario: null };
 const officialWorlds = () => WORLDS.map(w => (liveScenario.scenario ? applyScenario(w, liveScenario.scenario) : w));
-const scenarioReady = loadLiveScenario(WORLDS[0]).then(live => {
+const scenarioReady = loadLiveScenario(WORLDS[0], fetchScenarioDocument).then(live => {
   liveScenario = live;
   if (live.scenario && !$('lobbyView').classList.contains('hidden')) renderLobby();
 });
@@ -1906,6 +1909,12 @@ async function mountScenarioEditor() {
     root: $('scenarioEditor'),
     world: WORLDS[0],
     live: liveScenario,
+    cloud: {
+      getUser: getCloudUser,
+      signIn: signInWithGoogleCloud,
+      publish: edit => publishScenario(WORLDS[0].id, edit),
+      listVersions: () => listScenarioVersions(WORLDS[0].id)
+    },
     toast: showToast,
     onPublished: live => { liveScenario = live; },
     onPreview: startScenarioPreview
@@ -4482,7 +4491,6 @@ function initEvents() {
 
   $('adminLogoutBtn').addEventListener('click', () => {
     logoutAdminSession();
-    scenarioEditor?.clearPassword();
     $('roadmapFrame').removeAttribute('srcdoc');
     renderLobby();
     showToast('관리자 로그아웃 완료');
@@ -6502,7 +6510,7 @@ function initPWA() {
 
 initEvents();
 initPWA();
-initFirebaseCloud(() => { updateCloudUI(); cloudSync.resume(); }).catch(() => {});
+initFirebaseCloud(() => { updateCloudUI(); cloudSync.resume(); scenarioEditor?.refreshAccount(); }).catch(() => {});
 window.addEventListener('online', () => cloudSync.resume());
 onLocalSaveError(() => showToast('이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.'));
 updateAIBadge();

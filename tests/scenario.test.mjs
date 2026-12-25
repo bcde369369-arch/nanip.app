@@ -5,7 +5,7 @@ import { rollD20Check } from '../js/core/gameBrain.js';
 import { SCENARIO_PATHS, SCENARIO_STATS, applyScenario, checkScenario, extractScenario } from '../js/core/scenario.js';
 import { STORY_PATHS, canReachTrueEnding, getScene, buildStoryDirective } from '../js/core/storyArc.js';
 import { createCampaignState, generateOfflineOutcome, executeTurnCommit, openStoryScene } from '../js/core/turnPipeline.js';
-import { onRequestGet, onRequestPost } from '../functions/api/scenario.js';
+import { loadLiveScenario } from '../js/scenarioStore.js';
 
 const world = WORLDS[0];
 const cls = world.origins[0].classes[0];
@@ -70,44 +70,25 @@ test('A preview can open any scene, and the finale offers all four paths', () =>
   assert.deepEqual(state.choices.map(c => c.path), ['angel', 'demon', 'human', 'watcher']);
 });
 
-function fakeKV() {
-  const data = new Map();
-  return {
-    get: async (k) => (data.has(k) ? JSON.parse(data.get(k).value) : null),
-    put: async (k, value, o = {}) => { data.set(k, { value, metadata: o.metadata }); },
-    list: async ({ prefix }) => ({ keys: [...data].filter(([k]) => k.startsWith(prefix)).map(([name, v]) => ({ name, metadata: v.metadata })) })
-  };
-}
-const post = async (env, body) => {
-  const res = await onRequestPost({ env, request: new Request('https://x/api/scenario', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }) });
-  return { status: res.status, ...(await res.json()) };
-};
-const get = async env => (await onRequestGet({ env })).json();
-
-test('Only the admin password can publish, and refused writes change nothing', async () => {
-  const env = { ADMIN_PASSWORD: 'pw', SCENARIO_KV: fakeKV() };
-  const scenario = extractScenario(world);
-  assert.equal((await post(env, { action: 'publish', password: 'no', scenario })).status, 401);
-  assert.equal((await post(env, { action: 'history' })).status, 401);
-  assert.equal((await post(env, 'not json')).status, 400);
-  assert.equal((await post(env, { action: 'publish', password: 'pw', scenario: {} })).status, 400);
-  assert.equal((await post({ SCENARIO_KV: env.SCENARIO_KV }, { action: 'publish', password: '', scenario })).status, 503);
-  assert.equal((await post({ ADMIN_PASSWORD: 'pw' }, { action: 'publish', password: 'pw', scenario })).connected, false);
-  assert.deepEqual(await get(env), { ok: true, version: 0, connected: true });
-  assert.deepEqual(await get({}), { ok: true, version: 0, connected: false });
+const documentOf = (version, scenario) => ({
+  fields: {
+    version: { integerValue: String(version) }, note: { stringValue: '메모' },
+    updatedAt: { timestampValue: '2026-12-25T06:00:00Z' }, scenarioJson: { stringValue: JSON.stringify(scenario) }
+  }
 });
 
-test('Publishing makes versions, detects a newer one, and any version can be read back', async () => {
-  const env = { ADMIN_PASSWORD: 'pw', SCENARIO_KV: fakeKV() };
-  const publish = (title, baseVersion) => post(env, { action: 'publish', password: 'pw', baseVersion, note: title, scenario: edit(s => { s.title = title; }) });
-  assert.equal((await publish('첫째', 0)).version, 1);
-  assert.equal((await publish('둘째', 1)).version, 2);
-  const late = await publish('늦음', 1);
-  assert.deepEqual([late.status, late.version], [409, 2]);
-  assert.equal((await get(env)).scenario.title, '둘째');
-  assert.deepEqual((await post(env, { action: 'history', password: 'pw' })).versions.map(v => v.note), ['둘째', '첫째']);
-  assert.equal((await post(env, { action: 'version', password: 'pw', version: 1 })).scenario.title, '첫째');
-  assert.equal((await post(env, { action: 'version', password: 'pw', version: 9 })).status, 404);
-  // KV may still return the previous live value right after publishing
-  assert.equal((await publish('셋째', 5)).version, 6);
+test('Visitors get the published scenario, then the last one seen when offline, and never a broken one', async t => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  t.after(() => { delete globalThis.localStorage; });
+  const offline = async () => { throw new Error('offline'); };
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+
+  const live = await loadLiveScenario(world, async () => documentOf(3, edit(s => { s.title = '셋째'; })));
+  assert.deepEqual([live.version, live.note, live.scenario.title, live.publishedAt], [3, '메모', '셋째', Date.UTC(2026, 11, 25, 6)]);
+  assert.equal((await loadLiveScenario(world, offline)).scenario.title, '셋째');
+  assert.deepEqual(await loadLiveScenario(world, async () => documentOf(4, { title: '망가짐' })), { version: 4, scenario: null });
+
+  assert.deepEqual(await loadLiveScenario(world, async () => null), { version: 0, scenario: null });
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
 });
