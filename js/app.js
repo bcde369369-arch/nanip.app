@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.2.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.3.0';
 import {
   getStatMod,
   formatMod,
@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.7.0';
+} from './engine.js?v=1.8.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.1.0';
+} from './ai.js?v=5.2.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -188,9 +188,11 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js';
-import { loadLiveScenario } from './scenarioStore.js?v=1.1.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.1.0';
+import { applyScenario } from './core/scenario.js?v=1.1.0';
+import { getStoryEpilogue } from './core/storyArc.js?v=1.2.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.0.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.2.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.2.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -468,6 +470,7 @@ function renderLobby() {
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
+        ${loadCollection(world.id).endings.length ? '<button class="btn btn-secondary" data-collection>결말 도감</button>' : ''}
         ${isAdminAuthenticated() ? '<button class="btn btn-secondary" data-edit-scenario>시나리오 수정</button>' : ''}
       </div>
     `;
@@ -490,6 +493,7 @@ function renderLobby() {
     });
   });
 
+  grid.querySelector('[data-collection]')?.addEventListener('click', () => openStoryCollection(officialWorlds()[0]));
   grid.querySelector('[data-edit-scenario]')?.addEventListener('click', () => openScenarioEditor());
 }
 
@@ -2473,7 +2477,22 @@ function renderStoryStatus(status) {
     ${gauge('세계 안정', status.stability)}
     ${gauge('서아와의 유대', status.bond)}
     <div class="story-paths">${status.paths.map(p => `<span class="${p.awakened ? 'awakened' : ''}">${escapeHtml(p.label)} ${p.points}</span>`).join('')}</div>
+    ${status.remembers.length ? `<div class="story-remembers">앞날이 달라진 사람: ${status.remembers.map(escapeHtml).join(', ')}</div>` : ''}
   `;
+}
+
+/** What this ending is made of, and which choices made it so. */
+function renderEndingRecord(epilogue) {
+  const caused = epilogue.cast.filter(c => c.cause);
+  return `
+    <strong>${formatEndingNumber(epilogue.number)}</strong>
+    ${caused.length ? `<p>이 결말을 만든 선택</p><ul>${caused.map(c =>
+      `<li><b>${escapeHtml(c.name)}</b> ‘${escapeHtml(c.cause.scene)}’에서 고른 “${escapeHtml(c.cause.choice)}”</li>`).join('')}</ul>` : ''}`;
+}
+
+function openStoryCollection(world) {
+  $('storyCollectionBody').innerHTML = renderCollection(world, escapeHtml);
+  $('storyCollectionModal').classList.remove('hidden');
 }
 
 function renderGame() {
@@ -2781,6 +2800,10 @@ function renderGame() {
     $('endingSummary').textContent = hasStory
       ? `세계 안정 ${s.story.stability} · 서아와의 유대 ${s.story.bond} · 총 ${s.turn - 1}턴 만에 아버지의 이야기를 마쳤습니다.`
       : `최종 원작 이탈률 ${s.divergence}% · 총 ${s.turn}턴 만에 당신만의 결말을 완성했습니다.`;
+    const epilogue = hasStory ? getStoryEpilogue(w, s) : null;
+    $('endingRecord').innerHTML = epilogue ? renderEndingRecord(epilogue) : '';
+    $('endingCollectionBtn').classList.toggle('hidden', !epilogue || w.isPreview);
+    if (epilogue && !w.isPreview) collectEpilogue(w.id, epilogue);
   } else {
     $('endingCard').classList.add('hidden');
     $('actionDeck').classList.remove('hidden');
@@ -6067,6 +6090,7 @@ function initEvents() {
   });
 
   const openEndingGallery = () => {
+    if (currentWorld?.story && !$('gameView').classList.contains('hidden')) return openStoryCollection(currentWorld);
     renderEndingGalleryModal();
     $('endingGalleryModal')?.classList.remove('hidden');
   };
@@ -6248,6 +6272,8 @@ function initEvents() {
     openEntryModal(currentWorld);
   });
   $('endingLobbyBtn').addEventListener('click', renderLobby);
+  $('endingCollectionBtn').addEventListener('click', () => openStoryCollection(currentWorld));
+  $('closeStoryCollection').addEventListener('click', () => $('storyCollectionModal').classList.add('hidden'));
 
   // AI Settings Modal
   $('aiSettingsBtn').addEventListener('click', () => {

@@ -1,8 +1,8 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_STATS, applyScenario, checkScenario, extractScenario } from './core/scenario.js';
-import { STORY_PATHS, canReachTrueEnding } from './core/storyArc.js?v=1.1.0';
-import { STAT_DEFS } from './worlds.js?v=5.2.0';
+import { SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.1.0';
+import { STORY_PATHS, canReachTrueEnding, supportingCast } from './core/storyArc.js?v=1.2.0';
+import { STAT_DEFS } from './worlds.js?v=5.3.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -20,6 +20,8 @@ function el(tag, props = {}, ...children) {
 }
 
 const button = (label, onclick, className = 'pill-btn') => el('button', { type: 'button', className, onclick }, label);
+const FATE_LABELS = { good: '좋은 쪽', middle: '바뀌지 않았을 때', bad: '나쁜 쪽' };
+const CITY_WHEN = { good: '세계 안정 50 이상', middle: '세계 안정 25~49', bad: '세계 안정 25 미만' };
 const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
@@ -28,11 +30,13 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
  */
 export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
+  const load = scenario => structuredClone(addMissingFates(scenario, world));
+  const cast = supportingCast(world);
   const readDraft = () => {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
   };
   const draft = readDraft();
-  let doc = structuredClone(draft?.scenario || liveScenario());
+  let doc = load(draft?.scenario || liveScenario());
   let baseVersion = draft?.baseVersion ?? live.version;
   let dirty = Boolean(draft);
   let selected = 'intro';
@@ -100,7 +104,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a, s] = at.split(':');
     if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
     if (kind === 'act') return `${Number(a) + 1}막`;
-    return { intro: '작품 소개', finale: '마지막 막', endings: '결말' }[kind];
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', fates: '뒷이야기' }[kind];
   }
 
   function select(at) {
@@ -122,6 +126,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       ]),
       item('finale', `${doc.acts.length + 1}막 · ${doc.finale.title || '제목 없음'} (마지막)`, 'sc-act'),
       item('endings', '결말', 'sc-act'),
+      item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
       button('+ 새 막', addAct)
     );
   }
@@ -160,9 +165,27 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       ...(fixedPath ? [] : [
         field('성공했을 때', bind(choice, 'win', { rows: 4 })),
         field('실패했을 때', bind(choice, 'lose', { rows: 4 })),
-        el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)')
+        el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)'),
+        fateField(choice)
       ]),
       onRemove ? button('이 선택지 삭제', onRemove) : null);
+  }
+
+  // One list holds both who is affected and how, so the two can never disagree
+  function fateField(choice) {
+    const options = [['', '아무도 바뀌지 않음'], ...cast.flatMap(npc => ['good', 'bad'].map(to => [`${npc.id}:${to}`, `${npc.name} · ${FATE_LABELS[to]}`]))];
+    const current = choice.fate ? `${choice.fate.npc}:${choice.fate.to}` : '';
+    return field('성공하면 앞날이 바뀌는 인물', el('select', {
+      onchange: e => {
+        const [npc, to] = e.target.value.split(':');
+        choice.fate = npc ? { npc, to } : null;
+        touch();
+      }
+    }, ...options.map(([value, label]) => el('option', { value, selected: value === current }, label))));
+  }
+
+  function countFateChoices(npc, to) {
+    return doc.acts.flatMap(act => act.scenes.flatMap(scene => scene.choices)).filter(c => c.fate?.npc === npc && c.fate.to === to).length;
   }
 
   function renderForm() {
@@ -216,6 +239,18 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
           field('결말 제목', bind(ending, 'title')),
           field('결말 글', bind(ending, 'text', { rows: 7 })))),
         field('체력이 다해 쓰러졌을 때의 결말 제목', bind(doc, 'deathTitle'))
+      ],
+      fates: () => [
+        el('h3', {}, '인물과 서울의 뒷이야기'),
+        el('p', { className: 'field-help' }, '어느 결말 뒤에나 이어지는 글입니다. 아버지와 서아가 어떻게 되었는지는 쓰지 않아야 앞의 결말과 어긋나지 않습니다. 어떤 선택이 누구의 앞날을 바꾸는지는 각 장면의 선택지에서 정합니다. 같은 인물을 여러 번 바꾸면 마지막 선택이 남습니다.'),
+        ...cast.map(npc => el('fieldset', { className: 'sc-choice' },
+          el('legend', {}, npc.name),
+          ...Object.entries(FATE_LABELS).map(([to, label]) => field(
+            to === 'middle' ? label : `${label} · 이 앞날로 가는 선택지 ${countFateChoices(npc.id, to)}개`,
+            bind(doc.fates[npc.id], to, { rows: 3 }))))),
+        el('fieldset', { className: 'sc-choice' },
+          el('legend', {}, '서울'),
+          ...Object.entries(CITY_WHEN).map(([to, when]) => field(when, bind(doc.city, to, { rows: 3 }))))
       ]
     }[kind]());
   }
@@ -224,7 +259,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   function newChoice(scene) {
     const used = scene.choices.map(c => c.path);
     const path = PATH_OPTIONS.map(([id]) => id).find(id => !used.includes(id));
-    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false };
+    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false, fate: null };
   }
   function newScene(like) {
     const scene = { loc: like?.loc || world.locations[0].id, npcs: [], title: '', text: '', choices: [] };
@@ -268,7 +303,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   function replaceDoc(scenario, message) {
     if (dirty && !confirm('지금 수정 중인 내용이 사라집니다. 계속할까요?')) return;
-    doc = structuredClone(scenario);
+    doc = load(scenario);
     selected = 'intro';
     touch();
     render();
@@ -278,7 +313,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   function discard() {
     if (!dirty || !confirm('올리지 않은 수정 내용을 모두 버릴까요?')) return;
     localStorage.removeItem(DRAFT_KEY);
-    doc = structuredClone(liveScenario());
+    doc = load(liveScenario());
     baseVersion = live.version;
     dirty = false;
     selected = 'intro';

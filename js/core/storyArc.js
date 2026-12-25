@@ -16,6 +16,10 @@ const AWAKEN_AT = 3;
 const MAX_TRIES = 2; // A failed scene can be tried once more, then the story moves on
 const TRUE_ENDING = { bond: 60, stability: 40 };
 
+export const FATES = ['good', 'middle', 'bad'];
+export const CITY_STATES = ['good', 'middle', 'bad'];
+const CITY_FROM = { good: 50, middle: 25 }; // Lowest world stability for each state at the end
+
 const FREE_ACTION_PATHS = [
   ['watcher', /지켜본|지켜보|기다린|외면|모른 척|숨는다|물러선|관망/],
   ['angel', /구한다|구해|지킨|지켜|보호|대피|치료|살린|막아선/],
@@ -26,7 +30,7 @@ const FREE_ACTION_PATHS = [
 const allScenes = story => story.acts.flatMap((act, actIndex) => act.scenes.map(scene => ({ ...scene, act, actIndex })));
 
 export function createStoryState() {
-  return { scene: 0, tries: 0, ...START, paths: { angel: 0, demon: 0, human: 0, watcher: 0 }, awakened: [] };
+  return { scene: 0, tries: 0, ...START, paths: { angel: 0, demon: 0, human: 0, watcher: 0 }, awakened: [], fates: {} };
 }
 
 /** The scene the player is in now. After the last act this is the finale. */
@@ -44,7 +48,8 @@ export function getStoryStatus(world, state) {
     goal: scene.act.goal,
     stability: state.story.stability,
     bond: state.story.bond,
-    paths: Object.entries(STORY_PATHS).map(([id, p]) => ({ id, label: p.label, points: state.story.paths[id], awakened: state.story.awakened.includes(id) }))
+    paths: Object.entries(STORY_PATHS).map(([id, p]) => ({ id, label: p.label, points: state.story.paths[id], awakened: state.story.awakened.includes(id) })),
+    remembers: supportingCast(world).filter(npc => state.story.fates?.[npc.id]).map(npc => npc.name)
   };
 }
 
@@ -78,11 +83,47 @@ export function buildStoryChoices(world, state) {
 
 function pickEnding(world, storyState, path, success) {
   const e = world.story.endings;
-  if (path === 'angel') return success ? e.gatekeeper : e.fallen;
-  if (path === 'demon') return success ? e.abyssFather : e.contract;
-  if (path === 'watcher') return success ? e.window : e.darkRoom;
-  if (!success) return e.unfinished;
-  return storyState.bond >= TRUE_ENDING.bond && storyState.stability >= TRUE_ENDING.stability ? e.wayHome : e.twoOfUs;
+  return e[pickEndingKey(storyState, path, success)];
+}
+
+function pickEndingKey(storyState, path, success) {
+  if (path === 'angel') return success ? 'gatekeeper' : 'fallen';
+  if (path === 'demon') return success ? 'abyssFather' : 'contract';
+  if (path === 'watcher') return success ? 'window' : 'darkRoom';
+  if (!success) return 'unfinished';
+  return storyState.bond >= TRUE_ENDING.bond && storyState.stability >= TRUE_ENDING.stability ? 'wayHome' : 'twoOfUs';
+}
+
+/** Everyone whose life after the story depends on the player's choices. */
+export function supportingCast(world) {
+  return world.npcs.filter(npc => npc.id !== world.story.bondNpcId);
+}
+
+export function cityState(stability) {
+  return stability >= CITY_FROM.good ? 'good' : stability >= CITY_FROM.middle ? 'middle' : 'bad';
+}
+
+/**
+ * The finished story as one combination: main ending, each supporting character's fate, and the city.
+ * Null while the game runs, after a death, and for games that ended before fates existed.
+ */
+export function getStoryEpilogue(world, state) {
+  const { ending: key, fates, stability } = state.story || {};
+  const ending = world.story?.endings[key];
+  if (!ending) return null;
+  const cast = supportingCast(world).map(npc => {
+    const { to, scene, choice } = fates[npc.id] || { to: 'middle' };
+    return { id: npc.id, name: npc.name, to, text: world.story.fates[npc.id][to], cause: choice ? { scene, choice } : null };
+  });
+  const city = cityState(stability);
+  let index = Object.keys(world.story.endings).indexOf(key);
+  for (const { to } of cast) index = index * FATES.length + FATES.indexOf(to);
+  index = index * CITY_STATES.length + CITY_STATES.indexOf(city);
+  return { key, title: ending.title, number: index + 1, cast, city: { to: city, text: world.story.city[city] } };
+}
+
+function formatEpilogue({ cast, city }) {
+  return `── 그 뒤의 이야기 ──\n\n${[city.text, ...cast.map(c => c.text)].join('\n\n')}`;
 }
 
 /** Works out what this turn means for the story without changing anything. */
@@ -96,7 +137,7 @@ export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
   if (scene.isFinale) {
     // Words alone do not end the story: the last step has to be one of the final choices
     return choice
-      ? { kind: 'final', scene, success, path: choice.path, ending: pickEnding(world, state.story, choice.path, success) }
+      ? { kind: 'final', scene, success, path: choice.path, ending: pickEnding(world, state.story, choice.path, success), endingKey: pickEndingKey(state.story, choice.path, success) }
       : { kind: 'talk', scene, success };
   }
   const path = choice?.path || FREE_ACTION_PATHS.find(([, words]) => words.test(actionText || ''))?.[0] || null;
@@ -145,7 +186,11 @@ export function applyStoryTurn(state, world, verdict) {
     if (diff) deltas.push({ label: `${label} ${diff > 0 ? '+' : ''}${diff}`, kind: diff > 0 ? 'pos' : 'neg' });
   };
 
-  if (verdict.kind === 'final') return { deltas, ending: verdict.ending, sceneText: '' };
+  if (verdict.kind === 'final') {
+    story.fates ||= {};
+    story.ending = verdict.endingKey;
+    return { deltas, ending: verdict.ending, sceneText: formatEpilogue(getStoryEpilogue(world, state)) };
+  }
 
   const path = verdict.kind === 'scene' ? STORY_PATHS[verdict.path] : null;
   // A failed attempt still costs, but brings nothing back
@@ -162,6 +207,13 @@ export function applyStoryTurn(state, world, verdict) {
       if (path.cost.bond) change('bond', '서아와의 유대', path.cost.bond);
       if (path.cost.stability) change('stability', '세계 안정', path.cost.stability);
     }
+  }
+
+  // Only a choice that worked decides someone's fate, and a later one replaces an earlier one
+  const fate = verdict.success ? verdict.choice?.fate : null;
+  if (fate) {
+    story.fates = { ...story.fates, [fate.npc]: { to: fate.to, scene: verdict.scene.title, choice: verdict.choice.text } };
+    deltas.push({ label: `${world.npcs.find(n => n.id === fate.npc).name}의 앞날이 달라졌다`, kind: 'div' });
   }
 
   let sceneText = '';
@@ -223,6 +275,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
   ];
   if (verdict.kind === 'final') {
     lines.push(`이번 턴에 이야기가 끝난다. 결말은 '${verdict.ending.title}'로 확정됐다. 다음 내용을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`);
+    lines.push('조연들과 도시의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라.');
   } else {
     lines.push(`이번 턴의 결과(뼈대, 뜻을 바꾸지 말고 풍부하게 펼칠 것): ${describeStoryTurn(verdict, actionText)}`);
     lines.push(verdict.kind === 'scene' && verdict.advances

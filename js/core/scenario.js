@@ -5,8 +5,9 @@ export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 3000
+  title: 60, choiceText: 120, premise: 400, text: 3000, fate: 600
 };
+const FATE_NAMES = { good: '좋은 쪽', middle: '그대로', bad: '나쁜 쪽' };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
 const PATH_NAMES = { angel: '천사', demon: '악마', human: '인간', watcher: '방관' };
 
@@ -16,29 +17,42 @@ export function fillOpening(text, playerName, cls) {
 }
 
 export function extractScenario(world) {
-  const { acts, finale, endings, deathTitle } = world.story;
-  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle });
+  const { acts, finale, endings, deathTitle, fates, city } = world.story;
+  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, acts, finale, endings, deathTitle, fates, city });
+}
+
+/** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
+export function addMissingFates(scenario, world) {
+  if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
+  const known = world.story.acts.flatMap(act => act.scenes.flatMap(scene => scene.choices)).filter(c => c.fate);
+  const filled = structuredClone(scenario);
+  for (const act of filled.acts) for (const scene of act?.scenes || []) for (const choice of scene?.choices || []) {
+    if (choice) choice.fate = known.find(k => k.path === choice.path && (k.text === choice.text || k.win === choice.win))?.fate || null;
+  }
+  return { ...filled, fates: structuredClone(world.story.fates), city: { ...world.story.city } };
 }
 
 /** The same world, telling the given scenario. */
-export function applyScenario(world, scenario) {
-  const { title, premise, opening, acts, finale, endings, deathTitle } = scenario;
+export function applyScenario(world, given) {
+  const scenario = addMissingFates(given, world);
+  const { title, premise, opening, acts, finale, endings, deathTitle, fates, city } = scenario;
   return {
     ...world,
     title,
     premise,
     openingText: opening,
     opening: (playerName, cls) => fillOpening(opening, playerName, cls),
-    story: { ...world.story, acts, finale, endings, deathTitle },
+    story: { ...world.story, acts, finale, endings, deathTitle, fates, city },
     scenario
   };
 }
 
 /**
  * Keeps only known fields and lists what must be fixed before publishing.
- * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale' or 'endings'.
+ * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale', 'endings' or 'fates'.
  */
-export function checkScenario(input, world) {
+export function checkScenario(given, world) {
+  const input = addMissingFates(given, world);
   const errors = [];
   const fail = (at, message) => errors.push({ at, message });
   const text = (value, max, at, name) => {
@@ -62,6 +76,16 @@ export function checkScenario(input, world) {
     if (!SCENARIO_STATS.includes(raw?.stat)) fail(at, `${name} 선택지의 능력치를 골라 주세요.`);
     if (!Number.isInteger(raw?.dc) || raw.dc < minDc || raw.dc > maxDc) fail(at, `${name} 선택지의 난이도는 ${minDc}~${maxDc} 사이 숫자여야 합니다.`);
     return { path: raw?.path, stat: raw?.stat, dc: raw?.dc, text: text(raw?.text, SHORT, at, `${name} 선택지 문장`) };
+  };
+
+  const cast = world.npcs.filter(n => n.id !== world.story.bondNpcId);
+  const fateOf = (raw, at, label) => {
+    if (!raw) return null;
+    if (!cast.some(n => n.id === raw.npc) || !['good', 'bad'].includes(raw.to)) {
+      fail(at, `${label} 선택지에서 앞날이 바뀌는 인물을 다시 골라 주세요.`);
+      return null;
+    }
+    return { npc: raw.npc, to: raw.to };
   };
 
   const scenario = {
@@ -92,7 +116,7 @@ export function checkScenario(input, world) {
           choices: choices.map((raw, i) => {
             const c = choice(raw, here, `${i + 1}번 선택지`);
             const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
-            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true };
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name) };
           })
         };
       })
@@ -123,5 +147,9 @@ export function checkScenario(input, world) {
     }];
   }));
   scenario.deathTitle = text(input?.deathTitle, T, 'endings', '쓰러졌을 때의 결말 제목');
+  const three = (raw, name) => Object.fromEntries(Object.entries(FATE_NAMES).map(([to, label]) =>
+    [to, text(raw?.[to], SCENARIO_LIMITS.fate, 'fates', `${name} 뒷이야기(${label})`)]));
+  scenario.fates = Object.fromEntries(cast.map(npc => [npc.id, three(input?.fates?.[npc.id], npc.name)]));
+  scenario.city = three(input?.city, '서울');
   return { scenario, errors };
 }

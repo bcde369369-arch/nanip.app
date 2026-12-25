@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.4.1" />
+  <link rel="stylesheet" href="./styles.css?v=4.5.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -539,9 +539,11 @@
         <span class="eyebrow">EPILOGUE · STORY COMPLETED</span>
         <h3 id="endingTitle">엔딩 칭호</h3>
         <p id="endingSummary"></p>
+        <div id="endingRecord" class="ending-record"></div>
         <div class="ending-actions">
           <button id="endingPublishBookBtn" class="btn btn-primary" type="button">📖 외전 소설집 출판 (HTML/PDF)</button>
           <button id="endingCopyBtn" class="btn btn-secondary" type="button">텍스트 로그 복사</button>
+          <button id="endingCollectionBtn" class="btn btn-secondary hidden" type="button">결말 도감</button>
           <button id="endingRestartBtn" class="btn btn-secondary" type="button">다시 난입</button>
           <button id="endingLobbyBtn" class="btn btn-secondary" type="button">로비로</button>
         </div>
@@ -1276,6 +1278,16 @@
     </div>
   </div>
 
+  <div id="storyCollectionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="storyCollectionTitle">
+    <div class="modal" style="max-width:760px;">
+      <div class="modal-head">
+        <h3 id="storyCollectionTitle">결말 도감</h3>
+        <button id="closeStoryCollection" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="storyCollectionBody" class="sb-body"></div>
+    </div>
+  </div>
+
   <!-- Permanent NPC & Faction Codex Modal (v4.2.0) -->
   <div id="npcCodexModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:760px;">
@@ -1345,6 +1357,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.5.0"></script>
+  <script type="module" src="./js/app.js?v=7.6.0"></script>
 </body>
 </html>
