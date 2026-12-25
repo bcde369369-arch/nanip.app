@@ -20,11 +20,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: 세계관마다 클라우드 보관함 3칸 추가 (NEXT_TASK 3번)
+- 끝낸 단계: 설계. 문서 ID를 worldId~1~3으로 써서 기존 firestore.rules를 그대로 쓴다. _cloud.slot이 가리키는 칸에 계속 자동 저장한다. 칸을 지우고 다시 쓴 경우는 key로 구분한다.
+- 다음 한 단계: cloudSync.js saveToSlot, cloud.js 목록과 삭제, 클라우드 창 목록 구현
+- 고치는 파일: js/core/cloudSync.js, js/cloud.js, js/app.js, index.html, styles.css, sw.js, tests/cloudSync.test.mjs, docs
 - 테스트 상태: 68 / 68 통과
 
 ## 인계 기록
