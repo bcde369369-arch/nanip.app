@@ -1,6 +1,7 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js';
 import { getNpcsAtLocation } from './core/characterBrain.js';
+import { buildStoryDirective } from './core/storyArc.js';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
@@ -182,7 +183,7 @@ export const TRPG_NARRATIVE_LENGTHS = {
   }
 };
 
-function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel') {
+function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel', choiceMeta = null) {
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId);
@@ -195,7 +196,10 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
   const npcVoiceRule = localNpcs.some(n => n.voice)
     ? '\n[🎭 현장 NPC 고유 말투 엄수] 위 NPC들이 대사할 때는 반드시 각자의 지정된 성격·말투·말버릇을 그대로 살려 연기하고, 숨긴 비밀은 태도나 뉘앙스로만 미묘하게 암시하세요.'
     : '';
-  const destinyRule = buildDestinyPromptDirective(evaluateGameDestiny(state, world));
+  // An authored story has its own endings, so the generic ending forecast would contradict it
+  const destinyRule = world.story && state.story
+    ? buildStoryDirective(world, state, userAction, choiceMeta, roll)
+    : buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
   const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);
   const oppStages = localNpcs.map(n => Number(n.powerStage) || 0).filter(Boolean);
@@ -275,7 +279,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     .join('\n');
 
   const narrativeLength = options.narrativeLength || 'novel';
-  const systemPrompt = buildSystemPrompt(world, state, roll, userAction, narrativeLength);
+  const systemPrompt = buildSystemPrompt(world, state, roll, userAction, narrativeLength, options.choiceMeta);
   const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 4단 연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });

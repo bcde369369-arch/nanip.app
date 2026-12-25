@@ -51,6 +51,8 @@ export {
   validateAIOutcome
 };
 
+export { getStoryStatus } from './core/storyArc.js';
+
 export function loadWorldSave(worldId) {
   try {
     const raw = localStorage.getItem(SAVE_PREFIX + worldId);
@@ -102,13 +104,14 @@ export function runDemoTurn(world, state, actionText, choiceMeta = null, roll = 
   return generateOfflineOutcome(world, state, actionText, choiceMeta, dice);
 }
 
-export function applyTurnResult(state, world, actionText, result, roll, turnId = null, skillId = null) {
+export function applyTurnResult(state, world, actionText, result, roll, turnId = null, choiceMeta = null) {
   const committed = executeTurnCommit(state, world, {
     turnId: turnId || `t-${state.turn}-${Date.now()}`,
     actionText,
     roll,
     outcome: result,
-    skillId
+    skillId: choiceMeta?.skillId || null,
+    choiceMeta
   });
   saveWorldState(committed.state);
   return committed.state;

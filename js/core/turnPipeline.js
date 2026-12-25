@@ -28,6 +28,17 @@ import {
   updateFactionReputation,
   resolveTacticalCombat
 } from './questBrain.js';
+import {
+  createStoryState,
+  placeInScene,
+  getScene,
+  getStoryStatus,
+  formatScene,
+  buildStoryChoices,
+  judgeStoryTurn,
+  describeStoryTurn,
+  applyStoryTurn
+} from './storyArc.js';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -35,11 +46,12 @@ export function createCampaignState(world, playerName, cls, customStats) {
   const maxMp = clamp(70 + (stats.ARC - 10) * 5, 60, 130);
   const locations = getWorldLocations(world);
   const npcs = createInitialNpcs(world);
+  const name = playerName.trim() || world.defaultPlayerName || '이방인';
 
-  return {
+  const state = {
     schemaVersion: 2,
     worldId: world.id,
-    playerName: playerName.trim() || '이방인',
+    playerName: name,
     originName: cls.origin,
     classId: cls.id,
     roleName: cls.name,
@@ -65,7 +77,7 @@ export function createCampaignState(world, playerName, cls, customStats) {
         turn: 1,
         kind: 'fate',
         locationId: locations[0].id,
-        summary: `${playerName.trim() || '이방인'}(${cls.origin} · ${cls.name})이(가) ${locations[0].name}에 난입했다.`,
+        summary: `${name}(${cls.origin} · ${cls.name})이(가) ${locations[0].name}에 난입했다.`,
         importance: 0.9,
         tags: [cls.origin, locations[0].name]
       })
@@ -79,13 +91,27 @@ export function createCampaignState(world, playerName, cls, customStats) {
       {
         type: 'narrator',
         turn: 1,
-        text: world.opening(playerName.trim() || '이방인', cls)
+        text: world.opening(name, cls)
       }
     ]
   };
+  if (world.story) {
+    state.story = createStoryState();
+    placeInScene(state, world);
+    state.log.push({ type: 'narrator', turn: 1, text: formatScene(getScene(world, state.story)) });
+    state.choices = buildStoryChoices(world, state);
+    state.currentOmen = storyOmen(world, state);
+  }
+  return state;
+}
+
+function storyOmen(world, state) {
+  const status = getStoryStatus(world, state);
+  return `${status.actLabel} · ${status.goal}`;
 }
 
 export function buildDynamicChoices(world, state, locations) {
+  if (world.story && state.story) return buildStoryChoices(world, state);
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs, state.locationId);
   const npcA = localNpcs[0];
@@ -116,15 +142,6 @@ export function buildDynamicChoices(world, state, locations) {
     dc: baseDc + 1
   });
 
-  if (state.divergence >= 80 && world.id === 'neo-kangho-rift') {
-    choices[2] = {
-      text: '충분히 뒤틀린 세계선을 기반으로 차원 핵의 최종 결단을 내린다.',
-      hint: '이능(ARC) DC 15 · 최종 결말',
-      tag: 'true_end',
-      stat: 'ARC',
-      dc: 15
-    };
-  }
   return choices;
 }
 
@@ -142,7 +159,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const isCritFail = roll.outcome === 'crit_fail';
 
   const isExplicitEnding = tag === 'true_end' || tag === 'wild_end' || tag === 'escape_end';
-  const isOpenWorld = world.id === 'neo-kangho-rift' || world.isCustom === true;
+  const isOpenWorld = world.openWorld === true || world.isCustom === true;
   const isLegacyShortWorldEnd = !isOpenWorld && state.turn >= (world.beats?.length || 2) + 1;
 
   if (isExplicitEnding || isLegacyShortWorldEnd) {
@@ -193,6 +210,12 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
     narrative = `[대실패 · 예상치 못한 역풍!] "${actionText}" — 결정적인 순간에 변수가 터지며 발이 꼬였다!\n\n적대 세력의 반격이 밀려오며 현장이 혼란에 빠진다.`;
   } else if (!isSuccess) {
     narrative = `[판정 실패 · 고전] "${actionText}" 시도가 목표 난이도(DC ${roll.dc})에 미치지 못했다.\n\n절반의 성과에 그쳤지만, 원작의 흐름에는 분명한 균열이 남았다.`;
+  }
+
+  if (world.story && state.story) {
+    const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
+    const crit = isCritSuccess ? '[대성공] ' : isCritFail ? '[대실패] ' : '';
+    narrative = crit + describeStoryTurn(verdict, actionText);
   }
 
   const isCombat = tag === 'fight' || choiceMeta?.skillId;
@@ -250,7 +273,7 @@ function withIntegerDeltas(outcome) {
   return safe;
 }
 
-export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome: rawOutcome, skillId = null }) {
+export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome: rawOutcome, skillId = null, choiceMeta = null }) {
   // Idempotency check: prevent duplicate rewards if same turnId is re-submitted
   if (turnId && Array.isArray(state.processedTurnIds) && state.processedTurnIds.includes(turnId)) {
     return { state, duplicate: true };
@@ -263,6 +286,10 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     next.processedTurnIds.push(turnId);
     if (next.processedTurnIds.length > 200) next.processedTurnIds.shift();
   }
+
+  // Judged on the state before this turn, so the narrative and the commit always agree
+  const verdict = world.story && state.story ? judgeStoryTurn(world, state, actionText, choiceMeta, roll) : null;
+  if (verdict && verdict.kind !== 'explore') placeInScene(next, world);
 
   const locations = getWorldLocations(world);
   next.log.push({ type: 'player', text: actionText });
@@ -295,6 +322,8 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
 
   if (Array.isArray(outcome.npcTrustDelta)) {
     for (const change of outcome.npcTrustDelta) {
+      // The story keeps its own bond with this character, so ordinary trust must not drift from it
+      if (verdict && change.id === world.story.bondNpcId) continue;
       const npc = next.npcs.find(n => n.id === change.id && n.isAlive);
       if (npc && change.delta) {
         npc.trust = clamp(npc.trust + change.delta, 0, 100);
@@ -370,34 +399,43 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     if (idx !== -1) next.memories.splice(idx, 1);
   }
 
+  const storyResult = verdict ? applyStoryTurn(next, world, verdict) : null;
+  if (storyResult) deltas.push(...storyResult.deltas);
+
   if (deltas.length > 0) {
     next.log.push({ type: 'system', deltas });
   }
 
   next.turn += 1;
   next.currentOmen = outcome.omen || next.currentOmen;
-  const worldPulse = npcMoves.length ? `\n\n[세계 동향] ${npcMoves[0]}` : '';
+  const worldPulse = npcMoves.length && !storyResult?.ending ? `\n\n[세계 동향] ${npcMoves[0]}` : '';
   next.log.push({
     type: 'narrator',
     turn: next.turn,
     text: `${outcome.narrative}${worldPulse}`
   });
+  if (storyResult?.sceneText) next.log.push({ type: 'narrator', turn: next.turn, text: storyResult.sceneText });
 
   // Cap visible log length safely for 100+ turn performance while preserving full memories[]
   if (next.log.length > 160) {
     next.log = next.log.slice(-160);
   }
 
-  if (next.hp <= 0) {
+  if (storyResult?.ending) {
     next.isEnding = true;
-    next.endingTitle = '쓰러진 난입자 · 배드 엔딩';
+    next.endingTitle = storyResult.ending.title;
+    next.choices = [];
+  } else if (next.hp <= 0) {
+    next.isEnding = true;
+    next.endingTitle = world.story?.deathTitle || '쓰러진 난입자 · 배드 엔딩';
     next.choices = [];
   } else if (outcome.isEnding) {
     next.isEnding = true;
     next.endingTitle = outcome.endingTitle || '새로운 운명의 주인공';
     next.choices = [];
   } else {
-    next.choices = Array.isArray(outcome.choices) && outcome.choices.length > 0
+    if (verdict) next.currentOmen = storyOmen(world, next);
+    next.choices = !verdict && Array.isArray(outcome.choices) && outcome.choices.length > 0
       ? outcome.choices
       : buildDynamicChoices(world, next, locations);
   }

@@ -42,6 +42,34 @@ body[data-theme="apocalypse"] {
   --border-accent: rgba(230, 169, 76, 0.38);
 }
 
+body[data-theme="urban"] {
+  --accent: #6ea8d8;
+  --accent-2: #e8c15a;
+  --border-accent: rgba(110, 168, 216, 0.38);
+}
+
+.story-act {
+  margin-bottom: 8px;
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.story-gauge {
+  display: flex;
+  justify-content: space-between;
+}
+
+.story-paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.story-paths .awakened {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -874,6 +902,7 @@ button, input, select, textarea {
 
 .free-input {
   flex: 1;
+  min-width: 0;
   background: rgba(10, 9, 14, 0.85);
   border: 1px solid var(--border);
   border-radius: 11px;

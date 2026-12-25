@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS, UPCOMING_WORLDS } from './worlds.js?v=4.5.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.0.0';
 import {
   getStatMod,
   formatMod,
@@ -6,6 +6,7 @@ import {
   loadWorldSave,
   saveWorldState,
   saveCloudLink,
+  getStoryStatus,
   onLocalSaveError,
   clearWorldSave,
   createInitialState,
@@ -27,7 +28,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.5.0';
+} from './engine.js?v=1.6.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -52,7 +53,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=4.9.0';
+} from './ai.js?v=5.0.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -437,9 +438,7 @@ function renderLobby() {
         <h3>${world.title}</h3>
         <p class="world-premise">${world.premise}</p>
         <div class="world-meta">
-          <span class="meta-chip">5대 기원 크로스오버</span>
-          <span class="meta-chip">🎲 D20 판정</span>
-          <span class="meta-chip">자유입력 지원</span>
+          ${(world.tags || []).map(tag => `<span class="meta-chip">${tag}</span>`).join('')}
         </div>
       </div>
       <div class="world-actions">
@@ -447,25 +446,6 @@ function renderLobby() {
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-new="${world.id}">세계관에 난입하기</button>`}
-      </div>
-    `;
-    grid.appendChild(card);
-  }
-
-  for (const up of UPCOMING_WORLDS) {
-    const card = document.createElement('article');
-    card.className = 'world-card coming-soon';
-    card.innerHTML = `
-      <div>
-        <div class="world-top">
-          <span class="genre-tag">${up.genreLabel}</span>
-          <span class="meta-chip">오픈 예정</span>
-        </div>
-        <h3>${up.title}</h3>
-        <p class="world-premise">${up.premise}</p>
-      </div>
-      <div class="world-actions">
-        <button class="btn btn-secondary" disabled>준비 중</button>
       </div>
     `;
     grid.appendChild(card);
@@ -1606,10 +1586,13 @@ function selectClassPreset(cls) {
   renderStatAllocator();
 }
 
+// A world may define its own characters; otherwise every shared origin is available
+const entryOrigins = () => selectedEntryWorld?.origins || ORIGINS;
+
 function renderOriginTabs() {
   const box = $('originTabs');
   box.innerHTML = '';
-  for (const origin of ORIGINS) {
+  for (const origin of entryOrigins()) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `origin-tab ${origin.id === selectedOriginId ? 'active' : ''}`;
@@ -1625,7 +1608,7 @@ function renderOriginTabs() {
 }
 
 function renderClassOptions() {
-  const origin = ORIGINS.find(o => o.id === selectedOriginId) || ORIGINS[0];
+  const origin = entryOrigins().find(o => o.id === selectedOriginId) || entryOrigins()[0];
   const roleList = $('roleOptions');
   roleList.innerHTML = '';
   for (const cls of origin.classes) {
@@ -1686,12 +1669,15 @@ function renderStatAllocator() {
 
 function openEntryModal(world) {
   selectedEntryWorld = world;
-  selectedOriginId = world.theme === 'murim' ? 'murim' : world.id === 'neo-kangho-rift' ? 'robot' : 'fantasy';
-  const origin = ORIGINS.find(o => o.id === selectedOriginId) || ORIGINS[0];
+  const origins = entryOrigins();
+  const origin = origins.find(o => o.id === (world.theme === 'murim' ? 'murim' : 'fantasy')) || origins[0];
+  selectedOriginId = origin.id;
   selectClassPreset(origin.classes[0]);
 
   $('entryWorldTitle').textContent = world.title;
   $('entryWorldPremise').textContent = world.premise;
+  $('entryNameLabel').textContent = world.nameLabel || '난입할 이름 (주인공명)';
+  $('entryOriginLabel').textContent = world.originLabel || '기원 (Origin) 선택 — 어떤 존재로 난입할까요?';
   $('playerNameInput').value = localStorage.getItem('nanip_last_name') || '';
 
   renderOriginTabs();
@@ -2425,6 +2411,18 @@ function sendViewerBookToStudio() {
   showToast('📚 현재 소설을 서재로 보냈습니다! 표지를 꾸며 정식 출판해 보세요.');
 }
 
+function renderStoryStatus(status) {
+  const gauge = (label, value) => `
+    <div class="story-gauge"><span>${label}</span><b>${value}</b></div>
+    <div class="bar-track" style="height:5px; margin:2px 0 8px;"><div class="bar-fill" style="width:${value}%;"></div></div>`;
+  return `
+    <div class="story-act">${escapeHtml(status.actLabel)}</div>
+    ${gauge('세계 안정', status.stability)}
+    ${gauge('서아와의 유대', status.bond)}
+    <div class="story-paths">${status.paths.map(p => `<span class="${p.awakened ? 'awakened' : ''}">${escapeHtml(p.label)} ${p.points}</span>`).join('')}</div>
+  `;
+}
+
 function renderGame() {
   if (!currentWorld || !currentState) return;
   const w = currentWorld;
@@ -2488,7 +2486,7 @@ function renderGame() {
     });
     locActions.appendChild(restBtn);
   }
-  if (currentLoc.id === 'cyber-scrap-market' && !s.isEnding) {
+  if (currentLoc.shop && !s.isEnding) {
     for (const item of SHOP_CATALOG) {
       const cost = Math.round(item.price * (currentLoc.priceMultiplier || 1));
       const buyBtn = document.createElement('button');
@@ -2555,7 +2553,7 @@ function renderGame() {
   $('npcCountLabel').textContent = `현장 ${localNpcs.length}명 / 전체 ${aliveTotal}명`;
   const npcBox = $('npcList');
   npcBox.innerHTML = '';
-  const displayNpcs = localNpcs.length > 0 ? localNpcs : (s.npcs || []).filter(n => n.isAlive !== false).slice(0, 2);
+  const displayNpcs = localNpcs.length > 0 || w.story ? localNpcs : (s.npcs || []).filter(n => n.isAlive !== false).slice(0, 2);
   for (const npc of displayNpcs) {
     const div = document.createElement('div');
     div.className = 'npc-item';
@@ -2623,10 +2621,17 @@ function renderGame() {
 
   // Omen
   $('omenText').textContent = s.currentOmen;
+  const hasStory = Boolean(w.story && s.story);
+  $('omenLabel').textContent = hasStory ? '지금 할 일' : '원작 타임라인 경고';
+  $('destinyPanelTitle').textContent = hasStory ? '아버지의 길' : '🌌 6축 운명 궤적 (28,800+ 결말)';
+  // The generic epilogue invents its own ending, which would contradict the authored one
+  $('previewGameEpilogueBtn').classList.toggle('hidden', hasStory);
 
   // 6-Axis Emergent Multi-Ending Destiny Box + Butterfly Chain + 10K Coupling (v3.6.0)
   const destBox = $('gameDestinyBox');
-  if (destBox) {
+  if (destBox && hasStory) {
+    destBox.innerHTML = renderStoryStatus(getStoryStatus(w, s));
+  } else if (destBox) {
     const dest = evaluateGameDestiny(s, w, livingWorld10k);
     if (!s._lastDestiny) s._lastDestiny = dest;
     if (!Array.isArray(s._butterflyLog)) s._butterflyLog = [];
@@ -2719,7 +2724,9 @@ function renderGame() {
     $('actionDeck').classList.add('hidden');
     $('endingCard').classList.remove('hidden');
     $('endingTitle').textContent = s.endingTitle;
-    $('endingSummary').textContent = `최종 원작 이탈률 ${s.divergence}% · 총 ${s.turn}턴 만에 당신만의 결말을 완성했습니다.`;
+    $('endingSummary').textContent = hasStory
+      ? `세계 안정 ${s.story.stability} · 서아와의 유대 ${s.story.bond} · 총 ${s.turn - 1}턴 만에 아버지의 이야기를 마쳤습니다.`
+      : `최종 원작 이탈률 ${s.divergence}% · 총 ${s.turn}턴 만에 당신만의 결말을 완성했습니다.`;
   } else {
     $('endingCard').classList.add('hidden');
     $('actionDeck').classList.remove('hidden');
@@ -2797,7 +2804,7 @@ async function handleAction(actionText, choiceMeta = null) {
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
         const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
-        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen });
+        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta });
         result = validateAIOutcome(currentWorld, currentState, actionText, choiceMeta, roll, aiResult);
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
@@ -2807,7 +2814,7 @@ async function handleAction(actionText, choiceMeta = null) {
     if (!result) {
       result = runDemoTurn(currentWorld, currentState, actionText, choiceMeta, roll);
     }
-    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId, choiceMeta?.skillId || null);
+    currentState = applyTurnResult(currentState, currentWorld, actionText, result, roll, turnId, choiceMeta);
     if (livingWorld10k && currentWorld) {
       const locs = getWorldLocations(currentWorld);
       const curLocIdx = Math.max(0, locs.findIndex(l => l.id === currentState.locationId));

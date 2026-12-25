@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { WORLDS, getAllClasses } from '../js/worlds.js';
+import { getAllClasses } from '../js/worlds.js';
+import { NEO_KANGHO as world, SHORT_WORLD as short } from './fixtures/worlds.mjs';
 import { rollD20Check } from '../js/core/gameBrain.js';
 import { getNpcsAtLocation } from '../js/core/characterBrain.js';
 import { createCampaignState, generateOfflineOutcome, executeTurnCommit } from '../js/core/turnPipeline.js';
 import { AI_OUTCOME_LIMITS, validateAIOutcome } from '../js/core/outcomeValidator.js';
 
-const world = WORLDS.find(w => w.id === 'neo-kangho-rift');
 const cls = getAllClasses()[0];
 const ACTION = '주변을 조사한다';
 const newState = () => createCampaignState(world, '테스터', cls, cls.stats);
@@ -104,7 +104,6 @@ test('Only a real boolean ends the story, and a normal turn always has choices',
   const ended = validate({ isEnding: true, endingTitle: '새벽' });
   assert.deepEqual([ended.isEnding, ended.endingTitle, ended.choices], [true, '새벽', []]);
 
-  const short = WORLDS.find(w => w.id !== world.id);
   const state = createCampaignState(short, '테스터', cls, cls.stats);
   state.turn = 20; // The offline engine would end this world here and return no choices
   const out = validateAIOutcome(short, state, ACTION, null, SUCCESS, { narrative: '계속된다' });

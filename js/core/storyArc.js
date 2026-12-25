@@ -1,0 +1,200 @@
+// Story Arc: the engine side of an authored world. It decides which scene comes next, what each
+// path costs, and which ending is reached. The AI only writes how the current scene plays out.
+import { STAT_DEFS } from '../worlds.js';
+import { clamp } from './gameBrain.js';
+
+export const STORY_PATHS = {
+  angel: { label: '천사', stability: 6, bond: -3, stat: 'ARC', gift: '이능', cost: { bond: -8 }, costLabel: '서아에 대한 기억이 흐려진다' },
+  demon: { label: '악마', stability: -4, bond: -2, stat: 'PWR', gift: '무력', cost: { stability: -8 }, costLabel: '도시가 그 값을 치른다' },
+  human: { label: '인간', stability: 0, bond: 6, stat: 'INF', gift: '영향력', cost: {}, costLabel: '' },
+  watcher: { label: '방관', stability: -5, bond: -5, stat: 'SNS', gift: '감각', cost: { bond: -4, stability: -4 }, costLabel: '아무도 당신을 부르지 않는다' }
+};
+
+const START = { stability: 70, bond: 40 };
+const TURN_DECAY = 1; // The gates widen every turn
+const AWAKEN_AT = 3;
+const MAX_TRIES = 2; // A failed scene can be tried once more, then the story moves on
+const TRUE_ENDING = { bond: 60, stability: 40 };
+
+const FREE_ACTION_PATHS = [
+  ['watcher', /지켜본|지켜보|기다린|외면|모른 척|숨는다|물러선|관망/],
+  ['angel', /구한다|구해|지킨|지켜|보호|대피|치료|살린|막아선/],
+  ['demon', /부순|부수|죽인|죽여|위협|협박|계약|빼앗|분노|힘으로/],
+  ['human', /설득|대화|말한다|묻는|부탁|서아|사과|찾는/]
+];
+
+const allScenes = story => story.acts.flatMap((act, actIndex) => act.scenes.map(scene => ({ ...scene, act, actIndex })));
+
+export function createStoryState() {
+  return { scene: 0, tries: 0, ...START, paths: { angel: 0, demon: 0, human: 0, watcher: 0 }, awakened: [] };
+}
+
+/** The scene the player is in now. After the last act this is the finale. */
+export function getScene(world, storyState) {
+  const scenes = allScenes(world.story);
+  return scenes[storyState.scene]
+    || { ...world.story.finale, act: world.story.finale, actIndex: world.story.acts.length, isFinale: true };
+}
+
+export function getStoryStatus(world, state) {
+  const scene = getScene(world, state.story);
+  return {
+    actLabel: `${scene.actIndex + 1}막 · ${scene.act.title}`,
+    sceneTitle: scene.title,
+    goal: scene.act.goal,
+    stability: state.story.stability,
+    bond: state.story.bond,
+    paths: Object.entries(STORY_PATHS).map(([id, p]) => ({ id, label: p.label, points: state.story.paths[id], awakened: state.story.awakened.includes(id) }))
+  };
+}
+
+function finaleChoices(world, storyState) {
+  return world.story.finale.choices.filter(c => !['angel', 'demon'].includes(c.path) || storyState.awakened.includes(c.path));
+}
+
+export function buildStoryChoices(world, state) {
+  const scene = getScene(world, state.story);
+  const statName = key => STAT_DEFS.find(s => s.key === key).name;
+  const list = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
+  const choices = list.map(c => ({
+    text: c.text,
+    hint: `${statName(c.stat)}(${c.stat}) DC ${c.dc} · ${STORY_PATHS[c.path].label}`,
+    tag: scene.isFinale ? 'story_final' : c.isFight ? 'fight' : 'story',
+    stat: c.stat,
+    dc: c.dc,
+    path: c.path
+  }));
+  if (!scene.isFinale) {
+    choices.push({ text: '주변을 살펴 쓸 만한 물건과 단서를 찾는다.', hint: '감각(SNS) DC 12 · 탐색', tag: 'explore', stat: 'SNS', dc: 12 });
+  }
+  return choices;
+}
+
+function pickEnding(world, storyState, path, success) {
+  const e = world.story.endings;
+  if (path === 'angel') return success ? e.gatekeeper : e.fallen;
+  if (path === 'demon') return success ? e.abyssFather : e.contract;
+  if (path === 'watcher') return success ? e.window : e.darkRoom;
+  if (!success) return e.unfinished;
+  return storyState.bond >= TRUE_ENDING.bond && storyState.stability >= TRUE_ENDING.stability ? e.wayHome : e.twoOfUs;
+}
+
+/** Works out what this turn means for the story without changing anything. */
+export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
+  const scene = getScene(world, state.story);
+  const success = !roll || roll.outcome === 'success' || roll.outcome === 'crit_success';
+  if (choiceMeta?.tag === 'explore') return { kind: 'explore', scene, success };
+
+  const offered = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
+  const choice = offered.find(c => c.path === choiceMeta?.path) || null;
+  if (scene.isFinale) {
+    // Words alone do not end the story: the last step has to be one of the final choices
+    return choice
+      ? { kind: 'final', scene, success, path: choice.path, ending: pickEnding(world, state.story, choice.path, success) }
+      : { kind: 'talk', scene, success };
+  }
+  const path = choice?.path || FREE_ACTION_PATHS.find(([, words]) => words.test(actionText || ''))?.[0] || null;
+  const advances = success || state.story.tries + 1 >= MAX_TRIES;
+  return { kind: 'scene', scene, success, path, choice, advances };
+}
+
+/** What happened, in the author's words. Used when no AI narrative is available. */
+export function describeStoryTurn(verdict, actionText) {
+  if (verdict.kind === 'final') return verdict.ending.text;
+  if (verdict.kind === 'explore') {
+    return verdict.success
+      ? '무너진 진열대 뒤에서 아직 쓸 만한 것을 찾아냈다. 누군가 급히 떠나며 남긴 온기가 남아 있다.'
+      : '아무것도 찾지 못했다. 먼지 속에서 낯선 울음소리가 가까워져 서둘러 자리를 뜬다.';
+  }
+  if (verdict.choice) return verdict.success ? verdict.choice.win : verdict.choice.lose;
+  return verdict.success
+    ? `“${actionText}”\n\n생각한 대로 몸이 움직였다. 서아에게 한 걸음 가까워졌다는 느낌이 든다.`
+    : `“${actionText}”\n\n뜻대로 되지 않았다. 하늘의 금이 조금 더 벌어진다.`;
+}
+
+export function formatScene(scene) {
+  return `── ${scene.actIndex + 1}막 · ${scene.act.title}${scene.isFinale ? '' : ` : ${scene.title}`} ──\n\n${scene.text}`;
+}
+
+function enterScene(state, scene) {
+  state.locationId = scene.loc;
+  for (const npc of state.npcs) {
+    if (npc.isAlive && scene.npcs.includes(npc.id)) npc.locationId = scene.loc;
+  }
+}
+
+/** Puts a new campaign, or a turn taken while elsewhere, into the current scene's place. */
+export function placeInScene(state, world) {
+  enterScene(state, getScene(world, state.story));
+}
+
+/** Applies a verdict to the (already cloned) state. Returns badges, the next scene's text and any ending. */
+export function applyStoryTurn(state, world, verdict) {
+  const story = state.story;
+  const deltas = [];
+  const change = (key, label, amount) => {
+    const before = story[key];
+    story[key] = clamp(before + amount, 0, 100);
+    const diff = story[key] - before;
+    if (diff) deltas.push({ label: `${label} ${diff > 0 ? '+' : ''}${diff}`, kind: diff > 0 ? 'pos' : 'neg' });
+  };
+
+  if (verdict.kind === 'final') return { deltas, ending: verdict.ending, sceneText: '' };
+
+  const path = verdict.kind === 'scene' ? STORY_PATHS[verdict.path] : null;
+  // A failed attempt still costs, but brings nothing back
+  const effect = value => (verdict.success ? value : Math.min(0, value));
+  change('stability', '세계 안정', (path ? effect(path.stability) : 0) - TURN_DECAY);
+  if (path) {
+    change('bond', '서아와의 유대', effect(path.bond));
+    story.paths[verdict.path] += 1;
+    if (story.paths[verdict.path] >= AWAKEN_AT && !story.awakened.includes(verdict.path)) {
+      story.awakened.push(verdict.path);
+      state.stats[path.stat] = Math.min(20, state.stats[path.stat] + 2);
+      deltas.push({ label: `${path.label}의 길에 들어섰다 · ${path.gift} +2`, kind: 'div' });
+      if (path.costLabel) deltas.push({ label: path.costLabel, kind: 'neg' });
+      if (path.cost.bond) change('bond', '서아와의 유대', path.cost.bond);
+      if (path.cost.stability) change('stability', '세계 안정', path.cost.stability);
+    }
+  }
+
+  let sceneText = '';
+  if (verdict.kind === 'scene') {
+    if (verdict.advances) {
+      story.scene += 1;
+      story.tries = 0;
+      const scene = getScene(world, story);
+      enterScene(state, scene);
+      sceneText = formatScene(scene);
+    } else {
+      story.tries += 1;
+    }
+  }
+  const daughter = state.npcs.find(n => n.id === world.story.bondNpcId);
+  if (daughter) daughter.trust = story.bond;
+  return { deltas, ending: null, sceneText };
+}
+
+/** Tells the AI which scene to write and where to stop. */
+export function buildStoryDirective(world, state, actionText, choiceMeta, roll) {
+  const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
+  const status = getStoryStatus(world, state);
+  const lines = [
+    '\n[📖 도시괴전기 진행 규칙 — 반드시 지킬 것]',
+    `플레이어 ${state.playerName}은(는) 딸 서아(스무 살)를 찾는 아버지다. 서술은 '당신' 시점으로 한다.`,
+    `현재 ${status.actLabel} / 장면 '${status.sceneTitle}' / 막의 목표: ${status.goal}`,
+    `장면 상황: ${verdict.scene.text}`,
+    `세계 안정 ${status.stability}/100, 서아와의 유대 ${status.bond}/100, 걸어온 길: ${status.paths.map(p => `${p.label} ${p.points}`).join(', ')}`
+  ];
+  if (verdict.kind === 'final') {
+    lines.push(`이번 턴에 이야기가 끝난다. 결말은 '${verdict.ending.title}'로 확정됐다. 다음 내용을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`);
+  } else {
+    lines.push(`이번 턴의 결과(뼈대, 뜻을 바꾸지 말고 풍부하게 펼칠 것): ${describeStoryTurn(verdict, actionText)}`);
+    lines.push(verdict.kind === 'scene' && verdict.advances
+      ? '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
+      : '장면은 아직 끝나지 않았다. 새로운 장소로 옮기거나 사건을 해결하지 마라.');
+    if (verdict.scene.actIndex < 3) lines.push('서아를 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
+    lines.push('"isEnding"은 false로 둔다. "choices"는 시스템이 정하므로 빈 배열로 둔다.');
+  }
+  return lines.join('\n');
+}

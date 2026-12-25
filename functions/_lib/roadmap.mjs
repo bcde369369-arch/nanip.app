@@ -5,7 +5,7 @@ export const roadmap = String.raw`<!doctype html><html lang="ko"><meta charset="
 </style><main>
 <header><small>NANIP　/　PRODUCT ROADMAP　·　2026.12</small>
 <h1>한 세계에서 기억에 남는 100턴</h1>
-<p>네오강호에서 선택의 결과가 끝까지 이어지는지 먼저 확인합니다. 이후 작가 도구와 공개 범위를 넓힙니다.</p>
+<p>도시괴전기에서 선택의 결과가 끝까지 이어지는지 먼저 확인합니다. 이후 작가 도구와 공개 범위를 넓힙니다.</p>
 <strong id="total" aria-live="polite"></strong><progress max="100" value="0" aria-label="전체 완료율"></progress>
 <div id="next"></div></header>
 <nav><input type="search" placeholder="기능 또는 완료 기준 검색" aria-label="검색"><select aria-label="진행 상태"><option>모든 항목</option><option>미완료</option><option>완료</option></select><button id="expand">모두 펼치기</button><button id="fold">모두 접기</button></nav>

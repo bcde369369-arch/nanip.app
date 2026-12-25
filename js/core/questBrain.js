@@ -8,62 +8,11 @@ export function createInitialFactions(world) {
       rep: idx === 0 ? 10 : 0
     }));
   }
-  if (world.id === 'neo-kangho-rift') {
-    return [
-      { id: 'murim-alliance', name: '무림 연합', rep: 10 },
-      { id: 'awakened-mecha', name: '각성 기계단', rep: 5 },
-      { id: 'interstellar-fleet', name: '성간 원정군', rep: -15 },
-      { id: 'archive-sanctum', name: '아카이브 성소', rep: 10 }
-    ];
-  }
   return [{ id: 'canon-world', name: '원작 세력', rep: 0 }];
 }
 
 export function createInitialQuests(world) {
-  if (world.id === 'neo-kangho-rift') {
-    return [
-      {
-        id: 'q-plaza-defense',
-        title: '광장의 방어선',
-        desc: '중앙 균열 광장에서 판정 2회 성공',
-        targetLoc: 'central-rift-plaza',
-        goal: 2,
-        progress: 0,
-        completed: false,
-        reward: { xp: 80, gold: 90, item: '' }
-      },
-      {
-        id: 'q-market-intel',
-        title: '암시장의 정보망',
-        desc: '사이버 고철 시장에서 탐색/대화 1회 성공',
-        targetLoc: 'cyber-scrap-market',
-        goal: 1,
-        progress: 0,
-        completed: false,
-        reward: { xp: 70, gold: 80, item: '전술 보급팩' }
-      },
-      {
-        id: 'q-wreckage-jam',
-        title: '외계 중계기 교란',
-        desc: '궤도 추락선 잔해에서 판정 1회 성공',
-        targetLoc: 'orbital-wreckage',
-        goal: 1,
-        progress: 0,
-        completed: false,
-        reward: { xp: 110, gold: 140, item: '외계 공명 코어' }
-      },
-      {
-        id: 'q-worldline-shift',
-        title: '세계선 대역전',
-        desc: '원작 이탈률 60% 이상 달성',
-        kind: 'divergence',
-        goal: 60,
-        progress: 8,
-        completed: false,
-        reward: { xp: 150, gold: 200, item: '' }
-      }
-    ];
-  }
+  if (Array.isArray(world.quests)) return structuredClone(world.quests);
   return [
     {
       id: 'q-change-fate',

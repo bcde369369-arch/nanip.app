@@ -2,7 +2,7 @@
 
 코드 기준 v7.2.0 + Nano Banana 3 초상화 우선 적용. 테스트는 모의 API를 사용한다. 실제 생성은 NEXT_TASK.md 참조.
 
-AI 턴 결과 검증(js/core/outcomeValidator.js) 적용. 클라우드 저장 재시도와 충돌 감지(js/core/cloudSync.js) 적용. 세계관별 클라우드 보관함 3칸 적용. 자동 테스트 72개 통과. 판정은 아직 브라우저에서 실행되며 서버 권위 판정은 구현하지 않았다.
+AI 턴 결과 검증(js/core/outcomeValidator.js) 적용. 클라우드 저장 재시도와 충돌 감지(js/core/cloudSync.js) 적용. 세계관별 클라우드 보관함 3칸 적용. 공식 세계관은 도시괴전기 하나이며 js/core/storyArc.js가 막, 갈래, 결말을 진행한다. 자동 테스트 83개 통과. 판정은 아직 브라우저에서 실행되며 서버 권위 판정은 구현하지 않았다.
 
 ## 개발 우선순위 제안
 관리자 페이지의 로드맵 100에서 단계별 완료 조건과 참고 자료를 확인한다. 기존 기능을 확장하는 과제이며 제안 순서는 출시 약속이 아니다. 원격 자동 동기화는 지원하지 않는다.
@@ -24,8 +24,8 @@ AI 턴 결과 검증(js/core/outcomeValidator.js) 적용. 클라우드 저장 �
 | **UI/UX** | 미니멀 럭셔리 다크 골드 에디토리얼 UI, D20 히어로 아트워크, 캐릭터 생성 모달 | **완료 (MVP)** | Vanilla ESM + CSS |
 | **Game Brain** | 통합 6대 능력치, 5대 기원 11클래스, D20 판정, 레벨/XP, 골드/상점, 소비 아이템, **액티브 스킬 10종 & 숙련도(Lv.1~5), 전술 교전, 턴 Idempotency** | **Phase 2 완료** | `js/core/gameBrain.js`, `skillBrain.js` |
 | **AI Gateway** | Gemini/OpenAI 호출, `/api/turn`, **Memory Brain 상위 5개 기억 및 사망 NPC 제약 주입** | **부분 완료** | Claude 어댑터, 서버 Zod 검증, 비용 계측 예정 |
-| **World Brain** | **네오-강호 5개 지역 이동, 시간(새벽/낮/황혼/심야), 안전 휴식, 지역 물가** | **Phase 1 완료** | `js/core/worldBrain.js` · 오프라인 경과/경제 심화 예정 |
-| **Character Brain** | **네오-강호 10명 NPC, 위치별 현장 표시, 지식 격리(`knownFacts`), 사망자 차단, 자율 이동 틱** | **Phase 1 완료** | `js/core/characterBrain.js` · GOAP/감정 모델 예정 |
+| **World Brain** | **도시괴전기 5개 지역 이동, 시간(새벽/낮/황혼/심야), 안전 휴식, 지역 물가** | **Phase 1 완료** | `js/core/worldBrain.js` · 오프라인 경과/경제 심화 예정 |
+| **Character Brain** | **도시괴전기 8명 NPC, 위치별 현장 표시, 지식 격리(`knownFacts`), 사망자 차단, 자율 이동 틱** | **Phase 1 완료** | `js/core/characterBrain.js` · GOAP/감정 모델 예정 |
 | **Story/Quest** | 원작 이탈률, 100턴 연속 탐험, **동적 퀘스트 4종(자동 추적·보상), 4대 세력 평판**, 외전 로그 복사 | **Phase 2 완료** | `js/core/questBrain.js`, `turnPipeline.js` |
 | **Memory Brain** | **인과 기억 저장 + 하이브리드 Top-K 검색(`retrieveRelevantMemories`)** | **Phase 1 완료** | `js/core/memoryBrain.js` · 벡터 DB 연동 예정 |
 | **테스트/품질** | **자동 단위 테스트 + 100턴 연속 시뮬레이션 (`tests/coreEngine.test.mjs`)** | **9/9 통과** | 서재 5단계 · 표지 SVG · Story DNA · 스킬 · 퀘스트 · 100턴 |

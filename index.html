@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.1.4" />
+  <link rel="stylesheet" href="./styles.css?v=4.2.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -64,8 +64,8 @@
         <span class="eyebrow">AI INTERACTIVE NOVEL · D20 TRPG</span>
         <h1>소설을 읽지 마라.<br /><em>소설 속으로 들어가라.</em></h1>
         <p class="hero-desc">
-          정해진 결말은 없습니다. 무림인·판타지·로봇·외계인 중 원하는 존재로
-          이야기 속에 난입해, D20 주사위와 당신의 선택으로 원작의 운명을 다시 쓰세요.
+          서울 하늘에 게이트가 열린 밤, 딸이 사라졌습니다. 아버지가 되어
+          천사와 악마, 사람 사이에서 D20 주사위와 당신의 선택으로 결말을 쓰세요.
         </p>
         <div class="hero-cta-row">
           <a href="#worldsSection" class="btn btn-primary" style="flex:0 0 auto; text-decoration:none;">지금 바로 난입하기</a>
@@ -74,8 +74,8 @@
         </div>
         <div class="hero-metrics">
           <div class="metric-item">
-            <strong>4 WORLDS</strong>
-            <span>멀티버스 · 장르 세계관</span>
+            <strong>9 ENDINGS</strong>
+            <span>천사 · 악마 · 인간 · 방관</span>
           </div>
           <div class="metric-item">
             <strong>6 STATS</strong>
@@ -487,13 +487,13 @@
       </div>
 
       <div class="omen-box">
-        <strong>원작 타임라인 경고</strong>
+        <strong id="omenLabel">원작 타임라인 경고</strong>
         <div id="omenText" style="margin-top: 4px;"></div>
       </div>
 
       <div class="panel" style="margin-top:10px;">
         <div class="panel-title">
-          <span>🌌 6축 운명 궤적 (28,800+ 결말)</span>
+          <span id="destinyPanelTitle">🌌 6축 운명 궤적 (28,800+ 결말)</span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
             <button id="gameForkBtn" type="button" class="rewrite-btn" style="padding:2px 6px; font-size:0.68rem;" title="현재 턴을 평행 우주 분기점으로 저장">🌿 분기점</button>
             <button id="gameOpenGalleryBtn" type="button" class="rewrite-btn" style="padding:2px 6px; font-size:0.68rem;">🏆 도감</button>
@@ -532,7 +532,7 @@
             id="freeInput"
             class="free-input"
             type="text"
-            placeholder="직접 대사나 행동을 입력해 원작에 난입하세요... (예: 성녀의 손을 잡고 비밀 통로로 뛴다)"
+            placeholder="직접 대사나 행동을 입력해 원작에 난입하세요... (예: 손을 잡고 비밀 통로로 뛴다)"
             autocomplete="off"
           />
           <button id="freeSubmitBtn" class="btn btn-primary" type="submit" style="flex:0 0 auto;">난입 실행</button>
@@ -563,11 +563,11 @@
       <p id="entryWorldPremise" class="world-premise"></p>
       <form id="entryForm">
         <div class="field">
-          <label for="playerNameInput">난입할 이름 (주인공명)</label>
+          <label id="entryNameLabel" for="playerNameInput">난입할 이름 (주인공명)</label>
           <input id="playerNameInput" type="text" placeholder="예: 카이, 도윤, 서연" maxlength="20" required />
         </div>
         <div class="field">
-          <label>기원 (Origin) 선택 — 어떤 존재로 난입할까요?</label>
+          <label id="entryOriginLabel">기원 (Origin) 선택 — 어떤 존재로 난입할까요?</label>
           <div id="originTabs" class="origin-tabs"></div>
         </div>
         <div class="field">
@@ -1349,6 +1349,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.2.6"></script>
+  <script type="module" src="./js/app.js?v=7.3.0"></script>
 </body>
 </html>

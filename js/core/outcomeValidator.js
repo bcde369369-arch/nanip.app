@@ -83,7 +83,8 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
   outcome.npcTrustDelta = validateTrust(raw.npcTrustDelta, engine.npcTrustDelta, localNpcs);
   outcome.newItem = validateItem(raw.newItem, roll);
   outcome.omen = cleanText(raw.omen);
-  outcome.isEnding = raw.isEnding === true;
+  // An authored story reaches its ending through its own final scene
+  outcome.isEnding = raw.isEnding === true && !world.story;
   outcome.endingTitle = outcome.isEnding ? cleanText(raw.endingTitle) : '';
 
   outcome.choices = outcome.isEnding ? [] : validateChoices(raw.choices);

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { WORLDS, getAllClasses } from '../js/worlds.js';
+import { getAllClasses } from '../js/worlds.js';
+import { NEO_KANGHO as neoKangho } from './fixtures/worlds.mjs';
 import { getWorldLocations, canTravel } from '../js/core/worldBrain.js';
 import { getNpcsAtLocation } from '../js/core/characterBrain.js';
 import { rollD20Check, useInventoryItem, buyShopItem } from '../js/core/gameBrain.js';
@@ -15,10 +16,9 @@ import {
   preValidateAction
 } from '../js/core/turnPipeline.js';
 
-const neoKangho = WORLDS.find(w => w.id === 'neo-kangho-rift');
 const firstClass = getAllClasses()[0];
 
-test('Neo-Kangho flagship world has 5 regions and 10 living NPCs', () => {
+test('Fixture world has 5 regions and 10 living NPCs', () => {
   const locations = getWorldLocations(neoKangho);
   const state = createCampaignState(neoKangho, '테스터', firstClass, firstClass.stats);
   assert.equal(locations.length, 5);
