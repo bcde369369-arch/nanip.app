@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.12.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.13.0';
 import {
   getStatMod,
   formatMod,
@@ -193,12 +193,12 @@ import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.
 import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.2.0';
 import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.2.0';
 import { answerSoul, drawSoul, soulStatus } from './core/soulEngine.js?v=1.0.0';
-import { collectSoul, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.0.0';
+import { collectSoul, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.1.0';
 import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.1.0';
 import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.4.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.8.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.14.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.15.0';
 import {
   chapterBrief,
   chapterLength,

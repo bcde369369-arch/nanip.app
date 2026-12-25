@@ -170,6 +170,15 @@ test('Every place, person and choice of the story exists', () => {
   for (const n of world.npcs) if (n.id !== world.story.bondNpcId) for (const to of ['good', 'bad']) assert.ok(scenes.some(s => s.choices.some(c => c.fate?.npc === n.id && c.fate.to === to)), `${n.id} ${to}`);
 });
 
+test('The story keeps to what the prologue says', () => {
+  const text = JSON.stringify(world.story);
+  assert.doesNotMatch(text, /천 년 전/); // The family fell in the age of myth; only the temple is a thousand years old
+  assert.match(world.story.about, /몸을 강하게 하거나 낫게 하지 않는다/);
+  const last = world.story.acts.at(-1).scenes;
+  assert.equal(last.length, 2);
+  assert.match(last[0].choices.find(c => c.path === 'human').win, /아빠 목소리였어/); // Why she ran back to the shrine
+});
+
 test('Every scene can be opened on its own', () => {
   const total = world.story.acts.flatMap(a => a.scenes).length;
   for (let i = 0; i <= total; i++) { const s = start(); openStoryScene(s, world, i); assert.ok(s.choices.length >= 3, String(i)); }
