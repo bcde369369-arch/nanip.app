@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.16.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.17.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -648,7 +648,7 @@
   <div id="studioModal" class="modal-backdrop hidden">
     <div class="modal studio-modal">
       <div class="modal-head">
-        <h3 id="studioHeading">📚 NANIP 서재 — 나만의 세계관 출판 스튜디오</h3>
+        <h3 id="studioHeading">📚 NANIP 서재</h3>
         <button id="closeStudioModal" class="icon-close" type="button">&times;</button>
       </div>
 
@@ -750,19 +750,42 @@
         </div>
 
         <!-- STEP 2: 기획 -->
-        <div class="studio-pane hidden" data-pane="2">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div id="planPane" class="studio-pane hidden" data-pane="2">
+          <div class="plan-label" style="margin-bottom:12px;">
             <span class="field-help" style="margin:0;">세계관의 뼈대와 무대를 기획하세요.</span>
-            <button id="autoPlanBtn" class="hero-roll-btn" type="button">🎲 기획 아이디어 자동 채우기</button>
+            <button id="autoPlanBtn" class="hero-roll-btn" type="button">🎲 예시 기획 넣기</button>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-            <div class="field">
-              <label for="studioTitle">세계관 / 소설 제목</label>
-              <input id="studioTitle" type="text" placeholder="예: 붉은 달의 마도 제국" required />
+          <details id="planNoteBox" class="omen-box plan-note">
+            <summary>✍️ 내 글로 자동 채우기</summary>
+            <p class="field-help">떠오르는 이야기를 편하게 쓰거나 글 파일을 여기에 끌어다 놓으세요. 5줄 이상 쓰면 생각에 더 가깝게 채워집니다. 직접 쓴 글만 넣어 주세요.</p>
+            <textarea id="planNote" class="free-input" rows="7" aria-label="내가 쓴 글" placeholder="예: 평범한 아버지가 사라진 딸을 찾아 나선다. 그날 밤 서울 한복판에 이상한 문이 열리고 괴물이 쏟아진다. 문 너머의 존재는 아버지에게 힘을 주는 대신 기억을 하나씩 가져간다."></textarea>
+            <div class="plan-tools">
+              <label class="rewrite-btn" style="cursor:pointer; margin:0; position:relative;">📂 글 파일 넣기
+                <input id="planNoteFile" type="file" accept=".txt,.md,.html,.zip,.epub,.rar" class="sr-file-input" />
+              </label>
+              <span id="planNoteCount" class="field-help"></span>
+              <button id="planFillBtn" type="button" class="btn btn-primary">AI로 채우기</button>
             </div>
-            <div class="field">
-              <label for="studioGenre">장르 & 테마</label>
-              <select id="studioGenre">
+            <p class="field-help">비어 있는 칸만 채웁니다. 이미 적은 칸은 그 칸의 ‘다시 채우기’를 눌러야 바뀝니다.</p>
+          </details>
+          <div>
+            <button id="planUndoBtn" type="button" class="rewrite-btn hidden" style="margin-bottom:12px;">↩️ 채우기 전으로 되돌리기</button>
+          </div>
+          <div class="plan-pair">
+          <div class="field">
+            <div class="plan-label">
+              <label for="studioTitle">세계관 / 소설 제목</label>
+              <button type="button" class="rewrite-btn" data-refill="title" aria-label="세계관 / 소설 제목 다시 채우기">다시 채우기</button>
+            </div>
+            <input id="studioTitle" type="text" placeholder="예: 붉은 달의 마도 제국" required />
+            <p class="plan-mark" data-plan-mark="title"></p>
+          </div>
+          <div class="field">
+            <div class="plan-label">
+              <label for="studioGenre">장르 &amp; 테마</label>
+              <button type="button" class="rewrite-btn" data-refill="genre" aria-label="장르 &amp; 테마 다시 채우기">다시 채우기</button>
+            </div>
+            <select id="studioGenre">
                 <option value="fantasy|OMNIVERSE">멀티버스 (OMNIVERSE)</option>
                 <option value="fantasy|FANTASY">정통 판타지 (FANTASY)</option>
                 <option value="murim|MARTIAL ARTS">무협 (MARTIAL ARTS)</option>
@@ -772,27 +795,56 @@
                 <option value="apocalypse|COSMIC HORROR">👁️ 코즈믹 호러 (COSMIC HORROR)</option>
                 <option value="urban|URBAN FANTASY">도시 판타지 (URBAN FANTASY)</option>
               </select>
+            <p class="plan-mark" data-plan-mark="genre"></p>
+          </div>
+          </div>
+          <div class="field">
+            <div class="plan-label">
+              <label for="studioPremise">작품 한 줄 소개</label>
+              <button type="button" class="rewrite-btn" data-refill="premise" aria-label="작품 한 줄 소개 다시 채우기">다시 채우기</button>
             </div>
+            <textarea id="studioPremise" class="free-input" rows="2" placeholder="독자를 끌어당길 세계관 핵심 소개" required></textarea>
+            <p class="plan-mark" data-plan-mark="premise"></p>
           </div>
           <div class="field">
-            <label for="studioPremise">작품 한 줄 로그라인</label>
-            <input id="studioPremise" type="text" placeholder="독자를 끌어당길 세계관 핵심 소개" required />
-          </div>
-          <div class="field">
-            <label for="studioRegions">탐험 지역 (쉼표 구분, 최대 5곳)</label>
+            <div class="plan-label">
+              <label for="studioRegions">탐험 지역 (쉼표로 구분, 최대 5곳)</label>
+              <button type="button" class="rewrite-btn" data-refill="regions" aria-label="탐험 지역 다시 채우기">다시 채우기</button>
+            </div>
             <input id="studioRegions" type="text" placeholder="예: 황궁 광장, 마탑 지하, 검은 숲" />
+            <p class="plan-mark" data-plan-mark="regions"></p>
           </div>
           <div class="field">
-            <label for="studioFactions">주요 세력 (쉼표 구분, 최대 6개 — 인게임 세력 평판 자동 연동)</label>
+            <div class="plan-label">
+              <label for="studioFactions">주요 세력 (쉼표로 구분, 최대 6개. 게임 속 세력 평판에 연결됩니다)</label>
+              <button type="button" class="rewrite-btn" data-refill="factions" aria-label="주요 세력 다시 채우기">다시 채우기</button>
+            </div>
             <input id="studioFactions" type="text" placeholder="예: 화산파, 혈교, 제국 기사단" />
+            <p class="plan-mark" data-plan-mark="factions"></p>
           </div>
           <div class="field">
-            <label for="studioNpcs">주요 등장인물 (`이름:역할:세력` 형식, 쉼표 구분)</label>
-            <input id="studioNpcs" type="text" placeholder="예: 아리아:황녀:제국, 레온:기사단장:제국 기사단" />
+            <div class="plan-label">
+              <label for="studioNpcs">주요 등장인물 (이름:역할:세력, 쉼표로 구분)</label>
+              <button type="button" class="rewrite-btn" data-refill="npcs" aria-label="주요 등장인물 다시 채우기">다시 채우기</button>
+            </div>
+            <textarea id="studioNpcs" class="free-input" rows="2" placeholder="예: 아리아:황녀:제국, 레온:기사단장:제국 기사단"></textarea>
+            <p class="plan-mark" data-plan-mark="npcs"></p>
           </div>
           <div class="field">
-            <label for="studioFate">원작 타임라인 경고 (난입 전 비극)</label>
-            <input id="studioFate" type="text" placeholder="예: 원작 타임라인: 자정이 되면 황궁에 반란군이 들이닥친다." />
+            <div class="plan-label">
+              <label for="studioFate">난입 전 비극 (아무도 끼어들지 않으면 벌어질 일)</label>
+              <button type="button" class="rewrite-btn" data-refill="fate" aria-label="난입 전 비극 다시 채우기">다시 채우기</button>
+            </div>
+            <textarea id="studioFate" class="free-input" rows="2" placeholder="예: 자정이 되면 황궁에 반란군이 들이닥친다."></textarea>
+            <p class="plan-mark" data-plan-mark="fate"></p>
+          </div>
+          <div class="field">
+            <div class="plan-label">
+              <label for="studioRules">세계관 규칙 (능력과 세계의 법칙)</label>
+              <button type="button" class="rewrite-btn" data-refill="rules" aria-label="세계관 규칙 다시 채우기">다시 채우기</button>
+            </div>
+            <textarea id="studioRules" class="free-input" rows="2" placeholder="예: 마법을 쓸 때마다 기억이 하나씩 사라진다. 비워 두면 고른 페르소나의 규칙을 씁니다."></textarea>
+            <p class="plan-mark" data-plan-mark="rules"></p>
           </div>
         </div>
 
@@ -1370,6 +1422,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.22.0"></script>
+  <script type="module" src="./js/app.js?v=7.23.0"></script>
 </body>
 </html>

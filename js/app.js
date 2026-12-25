@@ -36,6 +36,7 @@ import {
   requestAITurn,
   requestAIDraftPrologue,
   requestAIStoryDnaExtraction,
+  requestAIJson,
   requestAIPlotSuggestions,
   requestAIRewriteText,
   requestAIPersonaFusion,
@@ -52,7 +53,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.11.0';
+} from './ai.js?v=5.12.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -236,6 +237,7 @@ import {
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
+import { createPlanNote } from './planNote.js?v=1.0.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -630,12 +632,19 @@ function studioIsBusy(warn = true) {
   return busy;
 }
 
+const planNote = createPlanNote({
+  ask: prompts => requestAIJson(prompts, aiSettings),
+  scope: () => (studioScenario ? 'scenario' : $('studioWorldId').value || 'new'),
+  toast: showToast,
+  onFilled: () => { if (studioScenario) saveSerialDraftToStorage(); }
+});
+
 function getStudioDraftData() {
   const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|OMNIVERSE').split('|');
   const regions = $('studioRegions').value.split(',').map(s => s.trim()).filter(Boolean);
   const factions = $('studioFactions').value.split(',').map(s => s.trim()).filter(Boolean);
   const npcs = $('studioNpcs').value
-    .split(',')
+    .split(/[,\n]/)
     .map(s => s.trim())
     .filter(Boolean)
     .map(entry => {
@@ -649,7 +658,9 @@ function getStudioDraftData() {
     id: $('studioWorldId').value || undefined,
     title: $('studioTitle').value.trim() || '이름 없는 세계관',
     author: $('studioAuthor').value.trim() || '익명 작가',
-    extractedPersona: studioExtractedPersona,
+    extractedPersona: $('studioRules').value.trim()
+      ? { ...studioExtractedPersona, worldRules: $('studioRules').value.trim() }
+      : studioExtractedPersona,
     personaName: studioExtractedPersona?.label || '추출된 문체 DNA',
     personaTone: studioExtractedPersona?.styleGuide || '',
     pov: $('studioPov').value || studioExtractedPersona?.pov || '3인칭',
@@ -1619,7 +1630,7 @@ function saveScenarioStudio() {
     localStorage.setItem(STUDIO_SCENARIO_KEY, JSON.stringify({
       storyBible: studioStoryBible, persona: studioExtractedPersona, author: $('studioAuthor').value,
       pov: $('studioPov').value, genre: $('studioGenre').value, regions: $('studioRegions').value,
-      factions: $('studioFactions').value, npcs: $('studioNpcs').value, fate: $('studioFate').value
+      factions: $('studioFactions').value, npcs: $('studioNpcs').value, fate: $('studioFate').value, rules: $('studioRules').value
     }));
   } catch {
     showToast('기억장부를 저장하지 못했습니다. 저장 공간을 확인해 주세요.');
@@ -1670,7 +1681,7 @@ const STUDIO_NOTES = ['authorDirectionNote', 'chapterCostNote', 'studioPovLockIn
 /** Labels and options that differ between a novel and a scenario. */
 function renderStudioMode() {
   const on = Boolean(studioScenario);
-  $('studioHeading').textContent = on ? '✍️ 시나리오 집필실' : '📚 NANIP 서재 — 나만의 세계관 출판 스튜디오';
+  $('studioHeading').textContent = on ? '✍️ 시나리오 집필실' : '📚 NANIP 서재';
   $('studioScenarioNote').classList.toggle('hidden', !on);
   $('deskSaveNote').textContent = on ? '쓰는 대로 저장됩니다. ‘올리기’를 누르기 전에는 사이트에 나오지 않습니다.' : '쓰는 대로 이 기기에 저장됩니다.';
   document.querySelector('[data-desk="list"]').textContent = on ? '장면 목록' : '회차 목록';
@@ -1737,6 +1748,8 @@ function openScenarioStudio(bridge, key) {
   $('studioFactions').value = kept?.factions || world.factions.join(', ');
   $('studioNpcs').value = kept?.npcs || world.npcs.map(n => `${n.name}:${n.role}:${n.faction}`).join(', ');
   $('studioFate').value = kept?.fate || world.originalFate;
+  $('studioRules').value = kept?.rules || '';
+  planNote.open();
   loadStudioCover(scenario.cover);
   resetStudioInjectSelection();
   renderStudioMode();
@@ -1827,7 +1840,9 @@ function openStudioModal(editingWorld = null) {
   $('studioPremise').value = editingWorld?.premise || '';
   $('studioFate').value = editingWorld?.originalFate || '';
   $('studioNpcs').value = editingWorld?.npcs ? editingWorld.npcs.map(n => `${n.name}:${n.role}:${n.faction || ''}`).join(', ') : '';
+  $('studioRules').value = editingWorld?.extractedPersona?.worldRules || '';
   $('studioPrologue').value = editingWorld?.prologue || '';
+  planNote.open();
 
   renderSavedPersonaVaultSelect();
   renderExtractedPersonaCard();
@@ -5135,17 +5150,20 @@ function initEvents() {
 
     if ($('autoFillFromNovel').checked) {
       const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactionNames, npcs: mergedNpcs } : localDna;
-      if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise || '';
-      if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate || '';
-      $('studioRegions').value = (dna.regions || []).join(', ');
-      $('studioFactions').value = mergedFactionNames.join(', ');
-      $('studioNpcs').value = (mergedNpcs || []).map(n => `${n.name}:${n.role || '주요 인물'}:${n.faction || '무소속'}`).join(', ');
-      if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
-      const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
-      const selectEl = $('studioGenre');
-      if ([...selectEl.options].some(o => o.value === genreOption)) {
-        selectEl.value = genreOption;
-      }
+      planNote.change(() => {
+        if (!$('studioRules').value.trim()) $('studioRules').value = studioExtractedPersona.worldRules || '';
+        if (!$('studioPremise').value.trim()) $('studioPremise').value = dna.premise || '';
+        if (!$('studioFate').value.trim()) $('studioFate').value = dna.originalFate || '';
+        $('studioRegions').value = (dna.regions || []).join(', ');
+        $('studioFactions').value = mergedFactionNames.join(', ');
+        $('studioNpcs').value = (mergedNpcs || []).map(n => `${n.name}:${n.role || '주요 인물'}:${n.faction || '무소속'}`).join(', ');
+        if (!$('studioPrologue').value.trim()) $('studioPrologue').value = raw.slice(0, 1200);
+        const genreOption = `${dna.genreTheme}|${dna.genreLabel}`;
+        const selectEl = $('studioGenre');
+        if ([...selectEl.options].some(o => o.value === genreOption)) {
+          selectEl.value = genreOption;
+        }
+      });
       showToast(aiDna ? '✨ AI 정밀 Story DNA 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
     } else {
       showToast(aiDna ? '✨ AI 정밀 문체·인물·세력 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
@@ -5183,12 +5201,14 @@ function initEvents() {
     if (studioScenario && !window.confirm('시나리오의 제목과 소개가 다른 이야기의 예시로 바뀝니다. 계속할까요?')) return;
     const p = STARTER_PLANS[planIdx % STARTER_PLANS.length];
     planIdx += 1;
-    $('studioTitle').value = p.title;
-    $('studioGenre').value = p.genre;
-    $('studioPremise').value = p.premise;
-    $('studioRegions').value = p.regions;
-    $('studioNpcs').value = p.npcs;
-    $('studioFate').value = p.fate;
+    planNote.change(() => {
+      $('studioTitle').value = p.title;
+      $('studioGenre').value = p.genre;
+      $('studioPremise').value = p.premise;
+      $('studioRegions').value = p.regions;
+      $('studioNpcs').value = p.npcs;
+      $('studioFate').value = p.fate;
+    });
     showToast(`🎲 기획 초안 《${p.title}》이 채워졌습니다!`);
   });
 
@@ -6751,6 +6771,7 @@ function initEvents() {
     );
 
     savePublishedWorld(worldObj);
+    if (!d.id) planNote.forget();
     trackToolActivity('publish', worldObj.title, worldObj.title);
     if (getCloudUser() && confirm('이 작품을 다른 사용자도 읽을 수 있도록 클라우드에 공개할까요?')) {
       publishWorldToCloud(worldObj).catch(() => showToast('공개 업로드 실패 · 이 기기에만 저장했습니다.'));

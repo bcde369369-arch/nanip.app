@@ -244,7 +244,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     : '';
   const lenSpec = (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
-세계관: ${world.title}${styleText}
+세계관: ${world.title}${styleText}${!authored && ep.worldRules ? `\n세계관 규칙(어기지 마세요): ${ep.worldRules}` : ''}
 현재 지역: ${loc.name} (${loc.desc})
 현재 시간: ${state.worldTime ? formatWorldTime(state.worldTime) : '1일차 · 심야'}
 원작 예고: ${state.currentOmen}
@@ -560,6 +560,12 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
   return res?.text ? res.text.trim() : null;
+}
+
+/** One JSON answer for prompts made elsewhere. Null when AI is turned off. */
+export async function requestAIJson({ systemPrompt, userPrompt }, settings) {
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'plan', settings });
+  return res?.text ? parseAIJson(res.text) : null;
 }
 
 export function mergeStoryMemory(prev = { summaries: [], foreshadowing: [] }, update = {}) {

@@ -4468,6 +4468,74 @@ body.editor-zen-active .studio-modal {
   margin: 0;
 }
 
+.plan-label,
+.plan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-label label {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-tools .btn {
+  flex: 0 0 auto;
+}
+
+.plan-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.plan-note {
+  margin: 0 0 14px;
+}
+
+.plan-note summary {
+  cursor: pointer;
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.plan-note.dropping {
+  outline: 2px dashed var(--gold);
+  outline-offset: 3px;
+}
+
+#planPane textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.plan-mark {
+  margin: 5px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.plan-mark.suggested {
+  color: var(--gold-bright);
+}
+
+.plan-mark:empty,
+#planPane:not(.has-note) [data-refill],
+#planPane.for-scenario [data-refill]:not([data-refill="title"], [data-refill="premise"]) {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .plan-pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
 .sc-danger {
   color: #fda4af;
   justify-self: start;
