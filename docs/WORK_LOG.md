@@ -20,11 +20,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
-- 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
+- 도구: Claude
+- 목표: AI 턴 결과의 골드·XP·체력·신뢰도·아이템·선택지 검증 (NEXT_TASK 2번)
+- 끝낸 단계: 재현. goldDelta "30"이면 120골드가 12030, "abc"면 NaN, 신뢰도 "5"면 30이 100이 된다.
+- 다음 한 단계: js/core/outcomeValidator.js를 만들고 js/app.js handleAction의 AI 경로에 연결한 뒤 테스트를 추가한다.
+- 고치는 파일: js/core/outcomeValidator.js, js/core/turnPipeline.js, js/engine.js, js/app.js, index.html, sw.js, tests/outcomeValidator.test.mjs, docs
 - 테스트 상태: 47 / 47 통과
 
 ## 인계 기록
