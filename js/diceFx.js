@@ -190,7 +190,7 @@ export function playD20RollAnimation(roll, { title = '' } = {}) {
       const modStr = roll.mod >= 0 ? `+${roll.mod}` : `${roll.mod}`;
       formulaEl.textContent =
         roll.dc !== undefined
-          ? `D20(${roll.d20}) ${modStr} = ${roll.total} · 목표 DC ${roll.dc}`
+          ? `D20(${roll.d20}) ${modStr} = ${roll.total} · ${roll.contest ? `${roll.contest.name} ${roll.dc}` : `목표 DC ${roll.dc}`}`
           : `오늘의 운명 주사위: ${roll.d20}`;
       badgeEl.textContent = roll.outcomeLabel || `D20 · ${roll.d20}`;
 

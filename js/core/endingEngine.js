@@ -1,8 +1,8 @@
 // Ending Engine: tells a scenario's writer what the endings will look like, by calculation only.
 // Everything here is deterministic, and it plays by the rules of the real turn engine.
-import { rollD20Check } from './gameBrain.js';
-import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.6.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.6.0';
+import { rollAction } from './contest.js?v=1.0.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.7.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.7.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];
@@ -282,7 +282,7 @@ export function simulatePlays(world, runs, onProgress = () => {}, seed = 2026122
     for (let t = 0; t < MAX_TURNS && !state.isEnding; t++) {
       const offered = state.choices.filter(choice => choice.path);
       const choice = (rng() < 0.6 && offered.find(c => c.path === leaning)) || pick(offered);
-      const roll = rollD20Check(state.stats, choice.stat, choice.dc, rng);
+      const roll = rollAction(plain, state, choice.text, choice, rng);
       const outcome = generateOfflineOutcome(plain, state, choice.text, choice, roll);
       state = executeTurnCommit(state, plain, { turnId: `sim-${t}`, actionText: choice.text, roll, outcome, choiceMeta: choice }).state;
       state.log = [];

@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.7.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.8.0';
 import {
   getStatMod,
   formatMod,
@@ -11,8 +11,6 @@ import {
   onLocalSaveError,
   clearWorldSave,
   createInitialState,
-  inferStatFromText,
-  rollD20Check,
   runDemoTurn,
   applyTurnResult,
   useInventoryItem,
@@ -29,7 +27,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.12.0';
+} from './engine.js?v=1.13.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +52,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.6.0';
+} from './ai.js?v=5.7.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -188,11 +186,12 @@ import {
   listScenarioVersions,
   getCloudUser
 } from './cloud.js?v=1.7.0';
-import { applyScenario } from './core/scenario.js?v=1.5.0';
-import { getStoryEpilogue } from './core/storyArc.js?v=1.6.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.4.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.6.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.7.0';
+import { applyScenario } from './core/scenario.js?v=1.6.0';
+import { getStoryEpilogue } from './core/storyArc.js?v=1.7.0';
+import { contestSummary, oddsLabel, rollAction } from './core/contest.js?v=1.0.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.5.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.7.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.8.0';
 import {
   chapterBrief,
   chapterLength,
@@ -202,7 +201,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.0.1';
+} from './core/scenarioChapters.js?v=1.0.2';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -232,7 +231,7 @@ import {
   isSfxEnabled,
   setSfxEnabled,
   playD20RollAnimation
-} from './diceFx.js?v=1.3.3';
+} from './diceFx.js?v=1.4.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -3013,8 +3012,9 @@ function renderGame() {
         <div class="dice-left">
           <div class="dice-die">${r.d20}</div>
           <div class="dice-detail">
-            <strong>🎲 ${escapeHtml(r.statName)}(${r.statKey}) D20 판정</strong>
-            <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (목표 DC ${r.dc})</span>
+            <strong>🎲 ${r.contest ? `대결 판정 · ${escapeHtml(r.contest.name)}` : `${escapeHtml(r.statName)}(${r.statKey}) D20 판정`}</strong>
+            <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (${r.contest ? `${escapeHtml(r.contest.name)} ${r.dc}` : `목표 DC ${r.dc}`})</span>
+            ${r.contest ? `<span class="dice-contest">${escapeHtml(contestSummary(r))}</span>` : ''}
           </div>
         </div>
         <span class="dice-outcome">${escapeHtml(r.outcomeLabel)}</span>
@@ -3055,29 +3055,25 @@ function renderGame() {
       btn.className = 'skill-btn';
       btn.disabled = isBusy || !canAfford;
       btn.title = `${sk.desc} (${sk.stat} 보정 +${bonus})`;
-      btn.innerHTML = `⚡ ${escapeHtml(sk.name)} Lv.${sk.level} <span class="skill-cost">${sk.stat}+${bonus} · -${sk.mpCost}</span>`;
-      btn.addEventListener('click', () => {
-        handleAction(`[스킬 발동: ${sk.name}] ${sk.desc}`, {
-          stat: sk.stat,
-          dc: sk.dc,
-          tag: sk.tag || 'fight',
-          skillId: sk.id,
-          skillBonus: bonus,
-          mpCost: sk.mpCost
-        });
-      });
+      const action = `[스킬 발동: ${sk.name}] ${sk.desc}`;
+      const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: sk.mpCost };
+      const odds = s.story ? ` · ${oddsLabel(w, s, action, meta).split(' · ').at(-1)}` : '';
+      btn.innerHTML = `⚡ ${escapeHtml(sk.name)} Lv.${sk.level} <span class="skill-cost">${sk.stat}+${bonus} · -${sk.mpCost}${odds}</span>`;
+      btn.addEventListener('click', () => handleAction(action, meta));
       skillBar.appendChild(btn);
     }
 
     const choicesBox = $('choicesList');
     choicesBox.innerHTML = '';
     s.choices.forEach((choice, idx) => {
+      // Worked out now, because wounds and trust change the odds
+      const hint = s.story && choice.stat ? [oddsLabel(w, s, choice.text, choice), choice.note || choice.hint?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') : choice.hint;
       const btn = document.createElement('button');
       btn.className = 'choice-btn';
       btn.disabled = isBusy;
       btn.innerHTML = `
         <span>${idx + 1}. ${escapeHtml(choice.text)}</span>
-        ${choice.hint ? `<span class="choice-hint">${escapeHtml(choice.hint)}</span>` : ''}
+        ${hint ? `<span class="choice-hint">${escapeHtml(hint)}</span>` : ''}
       `;
       btn.addEventListener('click', () => handleAction(choice.text, choice));
       choicesBox.appendChild(btn);
@@ -3103,11 +3099,7 @@ async function handleAction(actionText, choiceMeta = null) {
   renderGame();
 
   const turnId = `t-${currentState.turn}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const inferred = inferStatFromText(actionText);
-  const statKey = choiceMeta?.stat || inferred.stat;
-  const dc = choiceMeta?.dc || inferred.dc;
-  const extraBonus = choiceMeta?.skillBonus || 0;
-  const roll = rollD20Check(currentState.stats, statKey, dc, Math.random, extraBonus);
+  const roll = rollAction(currentWorld, currentState, actionText, choiceMeta);
   trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', `${currentWorld.title} (${roll.outcomeLabel})`, currentWorld.title);
 
   // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing

@@ -82,10 +82,11 @@ export function buildStoryChoices(world, state) {
     tag: scene.isFinale ? 'story_final' : c.isFight ? 'fight' : 'story',
     stat: c.stat,
     dc: c.dc,
-    path: c.path
+    path: c.path,
+    note: [STORY_PATHS[c.path].label, teaches(c) ? '새 기술' : ''].filter(Boolean).join(' · ')
   }));
   if (!scene.isFinale) {
-    choices.push({ text: '주변을 살펴 쓸 만한 물건과 단서를 찾는다.', hint: '감각(SNS) DC 12 · 탐색', tag: 'explore', stat: 'SNS', dc: 12 });
+    choices.push({ text: '주변을 살펴 쓸 만한 물건과 단서를 찾는다.', hint: '감각(SNS) DC 12 · 탐색', note: '탐색', tag: 'explore', stat: 'SNS', dc: 12 });
   }
   return choices;
 }

@@ -1,4 +1,5 @@
 // Quest & Faction & Tactical Combat Brain
+import { marginOf } from './contest.js?v=1.0.0';
 
 export function createInitialFactions(world) {
   if (Array.isArray(world.factions) && world.factions.length > 0) {
@@ -57,7 +58,25 @@ export function updateFactionReputation(state, localNpcs, isSuccess) {
   return changes;
 }
 
+// How far apart the two sides were changes what a fight costs
+const MARGIN_NOTES = {
+  won: { crushed: '상대를 압도했다. 상처 하나 입지 않았다.', narrow: '아슬아슬하게 이겼다. 서로 상처를 입었다.' },
+  lost: { crushed: '힘의 차이가 컸다. 크게 다쳤다.', narrow: '한 끗이 모자랐다. 큰 상처는 피했다.' }
+};
+
 export function resolveTacticalCombat(roll, locDanger = 2) {
+  const result = resolveByOutcome(roll, locDanger);
+  if (!roll.contest || roll.outcome.startsWith('crit')) return result;
+  const won = roll.outcome === 'success';
+  const margin = marginOf(roll);
+  if (margin === 'clear') return result;
+  const hpDelta = won
+    ? (margin === 'crushed' ? 0 : result.hpDelta - 3)
+    : (margin === 'crushed' ? result.hpDelta - 6 : Math.ceil(result.hpDelta / 2));
+  return { ...result, hpDelta, note: MARGIN_NOTES[won ? 'won' : 'lost'][margin] };
+}
+
+function resolveByOutcome(roll, locDanger) {
   if (roll.outcome === 'crit_success') {
     return { hpDelta: 0, bonusXp: 25, bonusGold: 30, note: '치명타 일격! 적의 방어를 완벽히 뚫었다.' };
   }

@@ -6,7 +6,7 @@ export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
 export const SCENARIO_LIMITS = {
   acts: 12, scenes: 60, choices: [2, 4], dc: [8, 20],
-  title: 60, choiceText: 120, premise: 400, text: 12000, fate: 600, extraEndings: 12, links: 40
+  title: 60, choiceText: 120, premise: 400, text: 12000, fate: 600, extraEndings: 12, links: 40, npcStat: [1, 30]
 };
 const FATE_NAMES = { good: '좋은 쪽', middle: '그대로', bad: '나쁜 쪽' };
 const AWAKEN_SCENES = 3; // Angel and demon endings open after three choices on that path
@@ -19,28 +19,32 @@ export function fillOpening(text, playerName, cls) {
 
 export function extractScenario(world) {
   const { acts, finale, endings, deathTitle, fates, city, trueEnding, links = [], extraEndings = [], endingSerial = 0 } = world.story;
-  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, cover: world.cover || null, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial });
+  return structuredClone({ title: world.title, premise: world.premise, opening: world.openingText, cover: world.cover || null, acts, finale, endings, deathTitle, fates, city, trueEnding, links, extraEndings, endingSerial, npcStats: Object.fromEntries(world.npcs.filter(n => n.stats).map(n => [n.id, n.stats])) });
 }
 
 const isObject = value => Boolean(value) && typeof value === 'object';
 const choicesOf = acts => acts.flatMap(act => (Array.isArray(act?.scenes) ? act.scenes : []).flatMap(scene =>
   (Array.isArray(scene?.choices) ? scene.choices : []).filter(isObject).map(choice => ({ scene, choice }))));
 
-/** Scenarios written before choices taught skills get the world's own, matched by scene or by text. */
-function addMissingSkills(scenario, world) {
-  if (!Array.isArray(scenario?.acts) || choicesOf(scenario.acts).some(({ choice }) => choice.skill !== undefined)) return scenario;
-  const known = choicesOf(world.story.acts).filter(({ choice }) => choice.skill);
+/** Scenarios written before a choice could teach a skill, or be against somebody, get the world's own, matched by scene or by text. */
+function addMissing(field, scenario, world) {
+  if (!Array.isArray(scenario?.acts) || choicesOf(scenario.acts).some(({ choice }) => choice[field] !== undefined)) return scenario;
+  const known = choicesOf(world.story.acts).filter(({ choice }) => choice[field]);
   const filled = structuredClone(scenario);
   for (const { scene, choice } of choicesOf(filled.acts)) {
-    choice.skill = known.find(k => k.choice.path === choice.path
-      && (k.scene.title === scene.title || k.choice.text === choice.text || k.choice.win === choice.win))?.choice.skill || null;
+    const match = known.find(k => k.choice.path === choice.path
+      && (k.scene.title === scene.title || k.choice.text === choice.text || k.choice.win === choice.win))?.choice;
+    const fits = match && (field !== 'foe' || (Array.isArray(scene.npcs) && scene.npcs.includes(match.foe)));
+    choice[field] = fits ? match[field] : null;
+    // A difficulty against somebody only describes the situation, so the old number no longer says the same
+    if (fits && field === 'foe') choice.dc = match.dc;
   }
   return filled;
 }
 
 /** Scenarios written before characters had fates get the world's own, matched by choice so edited scenes keep theirs. */
 export function addMissingFates(original, world) {
-  const given = addMissingSkills(original, world);
+  const given = addMissing('foe', addMissing('skill', original, world), world);
   // Written before texts about two characters existed
   const scenario = given && !given.links ? { ...given, links: structuredClone(world.story.links || []) } : given;
   if (!scenario || scenario.fates || !Array.isArray(scenario.acts)) return scenario;
@@ -55,9 +59,10 @@ export function addMissingFates(original, world) {
 /** The same world, telling the given scenario. */
 export function applyScenario(world, given) {
   const scenario = addMissingFates(given, world);
-  const { title, premise, opening, cover = null, acts, finale, endings, deathTitle, fates, city, links, trueEnding = world.story.trueEnding, extraEndings = [], endingSerial = 0 } = scenario;
+  const { title, premise, opening, cover = null, acts, finale, endings, deathTitle, fates, city, links, trueEnding = world.story.trueEnding, extraEndings = [], endingSerial = 0, npcStats = {} } = scenario;
   return {
     ...world,
+    npcs: world.npcs.map(npc => (npcStats[npc.id] ? { ...npc, stats: npcStats[npc.id] } : npc)),
     title,
     premise,
     cover,
@@ -70,7 +75,7 @@ export function applyScenario(world, given) {
 
 /**
  * Keeps only known fields and lists what must be fixed before publishing.
- * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale', 'endings', 'extras', 'fates' or 'links'.
+ * `at` names the place to fix: 'intro', 'act:0', 'scene:0:1', 'finale', 'endings', 'extras', 'fates', 'cast' or 'links'.
  */
 export function checkScenario(given, world) {
   const input = addMissingFates(given, world);
@@ -109,6 +114,13 @@ export function checkScenario(given, world) {
     return { npc: raw.npc, to: raw.to };
   };
 
+  const foeOf = (id, scene, at, label) => {
+    if (!id) return null;
+    if (npcs.has(id) && list(scene?.npcs).includes(id)) return id;
+    fail(at, `${label} 선택지에서 겨루는 상대가 이 장면에 나오지 않습니다. 상대를 다시 고르거나 등장인물에 넣어 주세요.`);
+    return null;
+  };
+
   const scenario = {
     title: text(input?.title, T, 'intro', '작품 제목'),
     premise: text(input?.premise, SCENARIO_LIMITS.premise, 'intro', '작품 소개'),
@@ -142,7 +154,7 @@ export function checkScenario(given, world) {
           choices: choices.map((raw, i) => {
             const c = choice(raw, here, `${i + 1}번 선택지`);
             const name = PATH_NAMES[c.path] || `${i + 1}번 선택지`;
-            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null };
+            return { ...c, win: text(raw?.win, LONG, here, `${name} 성공 글`), lose: text(raw?.lose, LONG, here, `${name} 실패 글`), isFight: raw?.isFight === true, fate: fateOf(raw?.fate, here, name), skill: STORY_SKILLS.some(k => k.id === raw?.skill) ? raw.skill : null, foe: foeOf(raw?.foe, scene, here, name) };
           })
         };
       })
@@ -187,6 +199,13 @@ export function checkScenario(given, world) {
     if (who.length !== 2 || who[0].npc === who[1].npc) fail('links', `${name}: 서로 다른 두 인물을 골라 주세요.`);
     return { who, text: text(raw?.text, SCENARIO_LIMITS.fate, 'links', name) };
   });
+
+  const [minStat, maxStat] = SCENARIO_LIMITS.npcStat;
+  scenario.npcStats = Object.fromEntries(world.npcs.filter(n => n.stats).map(npc => [npc.id, Object.fromEntries(SCENARIO_STATS.map(key => {
+    const value = input?.npcStats ? input.npcStats[npc.id]?.[key] : npc.stats[key];
+    if (!Number.isInteger(value) || value < minStat || value > maxStat) fail('cast', `${npc.name}의 능력치는 ${minStat}~${maxStat} 사이 숫자여야 합니다.`);
+    return [key, value];
+  }))]));
 
   const gauge = (value, name) => {
     if (value === null || value === undefined) return null;

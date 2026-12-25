@@ -1,9 +1,11 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.5.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.6.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.4.0';
-import { STAT_DEFS } from './worlds.js?v=5.7.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.6.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.7.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.5.0';
+import { STAT_DEFS } from './worlds.js?v=5.8.0';
+import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.0.0';
+import { getStatMod } from './core/gameBrain.js';
 import { STORY_SKILLS } from './core/skillBrain.js?v=1.1.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v1';
@@ -32,7 +34,7 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
  */
 export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, onWrite, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
-  const load = scenario => structuredClone({ extraEndings: [], endingSerial: 0, ...addMissingFates(scenario, world) });
+  const load = scenario => structuredClone({ extraEndings: [], endingSerial: 0, npcStats: Object.fromEntries(world.npcs.filter(n => n.stats).map(n => [n.id, n.stats])), ...addMissingFates(scenario, world) });
   const cast = supportingCast(world);
   const readDraft = () => {
     try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
@@ -107,7 +109,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a, s] = at.split(':');
     if (kind === 'scene') return `${Number(a) + 1}막 ${Number(s) + 1}장면`;
     if (kind === 'act') return `${Number(a) + 1}막`;
-    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', extras: '추가 결말', links: '이어지는 뒷이야기', fates: '뒷이야기', engine: '결말 엔진' }[kind];
+    return { intro: '작품 소개', finale: '마지막 막', endings: '결말', extras: '추가 결말', links: '이어지는 뒷이야기', fates: '뒷이야기', cast: '등장인물 능력치', engine: '결말 엔진' }[kind];
   }
 
   function select(at) {
@@ -130,6 +132,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       item('finale', `${doc.acts.length + 1}막 · ${doc.finale.title || '제목 없음'} (마지막)`, 'sc-act'),
       item('endings', '결말', 'sc-act'),
       item('extras', `추가 결말 ${doc.extraEndings.length}개`, 'sc-act'),
+      item('cast', '등장인물 능력치', 'sc-act'),
       item('fates', '인물과 서울의 뒷이야기', 'sc-act'),
       item('links', `이어지는 뒷이야기 ${doc.links.length}개`, 'sc-act'),
       item('engine', '결말 엔진', 'sc-act'),
@@ -189,7 +192,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const [kind, a] = at.split(':');
     return {
       intro: 'opening', act: `scene:${a}:0`, endings: 'ending:gatekeeper', links: 'link:0',
-      extras: `extra:${doc.extraEndings[0]?.no}`, fates: `fate:${cast[0].id}:good`
+      extras: `extra:${doc.extraEndings[0]?.no}`, fates: `fate:${cast[0].id}:good`, cast: 'opening'
     }[kind] || at;
   }
 
@@ -199,13 +202,30 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       el('fieldset', { className: 'sc-npcs' }, el('legend', {}, '등장인물'),
         ...world.npcs.map(npc => el('label', {}, el('input', {
           type: 'checkbox', checked: scene.npcs.includes(npc.id),
-          onchange: e => { scene.npcs = e.target.checked ? [...scene.npcs, npc.id] : scene.npcs.filter(id => id !== npc.id); touch(); }
+          onchange: e => { scene.npcs = e.target.checked ? [...scene.npcs, npc.id] : scene.npcs.filter(id => id !== npc.id); touch(); renderForm(); }
         }), npc.name)))
     ];
   }
 
-  function choiceFields(choice, { fixedPath = false, onRemove = null, at = '' } = {}) {
-    return el('fieldset', { className: 'sc-choice' },
+  /** How likely the choice is for the five fathers as they begin. */
+  function oddsText(choice) {
+    if (!SCENARIO_STATS.includes(choice.stat) || !Number.isInteger(choice.dc)) return '';
+    const answer = ANSWERED_BY[choice.stat];
+    const theirs = choice.foe ? doc.npcStats[choice.foe]?.[answer] : null;
+    if (choice.foe && !Number.isInteger(theirs)) return '';
+    const chances = world.origins.flatMap(o => o.classes).map(cls => {
+      const mine = getStatMod(cls.stats[choice.stat]);
+      return Math.round(100 * (choice.foe ? successChance(mine + NORMAL_DC - choice.dc, EVEN + getStatMod(theirs)) : successChance(mine, choice.dc)));
+    });
+    const range = `처음 능력치라면 성공 ${Math.min(...chances)}~${Math.max(...chances)}%`;
+    return choice.foe
+      ? `상대의 ${STAT_OPTIONS.find(([key]) => key === answer)[1]} 능력치는 ${theirs}입니다. 난이도 ${NORMAL_DC}이 보통이고, 낮추면 주인공에게 유리합니다. ${range}`
+      : range;
+  }
+
+  function choiceFields(choice, { fixedPath = false, onRemove = null, at = '', scene = null } = {}) {
+    const refresh = e => { const odds = e.currentTarget.querySelector('.sc-odds'); if (odds) odds.textContent = oddsText(choice); };
+    return el('fieldset', { className: 'sc-choice', oninput: refresh, onchange: refresh },
       el('legend', {}, fixedPath ? STORY_PATHS[choice.path].label : '선택지'),
       field('선택지 문장', bind(choice, 'text')),
       el('div', { className: 'sc-row' },
@@ -213,6 +233,10 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         field('능력치', choose(choice, 'stat', STAT_OPTIONS)),
         field('난이도', el('input', { type: 'number', min: 8, max: 20, value: choice.dc, oninput: e => { choice.dc = e.target.valueAsNumber; touch(); } }))),
       ...(fixedPath ? [] : [
+        field('겨루는 상대', el('select', { onchange: e => { choice.foe = e.target.value || null; touch(); } },
+          ...[['', '없음 (난이도로 판정)'], ...world.npcs.filter(n => scene.npcs.includes(n.id) || n.id === choice.foe).map(n => [n.id, n.name])]
+            .map(([value, label]) => el('option', { value, selected: value === (choice.foe || '') }, label)))),
+        el('p', { className: 'field-help sc-odds' }, oddsText(choice)),
         prose('성공했을 때', choice, 'win', 4, `win:${at}`),
         prose('실패했을 때', choice, 'lose', 4, `lose:${at}`),
         el('label', { className: 'sc-check' }, el('input', { type: 'checkbox', checked: choice.isFight, onchange: e => { choice.isFight = e.target.checked; touch(); } }), '전투 (체력을 잃을 수 있음)'),
@@ -339,7 +363,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
           field('장면 제목', bind(scene, 'title', { renames: true })),
           prose('장면 글', scene, 'text', 7, `scene:${a}:${s}`),
           ...placeFields(scene),
-          ...scene.choices.map((c, i) => choiceFields(c, { at: `${a}:${s}:${i}`, onRemove: () => { scene.choices.splice(i, 1); touch(); renderForm(); } })),
+          ...scene.choices.map((c, i) => choiceFields(c, { scene, at: `${a}:${s}:${i}`, onRemove: () => { scene.choices.splice(i, 1); touch(); renderForm(); } })),
           scene.choices.length < PATH_OPTIONS.length ? button('+ 선택지 추가', () => { scene.choices.push(newChoice(scene)); touch(); renderForm(); }) : ''
         ];
       },
@@ -370,6 +394,17 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
         el('p', { className: 'field-help' }, '조건을 정해 큰 결말을 더 만듭니다. 마지막 선택 뒤에 위에서부터 조건을 확인해 처음 맞는 결말이 나옵니다. 맞는 것이 없으면 기본 결말이 나옵니다. 비워 둔 조건은 따지지 않습니다.'),
         ...doc.extraEndings.map(extraFields),
         doc.extraEndings.length < SCENARIO_LIMITS.extraEndings ? button('+ 새 결말', addExtraEnding) : ''
+      ],
+      cast: () => [
+        el('h3', {}, '등장인물 능력치'),
+        el('p', { className: 'field-help' }, '선택지에 ‘겨루는 상대’가 있으면 주인공과 상대의 능력치 차이로 성공 확률이 정해집니다. 서로 같으면 50%이고, 2 차이마다 5%씩 달라집니다. 주인공은 9~17로 시작합니다.'),
+        ...world.npcs.filter(n => doc.npcStats[n.id]).map(npc => el('fieldset', { className: 'sc-choice sc-stats' },
+          el('legend', {}, npc.name),
+          el('div', { className: 'sc-row' }, ...STAT_OPTIONS.map(([key, label]) => field(label, el('input', {
+            type: 'number', min: 1, max: 30, value: doc.npcStats[npc.id][key],
+            oninput: e => { doc.npcStats[npc.id][key] = e.target.valueAsNumber; touch(); }
+          })))))),
+        el('p', { className: 'field-help' }, '싸움(무력, 내구)은 상대의 무력과, 이능은 이능과 겨룹니다. 몰래 움직이거나 설득하면 상대의 감각과, 속마음을 살피면 상대의 영향력과 겨룹니다.')
       ],
       fates: () => [
         el('h3', {}, '인물과 서울의 뒷이야기'),
@@ -433,7 +468,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.4.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.5.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);
@@ -588,7 +623,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   function newChoice(scene) {
     const used = scene.choices.map(c => c.path);
     const path = PATH_OPTIONS.map(([id]) => id).find(id => !used.includes(id));
-    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false, fate: null, skill: null };
+    return { path, stat: STORY_PATHS[path].stat, dc: 13, text: '', win: '', lose: '', isFight: false, fate: null, skill: null, foe: null };
   }
   function newScene(like) {
     const scene = { loc: like?.loc || world.locations[0].id, npcs: [], title: '', text: '', choices: [] };

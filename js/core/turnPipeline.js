@@ -19,6 +19,7 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
+import { marginOf } from './contest.js?v=1.0.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
 import {
@@ -27,7 +28,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.0.0';
+} from './questBrain.js?v=2.1.0';
 import {
   createStoryState,
   placeInScene,
@@ -39,7 +40,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.6.0';
+} from './storyArc.js?v=1.7.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -106,7 +107,7 @@ export function createCampaignState(world, playerName, cls, customStats) {
 
 /** Starts the story at a scene. Used for a new game, and by the editor to try out a later scene. */
 export function openStoryScene(state, world, sceneIndex) {
-  state.story = { ...createStoryState(), learnsSkills: true, scene: sceneIndex };
+  state.story = { ...createStoryState(), learnsSkills: true, contests: true, scene: sceneIndex };
   state.skills = [];
   learnSkillsBefore(state, world, sceneIndex);
   const scene = getScene(world, state.story);
@@ -234,7 +235,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const isCombat = tag === 'fight' || (choiceMeta?.skillId && tag !== 'story');
   const combat = isCombat ? resolveTacticalCombat(roll, loc.danger) : null;
 
-  const hpDelta = combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : -10;
+  const hpDelta = combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : roll?.contest && marginOf(roll) === 'narrow' ? -5 : -10;
   const mpDelta = choiceMeta?.mpCost ? -choiceMeta.mpCost : tag === 'magic' ? -14 : -5;
   const xpGain = (isCritSuccess ? 55 : isSuccess ? 35 : 15) + (combat?.bonusXp || 0);
   const goldDelta = (isCritSuccess ? 45 : isSuccess ? 20 : 5) + (combat?.bonusGold || 0);

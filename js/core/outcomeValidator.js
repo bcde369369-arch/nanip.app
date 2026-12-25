@@ -5,7 +5,7 @@ import { STAT_DEFS } from '../worlds.js';
 import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.6.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.7.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],
@@ -76,6 +76,8 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
   for (const [field, limits] of Object.entries(AI_OUTCOME_LIMITS)) {
     outcome[field] = inRange(raw[field], limits) ? raw[field] : clamp(engine[field], ...limits);
   }
+  // What a contest costs follows from the two abilities, not from the AI
+  if (roll?.contest) outcome.hpDelta = engine.hpDelta;
   // A skill always costs what its button shows
   if (choiceMeta?.mpCost) outcome.mpDelta = -choiceMeta.mpCost;
 

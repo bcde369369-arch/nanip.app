@@ -1,0 +1,104 @@
+// Contest: an action against somebody is weighed against that character's own ability.
+// The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
+import { STAT_DEFS } from '../worlds.js';
+import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
+import { getScene } from './storyArc.js?v=1.7.0';
+
+/** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
+export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
+export const EVEN = 11; // Equal abilities succeed on 11 to 20, half of the time
+export const NORMAL_DC = 13; // The writer's difficulty for an ordinary situation; every point away from it tips the scale by one
+const FREE_WORDS = new Set(['INF', 'SNS']); // Acts on which being trusted helps
+
+const statName = key => STAT_DEFS.find(s => s.key === key).name;
+
+/** Share of dice that succeed. 1 always fails and 20 always succeeds. */
+export const successChance = (bonus, dc) => Math.min(19, Math.max(1, 21 - (dc - bonus))) / 20;
+
+/** Who this action is against, and how favourable the writer made it. Null when nobody stands in the way. */
+function findFoe(world, state, meta, actionText) {
+  // Games begun before contests existed keep their fixed difficulties
+  if (!world.story || !state.story?.contests || meta?.tag === 'explore') return null;
+  const scene = getScene(world, state.story);
+  if (scene.isFinale) return null;
+  const known = id => world.npcs.find(n => n.id === id && n.stats);
+  if (meta?.skillId) {
+    const against = scene.choices.find(c => c.foe && c.path === meta.path) || (meta.tag === 'fight' && scene.choices.find(c => c.foe && c.isFight));
+    return against ? { npc: known(against.foe), dc: NORMAL_DC } : null;
+  }
+  if (meta?.path) {
+    const choice = scene.choices.find(c => c.path === meta.path);
+    return choice?.foe ? { npc: known(choice.foe), dc: choice.dc } : null;
+  }
+  const named = scene.npcs.map(known).find(npc => npc && (actionText || '').includes(npc.name));
+  return named ? { npc: named, dc: NORMAL_DC } : null;
+}
+
+/**
+ * Everything that decides a roll, before it is rolled:
+ * { stat, dc, bonus, chance, contest }. contest is null, or { npcId, name, stat, theirs, mine, reasons: [{ label, by }] }.
+ */
+export function weighAction(world, state, actionText, meta) {
+  const inferred = inferStatFromText(actionText || '');
+  const stat = meta?.stat || inferred.stat;
+  const mine = state.stats?.[stat] ?? 10;
+  const skillBonus = meta?.skillBonus || 0;
+  const foe = findFoe(world, state, meta, actionText);
+  if (!foe?.npc) {
+    const dc = meta?.dc || inferred.dc;
+    return { stat, dc, bonus: skillBonus, chance: successChance(getStatMod(mine) + skillBonus, dc), contest: null };
+  }
+
+  const reasons = [];
+  const add = (label, by) => { if (by) reasons.push({ label, by }); };
+  add('기술', skillBonus);
+  add(foe.dc < NORMAL_DC ? '유리한 상황' : '불리한 상황', NORMAL_DC - foe.dc);
+  const trust = state.npcs?.find(n => n.id === foe.npc.id)?.trust ?? foe.npc.trust;
+  if (FREE_WORDS.has(stat)) add('쌓인 신뢰', trust >= 75 ? 2 : trust >= 50 ? 1 : 0);
+  const health = state.hp / (state.maxHp || 100);
+  add('부상', health < 0.25 ? -2 : health < 0.5 ? -1 : 0);
+  add('두 번째 시도', state.story.tries > 0 ? 1 : 0);
+
+  const answer = ANSWERED_BY[stat];
+  const theirs = foe.npc.stats[answer];
+  const bonus = reasons.reduce((sum, r) => sum + r.by, 0);
+  const dc = EVEN + getStatMod(theirs);
+  return { stat, dc, bonus, chance: successChance(getStatMod(mine) + bonus, dc), contest: { npcId: foe.npc.id, name: foe.npc.name, stat: answer, theirs, mine, reasons } };
+}
+
+/** Rolls for an action. The result is an ordinary D20 roll, with `contest` added when it was against somebody. */
+export function rollAction(world, state, actionText, meta, rng = Math.random) {
+  const { stat, dc, bonus, chance, contest } = weighAction(world, state, actionText, meta);
+  const roll = rollD20Check(state.stats, stat, dc, rng, bonus);
+  return contest ? { ...roll, contest: { ...contest, chance, margin: roll.total - roll.dc } } : roll;
+}
+
+/** 'crushed', 'narrow' or 'clear': how far apart the two sides ended up. */
+export function marginOf(roll) {
+  const { margin } = roll.contest;
+  if (roll.outcome.startsWith('crit')) return 'clear';
+  return Math.abs(margin) >= 7 ? 'crushed' : margin >= -2 && margin <= 1 ? 'narrow' : 'clear';
+}
+
+/** One line for a button: who it is against and how likely it is to work. */
+export function oddsLabel(world, state, actionText, meta) {
+  const { stat, dc, chance, contest } = weighAction(world, state, actionText, meta);
+  const percent = `성공 ${Math.round(chance * 100)}%`;
+  if (!contest) return `${statName(stat)}(${stat}) DC ${dc} · ${percent}`;
+  const both = contest.stat === stat ? `${statName(stat)} 대결` : `${statName(stat)} 대 ${statName(contest.stat)}`;
+  return `${contest.name} · ${both} · ${percent}`;
+}
+
+/** What decided a contest, for the record of the roll. */
+export function contestSummary({ contest, statName: mineName }) {
+  const parts = [`나 ${mineName} ${contest.mine}`, `${contest.name} ${statName(contest.stat)} ${contest.theirs}`];
+  return [parts.join(' 대 '), ...contest.reasons.map(r => `${r.label} ${r.by > 0 ? '+' : ''}${r.by}`)].join(' · ');
+}
+
+/** Tells the AI how the contest went, so the text fits the distance between the two. */
+export function contestDirective(roll) {
+  if (!roll?.contest) return '';
+  const won = roll.outcome.includes('success');
+  const how = { crushed: won ? '압도적으로 이겼다' : '크게 밀렸다', narrow: won ? '아슬아슬하게 이겼다' : '아깝게 졌다', clear: won ? '이겼다' : '졌다' }[marginOf(roll)];
+  return `대결 상대는 ${roll.contest.name}이다. ${contestSummary(roll)}. 주인공이 ${how}. 이 차이가 느껴지게 쓰되 숫자는 본문에 쓰지 마라.`;
+}

@@ -1,7 +1,7 @@
 // Ending Tuner: finds the smallest change of difficulties and needed gauges that brings an ending to the wanted share of games.
-import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.5.0';
-import { ENDING_PATHS, allEndings } from './storyArc.js?v=1.6.0';
-import { simulatePlays } from './endingEngine.js?v=1.4.0';
+import { SCENARIO_LIMITS, SCENARIO_PATHS, applyScenario } from './scenario.js?v=1.6.0';
+import { ENDING_PATHS, allEndings } from './storyArc.js?v=1.7.0';
+import { simulatePlays } from './endingEngine.js?v=1.5.0';
 
 const TRIAL = 3; // How far a group is moved to see whether it matters
 const STRONGEST = 8;
