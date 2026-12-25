@@ -4676,8 +4676,9 @@ function initEvents() {
   $('viewerToStudioBtn').addEventListener('click', sendViewerBookToStudio);
 
   // 5-Step Library Studio Modal Events
+  // Right after a deployment the previous HTML can still be served with this code, so new buttons may be missing
   for (const id of ['studioBtn', 'heroStudioBtn', 'openStudioBtn', 'adminStudioBtn']) {
-    $(id).addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
+    $(id)?.addEventListener('click', () => { trackToolActivity('studio', '서재 열기'); openStudioModal(); });
   }
   $('closeStudioModal').addEventListener('click', closeStudio);
 
@@ -6563,7 +6564,7 @@ function initEvents() {
     }
   };
   $('importCodeBtn').addEventListener('click', importWorldCode);
-  $('adminImportCodeBtn').addEventListener('click', importWorldCode);
+  $('adminImportCodeBtn')?.addEventListener('click', importWorldCode);
   $('endingRestartBtn').addEventListener('click', () => {
     clearWorldSave(currentWorld.id);
     openEntryModal(currentWorld);
