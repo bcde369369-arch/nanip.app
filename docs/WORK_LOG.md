@@ -45,7 +45,7 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 - 끝낸 일: js/core/outcomeValidator.js를 추가했다. AI 턴 결과는 validateAIOutcome을 거친 뒤에만 executeTurnCommit에 전달한다.
 - 남은 일: docs/NEXT_TASK.md 참조.
 - 테스트: 58 / 58 통과. 로컬 브라우저에서 모의 AI 응답으로 한 턴을 진행했다.
-- 주의할 점: 실제 AI 호출은 확인하지 않았다. AI가 보내는 수치 범위를 바꾸려면 js/ai.js 프롬프트와 AI_OUTCOME_LIMITS를 함께 고친다. AI의 isEnding: true는 여전히 어느 턴에서나 결말을 낼 수 있다.
+- 주의할 점: 실제 AI 호출은 확인하지 않았다. AI가 보내는 수치 범위를 바꾸려면 js/ai.js 프롬프트와 AI_OUTCOME_LIMITS를 함께 고친다. AI의 isEnding: true는 어느 턴에서나 결말을 낼 수 있다. 사용자가 이대로 유지하기로 결정했으므로 바꾸지 않는다.
 
 ### 2026-12-25 · Claude → 다음 도구
 - 브랜치: develop (de39d7a에서 시작)
