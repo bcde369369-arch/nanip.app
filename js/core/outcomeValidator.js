@@ -5,7 +5,8 @@ import { STAT_DEFS } from '../worlds.js';
 import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.9.0';
+import { stripGameNotes } from './plainProse.js?v=1.0.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.10.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],
@@ -68,7 +69,8 @@ function validateChoices(proposed) {
 
 /** Returns an outcome safe to commit, or null when the AI gave no usable narrative. */
 export function validateAIOutcome(world, state, actionText, choiceMeta, roll, raw) {
-  const narrative = cleanText(raw?.narrative);
+  const text = cleanText(raw?.narrative);
+  const narrative = world.story ? stripGameNotes(text) : text;
   if (!narrative) return null;
 
   const engine = generateOfflineOutcome(world, state, actionText, choiceMeta, roll);
@@ -77,7 +79,8 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
     outcome[field] = inRange(raw[field], limits) ? raw[field] : clamp(engine[field], ...limits);
   }
   // What a contest costs follows from the two abilities, not from the AI
-  if (roll?.contest) outcome.hpDelta = engine.hpDelta;
+  // In an authored story nothing does, or a success would hurt and a finishing move would cost its price twice
+  if (roll?.contest || world.story) outcome.hpDelta = engine.hpDelta;
   // A skill always costs what its button shows
   if (choiceMeta?.mpCost) outcome.mpDelta = -choiceMeta.mpCost;
 

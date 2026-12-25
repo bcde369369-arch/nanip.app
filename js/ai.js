@@ -2,9 +2,10 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { buildStoryDirective } from './core/storyArc.js?v=1.8.0';
-import { contestDirective } from './core/contest.js?v=1.1.0';
-import { duelDirective } from './core/duel.js?v=1.0.0';
+import { contestDirective } from './core/contest.js?v=1.2.0';
+import { duelDirective } from './core/duel.js?v=1.1.0';
 import { priceDirective } from './core/closeCall.js?v=1.0.0';
+import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.0.0';
 import { reelDirective } from './core/fateReels.js?v=1.0.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
@@ -206,7 +207,8 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     : buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
   const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);
-  const oppStages = localNpcs.map(n => Number(n.powerStage) || 0).filter(Boolean);
+  const authored = Boolean(world.story && state.story);
+  const oppStages = authored ? [] : localNpcs.map(n => Number(n.powerStage) || 0).filter(Boolean);
   const combatChoreoRule = buildCombatChoreographyDirective(playerStage, oppStages);
   const statText = Object.entries(state.stats || {}).map(([k, v]) => `${k}:${v}`).join(', ');
   const topMems = retrieveRelevantMemories(state.memories || [], {
@@ -215,8 +217,8 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     currentTurn: state.turn,
     topK: 5
   });
-  const memoryText = topMems.map(m => `- ${m.summary}`).join('\n') || '- 아직 기록된 장기 기억 없음';
-  const diceText = roll
+  const memoryText = topMems.map(m => `- ${authored ? m.summary.replace(/^\[T\d+\]\s*|\s*→[^→]*$/g, '') : m.summary}`).join('\n') || '- 아직 기록된 장기 기억 없음';
+  const diceText = authored ? resultInWords(roll) : roll
     ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
     : '판정 없음';
   const ep = world.extractedPersona || {};
@@ -235,22 +237,22 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
 현재 지역: ${loc.name} (${loc.desc})
 현재 시간: ${state.worldTime ? formatWorldTime(state.worldTime) : '1일차 · 심야'}
 원작 예고: ${state.currentOmen}
-플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 경지: ${playerRealmInfo.badge} / 골드 ${state.gold || 0}G)
+${authored ? `주인공: ${state.playerName} (지난 삶: ${state.roleName}). 몸 상태: ${conditionInWords(state)}` : `플레이어: ${state.playerName} (기원: ${state.originName || '이방인'} / 직업: ${state.roleName} / Lv.${state.level || 1} / 경지: ${playerRealmInfo.badge} / 골드 ${state.gold || 0}G)
 통합 6대 능력치: ${statText}
-현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%
+현재 상태: 턴 ${state.turn}, 체력 ${state.hp}/${state.maxHp || 100}, ${world.mpLabel} ${state.mp}/${state.maxMp || 100}, 원작 이탈률 ${state.divergence}%`}
 현장 NPC: ${npcText}${npcVoiceRule}${destinyRule}${combatChoreoRule}
 절대 재등장 금지(사망 NPC): ${deadNpcs.join(', ') || '없음'}
 관련 장기 기억(Memory Brain):
 ${memoryText}
 소지품: ${state.inventory.join(', ') || '없음'}
-이번 턴 D20 주사위 판정 결과 (절대 변경 불가):
+${authored ? '이번 행동의 결과 (절대 변경 불가):' : '이번 턴 D20 주사위 판정 결과 (절대 변경 불가):'}
 ${diceText}
 
 규칙:
-1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
+${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
 2. [⚔️ 판정 결과 4단 고밀도 연출 규칙 (요약 금지)]:
    - (1단계) 행동·기술·기운이 격돌하는 찰나의 보법, 타격감, 통증, 주변 환경의 변화를 오감(Show, Don't Tell)으로 생생하게 묘사하세요.
-   - (2단계) 주사위가 '대성공/성공'이면 압도적 돌파와 전리품/판도 변화를, '실패/대실패'면 실질적인 역풍·부상·적의 구체적 반격 모션을 영화처럼 펼쳐내세요.
+   - (2단계) ${authored ? '결과가' : '주사위가'} '대성공/성공'이면 압도적 돌파와 전리품/판도 변화를, '실패/대실패'면 실질적인 역풍·부상·적의 구체적 반격 모션을 영화처럼 펼쳐내세요.
    - (3단계) 현장 NPC들이 각자의 고유 말투와 감정을 살려 최소 3~5회 이상 대사 티키타카를 주고받게 하세요.
    - (4단계) 마지막 문단은 다음 선택을 누르지 않고는 못 배길 강렬한 위기·반전·절단신공으로 마무리하세요.
 3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
@@ -279,7 +281,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const historySummary = state.log
     .filter(e => e.type === 'player' || e.type === 'narrator')
     .slice(-6)
-    .map(entry => `${entry.type === 'player' ? '플레이어' : '서사'}: ${entry.text}`)
+    .map(entry => `${entry.type === 'player' ? '플레이어' : '서사'}: ${world.story ? stripGameNotes(entry.text) : entry.text}`)
     .join('\n');
 
   const narrativeLength = options.narrativeLength || 'novel';

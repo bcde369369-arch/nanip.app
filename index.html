@@ -385,7 +385,7 @@
     <nav id="mobileGameTabs" class="mobile-game-tabs" aria-label="모바일 게임 화면 전환">
       <button type="button" class="mgtab active" data-gtab="story">📖 스토리</button>
       <button type="button" class="mgtab" data-gtab="status">⚔️ 상태·운명</button>
-      <button type="button" class="mgtab" data-gtab="npc10k">🌐 10K NPC</button>
+      <button type="button" class="mgtab open-world-only" data-gtab="npc10k">🌐 10K NPC</button>
     </nav>
     <aside class="sidebar">
       <div class="panel divergence-box">
@@ -417,7 +417,7 @@
           <span>캐릭터 상태</span>
           <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+        <div class="open-world-only" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <span id="playerRealmBadge" class="dna-tag" style="font-size:0.7rem;">⚖️ 15단계 · E급 (삼류 5성)</span>
           <button id="playerBreakthroughBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 8px; font-size:0.69rem;" title="D20 천겁·경지 돌파 판정에 도전해 상위 경지로 승급">⚡ 대경지 돌파</button>
         </div>
@@ -452,7 +452,7 @@
       </div>
 
       <!-- Living World 10,000 Independent Autonomous NPCs Panel -->
-      <div class="panel living-10k-panel">
+      <div class="panel living-10k-panel open-world-only">
         <div class="panel-title">
           <span>🌐 10,000 NPC 살아있는 세계</span>
           <div style="display:flex; gap:4px; align-items:center;">
@@ -1364,6 +1364,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.17.0"></script>
+  <script type="module" src="./js/app.js?v=7.18.0"></script>
 </body>
 </html>

@@ -60,7 +60,7 @@ test('Two exchanges decide a duel, and the turn clears it', () => {
   assert.equal(two.roll.outcomeLabel, '대결 승리 2:0');
   assert.equal(two.roll.contest.margin, 7);
   assert.equal(duelLines(two.roll).length, 2);
-  assert.match(duelDirective(two.roll), /1합: 주인공은 버티기, 상대는 밀어붙이기/);
+  assert.match(duelDirective(two.roll), /처음: 주인공은 버티기, 상대는 밀어붙이기/);
   const after = commit(two.state, fight, two.roll);
   assert.equal(after.story.scene, 10);
   assert.ok(!after.story.duel && !after.story.pending);

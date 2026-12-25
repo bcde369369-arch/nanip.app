@@ -27,7 +27,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.15.0';
+} from './engine.js?v=1.16.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -52,7 +52,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.9.0';
+} from './ai.js?v=5.10.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -189,12 +189,12 @@ import {
 import { applyScenario } from './core/scenario.js?v=1.8.0';
 import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.8.0';
 import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.0.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.0.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.1.0';
 import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.0.0';
-import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.1.0';
+import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.2.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.6.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.9.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.10.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.11.0';
 import {
   chapterBrief,
   chapterLength,
@@ -2095,12 +2095,15 @@ function enterGame(world, state) {
   $('backToLobbyBtn').classList.remove('hidden');
   trackToolActivity('play', world.title, world.title);
 
-  livingWorld10k = createLivingWorld10k({
+  // Martial-arts ranks and a made-up crowd do not belong in an authored story
+  document.querySelectorAll('.open-world-only').forEach(el => el.classList.toggle('hidden', Boolean(world.story)));
+  if (world.story && $('gameView').dataset.mobileTab === 'npc10k') document.querySelector('[data-gtab="story"]').click();
+  livingWorld10k = world.story ? null : createLivingWorld10k({
     worldId: world.id,
     regions: getWorldLocations(world),
     factions: (state.factions || world.factions || []).map(f => (typeof f === 'string' ? f : f.name))
   });
-  tickLivingWorld10k(livingWorld10k, 2);
+  if (livingWorld10k) tickLivingWorld10k(livingWorld10k, 2);
   renderGame();
   renderLivingWorld10kUI();
   startLivingWorld10kLoop();

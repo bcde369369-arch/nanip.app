@@ -1,6 +1,6 @@
 // Duel: the great fights take up to three exchanges. In each the player picks a stance, and two exchanges decide it.
 import { getStatMod } from './gameBrain.js';
-import { rollAction, successChance, weighAction } from './contest.js?v=1.1.0';
+import { rollAction, successChance, weighAction } from './contest.js?v=1.2.0';
 import { getScene } from './storyArc.js?v=1.8.0';
 
 const NEEDED = 2;
@@ -105,6 +105,6 @@ export const duelLines = roll => (roll.duel || []).map((r, i) => `${i + 1}합 ${
 
 export function duelDirective(roll) {
   if (!roll?.duel) return '';
-  const flow = roll.duel.map((r, i) => `${i + 1}합: 주인공은 ${STANCES[r.mine].label}, 상대는 ${STANCES[r.theirs].label}, ${r.won ? '주인공이 앞섰다' : '주인공이 밀렸다'}`).join(' / ');
-  return `이 싸움은 여러 합을 주고받았다. ${flow}. 이 순서대로 싸움의 흐름을 그려라.`;
+  const flow = roll.duel.map((r, i) => `${['처음', '다음', '마지막'][i]}: 주인공은 ${STANCES[r.mine].label}, 상대는 ${STANCES[r.theirs].label}, ${r.won ? '주인공이 앞섰다' : '주인공이 밀렸다'}`).join(' / ');
+  return `이 싸움은 여러 번 맞부딪쳤다. ${flow}. 이 순서대로 싸움의 흐름을 그리되 이 방식 이름을 그대로 옮기지 말고 몸짓으로 보여 줘라.`;
 }

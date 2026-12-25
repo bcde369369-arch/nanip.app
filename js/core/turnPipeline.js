@@ -21,7 +21,7 @@ import {
 } from './gameBrain.js';
 import { settlePrice } from './closeCall.js?v=1.0.0';
 import { settleReels } from './fateReels.js?v=1.0.0';
-import { marginOf } from './contest.js?v=1.1.0';
+import { marginOf } from './contest.js?v=1.2.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.1.0';
 import {
@@ -30,7 +30,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.2.0';
+} from './questBrain.js?v=2.3.0';
 import {
   createStoryState,
   placeInScene,
@@ -237,7 +237,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   const isCombat = tag === 'fight' || (choiceMeta?.skillId && tag !== 'story');
   const combat = isCombat ? resolveTacticalCombat(roll, loc.danger) : null;
 
-  const hpDelta = combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : roll?.contest && marginOf(roll) === 'narrow' ? -5 : -10;
+  const hpDelta = roll?.charge?.sure ? 0 : combat ? combat.hpDelta : isSuccess ? 0 : isCritFail ? -20 : roll?.contest && marginOf(roll) === 'narrow' ? -5 : -10;
   const mpDelta = choiceMeta?.mpCost ? -choiceMeta.mpCost : tag === 'magic' ? -14 : -5;
   const xpGain = (isCritSuccess ? 55 : isSuccess ? 35 : 15) + (combat?.bonusXp || 0);
   const goldDelta = (isCritSuccess ? 45 : isSuccess ? 20 : 5) + (combat?.bonusGold || 0);

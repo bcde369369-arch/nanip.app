@@ -112,5 +112,5 @@ export function contestDirective(roll) {
   if (!roll?.contest) return '';
   const won = roll.outcome.includes('success');
   const how = { crushed: won ? '압도적으로 이겼다' : '크게 밀렸다', narrow: won ? '아슬아슬하게 이겼다' : '아깝게 졌다', clear: won ? '이겼다' : '졌다' }[marginOf(roll)];
-  return `대결 상대는 ${roll.contest.name}이다. ${contestSummary(roll)}. 주인공이 ${how}. 이 차이가 느껴지게 쓰되 숫자는 본문에 쓰지 마라.`;
+  return `대결 상대는 ${roll.contest.name}이다. ${roll.contest.reasons.length ? `작용한 것: ${roll.contest.reasons.map(r => `${r.label}(${r.by > 0 ? '주인공에게 유리' : '주인공에게 불리'})`).join(', ')}. ` : ''}주인공이 ${how}. 이 차이가 느껴지게 써라.`;
 }
