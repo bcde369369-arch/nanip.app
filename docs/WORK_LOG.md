@@ -10,7 +10,7 @@
 1. 시작할 때 git status -sb로 미저장 변경을 확인한다. 깨끗하면 git switch develop 후 git pull --ff-only origin develop을 실행한다. 분기되면 강제 덮어쓰기 없이 변경을 비교한다.
 2. AGENTS.md, docs/HANDOVER.md, docs/NEXT_TASK.md를 읽는다. 종료 전 다음 작업과 진행 기록을 갱신하고 Node 24에서 node --test --test-isolation=none tests/*.test.mjs를 실행한다.
 3. git add로 변경한 파일만 지정한다. git diff --cached 검토 후 git commit -m "변경 요약" 및 git push origin develop을 실행한다. 다른 기기에 로컬 세이브, 로그인, API 키와 대화는 전달되지 않는다.
-4. 운영 배포 요청이 있을 때만 최신 main에서 검증한 develop을 git merge --ff-only origin/develop으로 반영하고 git push origin main을 실행한다. 운영 응답을 확인한 뒤 git switch develop으로 돌아온다. develop도 호스팅 설정에 따라 미리보기 배포가 생길 수 있다.
+4. 한 단계가 끝나고 테스트가 모두 통과하면 git push origin HEAD:develop HEAD:main으로 바로 운영에 배포한다. 미완성이거나 테스트가 실패하면 develop에만 푸시한다. 자세한 규칙은 AGENTS.md 4장을 따른다. develop도 호스팅 설정에 따라 미리보기 배포가 생길 수 있다.
 
 ## 2026-12-25
 
