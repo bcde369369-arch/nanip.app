@@ -1,8 +1,9 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.3.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, findName, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.4.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.3.0';
+import { readingCost } from './core/personaVault.js?v=1.4.0';
 import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';
+import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.0.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -226,6 +227,35 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     return total;
   }
 
+  /** Writes anew only the fields of remade entries that still resemble the original. */
+  async function freshPicks(picks, say = () => {}) {
+    const total = { done: 0, reason: '' };
+    if (busy) return { ...total, reason: '다른 작업이 끝난 뒤에 눌러 주세요.' };
+    await refresh();
+    busy = 'fresh';
+    stopping = false;
+    try {
+      for (const target of works.filter(w => !w.own)) for (const where of GROUP_IDS) {
+        const items = target[where].filter(e => picks.some(p => p.workId === target.id && p.group === where && p.id === e.id)).map(entry => ({ entry, like: likenessOf(target, where, entry) })).filter(i => canFreshen(i.like));
+        const original = items.length ? await loadText(target.id) : '';
+        for (let i = 0; i < items.length && !stopping; i += 4) {
+          const batch = items.slice(i, i + 4);
+          say(total.done);
+          const answer = await ask(buildFreshPrompt(where, batch), 'plan').catch(err => { total.reason = err.message; return null; });
+          if (!answer && isRefused(total.reason)) stopping = true;
+          total.done += applyFresh(answer, where, batch);
+          for (const { entry } of batch) { entry.mine.problems = remakeProblems(entry.mine, entry, target, original); delete drafts[entry.id]; }
+          target.updatedAt = Date.now();
+          await saveWork(target);
+        }
+      }
+    } catch (err) { total.reason = err.message; }
+    busy = '';
+    await refresh();
+    visible();
+    return total;
+  }
+
   /** Writes what a game left behind onto the people it belongs to. records: see livedOf. Returns their names. */
   async function keepRecords(records) {
     if (busy) throw new Error('busy');
@@ -306,6 +336,10 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     for (const w of works.filter(w => !w.own)) sources.push({ title: w.title, names: ownNames(w), text: await loadText(w.id) });
     const found = findBorrowed(publicText(value), sources, loadPassed());
     if (!found.names.length && !found.runs.length) {
+      // Names and sentences are clean, but somebody in it may still be the original in other words
+      const all = publicText(value);
+      const alike = works.filter(w => !w.own).flatMap(w => GROUP_IDS.flatMap(g => w[g].filter(e => e.mine?.name && findName(all, e.mine.name) >= 0).map(e => ({ name: e.mine.name, like: likenessOf(w, g, e) })))).filter(x => x.like?.level === 'high');
+      if (alike.length && !confirm(`원작과 많이 닮은 설정이 들어 있습니다: ${alike.slice(0, 6).map(x => `${x.name} ${x.like.score}%`).join(', ')}. 창고에서 ‘닮은 칸만 다시 바꾸기’를 하고, 이미 쓴 글도 고친 뒤에 올리는 것이 좋습니다. 그래도 올릴까요?`)) return false;
       const missing = works.filter(w => !w.own && !texts.includes(w.id)).map(w => `《${w.title}》`);
       return !missing.length || confirm(`${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` 외 ${missing.length - 5}편` : ''}은 원고가 이 기기에 없어 이름만 비교했고, 똑같은 문장이 있는지는 보지 못했습니다. 그래도 올릴까요?`);
     }
@@ -361,6 +395,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     const { fields } = GROUPS[group];
     const draft = drafts[entry.id] || {};
     const links = related(work, entry);
+    const like = likenessOf(work, group, entry);
     const area = (key, label, value) => `<textarea data-field="${key}" rows="3" aria-label="${esc(label)}">${esc(draft[key] ?? value)}</textarea>`;
     const nameBox = value => `<input type="text" data-field="name" aria-label="이름" value="${esc(draft.name ?? value)}">`;
     const rows = work.own
@@ -372,6 +407,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       <p class="field-help">${entry.aliases.length ? `다른 이름: ${esc(entry.aliases.join(', '))} · ` : ''}${entry.count.toLocaleString('ko-KR')}번 나옴 · 처음 나온 곳: 앞에서 ${entry.first}%</p>
       ${links.length ? `<p class="wb-links">이어진 항목 ${links.slice(0, 14).map(l => `<button type="button" class="pill-btn" data-go-group="${l.group}" data-go-entry="${l.entry.id}">${esc(l.entry.name)}</button>`).join('')}</p>` : ''}
       ${entry.mine?.problems?.length ? `<p class="omen-box wb-warn">${entry.mine.problems.map(esc).join('<br>')}<br>고치기 전에는 글쓰기에 넣지 않습니다.</p>` : ''}
+      ${like ? `<p class="vault-like like-${like.level}"><b>원작과 닮음 ${like.score}%</b> ${LEVELS[like.level]}${like.other ? ` · 원작의 다른 인물 ‘${esc(like.other)}’와 닮음` : ''}${like.level !== 'low' && like.name ? ' · 이름이 원작과 비슷합니다' : ''}<br><small>참고용 점수입니다. 줄거리까지 견주지는 않습니다.</small>${canFreshen(like) ? `<br><button type="button" class="pill-btn" data-fresh ${busy ? 'disabled' : ''}>닮은 칸만 다시 바꾸기: ${like.fields.map(f => esc(f.label)).join(', ')}</button>` : ''}</p>` : ''}
       ${both ? '<div class="wb-row wb-two wb-heads"><span></span><strong>원래 (나만 봄)</strong><strong>내 것</strong></div>' : ''}
       ${both ? `<div class="wb-row wb-two"><b>이름</b><p>${esc(entry.name)}</p>${nameBox(entry.mine?.name || '')}</div>` : work.own ? `<div class="wb-row"><b>이름</b>${nameBox(entry.name)}</div>` : ''}
       ${rows.join('') || '<p class="field-help">설명이 아직 없습니다. 끝까지 읽으면 채워집니다.</p>'}
@@ -456,6 +492,13 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     }
     else if ('write' in d) { drafts[entry.id] = {}; render(); }
     else if ('save' in d) saveTyped(entry);
+    else if ('fresh' in d) {
+      if (!confirm('원작과 닮은 칸만 AI가 새로 쓸까요? 나머지 칸은 그대로 둡니다. 저장하지 않은 고침은 사라집니다.')) return;
+      const doing = freshPicks([{ workId: work.id, group, id: openId }]);
+      render();
+      const { done, reason } = await doing;
+      toast(done ? '닮은 칸을 다시 바꿨습니다.' : reason || '더 다른 내용이 나오지 않았습니다. 다시 누르거나 직접 고쳐 주세요.');
+    }
     else if ('remake' in d) {
       if (drafts[entry.id] && Object.keys(drafts[entry.id]).length && !confirm('저장하지 않은 글이 있습니다. 새로 바꿀까요?')) return;
       const idea = body.querySelector('[data-idea]').value.trim();
@@ -490,7 +533,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (!Object.keys(drafts).length) visible();
   }
 
-  return { file, find, remakePicks, fillPicks, keepRecords, forgetRecord, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  return { file, find, remakePicks, fillPicks, freshPicks, keepRecords, forgetRecord, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */

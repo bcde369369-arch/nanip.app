@@ -473,7 +473,7 @@ export function readRemake(answer, group, entries) {
     const item = (Array.isArray(answer?.items) ? answer.items : []).find(i => line(i?.id).replace(/[[\]]/g, '') === entry.id);
     const name = line(line(item?.name).replace(/[,:]/g, ' ')).slice(0, 30);
     if (!name) return [];
-    const text = Object.fromEntries(GROUPS[group].fields.map(([key]) => [key, line(item[key]).slice(0, 500)]).filter(([, v]) => v && !EMPTY.test(v)));
+    const text = Object.fromEntries(GROUPS[group].fields.map(([key]) => [key, line(item[key]).replace(/\[([^\]\d]{2,20})\]/g, '$1').slice(0, 500)]).filter(([, v]) => v && !EMPTY.test(v)));
     return [{ entry, mine: { name, text } }];
   });
 }

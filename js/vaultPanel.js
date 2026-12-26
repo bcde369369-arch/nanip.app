@@ -1,7 +1,8 @@
 // The vault on screen: looks through every novel's people, factions and powers at once, and takes the picked ones into a novel or a game.
-import { GROUPS, GROUP_IDS } from './core/workBook.js?v=1.3.0';
+import { GROUPS, GROUP_IDS } from './core/workBook.js?v=1.4.0';
+import { LEVELS, canFreshen } from './core/likeness.js?v=1.0.0';
 import { TIE_NAMES, castFor, commonMeanings, goodCompany, seedOf } from './core/personaEngine.js?v=1.1.0';
-import { PARTY_MOST, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems } from './core/personaVault.js?v=1.3.0';
+import { PARTY_MOST, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems } from './core/personaVault.js?v=1.4.0';
 
 const PICKED_KEY = 'nanip_vault_picked_v1';
 const PARTY_KEY = 'nanip_vault_party_v1';
@@ -17,10 +18,11 @@ const save = (key, list) => { try { localStorage.setItem(key, JSON.stringify(lis
 
 /**
  * listWorks() gives the work book. remake(picks, say) makes entries one's own, fill(picks, say) writes their empty fields. onWrite(ready, works) puts them into the writing tools.
+ * freshen(picks, say) writes the fields anew that still resemble the original.
  * keep(records) writes what was lived through onto the entries, forget(pick, run) takes one game of it away.
  * onGame(party) brings them into the running game and returns what came.
  */
-export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, keep, forget, onWrite, onGame, onShow, onParty = () => {} }) {
+export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, freshen, keep, forget, onWrite, onGame, onShow, onParty = () => {} }) {
   let works = [];
   let items = [];
   let picked = load(PICKED_KEY);
@@ -54,11 +56,15 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
       <label><input type="checkbox" data-pick="${item.key}" ${on ? 'checked' : ''} ${busy ? 'disabled' : ''}><b>${esc(item.name)}</b><span class="vault-kind">${esc(item.kind)}</span></label>
       <p>${esc(lead.slice(0, 90)) || '설명이 아직 없습니다.'}</p>
       <p class="vault-measure">${meter(item)}${item.ties.length ? `<button type="button" class="pill-btn" data-map="${item.key}" aria-label="${esc(item.name)} 관계망 보기">관계 ${item.ties.length}</button>` : ''}${item.group === 'people' ? `<button type="button" class="pill-btn" data-cast="${item.key}" aria-label="${esc(item.name)}에게 어울리는 조합 보기">조합</button>` : ''}</p>
+      ${likeHtml(item)}
       ${item.lived.length ? `<details class="vault-lived"><summary>겪은 일 ${item.lived.length}번</summary>${item.lived.map(l => `<div><b>${esc(l.end || '끝나지 않은 이야기')}</b>${l.dead ? ' · 목숨을 잃음' : ''}<ul>${l.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="pill-btn" data-forget="${item.key}" data-run="${esc(l.run)}">이 기억 지우기</button></div>`).join('')}</details>` : ''}
       <details><summary>자세히</summary>${item.meanings.length ? `<p><b>성향</b> ${item.meanings.slice(0, 8).map(esc).join(', ')}</p>` : ''}${item.missing.length ? `<p><b>빈칸</b> ${item.missing.map(esc).join(', ')}</p>` : ''}${item.rows.map(([label, value]) => `<p><b>${label}</b> ${esc(value)}</p>`).join('')}
         <button type="button" class="pill-btn" data-show="${item.key}">작품 도감에서 고치기</button></details>
       <small>${esc(item.title)}${item.was ? ` · 원래 ${esc(item.was)}` : ''} · <i class="vault-${item.state}">${STATES[item.state]}</i></small></li>`;
   }
+
+  /** How much a remade entry still resembles the original, for the card. */
+  const likeHtml = ({ like }) => (like ? `<p class="vault-like like-${like.level}"><b>원작과 닮음 ${like.score}%</b> ${LEVELS[like.level]}${like.other ? ` · 원작의 다른 인물 ‘${esc(like.other)}’와 닮음` : ''}${like.level !== 'low' && like.fields.length ? `<br><small>닮은 칸: ${like.fields.map(f => `${esc(f.label)}${f.motifs.length ? `(${esc(f.motifs.slice(0, 2).join(', '))})` : ''}`).join(', ')}</small>` : ''}${like.level !== 'low' && like.name ? '<br><small>이름이 원작과 비슷합니다.</small>' : ''}</p>` : '');
 
   /** One in the middle, those tied to it around. The same is told in words below. */
   function mapHtml(item) {
@@ -120,6 +126,7 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
   function tray() {
     const list = chosen();
     const gaps = list.filter(i => i.canFill && i.score < 85);
+    const alike = list.filter(i => canFreshen(i.like));
     const raw = list.filter(i => i.state === 'raw');
     const fix = list.filter(i => i.state === 'fix');
     const ready = list.filter(i => i.state === 'ready' && !(mode === 'game' && here.includes(i.key)));
@@ -142,6 +149,7 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
         ${mode === 'write' ? `<button type="button" class="btn btn-primary" data-write ${ready.length && !busy ? '' : 'disabled'}>소설 쓰기에 넣기 (${ready.length})</button>` : ''}
         ${mode !== 'game' ? `<button type="button" class="btn ${mode === 'new' ? 'btn-primary' : 'btn-secondary'}" data-party ${ready.length && !busy ? '' : 'disabled'}>새 게임에 데려가기 (${ready.length})</button>` : ''}
         ${mode !== 'game' && load(PARTY_KEY).length ? '<button type="button" class="btn btn-secondary" data-alone>새 게임에 아무도 안 데려가기</button>' : ''}
+        ${alike.length ? `<button type="button" class="btn btn-secondary" data-fresh ${busy ? 'disabled' : ''}>${alike.length}개 닮은 칸만 다시 바꾸기 (약 ${fillCost(alike.length)}원)</button>` : ''}
         ${gaps.length ? `<button type="button" class="btn btn-secondary" data-fill ${busy ? 'disabled' : ''}>${gaps.length}개 빈칸 채우기 (약 ${fillCost(gaps.length)}원)</button>` : ''}
         ${list.length ? `<button type="button" class="pill-btn" data-empty ${busy ? 'disabled' : ''}>모두 빼기</button>` : ''}
       </div>
@@ -249,6 +257,19 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
       here = came.here;
       status = `${names.length ? `이 세계에 들어왔습니다: ${names.join(', ')}. 어디에 있는지는 수첩에 적혀 있습니다.` : '새로 들어온 것이 없습니다. 이미 와 있거나 자리가 없습니다.'}${came.left.length ? ` 못 데려온 것: ${came.left.join(', ')} (자리가 없거나 같은 이름이 있습니다)` : ''}`;
       showTray();
+    } else if ('fresh' in d) {
+      const alike = chosen().filter(i => canFreshen(i.like));
+      if (!confirm(`${alike.map(i => i.name).slice(0, 5).join(', ')}${alike.length > 5 ? ` 외 ${alike.length - 5}개` : ''}에서 원작과 닮은 칸만 AI가 새로 쓸까요? 나머지 칸은 그대로 둡니다. AI를 약 ${remakeCalls(alike.length)}번 씁니다(어림잡아 ${fillCost(alike.length)}원).`)) return;
+      busy = true;
+      render();
+      const say = done => { status = `닮은 칸을 다시 바꾸는 중 ${done} / ${alike.length}`; const line = body.querySelector('[data-status]'); if (line) line.textContent = status; };
+      say(0);
+      const { done, reason } = await freshen(alike.map(({ workId, group, id }) => ({ workId, group, id })), say).catch(err => ({ done: 0, reason: err.message }));
+      busy = false;
+      await refresh();
+      const still = alike.filter(i => canFreshen(byKey(i.key)?.like)).length;
+      status = done ? `${done}개를 다시 바꿨습니다.${still ? ` ${still}개는 아직 닮은 곳이 있습니다.` : ' 이제 거의 닮지 않았습니다.'}` : `바꾸지 못했습니다. ${reason || '더 다른 내용이 나오지 않았습니다. 다시 누르거나 직접 고쳐 주세요.'}`;
+      render();
     } else if ('fill' in d) {
       const gaps = chosen().filter(i => i.canFill && i.score < 85);
       if (!confirm(`${gaps.length}개의 빈칸을 AI가 채울까요? 이미 적힌 내용은 바꾸지 않습니다. AI를 약 ${remakeCalls(gaps.length)}번 씁니다(어림잡아 ${fillCost(gaps.length)}원). 채운 내용은 고칠 수 있습니다.`)) return;
@@ -272,6 +293,8 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
       busy = false;
       status = `${done ? `${done}개를 바꿨습니다.${bad ? ` ${bad}개는 원작과 겹치는 곳이 있어 직접 고쳐야 합니다.` : ''}` : '바꾸지 못했습니다.'}${done < raw.length && reason ? ` ${reason}` : ''}`;
       await refresh();
+      const still = raw.map(i => byKey(i.key)).filter(i => canFreshen(i?.like));
+      if (still.length) status += ` 원작과 닮은 곳이 남은 것: ${still.map(i => `${i.name} ${i.like.score}%`).join(', ')}.`;
       render();
     }
   });

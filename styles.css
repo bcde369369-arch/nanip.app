@@ -6143,3 +6143,21 @@ body:not(.library-open):not(.library-admin) .library-only {
   padding-left: 18px;
   font-size: 0.84rem;
 }
+
+.vault-like {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  border-left: 3px solid var(--border);
+}
+
+.vault-like.like-low {
+  border-color: #7fd8b0;
+}
+
+.vault-like.like-some {
+  border-color: #f2c879;
+}
+
+.vault-like.like-high {
+  border-color: #ff8a80;
+}
