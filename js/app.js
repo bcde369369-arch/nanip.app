@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.24.0';
+} from './engine.js?v=1.26.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.21.0';
+} from './ai.js?v=5.23.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -195,22 +195,22 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.17.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.8.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.8.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.19.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.10.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.10.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.2.0';
-import { goChoice, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.2.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.6.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.4.0';
+import { bringGuests, goChoice, guestRoom, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.4.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.8.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.10.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.14.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.12.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.16.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.22.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.24.0';
 import {
   chapterBrief,
   chapterLength,
@@ -220,7 +220,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.7.0';
+} from './core/scenarioChapters.js?v=1.9.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -235,7 +235,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.10.0';
+} from './core/storyDna.js?v=1.11.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -260,8 +260,10 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.3.0';
-import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.2.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.5.0';
+import { createVaultPanel } from './vaultPanel.js?v=1.0.0';
+import { readingCost } from './core/personaVault.js?v=1.0.0';
+import { fromQuickLook, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.3.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -301,6 +303,7 @@ function worldForState(world, state) {
 /** The official game: the prologue, the first die, and then this player's own story. A published scenario is played as it was written. */
 async function startOfficialGame() {
   await scenarioReady;
+  const party = await vaultPanel.party().catch(() => null);
   const [base] = officialWorlds();
   let world = base;
   const hasBottle = !liveScenario.scenario;
@@ -314,6 +317,7 @@ async function startOfficialGame() {
       clearWorldSave(world.id);
       currentWorld = world;
       const state = createInitialState(world, '', cls, { ...cls.stats });
+      if (party && isOpen(state)) bringGuests(state, party);
       keepState(hasBottle ? drink(state, how) : drawSoul(state));
       return hasBottle ? bindingStatus(currentState) : soulStatus(currentState);
     },
@@ -555,6 +559,7 @@ function renderLobby() {
           : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
         <button class="btn btn-secondary" data-soul-book>이능력 도감</button>
         ${loadCollection(world.id).endings.length ? '<button class="btn btn-secondary" data-collection>결말 도감</button>' : ''}
+        <button class="btn btn-secondary hidden" data-vault-new></button>
         ${isAdminAuthenticated() ? '<button class="btn btn-secondary" data-edit-scenario>시나리오 수정</button>' : ''}
       </div>
     `;
@@ -576,6 +581,18 @@ function renderLobby() {
   grid.querySelector('[data-soul-book]')?.addEventListener('click', openSoulBook);
   grid.querySelector('[data-collection]')?.addEventListener('click', () => openStoryCollection(officialWorlds()[0]));
   grid.querySelector('[data-edit-scenario]')?.addEventListener('click', () => openScenarioEditor());
+  grid.querySelector('[data-vault-new]')?.addEventListener('click', () => vaultPanel.open('new'));
+  showVaultButton();
+}
+
+/** The way to the vault from the main screen, for those who have something in it. */
+async function showVaultButton() {
+  const button = document.querySelector('[data-vault-new]');
+  const { all, party } = await vaultPanel.summary().catch(() => ({ all: 0, party: [] }));
+  if (!button || !all || liveScenario.scenario) return;
+  button.textContent = party.length ? `함께 갈 사람과 힘 ${party.length}` : '창고에서 데려가기';
+  button.title = party.join(', ');
+  button.classList.remove('hidden');
 }
 
 function renderPublishedWorldsSection() {
@@ -709,6 +726,25 @@ const workPanel = createWorkPanel({
   }))
 });
 
+// Everything ever read out of novels in one place, to take into a novel or a game
+const vaultPanel = createVaultPanel({
+  modal: $('vaultModal'),
+  body: $('vaultBody'),
+  toast: showToast,
+  listWorks: () => workPanel.list(),
+  remake: (picks, say) => workPanel.remakePicks(picks, say),
+  onShow: show => workPanel.open({ show }),
+  onParty: showVaultButton,
+  onWrite: (ready, works) => useWorkEntries(ready, { title: works.length === 1 ? works[0].title : '창고에서 고른 것', own: works.every(w => w.own) }),
+  onGame: party => {
+    if (isBusy || !isOpen(currentState) || currentState.isEnding) { showToast('지금 장면이 끝난 뒤에 데려올 수 있습니다.'); return null; }
+    const next = structuredClone(currentState);
+    const came = bringGuests(next, party);
+    if (came.people.length || came.factions.length || came.skills.length) { keepState(next); renderGame(); }
+    return { ...came, room: guestRoom(next) };
+  }
+});
+
 // ----- Personas and work books follow the Google account. The novels themselves stay on this device. -----
 
 const LIBRARY_STATUS = {
@@ -767,6 +803,8 @@ const librarySync = createLibrarySync({
       if (newer) renderExtractedPersonaCard();
     }
     workPanel.reload();
+    vaultPanel.reload();
+    showVaultButton();
   }
 });
 
@@ -856,7 +894,7 @@ function renderSourceHint() {
       ? '뽑은 내용을 그대로 글쓰기에 쓸 수 있습니다.'
       : '뽑은 내용은 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
     $('sourceDepth').value === 'full'
-      ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 2}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
+      ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 2}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다. AI 사용료는 어림잡아 ${readingCost(size.length).toLocaleString('ko-KR')}원입니다. 한 번 읽으면 창고에 남아 다시 들지 않습니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
       : '여덟 곳만 골라 읽습니다. AI를 한 번 씁니다. 나중에 작품 도감에서 끝까지 읽을 수 있습니다.'
   ].join(' ');
 }
@@ -3412,10 +3450,11 @@ function renderEarth(s, roams) {
   $('earthBar').classList.add('hidden');
   $('freeInput').placeholder = isOpen(s) ? '무엇이든 적어 보세요 (예: 역 앞 빵집으로 간다 / 비행기를 타고 카이로로 간다)' : '직접 대사나 행동을 입력해 원작에 난입하세요... (예: 손을 잡고 비밀 통로로 뛴다)';
   if (!isOpen(s)) return;
-  $('earthNotes').innerHTML = notesHtml(s, escapeHtml);
+  const hasVault = Boolean(document.querySelector('[data-vault-new]:not(.hidden)'));
+  $('earthNotes').innerHTML = notesHtml(s, escapeHtml, hasVault);
   const { city, country, place, situation } = openStatus(s);
   $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
-  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { busy: isBusy || inEncounter(s), escapeHtml, onMap: showEarthMap, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml); }) });
+  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { busy: isBusy || inEncounter(s), escapeHtml, onMap: showEarthMap, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml, hasVault); }) });
 }
 
 function showEarthModal(title, fill) {
@@ -5399,6 +5438,13 @@ function initEvents() {
   $('stopReadingBtn').addEventListener('click', () => workPanel.stop());
   $('personaCloudSignIn').addEventListener('click', () => $('cloudBtn').click());
   $('openWorkBookBtn').addEventListener('click', () => workPanel.open());
+  $('openVaultBtn').addEventListener('click', () => vaultPanel.open('write'));
+  $('closeVault').addEventListener('click', () => vaultPanel.close());
+  document.addEventListener('click', e => {
+    if (!e.target.closest?.('[data-vault-game]') || !isOpen(currentState)) return;
+    $('earthModal').classList.add('hidden');
+    vaultPanel.open('game', guestRoom(currentState));
+  });
   $('codexToWorkBook').addEventListener('click', () => { $('npcCodexModal').classList.add('hidden'); workPanel.open(); });
   $('closeWorkBook').addEventListener('click', () => $('workBookModal').classList.add('hidden'));
 
@@ -5410,6 +5456,15 @@ function initEvents() {
     }
     if (workPanel.isBusy()) return showToast('다른 소설을 읽고 있습니다. 끝난 뒤에 눌러 주세요.');
     const own = $('sourceOwner').value === 'own';
+
+    // What was read once is never paid for twice
+    const known = await workPanel.find(raw).catch(() => null);
+    if (known && isRead(known) && $('sourceDepth').value === 'full' && !$('cumulativeLearnCheck')?.checked && loadSavedPersonas().some(p => p.sourceTitle === known.title)) {
+      await workPanel.file({ title: known.title, text: raw, own });
+      $('workProgress').textContent = '이미 끝까지 읽은 소설이라 저장된 것을 열었습니다. AI를 쓰지 않았습니다.';
+      showToast('이미 읽은 소설입니다. 저장된 것을 열었습니다.');
+      return workPanel.open({ show: { work: known.id, group: 'story' } });
+    }
 
     const btn = $('extractPersonaBtn');
     const localPersona = extractPersonaFromNovel(raw);

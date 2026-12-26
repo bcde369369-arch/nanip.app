@@ -2,7 +2,8 @@
 // The engine decides where everybody is, what an act brings and how time passes. The AI only tells it.
 // Every function that changes a state changes the one it is given; the caller hands over a copy.
 import { clamp, inferStatFromText } from './gameBrain.js';
-import { seeded } from './soulEngine.js?v=1.4.0';
+import { makeAbility, seeded } from './soulEngine.js?v=1.4.0';
+import { SOUL_KINDS } from './soulBook.js?v=1.0.0';
 import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
@@ -30,6 +31,8 @@ export function withParticle(word, particle) {
 const fill = (text, words) => text.replace(/\{(\w)(?::(이|은|을|과|도|으로))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
 
 const openOf = state => state.story?.open || null;
+/** A faction of this world, or one the player brought along from the vault. */
+const factionName = (open, id) => FACTIONS[id]?.name || open.guests?.factions.find(f => f.id === id)?.name || '';
 export const isOpen = state => Boolean(openOf(state));
 export const truthOf = open => TRUTHS.find(t => t.id === open.truth);
 const pick = (list, number) => list[Math.floor(number * list.length)];
@@ -236,6 +239,8 @@ const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰
 const LOCAL_GO = /(?:^|[\s,.])([가-힣A-Za-z0-9·' ]{2,24}?)(?:으로|로|에)\s*(?:간다|가자|가서|가 본다|가본다|향한다|들어간다|들른다|걸어간다|달려간다|찾아간다|올라간다|내려간다|이동한다)/;
 const NOT_PLACES = /^(나|너|안|밖|위|아래|뒤|앞|옆|집|거기|여기|저기|그곳|이곳|어디|그쪽|저쪽|다시|바로|곧바|스스|따|서|홀|새|그대|억지|몰래|천천히|혼자|함께)$/;
 
+const plainly = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // names from outside may hold signs
+
 function placeWanted(state, text) {
   const open = openOf(state);
   const here = cityOf(open);
@@ -245,13 +250,16 @@ function placeWanted(state, text) {
   const local = spotsIn(open, here.id).filter(s => s.id !== open.spot);
   const found = local.find(s => text.includes(s.name)) || local.find(s => { const last = s.name.split(' ').at(-1); return last.length > 1 && new RegExp(`${last}(으로|로|에)`).test(text); });
   if (found) return { type: 'go', spot: found.id };
+  // Somebody brought from the vault is known to be there, wherever on earth that is
+  const guest = (state.npcs || []).find(n => n.guest && n.isAlive && n.at && n.at !== open.spot && new RegExp(`${plainly(n.name)}(에게|한테|을 만나|를 만나|을 찾아|를 찾아|이 있는|가 있는)`).test(text));
+  if (guest && !open.companions.includes(guest.id)) { const { city } = spotOf(open, guest.at); return city === here.id ? { type: 'go', spot: guest.at } : { type: 'travel', city, spot: guest.at }; }
   const known = SPOTS.find(s => s.id !== open.spot && text.includes(s.name));
   if (known) return { type: 'travel', city: cityNamed(known.city).id, spot: known.id };
   const far = findDestination(text);
   if (far && far.city.id !== here.id && !(far.country && far.country.code === here.country)) return { type: 'travel', city: far.city.id };
   const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가|찾아|찾으러|만나러|위해|함께|같이|들고|메고)\s+/, '');
   // "박말순 국밥집으로", "박말순에게 간다": where that person is, not a new place
-  const sought = (state.npcs || []).find(n => n.locationId && spotsIn(open, here.id).some(s => s.id === n.locationId) && (named?.includes(n.name) || new RegExp(`${n.name}(에게|한테|을 만나|를 만나|을 찾아|를 찾아)\\S*\\s*(간다|가자|가서|향한|찾아간|이동)`).test(text)));
+  const sought = (state.npcs || []).find(n => n.locationId && spotsIn(open, here.id).some(s => s.id === n.locationId) && (named?.includes(n.name) || new RegExp(`${plainly(n.name)}(에게|한테|을 만나|를 만나|을 찾아|를 찾아)\\S*\\s*(간다|가자|가서|향한|찾아간|이동)`).test(text)));
   if (sought) return sought.locationId === open.spot ? null : { type: 'go', spot: sought.locationId };
   if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || named === spotOf(open, open.spot).name) return null;
   return { type: 'go', name: named.slice(0, 20) };
@@ -264,6 +272,7 @@ function actOf(state, text) {
   const open = openOf(state);
   if (SAYS.refuse.test(text) && (/(수정|아이|소녀|소년|딸|어린|학생)/.test(text) || open.found)) return { type: 'refuse' };
   if ((SAYS.kill.test(text) || SAYS.fight.test(text)) && /(수정|아이를|소녀를|소년을|딸을)/.test(text) && !/(지키|구하|위해|괴롭힌)/.test(text)) return { type: 'refuse' };
+  if ((SAYS.refuse.test(text) || SAYS.kill.test(text) || SAYS.fight.test(text)) && namedIn(state, text)?.young && !/(지키|구하|위해|괴롭힌)/.test(text)) return { type: 'refuse' };
   if (open.event) return { type: 'event' };
   const who = namedIn(state, text)?.id;
   const place = placeWanted(state, text);
@@ -482,12 +491,21 @@ export function judgeOpen(world, state, text, meta, roll) {
     if (act.force) { fx.heat = 1; fx.rep = { ...fx.rep, [spot.faction]: -12 }; }
   }
 
+  // What is done in the house of a faction from the vault is remembered by it
+  if (spot.guest && spot.faction && !fx.rep) {
+    const by = act.type === 'fight' ? -20 : act.type === 'steal' && !success ? -12 : roll && ['talk', 'free', 'join'].includes(act.type) ? (success ? 5 : -2) : 0;
+    if (by) fx.rep = { [spot.faction]: by };
+  }
+
   // Trouble that comes by itself, never twice in a row and never where one can sleep
   if (!fx.event && !fx.eventStay && !fx.finale && !fx.spot && !open.event && act.type !== 'refuse') fx.event = troubleAt(state, spot, act, fx);
   return { kind: 'open', scene: open.scene, success, act, did: text.slice(0, 80), path: roll || act.type === 'event' ? plan.path : null, skill, rolled: Boolean(roll), tell, reveal, fx };
 }
 
-const smallTalk = (npc, turn, found) => { const lines = (!(found && npc.id === 'jisu') && SMALL_TALK[npc.id]) || SMALL_TALK.any; return fill(lines[turn % lines.length], { n: npc.name, g: npc.goal }); };
+const GUEST_TALK = ['{n:이} 당신의 말을 끝까지 듣고, 묻지 않은 제 이야기를 조금 꺼낸다. 바라는 것이 하나 있다고 한다. {g}.', '{n:이} 잠시 말을 고른다. 세상이 바뀐 뒤로 겪은 일을 하나 들려준다. 끝에 가서야 당신의 이름을 묻는다.', '{n:이} 당신의 손바닥에 있는 문양을 본다. 아는 체하지 않고, 대신 자리를 조금 내준다.'];
+const smallTalk = (npc, turn, found) => {
+  if (npc.guest) return fill(GUEST_TALK[turn % GUEST_TALK.length], { n: npc.name, g: npc.goal.replace(/[.…]+$/, '') });
+  const lines = (!(found && npc.id === 'jisu') && SMALL_TALK[npc.id]) || SMALL_TALK.any; return fill(lines[turn % lines.length], { n: npc.name, g: npc.goal }); };
 
 function workOn(open, id, success, spot) {
   const job = CASES.find(c => c.id === id) || jobAt(open, id);
@@ -511,8 +529,8 @@ function creatureEvent(open, number) {
 }
 const chaseEvent = () => ({ type: 'chase', title: '추격', text: CHASE, foe: withFoe(CHASERS, '경찰'), habit: 'press', ways: CHASE_WAYS });
 function ambushEvent(open, faction) {
-  const { name } = FACTIONS[faction];
-  return { type: 'ambush', faction, title: `${name}의 그림자`, text: AMBUSH[faction], habit: 'feint', foe: withFoe({ name: `${name}의 사냥꾼`, role: '당신을 막으러 온 사람', voice: '감정 없는 존댓말', goal: '당신이 더 알아내지 못하게 한다', stats: { PWR: 14, AGI: 14, VIT: 12, ARC: 12, SNS: 13, INF: 11 } }, name), ways: AMBUSH_WAYS };
+  const name = factionName(open, faction);
+  return { type: 'ambush', faction, title: `${name}의 그림자`, text: AMBUSH[faction] || `낯선 사람들이 앞뒤 길을 막는다. 옷깃마다 같은 표식이 있다. ${withParticle(name, '이다')}. 맨 앞의 사람이 말없이 손짓한다.`, habit: 'feint', foe: withFoe({ name: `${name}의 사냥꾼`, role: '당신을 막으러 온 사람', voice: '감정 없는 존댓말', goal: '당신이 더 알아내지 못하게 한다', stats: { PWR: 14, AGI: 14, VIT: 12, ARC: 12, SNS: 13, INF: 11 } }, name), ways: AMBUSH_WAYS };
 }
 function guardEvent(open) {
   const spot = nestSpot(open);
@@ -539,7 +557,7 @@ function troubleAt(state, spot, act, fx) {
   if (heat >= 3 && number < 0.1 * heat) return chaseEvent();
   const { faction } = truthOf(open);
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
-  const hater = FACTION_IDS.find(f => (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
+  const hater = [...FACTION_IDS, ...(open.guests?.factions || []).map(f => f.id)].find(f => (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
   if (spot.gate && ['search', 'wait', 'free'].includes(act.type) && other < 0.35) return creatureEvent(open, number);
   return null;
@@ -562,7 +580,7 @@ function judgeEvent(state, plan, success, skill, text) {
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
   if (event.type === 'chase') return success ? { ...end, heat: violent ? 1 : -2 }
     : { ...end, caught: true, heat: -MAX_HEAT, extraHours: 11, tell: `${words}\n\n철창 안에서 열두 시간을 보낸다. 벌금을 내고 나왔을 때 해의 위치가 바뀌어 있다.` };
-  if (event.type === 'ambush') return success ? { ...end, gold: violent ? 20 : 0, rep: { [event.faction]: violent ? -5 : 2 }, mark: violent ? null : `${withParticle(FACTIONS[event.faction].name, '이')} 두려워하는 것` }
+  if (event.type === 'ambush') return success ? { ...end, gold: violent ? 20 : 0, rep: { [event.faction]: violent ? -5 : 2 }, mark: violent ? null : `${withParticle(factionName(open, event.faction), '이')} 두려워하는 것` }
     : { ...end, robbed: true, thrown: true, tell: `${words}\n\n정신을 차렸을 때 주머니가 비어 있다. 죽이지는 않았다. 경고인 것이다.` };
   if (event.type === 'guard') return success ? { ...end, event: reunionEvent(open), reunion: true, mark: violent ? null : '몰래 들어온 길' }
     : { ...end, thrown: true, tell: `${words}\n\n당신은 문밖으로 내던져진다. 안쪽에서 아주 작게 “아빠?” 하는 소리가 들린 것 같다. 다시 와야 한다.` };
@@ -687,7 +705,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.finale) open.finale = true;
 
   // Moving
-  if (fx.made) open.made = [...open.made, fx.made].slice(-60);
+  if (fx.made) { const own = open.made.filter(s => s.guest); open.made = [...own, ...[...open.made.filter(s => !s.guest), fx.made].slice(-60)]; }
   if (fx.thrown) open.spot = HAND_CITIES.has(spotBefore.city) ? spotsIn(open, spotBefore.city).find(s => s.safe).id : `${spotBefore.city}:center`;
   if (fx.spot) open.spot = fx.spot;
   const now = spotOf(open, open.spot);
@@ -711,6 +729,9 @@ export function applyOpen(state, world, verdict, told, paths) {
     texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
   }
 
+  const teacher = state.npcs.find(n => n.guest && n.isAlive && n.trust >= TRUST.good && open.met.includes(n.id) && open.guests.skills.some(k => !k.got && k.owner && k.owner === n.name));
+  if (teacher || fx.step?.to === 'done' || (fx.eventEnd === 'creature' && success)) learnFromVault(state, teacher, badge, texts);
+
   // Souls belong to what happened here: a fallen thing, a place near the other side, the one behind it all
   story.scene = Math.min(10, open.clues.length * 2);
   const near = fx.violentBoss || (fx.settled?.ok) ? meetFoeSoul(state, { foeSoul: { npc: 'boss', name: `${truthOf(open).boss.name}의 그림자`, ...BOSS_SHADOW } }, verdict.path)
@@ -730,6 +751,11 @@ function addNews(open, text, big = false) { open.news = [{ day: clockOf(open.hou
 function newDay(state, day, badge, gauge) {
   const { open } = state.story;
   const city = pick(COUNTRIES, seeded(open.seed, 400000 + day)).cities[0];
+  const houses = open.guests?.factions || [];
+  if (houses.length && day % 3 === 0) {
+    const f = houses[(day / 3) % houses.length];
+    addNews(open, `${city.name}에서 ${withParticle(f.name, '이')} ${pick(['새 사람을 모으고 있다', '게이트 앞을 막아섰다', '누군가와 비밀리에 만났다', '오래된 물건을 찾고 있다'], seeded(open.seed, 420000 + day))}.`);
+  }
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
@@ -742,8 +768,132 @@ function addPerson(state, { name, role, voice, goal }, spot) {
   if (state.npcs.some(n => n.name === name) || open.persons >= 80) return;
   open.persons += 1;
   const id = `m-${open.persons}`;
-  state.npcs.push(newPerson({ id, name, role, voice, goal, at: spot.id, made: true, faction: spot.faction ? FACTIONS[spot.faction].name : `${getCountry(getCity(spot.city).country).name} 사람`, trust: 25, stats: statsFor(open, id, pick(STAT_KEYS, chance(open, `${id}-key`))) }));
+  state.npcs.push(newPerson({ id, name, role, voice, goal, at: spot.id, made: true, faction: spot.faction ? factionName(open, spot.faction) : `${getCountry(getCity(spot.city).country).name} 사람`, trust: 25, stats: statsFor(open, id, pick(STAT_KEYS, chance(open, `${id}-key`))) }));
 }
+
+// ----- Guests from the vault -----
+
+const GUEST_MOST = { people: 5, factions: 2, skills: 5 };
+const KIND_OF = { 무공: 'martial', 무기: 'martial', 마법: 'magic', 이능력: 'psychic', 영물: 'summon', '신조·교리': 'exorcism', 도구: 'magic' };
+const YOUNG = /(어린이|어린 |소년|소녀|아이|아기|꼬마|초등|중학|고등학|여고|남고|미성년)|(^|[^0-9])([0-9]|1[0-8]) ?(세|살)|(열|열한|열두|열세|열네|열다섯|열여섯|열일곱|열여덟|일곱|여덟|아홉|여섯|다섯) ?살/;
+
+/** How many more of each this game can take in. */
+export function guestRoom(state) {
+  const guests = openOf(state)?.guests;
+  return Object.fromEntries(Object.entries(GUEST_MOST).map(([group, most]) => [group, most - (guests?.[group].length || 0)]));
+}
+
+/** Somewhere to live: the first one near, the next ones in other cities of the story, the rest anywhere on earth. */
+function homeFor(open, number) {
+  const here = cityOf(open);
+  const near = [here, ...[...HAND_CITIES.keys()].map(getCity).filter(c => c.id !== here.id && c.country === here.country).sort((a, b) => distanceKm(here, a) - distanceKm(here, b))];
+  const city = near[number] || pick(CITIES, chance(open, `guest-city-${number}`));
+  const free = spotsIn(open, city.id).filter(s => s.id !== 'tomb' && !s.isNest && !s.made && s.id !== open.spot && !['home', 'exwife'].includes(s.id));
+  const calm = free.filter(s => !s.gate && !s.faction);
+  const busy = free.filter(s => s.shop || s.gate); // rather the market than somebody else's house
+  const spots = calm.length ? calm : busy.length ? busy : free;
+  return pick(spots, chance(open, `guest-spot-${number}`));
+}
+
+/**
+ * Brings people, factions and powers of the player's own making into the game. `party` holds words only (see partyOf); every number is given here.
+ * Changes the given state. Returns { people, factions, skills, left }: what came, and the names of what did not.
+ */
+export function bringGuests(state, party) {
+  const open = openOf(state);
+  const came = { people: [], factions: [], skills: [], left: [] };
+  if (!open || open.finale || state.isEnding) return came;
+  const guests = open.guests ||= { people: [], factions: [], skills: [] };
+  const room = guestRoom(state);
+  const isNew = (group, item, taken) => {
+    if (guests[group].some(g => g.key === item.key)) return false; // is here already
+    if (room[group] > 0 && !taken.includes(item.name)) { room[group] -= 1; return true; }
+    came.left.push(item.name);
+    return false;
+  };
+
+  for (const f of party.factions || []) {
+    if (!isNew('factions', f, state.factions.map(x => x.name))) continue;
+    const id = `g${guests.factions.length + 1}`;
+    const { city } = homeFor(open, guests.factions.length ? 9 : 2);
+    const spot = { id: `${city}:${id}`, city, name: `${f.name} 본거지`, faction: id, danger: 1, made: true, guest: true, desc: f.about };
+    guests.factions.push({ id, key: f.key, name: f.name, kind: f.kind, about: f.about, spot: spot.id });
+    open.made.push(spot);
+    state.factions.push({ id, name: f.name, rep: 0 });
+    came.factions.push(f.name);
+  }
+  for (const p of party.people || []) {
+    if (!isNew('people', p, [state.playerName, ...state.npcs.map(n => n.name), ...PEOPLE.map(n => n.name)])) continue;
+    const number = guests.people.length;
+    const id = `g-${number + 1}`;
+    const house = guests.factions.find(f => p.faction && (p.faction.includes(f.name) || f.name.includes(p.faction)));
+    const at = house ? house.spot : homeFor(open, number).id;
+    const read = inferStatFromText(`${p.skill} ${p.role}`);
+    const stats = statsFor(open, id, read.tag === 'custom' ? pick(STAT_KEYS, chance(open, `${id}-key`)) : read.stat);
+    if (['주연', '적'].includes(p.kind)) for (const key of STAT_KEYS) stats[key] = Math.min(17, stats[key] + 2);
+    state.npcs.push(newPerson({
+      id, guest: true, at, name: p.name, role: p.role, faction: p.faction || '무소속', voice: p.voice, goal: p.goal, about: p.about, skill: p.skill, trust: { 주연: 35, 적: 12 }[p.kind] ?? 25, stats,
+      ...(YOUNG.test(`${p.role} ${p.about}`) ? { young: true } : {})
+    }));
+    guests.people.push({ id, key: p.key });
+    const spot = spotOf(open, at);
+    addNews(open, `${getCity(spot.city).name} ${spot.name}에 ${withParticle(p.name, '이')} 나타났다는 소문이 돈다.`);
+    came.people.push(p.name);
+  }
+  // A house stands empty without somebody to open the door
+  for (const f of guests.factions) {
+    if (state.npcs.some(n => n.at === f.spot)) continue;
+    const { country } = getCity(f.spot.split(':')[0]);
+    const names = (NAMES[country] || NAMES[getCountry(country).part]).filter(n => !state.npcs.some(x => x.name === n));
+    addPerson(state, { name: pick(names, chance(open, `${f.spot}-door`)), role: `${f.name}의 문을 지키는 사람`, voice: '짧고 조심스러운 존댓말', goal: `${f.name}에 들일 사람인지 살핀다` }, spotOf(open, f.spot));
+  }
+  for (const k of party.skills || []) {
+    if (!isNew('skills', k, guests.skills.map(x => x.name))) continue;
+    guests.skills.push({ key: k.key, name: k.name, kind: k.kind, desc: k.desc, owner: k.owner, got: false });
+    came.skills.push(k.name);
+  }
+  refresh(state);
+  return came;
+}
+
+/** A power from the vault becomes the player's: taught by the one it belongs to, or won by something done well. */
+function learnFromVault(state, teacher, badge, texts) {
+  const open = openOf(state);
+  const list = open.guests?.skills.filter(k => !k.got) || [];
+  // What belongs to somebody who is here is only learned from them
+  const free = list.filter(k => !state.npcs.some(n => n.guest && n.isAlive && n.name === k.owner));
+  const power = teacher ? list.find(k => k.owner === teacher.name) : free[0];
+  if (!power) return;
+  power.got = true;
+  let n = 0;
+  const number = open.guests.skills.indexOf(power);
+  const base = makeAbility(12, () => chance(open, `vault-${number}-${n++}`), KIND_OF[power.kind] in SOUL_KINDS ? KIND_OF[power.kind] : null);
+  const read = inferStatFromText(power.desc);
+  state.skills.push({
+    ...base, id: `vault-${number + 1}`, soul: true, level: 1, uses: 0, name: power.name, desc: power.desc, owner: teacher?.name || power.owner || state.playerName, kindName: power.kind, ...(read.tag === 'custom' ? {} : { stat: read.stat }),
+    win: `${withParticle(power.name, '이')} 몸에서 깨어난다. ${power.desc} 막혀 있던 길이 열린다.`, lose: `${withParticle(power.name, '이')} 반쯤 모습을 갖추다 흩어진다. 아직 손에 익지 않았다.`
+  });
+  badge(`새 힘: ${power.name}`, 1);
+  texts.push(`── 새 힘 ──\n\n${teacher ? `${withParticle(teacher.name, '이')} 당신을 한참 바라보다가 입을 연다. “이제 보여 줘도 되겠군요.”` : ['무기', '도구'].includes(power.kind) ? '일을 마치고 돌아서는데 발끝에 무언가 걸린다. 누가 두고 간 것이 아니다. 당신을 기다린 것이다.' : '일을 마치고 돌아서는 길, 손바닥의 문양이 천천히 뜨거워진다. 배운 적 없는 것을 몸이 먼저 기억해 낸다.'}\n\n✦ ${power.kind} ‘${power.name}’\n${power.desc}`);
+}
+
+/** The guests as the notebook shows them. */
+export function guestList(state) {
+  const open = openOf(state);
+  if (!open?.guests) return null;
+  const where = id => { const spot = spotOf(open, id); return `${getCity(spot.city).name} · ${spot.name}`; };
+  return {
+    people: open.guests.people.map(g => personOf(state, g.id)).filter(Boolean).map(n => ({ name: n.name, role: n.role, trust: n.trust, isAlive: n.isAlive, at: open.companions.includes(n.id) ? '함께 있음' : where(n.at) })),
+    factions: open.guests.factions.map(f => ({ name: f.name, at: where(f.spot), rep: state.factions.find(x => x.id === f.id)?.rep || 0 })),
+    skills: open.guests.skills.map(({ name, kind, owner, got }) => ({ name, kind, got, owner: state.npcs.some(n => n.guest && n.isAlive && n.name === owner) ? owner : '' }))
+  };
+}
+
+const GUEST_AFTER = {
+  good: '{n:은} 자기 길로 돌아갔다. 가끔 모르는 번호로 전화가 온다. 받으면 {n}의 목소리다. 별일 없다는 말을 하려고 거는 것이다.',
+  middle: '{n:은} 어디론가 떠났다. 어느 도시에서 보았다는 사람이 해마다 하나씩 나타난다.',
+  bad: '{n}의 이름은 더 불리지 않는다. 당신만 그 이름을 기억한다.'
+};
 
 // ----- The way out of the tomb -----
 
@@ -768,7 +918,7 @@ function stepPiece(state, world, texts) {
 
 // ----- The scene as it stands -----
 
-const joinable = npc => PEOPLE.some(p => p.id === npc.id) || npc.made || npc.id.startsWith('p-');
+const joinable = npc => PEOPLE.some(p => p.id === npc.id) || npc.made || npc.guest || npc.id.startsWith('p-');
 
 function choicesNow(state) {
   const open = openOf(state);
@@ -931,6 +1081,11 @@ export function openEpilogue(state, cityState, soulText) {
     const last = open.mem[id]?.at(-1);
     return { id, name, to, text: after[FATE_ORDER.indexOf(to)], cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
   });
+  for (const npc of state.npcs.filter(n => n.guest && open.met.includes(n.id))) {
+    const to = !npc.isAlive || npc.trust <= TRUST.foe ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
+    const last = open.mem[npc.id]?.at(-1);
+    cast.push({ id: npc.id, name: npc.name, guest: true, to, text: fill(GUEST_AFTER[to], { n: npc.name }), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null });
+  }
   if (isBoundFoe(state, 'boss')) cast.push({ id: 'boss', name: truth.boss.name, to: 'bad', bound: true, text: `${truth.boss.name}의 그림자는 경전 안에서 문을 연다. 이제는 당신이 열라고 한 문만 연다.`, cause: null });
   const place = cityState(state.story.stability);
   // Everybody not met counts as a fourth way things can be

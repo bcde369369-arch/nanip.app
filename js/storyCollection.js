@@ -1,5 +1,5 @@
 // Story Collection: which endings, fates and city states this browser's player has seen.
-import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.17.0';
+import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.19.0';
 
 const KEY = 'nanip_story_endings_v1';
 const FATE_LABELS = { good: '밝은 앞날', middle: '그대로의 날들', bad: '어두운 앞날', bound: '당신의 종' };
@@ -21,14 +21,15 @@ export function loadCollection(worldId) {
 /** Adds a finished story. Adding the same one again changes nothing. */
 export function collectEpilogue(worldId, epilogue) {
   const seen = loadCollection(worldId);
+  const cast = epilogue.cast.filter(c => !c.guest); // guests from the vault differ from game to game
   const add = (list, ...items) => [...new Set([...list, ...items])];
   const city = epilogue.city.id ? `${epilogue.city.id}:${epilogue.city.to}` : epilogue.city.to;
   const next = {
     endings: add(seen.endings, epilogue.key),
-    fates: add(seen.fates, ...epilogue.cast.map(fateId)),
+    fates: add(seen.fates, ...cast.map(fateId)),
     cities: add(seen.cities, city),
     numbers: add(seen.numbers, epilogue.number),
-    texts: { ...seen.texts, [epilogue.key]: epilogue.text, ...Object.fromEntries(epilogue.cast.map(c => [fateId(c), c.text])) }
+    texts: { ...seen.texts, [epilogue.key]: epilogue.text, ...Object.fromEntries(cast.map(c => [fateId(c), c.text])) }
   };
   try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [worldId]: next })); } catch {}
   return next;

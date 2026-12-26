@@ -5808,3 +5808,132 @@ body:not(.library-open):not(.library-admin) .library-only {
   display: block;
   color: var(--muted);
 }
+
+/* The vault: what all novels hold, and what is picked from it */
+.vault-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-find input,
+.vault-find select {
+  flex: 3 1 260px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: #0c0b10;
+  color: var(--text);
+  font: inherit;
+}
+
+.vault-find select {
+  flex: 1 1 160px;
+}
+
+.vault-gap {
+  flex: 1 1 0;
+}
+
+.vault-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+}
+
+.vault-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  align-items: start;
+}
+
+.vault-card {
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  line-height: 1.6;
+}
+
+.vault-card.on {
+  border-color: var(--gold-bright);
+}
+
+.vault-card label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.vault-card label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.vault-card p {
+  margin: 6px 0;
+  font-size: 0.86rem;
+}
+
+.vault-card summary {
+  padding: 4px 0;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.vault-card details p b,
+.vault-card small,
+.vault-kind {
+  color: var(--text-soft);
+}
+
+.vault-kind {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+
+.vault-card small i {
+  font-style: normal;
+}
+
+.vault-ready {
+  color: var(--gold-bright);
+}
+
+.vault-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.vault-side .btn {
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .vault-desk {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vault-list {
+    max-height: 38vh;
+  }
+}

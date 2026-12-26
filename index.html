@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.24.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.25.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -739,6 +739,7 @@
               <span id="workProgress" class="field-help" role="status" style="margin:0; flex:1 1 240px;"></span>
               <button id="stopReadingBtn" type="button" class="pill-btn hidden">읽기 멈추기</button>
               <button id="openWorkBookBtn" type="button" class="pill-btn">📚 작품 도감 열기</button>
+              <button id="openVaultBtn" type="button" class="pill-btn">페르소나 창고 열기</button>
             </div>
           </div>
 
@@ -1402,6 +1403,17 @@
     </div>
   </div>
 
+  <!-- Everything read out of all novels, to look through and take along -->
+  <div id="vaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+    <div class="modal wb-modal">
+      <div class="modal-head">
+        <h3 id="vaultTitle">페르소나 창고</h3>
+        <button id="closeVault" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="vaultBody"></div>
+    </div>
+  </div>
+
   <!-- People, factions and powers of the novels read here, and the writer's own versions -->
   <div id="workBookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workBookTitle">
     <div class="modal wb-modal">
@@ -1483,6 +1495,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.35.1"></script>
+  <script type="module" src="./js/app.js?v=7.36.0"></script>
 </body>
 </html>

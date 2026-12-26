@@ -1,6 +1,7 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.2.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.3.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
+import { readingCost } from './core/personaVault.js?v=1.0.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -144,22 +145,22 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
 
   const canRemake = entry => entry.kind !== '단역' && !entry.mine;
 
-  async function remake(entries, idea = '') {
+  async function remake(entries, idea = '', { target = work, where = group, say = () => {} } = {}) {
     if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
-    const target = work;
-    const where = group;
+    work = target;
     busy = 'remake';
     stopping = false;
     let done = 0;
     let bad = 0;
     let reason = '';
     const finished = new Set();
-    render();
+    visible();
     try {
       const text = await loadText(target.id);
       for (let i = 0; i < entries.length && !stopping; i += 4) {
         let batch = entries.slice(i, i + 4);
         tell(`새로 바꾸는 중 ${done} / ${entries.length}`);
+        say(done);
         // A version that still shows the original gets one more try
         for (let round = 0; round < 2 && batch.length; round++) {
           const answer = await ask(buildRemakePrompt(target, where, batch, { idea }), 'plan').catch(err => { reason = err.message; return null; });
@@ -182,6 +183,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     status = done ? `${done}개를 새로 바꿨습니다.${bad ? ` ${bad}개는 원작과 겹치는 곳이 있어 직접 고쳐야 합니다.` : ''}` : `바꾸지 못했습니다. ${reason || 'AI 설정을 확인해 주세요.'}`;
     await refresh();
     visible();
+    return { done, bad, reason };
   }
 
   async function saveTyped(entry) {
@@ -205,6 +207,28 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     await saveWork(work);
     render();
     toast(!work.own && entry.mine.problems.length ? '저장했습니다. 아직 원작과 겹치는 곳이 있습니다.' : '저장했습니다.');
+  }
+
+  /** Makes entries of several works one's own. picks: [{ workId, group, id }]. */
+  async function remakePicks(picks, say) {
+    const total = { done: 0, bad: 0, reason: '' };
+    if (busy) return { ...total, reason: '다른 작업이 끝난 뒤에 눌러 주세요.' };
+    await refresh();
+    for (const id of works.map(w => w.id)) for (const where of GROUP_IDS) {
+      const target = works.find(w => w.id === id); // every round reads the works anew
+      const entries = target ? target[where].filter(e => picks.some(p => p.workId === id && p.group === where && p.id === e.id)) : [];
+      if (!entries.length || total.stopped) continue;
+      const { done, bad, reason } = await remake(entries, '', { target, where, say: n => say(total.done + n) });
+      total.done += done; total.bad += bad; total.reason = reason || total.reason;
+      total.stopped = stopping || isRefused(reason || '');
+    }
+    return total;
+  }
+
+  /** The book of a novel that was filed before, or null. */
+  async function find(text) {
+    await refresh();
+    return works.find(w => w.mark === textMark(text)) || null;
   }
 
   // ----- the check before publishing -----
@@ -313,7 +337,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.total - left}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
       <div class="wb-tools">
         ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
-        ${!busy && work.done.length && texts.includes(work.id) && !work.partSize ? '<button type="button" class="btn btn-secondary" data-again>더 자세히 다시 읽기</button>' : ''}
+        ${!busy && work.done.length && texts.includes(work.id) && !left ? '<button type="button" class="btn btn-secondary" data-again>처음부터 다시 읽기</button>' : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
         ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
       </div>
@@ -359,7 +383,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     else if ('read' in d) read(work);
     else if ('again' in d) {
       const text = await loadText(work.id);
-      if (!confirm(`처음부터 더 자세히 다시 읽을까요? AI를 약 ${splitNovel(text).length}번 씁니다. 전에 뽑은 설명은 지우고 새로 씁니다. ‘내 것’으로 바꾼 것은 남습니다. 전에 원래 설명을 직접 고쳤다면 그 글은 사라집니다.`)) return;
+      if (!confirm(`처음부터 더 자세히 다시 읽을까요? AI를 약 ${splitNovel(text).length}번 씁니다(어림잡아 ${readingCost(text.length)}원). 전에 뽑은 설명은 지우고 새로 씁니다. ‘내 것’으로 바꾼 것은 남습니다. 전에 원래 설명을 직접 고쳤다면 그 글은 사라집니다.`)) return;
       startOver(work, text);
       await saveWork(work);
       read(work);
@@ -400,7 +424,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (!Object.keys(drafts).length) visible();
   }
 
-  return { file, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  return { file, find, remakePicks, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */

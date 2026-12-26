@@ -1,5 +1,5 @@
 // Story DNA, Author Persona, Draft Writer & Book Cover Engine (NANIP 서재)
-import { publicPersona } from './workBook.js?v=1.2.0';
+import { publicPersona } from './workBook.js?v=1.3.0';
 
 export const PERSONA_PRESETS = [
   { id: 'dark-fantasy', name: '다크 판타지 서사', tone: '웅장하고 서늘한 비극미, 치밀한 세계관 묘사' },

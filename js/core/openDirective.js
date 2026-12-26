@@ -1,8 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.17.0';
+import { STORY_PATHS } from './storyArc.js?v=1.19.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.2.0';
+import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.4.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -12,7 +12,7 @@ const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '�
 
 function personLine(state, npc) {
   const memory = state.story.open.mem[npc.id] || [];
-  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}. 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
+  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}.${npc.about ? ` 어떤 사람: ${npc.about}` : ''}${npc.skill ? ` 할 수 있는 것: ${npc.skill}` : ''}${npc.young ? ' 미성년자다. 성적으로 그리거나 다치게 그리지 않는다.' : ''} 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
 }
 
 /** Whether this turn takes the player to a place that has not been told yet. */
@@ -31,6 +31,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     `주인공은 ${state.playerName}이다. ${world.story.about} 서술에서는 이름 대신 ‘당신’이라고만 부르고 ‘주인공’이라는 말은 쓰지 않는다.`,
     '무대는 하룻밤 사이 하늘이 갈라지고 게이트가 열린 지금의 지구다. 무공, 마법, 이세계 종족이 나타났다. 나라와 도시는 실제 이름을 쓰되 실제로 살아 있는 사람, 실제 회사·학교·종교 단체의 이름은 쓰지 않는다.',
     '수정이는 열한 살 아이다. 어떤 경우에도 성적으로 그리거나 다치게 그리지 않는다. 가족의 정만 그린다.',
+    '사람마다 적힌 말투를 그대로 지킨다. 사투리라고 적힌 사람만 사투리를 쓰고, 나머지는 표준어로 말한다.',
     `문체: ${STYLE}`
   ];
   const souls = bindingDirective(state, choiceMeta?.skillId);
@@ -63,6 +64,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     open.settled ? `수정이를 데려간 일은 끝났다. 진실: ${truthOf(open).truth}` : '아직 밝혀지지 않은 진실이 더 있다. 짐작해서 쓰거나 암시하거나 새 단서를 지어내지 마라. 누가 데려갔는지도 위에 적힌 것까지만 쓴다.',
     `쫓기는 정도: ${HEAT_WORDS[open.heat]}. 주머니 사정: ${state.gold < 10 ? '거의 빈손이다' : state.gold < 80 ? '넉넉하지 않다' : '당분간 버틸 만하다'}.`,
     open.deeds.length ? `세상에 알려진 주인공의 일: ${open.deeds.slice(-3).map(d => d.text).join(' / ')}` : '',
+    open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',
     open.piece !== null ? `주인공은 아직 땅 밑에 있다. 머릿속 음성(${world.story.voiceName})은 몸이 없고 주인공에게만 들린다. 그 말은 『 』 안에 쓴다. 말투: ${world.story.voice.voice}.` : '머릿속 음성은 꼭 필요할 때가 아니면 말하지 않는다. 말하면 『 』 안에 짧게 쓴다.',
