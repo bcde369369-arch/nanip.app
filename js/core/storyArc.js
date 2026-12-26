@@ -3,9 +3,10 @@
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
 import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.5.0';
-import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.2.0';
-import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.12.0';
-import { openDirective } from './openDirective.js?v=1.12.0';
+import { isAtWall } from './heartRules.js?v=1.1.0';
+import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.3.0';
+import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.13.0';
+import { openDirective } from './openDirective.js?v=1.13.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
@@ -234,7 +235,7 @@ export function formatScene(scene) {
 /** The last scene of every act is a great moment: there the symbols turn after the die. Only in adventures with the bottle. */
 export function isTurningPoint(world, state, choiceMeta) {
   if (state.story?.souls?.v !== 2 || choiceMeta?.tag === 'explore') return false;
-  if (state.story.open) return ['piece', 'guard', 'boss'].includes(state.story.open.event?.type) && !getScene(world, state.story).isFinale;
+  if (state.story.open) return (['piece', 'guard', 'boss'].includes(state.story.open.event?.type) || (choiceMeta?.act?.type === 'train' && isAtWall(state))) && !getScene(world, state.story).isFinale;
   const scene = getScene(world, state.story);
   return !scene.isFinale && getScene(world, { ...state.story, scene: state.story.scene + 1 }).actIndex !== scene.actIndex;
 }

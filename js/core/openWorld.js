@@ -4,11 +4,12 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.2.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.3.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
+import { TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.1.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
 
 export const DAUGHTER = 'sujeong';
@@ -21,7 +22,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -231,6 +232,7 @@ export function tripTo(state, cityId) {
 const SAYS = {
   refuse: /(성관계|섹스|야한|벗기|벗긴다|애무|키스|강간|추행)/,
   rest: /(잔다|잠을 |잠든|쉰다|쉬자|휴식|눈을 붙|묵는다|묵고)/,
+  train: /(수련|\d성의? 벽을|운기조식|운공|내공을 쌓|공력을 (쌓|모|돌)|심법을 (익히|연마|돌|닦)|좌선|명상)/,
   part: /(헤어진|헤어지|두고 간다|돌려보낸|따로 가)/,
   join: /(같이 가|함께 가|같이 다니|동료가|동료로|따라와|합류|힘을 합치)/,
   kill: /(죽인|죽여|살해|목숨을 끊|목을 벤)/,
@@ -298,6 +300,7 @@ function actOf(state, text) {
   if (SAYS.kill.test(text) && who) return { type: 'fight', who, kill: true };
   if (SAYS.fight.test(text) && who) return { type: 'fight', who };
   if (SAYS.steal.test(text)) return { type: 'steal', who };
+  if (SAYS.train.test(text)) return { type: 'train' };
   if (SAYS.band.test(text)) return { type: 'band', name: /[‘'“"]([^’'”"]{2,16})[’'”"]/.exec(text)?.[1] };
   if (SAYS.base.test(text)) return { type: 'base' };
   if (SAYS.rest.test(text)) return { type: 'rest' };
@@ -329,6 +332,7 @@ export function readAct(state, text, meta = null) {
     return { ...meta, tag: 'open', act, roll: true, foe: event?.foe?.id || null, duel: null };
   }
   const act = actOf(state, text);
+  if (act.type === 'train') { const train = trainChoice(state); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
   const spot = spotOf(open, open.spot);
   const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
   const npc = act.who && personOf(state, act.who);
@@ -446,6 +450,9 @@ export function judgeOpen(world, state, text, meta, roll) {
       Object.assign(fx, { rest: 'little', hours: 4 });
       tell = '벽에 기대어 잠깐씩 존다. 소리가 날 때마다 눈을 뜬다. 쉰 것 같지 않지만 다리는 조금 가벼워졌다.';
     }
+  } else if (act.type === 'train') {
+    tell = trainResult(state, roll).tell;
+    if (!roll) fx.hours = 1;
   } else if (act.type === 'work') {
     fx.gold = 8 + Math.floor(number * 9) + (situationOf(open, getCity(spot.city).country).id === 'boom' ? 8 : 0);
     tell = '짐을 나르고, 유리를 쓸고, 줄을 선 사람들에게 물을 나누어 준다. 해가 옮겨 간다. 손바닥에 물집이 잡히고 주머니에 돈이 들어온다.';
@@ -653,7 +660,7 @@ function troubleAt(state, spot, act, fx) {
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
   const hater = [...FACTION_IDS, ...houses(open).map(f => f.id)].find(f => (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
-  if (spot.gate && ['search', 'wait', 'free'].includes(act.type) && other < 0.35) return creatureEvent(open, number);
+  if (spot.gate && ['search', 'wait', 'free', 'train'].includes(act.type) && other < 0.35) return creatureEvent(open, number);
   return null;
 }
 
@@ -1333,6 +1340,8 @@ function choicesNow(state) {
   }
   if (list.length < 4 && !list.some(c => c.act.type === 'search')) add(`${withParticle(spot.name, '을')} 천천히 살펴본다.`, { type: 'search' }, { path: 'human', stat: 'SNS', dc: 11 + Math.min(3, spot.danger), note: '둘러보기' });
   if (list.length < 5 && spot.id.endsWith(':center')) add('하루 품을 팔 일자리를 구한다.', { type: 'work' }, { roll: false, note: '돈벌이 · 6시간' });
+  const train = trainChoice(state);
+  if (!train.blocked && (train.note.startsWith('벽') ? list.length < 6 : spot.safe && list.length < 5 && !train.note.includes('지쳤다'))) list.push(train);
   if (spot.safe && state.hp < state.maxHp * 0.5) add('문을 잠그고 눈을 붙인다.', { type: 'rest' }, { roll: false, note: '쉬기 · 8시간' });
   if (open.settled && spot.safe) add('여기서 이야기를 맺는다.', { type: 'end' }, { roll: false, note: '결말' });
   return list;

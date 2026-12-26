@@ -27,7 +27,78 @@ export const knownArts = state => heartsOf(state).known.map(artById).filter(Bool
 /** What an ability really costs with the art in use. */
 export function costOf(state, mpCost) {
   const art = mainArt(state);
-  return art && mpCost ? Math.max(1, Math.round(mpCost * (1 - art.saving / 100))) : mpCost;
+  return art && mpCost ? Math.max(1, Math.round(mpCost * (1 - savingOf(art, stageOf(state, art).n) / 100))) : mpCost;
+}
+
+// ----- Training: from the first 성 to the last -----
+
+/** At the first 성 an art does half of what the book says, at the last all of it. */
+const share = (art, n) => 0.5 + 0.5 * (n - 1) / (art.stages - 1);
+export const savingOf = (art, n = art.stages) => Math.round(art.saving * share(art, n));
+const amountOf = (art, n = art.stages) => Math.max(1, Math.round(FILLS[LEVEL[art.grade]] * (FILL_RULES[art.fill][2] || 1) * share(art, n)));
+const priceEvery = (art, n) => (n >= art.stages ? PRICE_EVERY + 2 : n > art.stages / 2 ? PRICE_EVERY + 1 : PRICE_EVERY);
+const needOf = n => 4 + 2 * n;
+const isWall = (art, n) => n % 3 === 0 && n < art.stages;
+export const TRAIN_HOURS = 4;
+const TRAIN_STAT = { emotion: 'INF', pain: 'VIT', memory: 'SNS', calm: 'SNS', nature: 'ARC', soul: 'ARC' };
+const HEALTHY = { train: 10, wall: 25 }; // 체력 it takes to try
+
+/** Where an art stands: { n, points, need, most, isDone, atWall }. `atWall`: only a trial leads further. */
+export function stageOf(state, art) {
+  const { n = 1, points = 0 } = heartsOf(state).stages?.[art.id] || {};
+  const isDone = n >= art.stages;
+  return { n, points: isDone ? 0 : points, need: needOf(n), most: art.stages, isDone, atWall: !isDone && isWall(art, n) && points >= needOf(n) };
+}
+
+/** Adds practice. Ordinary 성 are passed on the way, a wall is not. */
+function practise(art, { n, points }, more) {
+  points += more;
+  while (n < art.stages && !isWall(art, n) && points >= needOf(n)) { points -= needOf(n); n += 1; }
+  return n >= art.stages ? { n, points: 0 } : { n, points: isWall(art, n) ? Math.min(points, needOf(n)) : points };
+}
+
+const dayOf = state => Math.floor((START_HOUR + state.story.open.hours) / 24) + 1;
+const isTired = state => heartsOf(state).trained === dayOf(state);
+
+/** Training as an act that can be chosen, or { blocked } with the reason why not. */
+export function trainChoice(state) {
+  const art = isOpen(state) && mainArt(state);
+  if (!art) return { blocked: '익힌 심법이 없어 어떻게 숨을 돌려야 할지 모른다.' };
+  const at = stageOf(state, art);
+  if (state.story.open.event) return { blocked: '눈앞의 일이 먼저다.' };
+  if (at.isDone) return { blocked: '이미 끝까지 익혔다. 더 오를 곳이 없다.' };
+  if (state.hp <= HEALTHY[at.atWall ? 'wall' : 'train']) return { blocked: '몸이 너무 상했다. 이대로 힘을 돌리면 쓰러진다. 먼저 쉬어야 한다.' };
+  return {
+    text: at.atWall ? `‘${art.name}’의 ${at.n}성 벽을 넘으려 한다.` : `자리를 잡고 앉아 ‘${art.name}’을 수련한다.`, tag: 'open', act: { type: 'train' }, roll: true,
+    stat: TRAIN_STAT[art.source], dc: 10 + Math.floor(at.n / 2) + (at.atWall ? 3 : 0) + (isTired(state) ? 3 : 0), path: null, foe: null, duel: null,
+    note: `${at.atWall ? '벽 넘기' : '수련'} · ${TRAIN_HOURS}시간${isTired(state) ? ' · 오늘은 이미 지쳤다' : ''}`
+  };
+}
+/** Whether the next training is a trial at a wall: the great moment with the three symbols. */
+export const isAtWall = state => { const art = isOpen(state) && mainArt(state); return Boolean(art) && stageOf(state, art).atWall; };
+
+/** What a training brings: { art, from, to, wall, tell }, `to` being { n, points }. Changes nothing. */
+export function trainResult(state, roll) {
+  const { blocked } = trainChoice(state);
+  if (blocked || !roll) return { tell: blocked || '잠시 앉아 숨을 고른다.' };
+  const art = mainArt(state);
+  const at = stageOf(state, art);
+  const from = { n: at.n, points: at.points };
+  const won = roll.outcome.includes('success');
+  const luck = roll.fortune?.kind;
+  if (at.atWall) {
+    if (won) {
+      const to = practise(art, { n: at.n + 1, points: 0 }, luck === 'triple' ? Math.ceil(needOf(at.n + 1) / 2) : 0);
+      return { art, from, to, wall: true, tell: `막혀 있던 곳이 터진다. 오래 두드리던 문이 안쪽에서 열리는 것 같다. 힘이 가 본 적 없는 길로 흐르고, 숨 한 번이 끝없이 길어진다. ‘${art.name}’ ${to.n}성. 벽을 넘었다.` };
+    }
+    const lost = luck === 'triple' ? 0 : Math.ceil(at.need / (luck === 'pair' ? 6 : 3));
+    return { art, from, to: { n: at.n, points: at.points - lost }, wall: true, tell: `벽은 꿈쩍도 하지 않는다. 밀어 올린 힘이 되돌아와 가슴을 친다. 입안에 피 맛이 돈다. ‘${art.name}’은 아직 ${at.n}성이다.` };
+  }
+  const gain = won ? (roll.outcome === 'crit_success' ? 10 : 7) : roll.outcome === 'crit_fail' ? 0 : 2;
+  const to = practise(art, from, isTired(state) ? Math.ceil(gain / 2) : gain);
+  const reached = to.n > at.n ? ` 어느 순간 숨이 한 단 깊어진다. ‘${art.name}’ ${to.n}성에 올랐다.` : '';
+  const now = stageOf({ ...state, story: { ...state.story, hearts: { ...state.story.hearts, stages: { [art.id]: to } } } }, art);
+  return { art, from, to, wall: false, tell: `${won ? `네 시간을 앉아 책에 적힌 대로 숨을 돌린다. ${art.isSignature ? '' : `${art.text.split('. ').at(-1)} `}흩어져 있던 힘이 조금씩 한 길로 모인다.` : '숨이 자꾸 끊긴다. 딴생각이 끼어들 때마다 모으던 힘이 흩어진다. 네 시간이 지났지만 얻은 것은 적다.'}${reached}${now.atWall ? ` 그리고 ${to.n}성의 끝에서 벽을 만난다. 여기서부터는 앉아 있는 것만으로는 넘을 수 없다.` : ''}` };
 }
 
 // ----- When 공력 comes in -----
@@ -58,10 +129,10 @@ export const FILL_RULES = {
   '잊고 있던 이름을 되찾을 때 찬다': ['처음 보는 사람을 만나거나 실마리를 얻을 때', c => metNew(c) || newClue(c)],
   '오래된 물건을 손에 쥘 때 찬다': ['둘러보거나 무언가를 찾아냈을 때', c => (type(c, 'search') && c.success) || c.after.inventory.length > c.before.inventory.length],
   '누군가의 이야기를 끝까지 들을 때 찬다': ['사람과 이야기할 때', c => type(c, 'talk') && c.success],
-  '말없이 앉아 숨을 고를 때 찬다': ['쉬거나 기다리거나 조용히 둘러볼 때', c => type(c, 'rest', 'wait') || (type(c, 'search') && c.path !== 'demon')],
+  '말없이 앉아 숨을 고를 때 찬다': ['쉬거나 기다리거나 수련하거나 조용히 둘러볼 때', c => type(c, 'rest', 'wait', 'train') || (type(c, 'search') && c.path !== 'demon')],
   '싸우지 않고 일을 끝낼 때 찬다': ['힘을 쓰지 않는 행동으로 주사위에 이겼을 때', c => rolled(c) && c.success && c.path !== 'demon' && !type(c, 'fight', 'steal') && !c.skill],
   '혼자 밤을 지새울 때 찬다': ['동료 없이 밤에 움직일 때', c => !c.after.story.open.companions.length && isNight(c)],
-  '서두르고 싶은 마음을 멈출 때 찬다': ['지켜보거나 기다리거나 쉴 때', c => c.path === 'watcher' || type(c, 'rest', 'wait')],
+  '서두르고 싶은 마음을 멈출 때 찬다': ['지켜보거나 기다리거나 쉬거나 수련할 때', c => c.path === 'watcher' || type(c, 'rest', 'wait', 'train')],
   '비를 맞거나 바람을 받을 때 찬다': ['다른 곳으로 걸어가거나 길을 떠날 때', c => type(c, 'go', 'travel')],
   '해가 뜨고 질 때 찬다': ['아침 6시나 저녁 6시를 지날 때', c => passed(c, 6, 18)],
   '흙을 맨발로 밟을 때 찬다': ['산길, 숲, 공원, 무덤 같은 곳에 있거나 일을 할 때', c => type(c, 'work') || place(c, /산길|산속|뒷산|야산|능선|숲|공원|정원|운봉사|사찰|사원|무덤|고분|들판|텃밭|언덕|흙/)],
@@ -94,12 +165,10 @@ const PRICES = {
 function hurt(s, by) { const was = s.hp; s.hp = Math.max(Math.min(1, was), was - by); return was === s.hp ? '' : `체력 ${s.hp - was}`; } // Never kills
 function gauge(s, key, label, by) { const was = s.story[key]; s.story[key] = Math.max(0, was - by); return was === s.story[key] ? '' : `${label} ${s.story[key] - was}`; }
 
-const amountOf = art => FILLS[LEVEL[art.grade]] * (FILL_RULES[art.fill][2] || 1);
-
-/** What the art does, in the numbers of the game: { fill, amount, price, every, most }. */
-export function rulesOf(art) {
+/** What the art does at a 성, the last one if none is given: { fill, amount, saving, price, every, most }. */
+export function rulesOf(art, n = art.stages) {
   const level = LEVEL[art.grade];
-  return { fill: FILL_RULES[art.fill][0], amount: amountOf(art), price: PRICES[art.source].words(level + 1), every: PRICE_EVERY, most: GROW_MOST[level] };
+  return { fill: FILL_RULES[art.fill][0], amount: amountOf(art, n), saving: savingOf(art, n), price: PRICES[art.source].words(level + 1), every: priceEvery(art, n), most: GROW_MOST[level] };
 }
 
 /** Whether spending this much strains the body: null, or { upTo, chance } on a die of 20. */
@@ -107,7 +176,7 @@ export function strainOf(state, cost) {
   if (!isOpen(state) || !cost) return null;
   const art = mainArt(state);
   if ((state.mp - cost) / (state.maxMp || 100) >= (art ? EDGE.art : EDGE.none)) return null;
-  const upTo = art ? HURT_UP_TO.arts[LEVEL[art.grade]] : HURT_UP_TO.none;
+  const upTo = art ? Math.max(1, HURT_UP_TO.arts[LEVEL[art.grade]] - (stageOf(state, art).isDone ? 1 : 0)) : HURT_UP_TO.none;
   return { upTo, chance: upTo / 20 };
 }
 
@@ -186,6 +255,7 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
   const bad = label => deltas.push({ label, kind: 'neg' });
   const art = mainArt(after);
   const level = art ? LEVEL[art.grade] : 0;
+  const was = art && stageOf(before, art);
   const c = { before, after, act: verdict.act, fx: verdict.fx, path: verdict.path, success: verdict.success, skill: verdict.skill, roll, text, spot };
 
   const fills = art && FILL_RULES[art.fill][1](c); // Before the art takes its price, or the price would feed it
@@ -202,18 +272,28 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
         texts.push('갈 곳을 잃은 힘이 몸 안에서 한꺼번에 터진다. 가까운 유리창이 모두 금 간다. 정신을 차렸을 때 당신은 무릎을 꿇고 있고, 몸은 텅 비어 있다.');
       } else bad(`${why}, 내상 ${hurt(after, HURT)}`);
     }
-    if (art && ++hearts.used % PRICE_EVERY === 0) {
+    if (art && ++hearts.used % priceEvery(art, was.n) === 0) {
       const took = PRICES[art.source].take(after, level + 1);
       if (took) bad(`심법의 대가: ${art.cost} · ${took}`);
     }
   }
 
   if (fills) {
-    hearts.taken += Math.round(amountOf(art) * (1 + art.growth / 100));
+    hearts.taken += Math.round(amountOf(art, was.n) * (1 + art.growth / 100));
     const more = Math.min(GROW_MOST[level], Math.floor(hearts.taken / GROW_EVERY) * GROW_BY) - hearts.grown;
     if (more > 0) { hearts.grown += more; after.maxMp += more; deltas.push({ label: `최대 공력 +${more}`, kind: 'pos' }); }
-    const filled = Math.min(after.maxMp - after.mp, amountOf(art));
+    const filled = Math.min(after.maxMp - after.mp, amountOf(art, was.n));
     if (filled > 0) { after.mp += filled; deltas.push({ label: `공력 +${filled} · ${art.name}`, kind: 'pos' }); }
+  }
+
+  // Practice: by training, and a little by every use and every filling
+  if (art) {
+    const train = type(c, 'train') ? trainResult(before, roll) : {};
+    const to = practise(art, train.to || was, train.wall ? 0 : cost || fills ? 1 : 0);
+    hearts.stages = { ...hearts.stages, [art.id]: to };
+    if (train.art) hearts.trained = dayOf(before);
+    if (to.n > was.n) deltas.push({ label: `${art.name} ${to.n}성 · 공력 ${savingOf(art, to.n)}% 아낌`, kind: 'pos' });
+    else if (train.to && to.points !== was.points) deltas.push({ label: `수련 ${to.points > was.points ? '+' : ''}${to.points - was.points} (${to.points}/${was.need})`, kind: to.points > was.points ? 'pos' : 'neg' });
   }
 
   const got = found(c);
@@ -244,6 +324,6 @@ export function heartDirective(state) {
   if (!isOpen(state)) return '';
   const art = mainArt(state);
   return `능력을 쓰는 힘은 ‘공력’이라고 부른다. ${art
-    ? `주인공이 익힌 심법은 ‘${art.name}’이다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.`
-    : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'} 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
+    ? `주인공이 익힌 심법은 ‘${art.name}’이고, 이번 행동 전까지 ${art.stages}성 가운데 ${stageOf(state, art).n}성이었다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.`
+    : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'} 성이 오르는 일과 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
 }

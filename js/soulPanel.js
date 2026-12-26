@@ -3,7 +3,7 @@ import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.5.0';
 
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.2.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.3.0';
 import { reelIcon } from './reelFx.js?v=1.1.0';
 
 const KEY = 'nanip_ability_book_v1';

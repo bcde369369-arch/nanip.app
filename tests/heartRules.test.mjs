@@ -5,7 +5,7 @@ import { WORLDS } from '../js/worlds.js';
 import { adventureWorld, newOpenGame } from '../js/core/adventure.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from '../js/core/turnPipeline.js';
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
-import { buildStoryDirective } from '../js/core/storyArc.js';
+import { buildStoryDirective, isTurningPoint } from '../js/core/storyArc.js';
 import { autoMeeting, bindingStatus, drink } from '../js/core/soulBinding.js';
 import { ART_GRADES, HEART_ARTS } from '../js/core/heartArts.js';
 import * as O from '../js/core/openWorld.js';
@@ -83,7 +83,7 @@ test('공력 comes in when the moment of the art comes, and the most of it grows
   let state = wear(outside(7), art);
   state.mp = 10;
   const next = wait(state);
-  assert.equal(next.mp, 10 + H.rulesOf(art).amount);
+  assert.equal(next.mp, 10 + H.rulesOf(art, 1).amount);
   assert.match(said(next), new RegExp(`공력 \\+\\d+ · ${art.name}`));
   state = next;
   const most = state.maxMp;
@@ -147,4 +147,83 @@ test('the same turn always brings the same', () => {
   const state = outside(11);
   assert.deepEqual(wait(state).story.hearts, wait(state).story.hearts);
   assert.ok(Object.keys(ART_GRADES).length === H.GROW_MOST.length);
+});
+
+const at = (state, art, n, points = 0) => { const next = wear(state, art); next.story.hearts.stages = { [art.id]: { n, points } }; next.story.open.event = null; next.hp = next.maxHp; O.refresh(next); return next; };
+const train = (state, roll = WIN) => { const text = H.trainChoice(state).text; return turn(state, O.readAct(state, text), text, roll); };
+
+test('an art starts at half its strength and has all of it at the last 성', () => {
+  for (const art of HEART_ARTS) {
+    const amounts = Array.from({ length: art.stages }, (_, i) => H.rulesOf(art, i + 1));
+    assert.equal(amounts.at(-1).saving, art.saving);
+    assert.ok(amounts[0].saving < art.saving && amounts[0].saving >= art.saving / 2 - 1, art.name);
+    assert.ok(amounts.every((a, i) => !i || (a.amount >= amounts[i - 1].amount && a.saving >= amounts[i - 1].saving && a.every >= amounts[i - 1].every)));
+  }
+});
+
+test('training takes hours, adds practice and leads to the next 성', () => {
+  const art = artOf('peak');
+  const state = at(outside(7), art, 4);
+  const next = train(state);
+  assert.equal(next.story.open.hours - state.story.open.hours, H.TRAIN_HOURS);
+  assert.ok(H.stageOf(next, art).points >= 7);
+  const up = train(at(outside(7), art, 1, 5));
+  assert.equal(H.stageOf(up, art).n, 2);
+  assert.match(said(up), /2성 · 공력 \d+% 아낌/);
+  const poor = train(state, LOSS);
+  assert.ok(H.stageOf(poor, art).points < H.stageOf(next, art).points);
+});
+
+test('a second training on one day is harder and brings less', () => {
+  const art = artOf('peak');
+  const state = at(outside(7), art, 5);
+  const tired = structuredClone(state);
+  tired.story.hearts.trained = Math.floor((22 + tired.story.open.hours) / 24) + 1;
+  assert.equal(H.trainChoice(tired).dc, H.trainChoice(state).dc + 3);
+  assert.ok(H.trainResult(tired, WIN).to.points < H.trainResult(state, WIN).to.points);
+});
+
+test('a wall is passed only by a trial with the three symbols', () => {
+  const art = artOf('peak');
+  const state = at(outside(7), art, 3, 10);
+  const world = adventureWorld(base, state);
+  assert.ok(H.isAtWall(state));
+  assert.ok(isTurningPoint(world, state, H.trainChoice(state)));
+  assert.ok(!isTurningPoint(world, at(outside(7), art, 2), H.trainChoice(at(outside(7), art, 2))));
+  assert.ok(state.story.open.scene.choices.some(c => /벽을 넘으려/.test(c.text)), 'it is offered');
+  // Uses and fillings alone never lead through
+  const waited = wait(state);
+  assert.equal(H.stageOf(waited, art).n, 3);
+  assert.equal(H.stageOf(train(state), art).n, 4);
+  const failed = train(state, LOSS);
+  assert.equal(H.stageOf(failed, art).n, 3);
+  assert.ok(H.stageOf(failed, art).points < 10);
+  assert.ok(failed.hp < state.hp);
+  const lucky = H.trainResult(state, { ...LOSS, fortune: { kind: 'triple' } });
+  assert.equal(lucky.to.points, 10);
+  assert.ok(H.trainResult(state, { ...WIN, fortune: { kind: 'triple' } }).to.points > 0);
+});
+
+test('nobody trains without an art, while badly hurt, in the middle of an event or past the last 성', () => {
+  const art = artOf('low');
+  const none = outside(7);
+  assert.ok(H.trainChoice(none).blocked);
+  assert.equal(O.readAct(none, '운기조식을 한다').roll, false);
+  assert.ok(turn(none, O.readAct(none, '운기조식을 한다'), '운기조식을 한다').turn > none.turn);
+  const hurt = at(none, art, 1); hurt.hp = 8;
+  assert.ok(H.trainChoice(hurt).blocked);
+  const busy = at(none, art, 1); busy.story.open.event = { type: 'chase' };
+  assert.ok(H.trainChoice(busy).blocked);
+  const done = at(none, art, art.stages);
+  assert.ok(H.trainChoice(done).blocked && H.stageOf(done, art).isDone);
+  assert.equal(H.costOf(done, 100), 100 - art.saving);
+});
+
+test('each art keeps its own 성', () => {
+  const [a, b] = [artOf('low'), artOf('peak')];
+  const state = at(outside(7), a, 3);
+  state.story.hearts.known.push(b.id);
+  const next = H.changeArt(state, b.id);
+  assert.equal(H.stageOf(next, b).n, 1);
+  assert.equal(H.stageOf(H.changeArt(next, a.id), a).n, 3);
 });

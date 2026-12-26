@@ -6280,3 +6280,8 @@ body:not(.library-open):not(.library-admin) .library-only {
 .ha-list dt { color: var(--gold-bright); }
 .ha-list dd { margin: 0; color: var(--text-soft); }
 @media (max-width: 640px) { .ha-find { grid-template-columns: repeat(3, 1fr); } .ha-find input { grid-column: 1 / -1; } }
+.ha-train { display: grid; gap: 8px; margin: 10px 0; }
+.ha-train b { color: var(--gold-bright); font-size: 1.05rem; }
+.ha-train span { color: var(--text-soft); }
+.ha-train .bar-track { height: 6px; }
+.ha-train .pill-btn { justify-self: start; }
