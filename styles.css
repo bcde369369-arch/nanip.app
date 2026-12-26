@@ -6363,3 +6363,11 @@ body:not(.library-open):not(.library-admin) .library-only {
   .lv-pair { grid-template-columns: 1fr; }
   .lv-chart text { font-size: 20px; }
 }
+
+/* Engine pages of the maps */
+.map-mark { border-radius: 50%; vertical-align: middle; }
+.map-day { grid-column: span 2; }
+#livingBody .map-frame { margin: 14px 0; }
+#livingBody .hc-form input[type="range"] { padding: 12px 0; accent-color: var(--gold); }
+#livingBody .map-frame + .lv-result td:last-child { min-width: 0; }
+@media (max-width: 640px) { .map-day { grid-column: 1 / -1; } }

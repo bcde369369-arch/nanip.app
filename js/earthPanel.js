@@ -1,8 +1,8 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
-import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.0.0';
-import { emblemOf, powerColors, worldMap } from './worldMap.js?v=1.0.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.24.0';
+import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.1.0';
+import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.1.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.25.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -111,8 +111,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world' }) 
 
   body.innerHTML = `
     <div class="map-tabs" role="group" aria-label="지도 종류"><button type="button" class="pill-btn" data-view="world">세계 지도</button><button type="button" class="pill-btn" data-view="powers">세력도</button></div>
-    <div class="map-frame"><canvas class="earth-map" role="img" aria-label="세계 지도. 도시와 세력은 아래 목록에서도 고를 수 있습니다."></canvas>
-      <div class="map-tools"><button type="button" data-zoom="1.7" aria-label="확대">+</button><button type="button" data-zoom="0.59" aria-label="축소">−</button><button type="button" data-home aria-label="지금 있는 곳 보기">나</button></div></div>
+    ${frameHtml()}
     <div data-only="powers">
       <p class="earth-legend">나라마다 가장 센 세력의 색입니다. 가위표는 전쟁터, 점선은 동맹, 깃발은 빼앗은 도시입니다.</p>
       <div id="earthPower" aria-live="polite"></div>
@@ -175,8 +174,6 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world' }) 
   };
   body.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { showView(b.dataset.view); if (b.dataset.view === 'world') map.focus(here, 90); }));
   body.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => showPower(b.dataset.power)));
-  body.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => map.zoom(Number(b.dataset.zoom))));
-  body.querySelector('[data-home]').addEventListener('click', () => map.focus(here, 40));
   showList();
   if (goal && goal.id !== here.id) choose(goal);
   showView(view);

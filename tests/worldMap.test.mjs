@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CITIES, COUNTRIES, getCity } from '../js/core/earthAtlas.js';
+import { CITIES, COUNTRIES, TRAVEL, getCity, journey } from '../js/core/earthAtlas.js';
 import { FACTION_IDS } from '../js/core/earthStory.js';
 import { SHAPES } from '../js/core/earthShapes.js';
 import { runTrial } from '../js/core/livingTrial.js';
 import { CLOSEST, MAP, fitView, nearestTo, placeLabels, project, toMap, toScreen, zoomAt } from '../js/core/mapView.js';
-import { powerCard, powerMap, rulerHere } from '../js/core/powerMap.js';
+import { NANIP_ENGINES } from '../js/core/engineRegistry.js';
+import { contestOf, powerCard, powerMap, rulerHere } from '../js/core/powerMap.js';
 import { truthOf } from '../js/core/openWorld.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
@@ -73,4 +74,17 @@ test('a power that grows strong spreads', () => {
   state.story.open.powers.f.clan.power = 95;
   assert.ok(size() > weak);
   assert.ok(CITIES.length > 300);
+});
+
+test('the page tells the same owner as the map, and why', () => {
+  const { state } = runTrial({ number: 3, days: 30 });
+  const map = powerMap(state);
+  for (const c of COUNTRIES) {
+    const rows = contestOf(state, map, c.code);
+    assert.equal(rows[0].id, map.owner[c.code]);
+    assert.ok(rows.every((r, i) => r.score > 0 && (!i || r.score <= rows[i - 1].score)));
+  }
+  const trip = journey(getCity('KR3'), getCity('KR1'));
+  assert.deepEqual([trip.by, trip.hours, trip.cost], ['기차', Math.max(1, Math.round(trip.km / TRAVEL.roadKmPerHour)), Math.max(1, Math.round(trip.km / TRAVEL.roadKmPerMoney))]);
+  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('map-')).map(e => e.id), ['world-map', 'power-map']);
 });

@@ -1,6 +1,6 @@
 // The world map on a canvas: the painted earth, the lands of the powers, cities, names. Moves with finger, mouse and buttons.
 import { MAP, fitView, nearestTo, placeLabels, project, toMap, toScreen, zoomAt } from './core/mapView.js?v=1.0.0';
-import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.0.0';
+import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 
 export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
 const GUEST_COLORS = ['#c9698f', '#9aa83a', '#8c8f99']; // Those from the vault or sent by the author. More than two share the last
@@ -11,6 +11,10 @@ export const emblemOf = id => (POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` :
 const ASIA = { x: 270, y: 38.4, w: 60, h: 33.75 };
 const PLACES = [['아시아', 95, 48], ['유럽', 20, 52], ['아프리카', 20, 8], ['북아메리카', -100, 48], ['남아메리카', -60, -12], ['오세아니아', 134, -25], ['태평양', -150, 5], ['대서양', -38, 28], ['인도양', 78, -22]];
 const TAP = 24; // How far from a city a finger may land
+
+/** The canvas with its buttons. worldMap makes them work. */
+export const frameHtml = () => `<div class="map-frame"><canvas class="earth-map" role="img" aria-label="세계 지도. 도시와 세력은 아래 목록에서도 고를 수 있습니다."></canvas>
+      <div class="map-tools"><button type="button" data-zoom="1.7" aria-label="확대">+</button><button type="button" data-zoom="0.59" aria-label="축소">−</button><button type="button" data-home aria-label="지금 있는 곳 보기">나</button></div></div>`;
 
 const pictures = new Map();
 /** A picture, drawn once it has come. */
@@ -29,11 +33,11 @@ const firsts = new Set(COUNTRIES.map(c => c.cities[0].id));
 
 /**
  * `info` tells what is so today: { here, goal, seen: Set, stateOf(cityId) → { state, by } | undefined, powers: null | { map, colors, wars, allies } }.
- * Returns { focus(cityId, w), route(cityId), show('world' | 'powers'), select(powerId), zoom(by) }.
+ * Returns { focus(city, w), from(city), route(city), show('world' | 'powers'), select(powerId), zoom(by) }.
  */
-export function worldMap(canvas, info, { onCity, onPower }) {
+export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }) {
   const ctx = canvas.getContext('2d');
-  const here = project(info.here);
+  let here = project(info.here);
   let view = { ...here, w: 90 };
   let [mode, chosen, target, paths, queued] = ['world', '', null, null, false];
   let [width, tall] = [0, 0.6];
@@ -201,9 +205,13 @@ export function worldMap(canvas, info, { onCity, onPower }) {
     if (hit) onCity(hit.city);
   }
 
+  const focus = (city, w = view.w) => { view = fitView({ ...project(city), w }, tall); draw(); };
+  for (const b of canvas.parentElement.querySelectorAll('[data-zoom]')) b.addEventListener('click', () => zoom(Number(b.dataset.zoom)));
+  canvas.parentElement.querySelector('[data-home]')?.addEventListener('click', () => focus(info.here, 40));
+
   return {
-    zoom,
-    focus(city, w = view.w) { view = fitView({ ...project(city), w }, tall); draw(); },
+    zoom, focus,
+    from(city) { info.here = city; here = project(city); draw(); },
     route(city) { target = city; if (city && !isIn(at(project(city)))) { const p = project(city); view = fitView({ x: (p.x + here.x) / 2, y: (p.y + here.y) / 2, w: Math.max(view.w, Math.abs(p.x - here.x) * 1.35, Math.abs(p.y - here.y) * 1.35 / tall) }, tall); } draw(); },
     show(next) { mode = next; if (next === 'powers') view = fitView({ ...view, w: MAP.w }, tall); draw(); },
     select(id) { chosen = id; draw(); }

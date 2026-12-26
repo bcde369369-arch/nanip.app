@@ -6,6 +6,28 @@ export const NANIP_PLATFORM_VERSION = '7.2.0';
 /** `tool`: a page of its own that opens from the list. */
 export const NANIP_ENGINES = [
   {
+    id: 'world-map',
+    category: 'game',
+    name: '세계 지도 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/mapView.js', 'js/core/earthAtlas.js', 'js/core/earthShapes.js', 'js/worldMap.js'],
+    summary: '실제 해안선과 도시의 위도, 경도를 그림 지도에 맞춘다. 확대하는 만큼 도시와 이름을 더 보여 주고, 이름이 겹치면 중요한 것만 남긴다. 두 도시 사이의 거리로 교통편, 시간, 돈을 정한다.',
+    nextUpdate: '유럽과 북아메리카의 자세한 그림, 지나온 길 표시',
+    tool: 'map-world'
+  },
+  {
+    id: 'power-map',
+    category: 'game',
+    name: '세력도 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/powerMap.js', 'js/worldMap.js'],
+    summary: '세력마다 본거지가 셋 있고, 힘을 거리로 나눈 값이 가장 큰 세력이 그 나라의 주인이 된다. 전쟁으로 힘과 도시가 바뀌면 경계도 움직인다. 무너진 세력의 본거지는 이긴 쪽이 차지한다.',
+    nextUpdate: '내가 세운 모임의 땅, 지난날의 세력도 다시 보기',
+    tool: 'map-powers'
+  },
+  {
     id: 'living-people',
     category: 'game',
     name: '살아 있는 세계 1단계 · 인물 엔진',

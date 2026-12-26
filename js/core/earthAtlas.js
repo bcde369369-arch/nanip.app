@@ -268,10 +268,12 @@ export function distanceKm(a, b) {
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)));
 }
 
+/** The numbers of a journey. Money is in units of ten thousand won. */
+export const TRAVEL = { roadKm: 450, roadKmPerHour: 80, roadKmPerMoney: 45, busKm: 60, airHours: 3, airKmPerHour: 800, airMoney: 12, airKmPerMoney: 65 };
 /** How one gets there with a ticket: { km, hours, cost, by }. Cost is in units of ten thousand won. */
 export function journey(from, to) {
   const km = distanceKm(from, to);
-  const road = from.country === to.country && km < 450 && !['제주', '울릉도'].some(n => n === from.name || n === to.name);
-  if (road) return { km, hours: Math.max(1, Math.round(km / 80)), cost: Math.max(1, Math.round(km / 45)), by: km < 60 ? '버스' : '기차' };
-  return { km, hours: Math.round(3 + km / 800), cost: Math.round(12 + km / 65), by: ['제주', '울릉도'].includes(to.name) && km < 500 ? '배' : '비행기' };
+  const road = from.country === to.country && km < TRAVEL.roadKm && !['제주', '울릉도'].some(n => n === from.name || n === to.name);
+  if (road) return { km, hours: Math.max(1, Math.round(km / TRAVEL.roadKmPerHour)), cost: Math.max(1, Math.round(km / TRAVEL.roadKmPerMoney)), by: km < TRAVEL.busKm ? '버스' : '기차' };
+  return { km, hours: Math.round(TRAVEL.airHours + km / TRAVEL.airKmPerHour), cost: Math.round(TRAVEL.airMoney + km / TRAVEL.airKmPerMoney), by: ['제주', '울릉도'].includes(to.name) && km < 500 ? '배' : '비행기' };
 }

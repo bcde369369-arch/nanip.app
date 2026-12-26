@@ -1,16 +1,19 @@
 // Power Map: which power is strongest in every country today. It only reads the game and changes nothing.
 // A power has three seats somewhere on earth. Its hold reaches as far as its strength carries, so borders move with every war.
 // This is what everybody can see. It says nothing of who took the child: that power is treated like all the others.
-import { COUNTRIES, distanceKm, getCity } from './earthAtlas.js?v=1.0.0';
+import { COUNTRIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { FACTIONS } from './earthStory.js?v=1.0.0';
 import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.0.0';
-import { isHeld } from './earthWar.js?v=1.1.0';
-import { factionName, powerIds } from './openWorld.js?v=1.24.0';
+import { isHeld } from './earthWar.js?v=1.2.0';
+import { factionName, powerIds } from './openWorld.js?v=1.25.0';
 import { seeded } from './soulEngine.js?v=1.5.0';
 
 const SEATS = 3;
 const REACH = 900; // Kilometres that count like nothing: next door is as good as home
 const TAKEN = 0.6; // How much a country leans to the one who took all its cities
+
+/** The numbers of this engine, for its page. */
+export const MAP_RULES = { SEATS, REACH, TAKEN };
 
 const HOMES = COUNTRIES.filter(c => c.part !== '남극').map(c => c.cities[0]);
 const kept = new Map();
@@ -33,6 +36,26 @@ export function seatsOf(open, ids) {
 
 const powerOf = (open, id) => open.powers?.f[id]?.power ?? 50;
 
+/** How strongly each power holds a country, the strongest first: [{ id, score, from, km }], `from` being the seat that reaches it best. */
+function holdsOf(open, country, seats, taken) {
+  const [capital] = country.cities;
+  const best = {};
+  for (const s of seats) {
+    const km = distanceKm(s.city, capital);
+    const score = powerOf(open, s.id) / (km + REACH);
+    if (!best[s.id] || score > best[s.id].score) best[s.id] = { id: s.id, score, from: s.city, km, taken: 0 };
+  }
+  for (const t of taken.filter(x => x.city.country === country.code)) {
+    const top = Math.max(...Object.values(best).map(b => b.score));
+    best[t.by] ||= { id: t.by, score: 0, from: t.city, km: 0, taken: 0 };
+    best[t.by].score += top * TAKEN / country.cities.length;
+    best[t.by].taken += 1;
+  }
+  return Object.values(best).sort((a, b) => b.score - a.score);
+}
+/** The same for one country, for the engine page. */
+export const contestOf = (state, map, code) => holdsOf(state.story.open, COUNTRIES.find(c => c.code === code), map.seats, map.taken);
+
 /** { owner: { KR: 'clan' }, held: { FR: 'horn' }, taken: [{ city, by }], seats: [{ id, city }] }: seats of the fallen belong to who took their place. */
 export function powerMap(state) {
   const { open } = state.story;
@@ -41,15 +64,7 @@ export function powerMap(state) {
   const owner = {};
   const held = {};
   for (const country of COUNTRIES) {
-    const [capital] = country.cities;
-    const score = {};
-    for (const s of seats) score[s.id] = Math.max(score[s.id] || 0, powerOf(open, s.id) / (distanceKm(s.city, capital) + REACH));
-    for (const t of taken.filter(x => x.city.country === country.code)) {
-      const share = TAKEN / country.cities.length;
-      const best = Math.max(...Object.values(score));
-      score[t.by] = (score[t.by] || 0) + best * share;
-    }
-    owner[country.code] = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+    owner[country.code] = holdsOf(open, country, seats, taken)[0].id;
     const lost = country.cities.filter(c => isHeld(open.war, c.id));
     if (lost.length * 2 > country.cities.length) held[country.code] = open.war.cities[lost[0].id].by;
   }
