@@ -6,7 +6,7 @@ import { contestDirective } from './core/contest.js?v=1.5.0';
 import { duelDirective } from './core/duel.js?v=1.3.0';
 import { priceDirective } from './core/closeCall.js?v=1.3.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
-import { reelDirective } from './core/fateReels.js?v=1.1.0';
+import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.1.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
@@ -214,7 +214,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
     : '';
   // An authored story has its own endings, so the generic ending forecast would contradict it
   const destinyRule = world.story && state.story
-    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}\n${[duelDirective(roll), priceDirective(roll), reelDirective(roll?.charge)].filter(Boolean).join('\n')}`
+    ? `${buildStoryDirective(world, state, userAction, choiceMeta, roll)}\n${contestDirective(roll)}\n${[duelDirective(roll), priceDirective(roll), reelDirective(roll?.charge), fortuneDirective(roll)].filter(Boolean).join('\n')}`
     : buildDestinyPromptDirective(evaluateGameDestiny(state, world));
   const playerStage = Number(state.powerStage) || Math.min(100, 12 + ((state.level || 1) - 1) * 4);
   const playerRealmInfo = resolvePowerStage(playerStage, `${world.genreLabel || ''} ${state.originName || ''} ${state.roleName || ''}`);

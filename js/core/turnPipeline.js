@@ -20,7 +20,8 @@ import {
   applyXpAndLevel
 } from './gameBrain.js';
 import { settlePrice } from './closeCall.js?v=1.3.0';
-import { settleReels } from './fateReels.js?v=1.1.0';
+import { settleFortune, settleReels } from './fateReels.js?v=1.1.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.0.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.2.0';
 import { marginOf } from './contest.js?v=1.5.0';
 import { createMemoryEntry } from './memoryBrain.js';
@@ -117,9 +118,12 @@ export function openStoryScene(state, world, sceneIndex) {
   if (world.story.hasSouls) {
     // An adventure is built around the ability its own seed gives, so both must use the same one
     const { plan } = world.story;
-    state.story.souls = createSouls(plan ? () => plan.seed / 2 ** 31 : undefined);
     if (plan) state.story.adventure = plan;
-    meetSoul(state, scene);
+    if (plan?.v >= 2) openBook(state, plan.seed, { withBottle: sceneIndex === 0 });
+    else {
+      state.story.souls = createSouls(plan ? () => plan.seed / 2 ** 31 : undefined);
+      meetSoul(state, scene);
+    }
   }
   // The angel and demon choices of the finale are normally earned on the way
   if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
@@ -130,13 +134,20 @@ export function openStoryScene(state, world, sceneIndex) {
   state.currentOmen = storyOmen(world, state);
 }
 
-const awaitsFirstSoul = state => Boolean(state.story.adventure && state.story.scene === 0 && soulStatus(state));
+const awaitsFirstSoul = state => Boolean(state.story.adventure && state.story.scene === 0 && (soulStatus(state) || bindingStatus(state)?.bottle));
 
 /** Answers the soul that is near. The first one of an adventure opens its first scene. */
 export function settleSoulAnswer(state, world, answer) {
   const isFirst = awaitsFirstSoul(state);
   const next = answerSoul(state, answer);
   if (next !== state && isFirst) next.log.push({ type: 'narrator', turn: next.turn, text: formatScene(getScene(world, next.story)) });
+  return next;
+}
+
+/** Takes the ability out of the bottle and opens the first scene. */
+export function settleGift(state, world) {
+  const next = takeGift(state);
+  if (next !== state) next.log.push({ type: 'narrator', turn: next.turn, text: formatScene(getScene(world, next.story)) });
   return next;
 }
 
@@ -331,6 +342,11 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   if (roll) next.log.push({ type: 'dice', roll });
 
   const deltas = [];
+  if (verdict && roll?.fortune) {
+    const settled = settleFortune(next, { fortune: roll.fortune, won: verdict.success, hpDelta: outcome.hpDelta });
+    outcome.hpDelta = settled.hpDelta;
+    deltas.push(...settled.deltas);
+  }
   if (outcome.hpDelta) {
     next.hp = clamp(next.hp + outcome.hpDelta, 0, next.maxHp || 100);
     deltas.push({ label: `체력 ${outcome.hpDelta > 0 ? '+' : ''}${outcome.hpDelta}`, kind: outcome.hpDelta > 0 ? 'pos' : 'neg' });

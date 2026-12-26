@@ -3,7 +3,8 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.2.0';
-import { getScene } from './storyArc.js?v=1.12.0';
+import { spinSymbols } from './fateReels.js?v=1.1.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.12.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -85,6 +86,11 @@ export function rollAction(world, state, actionText, meta, rng = Math.random) {
   if (charge?.sure && !roll.outcome.includes('success')) roll = { ...roll, outcome: 'success', outcomeLabel: '필살기 성공' };
   const margin = charge?.sure ? Math.max(CRUSHING, roll.total - roll.dc) : roll.total - roll.dc;
   return contest ? { ...roll, contest: { ...contest, chance, margin } } : roll;
+}
+
+/** At the great moments three symbols say how well it goes. Added once, to the roll that decides the turn. */
+export function addFortune(world, state, meta, roll, rng = Math.random) {
+  return isTurningPoint(world, state, meta) ? { ...roll, fortune: spinSymbols(state.story.paths, rng) } : roll;
 }
 
 /** 'crushed', 'narrow' or 'clear': how far apart the two sides ended up. */

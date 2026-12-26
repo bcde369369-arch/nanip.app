@@ -38,7 +38,8 @@ export function createSouls(rng = Math.random) {
   return { seed: Math.floor(rng() * 2 ** 31), met: 0, waiting: false, offer: null, kept: [], given: { bind: 0, absorb: 0, release: 0 } };
 }
 
-const soulsOf = state => state.story?.souls || null; // Only stories with a soul book, and games begun with one
+// Only stories with a soul book, and games begun with one. Adventures with the bottle keep theirs in soulBinding.js
+const soulsOf = state => (state.story?.souls && state.story.souls.v !== 2 ? state.story.souls : null);
 
 /** A scene in which a soul comes near. Changes the given state; returns a badge or null. */
 export function meetSoul(state, scene) {
@@ -57,15 +58,15 @@ export function soulStatus(state) {
   return souls?.waiting ? { offer: souls.offer, number: souls.met, mayRefuse: souls.met > 1 } : null;
 }
 
-function priceText({ hp, bond, stability, mp }) {
+export function priceText({ hp, bond, stability, mp }) {
   return [hp && `체력 -${hp}`, bond && `딸과의 유대 -${bond}`, stability && `세계 안정 -${stability}`, mp && `귀력 -${mp}`].filter(Boolean).join(', ');
 }
 
-/** Puts one ability together. `next` gives numbers from 0 to 1. */
-function makeAbility(die, next) {
+/** Puts one ability together. `next` gives numbers from 0 to 1; `ofOneKind` keeps it to one kind. */
+export function makeAbility(die, next, ofOneKind = null) {
   const pick = list => list[Math.floor(next() * list.length)];
   const rank = rankOf(die);
-  const kind = pick(Object.keys(SOUL_KINDS));
+  const kind = ofOneKind || pick(Object.keys(SOUL_KINDS));
   const ofKind = SOUL_ABILITIES.filter(a => a.kind === kind && a.tier <= rank.tier);
   // A high rank should feel like one, so it always brings the hardest tier it may
   const best = Math.max(...ofKind.map(a => a.tier));
@@ -171,13 +172,13 @@ const boundSkill = (state, skillId) => (skillId ? (state.skills || []).find(s =>
 /** The extra bonus of a bound soul whose moment has come. `foe` is the id of whoever the action is against. */
 export function momentBonus(state, skillId, foe) {
   const skill = boundSkill(state, skillId);
-  return skill && MOMENT_CHECKS[skill.when](state, foe) ? MOMENT_BONUS : 0;
+  return skill && MOMENT_CHECKS[skill.when](state, foe) ? MOMENT_BONUS + (skill.momentMore || 0) : 0;
 }
 
 /** Takes the price of a bound soul's ability when the turn is recorded. Changes the given state; returns badges. */
 export function settleSoulPrice(state, skillId) {
   const skill = boundSkill(state, skillId);
-  if (!skill) return [];
+  if (!skill || !Object.values(skill.price).some(Boolean)) return [];
   const { hp = 0, mp = 0, bond = 0, stability = 0 } = skill.price;
   if (hp) state.hp = Math.max(Math.min(1, state.hp), state.hp - hp); // The price itself never kills
   if (mp) state.mp = Math.max(0, state.mp - mp);
@@ -188,9 +189,8 @@ export function settleSoulPrice(state, skillId) {
 
 /** Which of the four last texts about the scripture fits what the player did with the souls. */
 export function soulEnding(state) {
-  const souls = soulsOf(state);
-  if (!souls) return null;
-  const { bind, absorb, release } = souls.given;
+  const { bind, absorb, release } = state.story?.souls?.given || {};
+  if (bind === undefined) return null;
   if (absorb > bind && absorb >= release) return 'absorb';
   if (release >= bind && release > 0) return 'release';
   return bind >= 5 ? 'bind' : 'few';

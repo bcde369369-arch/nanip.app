@@ -3,6 +3,7 @@
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
 import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.2.0';
+import { bindingDirective, meetInScene, meetStray } from './soulBinding.js?v=1.0.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
@@ -216,6 +217,13 @@ export function formatScene(scene) {
   return `── ${scene.actIndex + 1}막 · ${scene.act.title}${scene.isFinale ? '' : ` : ${scene.title}`} ──\n\n${scene.text}`;
 }
 
+/** The last scene of every act is a great moment: there the symbols turn after the die. Only in adventures with the bottle. */
+export function isTurningPoint(world, state, choiceMeta) {
+  if (state.story?.souls?.v !== 2 || choiceMeta?.tag === 'explore') return false;
+  const scene = getScene(world, state.story);
+  return !scene.isFinale && getScene(world, { ...state.story, scene: state.story.scene + 1 }).actIndex !== scene.actIndex;
+}
+
 const OFFSTAGE = 'offstage'; // Not a place anyone can go
 
 function enterScene(state, scene, world) {
@@ -316,13 +324,17 @@ export function applyStoryTurn(state, world, verdict, told = null) {
       const scene = getScene(world, story);
       story.told = told;
       enterScene(state, scene, world);
-      const met = meetSoul(state, scene);
+      const met = meetSoul(state, scene) || meetInScene(state, scene);
       if (met) deltas.push(met);
       sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(told?.scene ? { ...scene, text: told.scene } : scene);
     } else {
       story.tries += 1;
       if (told) story.told = { ...story.told, choices: { ...story.told?.choices, ...told.choices } };
     }
+  }
+  if (verdict.kind === 'explore' && verdict.success) {
+    const stray = meetStray(state);
+    if (stray) deltas.push(stray);
   }
   const daughter = state.npcs.find(n => n.id === world.story.bondNpcId);
   if (daughter) daughter.trust = story.bond;
@@ -405,7 +417,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
       : '주인공은 아직 아무 기술도 모르는 평범한 아버지다. 무공, 마법, 특수 능력을 쓰게 하지 마라.');
   }
   if (world.story.plan) lines.push(...adventureLines(world, state));
-  const souls = soulDirective(state, choiceMeta?.skillId);
+  const souls = soulDirective(state, choiceMeta?.skillId) || bindingDirective(state, choiceMeta?.skillId);
   if (souls) lines.push(souls);
   if (verdict.kind === 'final') {
     lines.push(`이번 턴에 이야기가 끝난다. 결말은 '${verdict.ending.title}'로 확정됐다. 다음 내용을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`);

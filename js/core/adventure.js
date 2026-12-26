@@ -4,7 +4,9 @@ import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.0.0';
-import { createSouls, drawSoul, seeded } from './soulEngine.js?v=1.2.0';
+import { createSouls, seeded } from './soulEngine.js?v=1.2.0';
+import { giftOf } from './soulBinding.js?v=1.0.0';
+import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.0.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
 const MIDDLE = ['friend1', 'trace', 'foe', 'price', 'friend2']; // These may come in any order
@@ -12,10 +14,14 @@ const FIRST_MIDDLE = 3; // After the voice, the way out and the world outside
 const REUNION = FIRST_MIDDLE + MIDDLE.length;
 const GOOD_ENDS = ['gatekeeper', 'abyssFather', 'wayHome', 'twoOfUs'];
 
-/** The last lines of the prologue. The game's record starts with them. */
+/** The last lines of the prologue as it was in the first adventures (plan.v 1). */
 export const LAST_LINES = '그리고 그 고통 속에서, 목소리가 들려왔다.\n말이 아니었다. 소리도 아니었다. 머릿속 가장 깊은 곳에서 직접 울리는, 늙고 메마른 음성이었다.';
 
 const ABOUT = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤대성이다. 이혼하고 대구에서 혼자 사는 마흔세 살 회사원이다. 체험학습을 간 딸이 의성 운봉사 산불에서 사라졌다. 딸을 찾아 산에 들어간 그는 땅 밑으로 떨어졌고, 시체 더미 위에서 연 상자 속 경전이 몸에 새겨졌다. 그때부터 머릿속에서 늙고 메마른 음성이 들린다. 귀력은 경전의 힘을 부르는 기운이다. 주인공과 수정은 가족이다. 가족애만 그린다.';
+
+// Since plan.v 2 the old man tells his story to everybody, and the ability is the hero's own
+const ABOUT_BOTTLE = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤대성이다. 이혼하고 대구에서 혼자 사는 마흔세 살 회사원이다. 체험학습을 간 딸이 의성 운봉사 산불에서 사라졌다. 딸을 찾아 산에 들어간 그는 땅 밑으로 떨어졌고, 시체 더미 위에서 연 상자 속 칠혼기록경이 몸에 새겨졌다. 칠혼기록경은 멸문한 퇴마 가문의 두 다리 잃은 노인이 만든 경전으로, 영혼을 금제하여 종으로 부리게 해 준다. 상자 안의 물을 앞에 두고 그는 자기 안에 잠들어 있던 이능력 하나를 깨웠다. 귀력은 영혼을 붙들고 이능력을 쓰는 데 드는 기운이다. 주인공과 수정은 가족이다. 가족애만 그린다.';
+const OTHER_VOICE = '침묵은 오래가지 않았다. 노인이 아니었다. 이 경전을 먼저 열었던 누군가의 목소리가, 깨어난 힘의 결을 따라 올라온다.';
 
 const byId = (list, id) => list.find(x => x.id === id);
 
@@ -40,7 +46,7 @@ export function planAdventure(seed, offer) {
   const left = [...MIDDLE];
   const order = MIDDLE.map(() => { const part = pick(left); left.splice(left.indexOf(part), 1); return part; });
   return {
-    v: 1, seed, kind, ability: offer.name, voice: VOICES[kind].name || offer.name.split(' ').slice(1).join(' '),
+    v: 2, seed, kind, ability: offer.name, voice: VOICES[kind].name || offer.name.split(' ').slice(1).join(' '),
     obstacle: pick(OBSTACLES).id, outside: outside.id, daughter: daughter.id, friends: [friend1.id, friend2.id], foe: foe.id, secret: pick(SECRETS).id, order
   };
 }
@@ -71,7 +77,10 @@ function storylineNumber(plan) {
 
 /** The base world telling the adventure of this plan. */
 export function composeAdventure(base, plan) {
+  const hasBottle = plan.v >= 2;
   const voice = VOICES[plan.kind];
+  const opening = hasBottle ? { ...voice.first, ...(voice.again || { text: `${OTHER_VOICE}\n\n${voice.first.text}` }) } : voice.first;
+  const lastLines = hasBottle ? BOTTLE_LAST_LINES : LAST_LINES;
   const obstacle = byId(OBSTACLES, plan.obstacle);
   const outside = byId(OUTSIDES, plan.outside);
   const daughter = byId(DAUGHTERS, plan.daughter);
@@ -108,7 +117,7 @@ export function composeAdventure(base, plan) {
   const secretScene = makeScene(secret, { loc: 'temple', npcs: ['sujeong', ids.voice] });
   for (const choice of secretScene.choices) if (choice.path === 'human') choice.mark = { npc: ids.foe, by: 2, label: secret.mark };
   const scenes = [
-    makeScene(voice.first, { loc: 'tomb', npcs: [ids.voice] }),
+    makeScene(opening, { loc: 'tomb', npcs: [ids.voice] }),
     makeScene(obstacle, { loc: 'tomb', npcs: [ids.voice] }),
     makeScene(outside, { loc: 'road', npcs: [ids.voice] }),
     ...plan.order.map(part => middle[part]()),
@@ -117,6 +126,7 @@ export function composeAdventure(base, plan) {
     makeScene(foe.last, { loc: 'temple', npcs: ['sujeong', ids.foe] })
   ];
   for (const i of SOUL_SCENES) scenes[i].soul = true;
+  scenes.at(-1).isLastBeforeEnd = true;
   const act = (title, goal, from, to) => ({ title, goal, scenes: scenes.slice(from, to) });
   const foeFrom = FIRST_MIDDLE + plan.order.indexOf('foe');
   const both = `${withParticle(friends[0].npc.name, '과')} ${withParticle(friends[1].npc.name, '이')}`;
@@ -150,17 +160,17 @@ export function composeAdventure(base, plan) {
       { id: 'q-road', title: '낯선 길', desc: '산 아래 길에서 판정 3회 성공', targetLoc: 'road', goal: 3, progress: 0, completed: false, reward: { xp: 80, gold: 80, item: '전술 보급팩' } },
       { id: 'q-temple', title: '다시 산으로', desc: '운봉사에서 판정 2회 성공', targetLoc: 'temple', goal: 2, progress: 0, completed: false, reward: { xp: 90, gold: 100, item: '금창약' } }
     ],
-    openingText: LAST_LINES,
-    opening: () => LAST_LINES,
+    openingText: lastLines,
+    opening: () => lastLines,
     story: {
       ...base.story,
-      about: ABOUT,
+      about: hasBottle ? ABOUT_BOTTLE : ABOUT,
       plan,
       number: storylineNumber(plan),
       voiceName: plan.voice,
       // Each truth is given to the AI only from the scene that brings it up
       facts: [
-        { from: 0, text: fill(voice.fact) }, { from: 2, text: outside.fact }, { from: foeFrom, text: foe.fact },
+        { from: 0, text: fill(voice.fact) }, ...(hasBottle && !voice.again ? [{ from: 0, text: '경전에는 그것을 먼저 열었던 이들의 목소리가 남아 있다. 지금 들리는 음성은 주인공의 이능력과 닮은 힘을 쓰던 이다. 경전을 만든 노인은 말을 마치고 침묵했다.' }] : []), { from: 2, text: outside.fact }, { from: foeFrom, text: foe.fact },
         { from: REUNION, text: daughter.fact }, { from: REUNION + 1, text: fill(secret.fact) }
       ],
       acts: [
@@ -199,11 +209,10 @@ export function adventureWorld(base, state) {
   return composed.get(key);
 }
 
-/** A new adventure: which one it is follows from the ability the die will give. */
+/** A new adventure: which one it is follows from the ability the bottle will wake. */
 export function newAdventure(base, rng = Math.random) {
   const { seed } = createSouls(rng);
-  const near = { story: { souls: { ...createSouls(() => 0), seed, met: 1, waiting: true } } };
-  return composeAdventure(base, planAdventure(seed, drawSoul(near).story.souls.offer));
+  return composeAdventure(base, planAdventure(seed, giftOf(seed)));
 }
 
 /** Everybody and every kind of world an adventure can bring, for the collection of endings. */

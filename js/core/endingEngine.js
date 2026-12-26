@@ -5,7 +5,8 @@ import { getSkillBonus } from './skillBrain.js?v=1.3.0';
 import { pullReels, reelStatus } from './fateReels.js?v=1.1.0';
 import { openPrices, payFor } from './closeCall.js?v=1.3.0';
 import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.3.0';
-import { rollAction } from './contest.js?v=1.5.0';
+import { autoMeeting, bindingStatus } from './soulBinding.js?v=1.0.0';
+import { addFortune, rollAction } from './contest.js?v=1.5.0';
 import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.12.0';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.13.0';
 
@@ -284,9 +285,10 @@ export function simulatePlays(world, runs, onProgress = () => {}, seed = 2026122
     const cls = classes[run % classes.length];
     const leaning = leanings[Math.floor(run / classes.length) % leanings.length];
     let state = createCampaignState(plain, '', cls, { ...cls.stats });
-    if (state.story.souls) state.story.souls.seed = Math.floor(rng() * 2 ** 31);
+    if (state.story.souls && state.story.souls.v !== 2) state.story.souls.seed = Math.floor(rng() * 2 ** 31);
     for (let t = 0; t < MAX_TURNS && !state.isEnding; t++) {
       while (soulStatus(state)) state = answerSoul(drawSoul(state), soulStatus(state).mayRefuse && rng() < 0.3 ? pick(['absorb', 'release']) : 'bind');
+      while (bindingStatus(state)) state = autoMeeting(state, rng);
       const offered = state.choices.filter(choice => choice.path);
       const powers = state.story.souls && !getScene(plain, state.story).isFinale ? state.skills.filter(sk => sk.mpCost <= state.mp) : [];
       const power = powers.length && rng() < 0.25 ? pick(powers) : null;
@@ -298,6 +300,7 @@ export function simulatePlays(world, runs, onProgress = () => {}, seed = 2026122
         state = startDuel(plain, state, choice.text, choice);
         while (!roll) ({ state, roll } = playExchange(plain, state, bestStance(plain, state), rng));
       } else roll = rollAction(plain, state, choice.text, choice, rng);
+      roll = addFortune(plain, state, choice, roll, rng);
       const prices = openPrices(plain, state, choice, roll);
       if (prices.length && rng() < 0.5) roll = payFor(roll, pick(prices)); // Half of the players would rather step back
       const outcome = generateOfflineOutcome(plain, state, choice.text, choice, roll);
