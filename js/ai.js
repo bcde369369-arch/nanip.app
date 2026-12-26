@@ -96,16 +96,17 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
     } catch {
       res = { ok: false, status: 502 };
     }
-    if (!res.ok && [500, 502, 503, 504].includes(res.status)) {
-      res = await callEndpoint(BACKUP_TURN_URL);
+    const reasonOf = async answer => (await answer.json?.().catch(() => null))?.error || `서버 AI 오류 (${answer.status})`;
+    let reason = res.ok ? '' : await reasonOf(res);
+    for (const tier of [undefined, 'fast']) {
+      // The other address has the same key, so it cannot help when the provider refuses the key
+      if (res.ok || ![500, 502, 503, 504].includes(res.status) || aiTrouble(reason).stop) break;
+      const next = await callEndpoint(BACKUP_TURN_URL, tier).catch(() => null);
+      if (!next) break; // out of reach: the first reason stays
+      res = next;
+      if (!res.ok) reason = await reasonOf(res);
     }
-    if (!res.ok && [500, 502, 503, 504].includes(res.status)) {
-      res = await callEndpoint(BACKUP_TURN_URL, 'fast');
-    }
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(aiTrouble(errData.error || `서버 AI 오류 (${res.status})`).text);
-    }
+    if (!res.ok) throw new Error(aiTrouble(reason).text);
     return await res.json();
   }
 

@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.19.0';
+} from './ai.js?v=5.19.1';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
