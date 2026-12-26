@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.35.0';
+} from './engine.js?v=1.36.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.37.0';
+} from './ai.js?v=5.38.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -196,29 +196,30 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.28.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.19.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.19.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.29.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.20.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.20.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.5.0';
-import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.3.0';
+import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.4.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.1.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.13.0';
-import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.13.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.17.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.5.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.14.0';
+import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.14.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.18.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.6.0';
 import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.2.0';
-import { changeArt, costOf, strainOf } from './core/heartRules.js?v=1.1.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.7.0';
+import { depthBonus, formCost, formNote, formsOf } from './core/forms.js?v=1.0.0';
+import { changeArt, strainOf } from './core/heartRules.js?v=1.1.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.8.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.4.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.21.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.25.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.22.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.26.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.4.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
-import { trialScene } from './core/styleTrial.js?v=1.2.0';
-import { createCastEditor } from './castEditor.js?v=1.12.0';
+import { trialScene } from './core/styleTrial.js?v=1.3.0';
+import { createCastEditor } from './castEditor.js?v=1.13.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.34.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.35.0';
 import {
   chapterBrief,
   chapterLength,
@@ -228,7 +229,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.18.0';
+} from './core/scenarioChapters.js?v=1.19.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3646,23 +3647,33 @@ function renderGame() {
     renderHeartPanel($('heartArtPanel'), s, { busy: isBusy || inEncounter(s), odds: train => oddsLabel(w, s, train.text, train), onTrain: train => handleAction(train.text, train), onChange: id => { keepState(changeArt(currentState, id)); renderGame(); } });
     const skillBar = $('skillBar');
     skillBar.innerHTML = '';
-    for (const sk of s.skills || []) {
+    const forms = formsOf(s);
+    // The ability from the bottle is used in one of its forms, every other one as it is
+    for (const { sk, form } of (s.skills || []).flatMap(sk => (sk.gift && forms.open.length ? forms.open.map(form => ({ sk, form })) : [{ sk, form: null }]))) {
+      const extra = form?.index ? form : null;
       const bonus = getSkillBonus(sk);
-      const cost = costOf(s, sk.mpCost);
+      const shown = bonus + (sk.soul ? depthBonus(s) : 0) + (form?.by || 0) - (form?.isShallow ? 2 : 0);
+      const cost = formCost(s, sk, form);
       const strain = strainOf(s, cost);
       const canAfford = (s.mp || 0) >= cost;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-btn';
       btn.disabled = isBusy || !canAfford;
-      btn.title = `${sk.desc} (${sk.stat} 보정 +${bonus})${sk.soul ? ` 대가: ${sk.priceText}. ${sk.whenText} +${2 + (sk.momentMore || 0)}.` : ''}`;
-      const action = `[스킬 발동: ${sk.name}] ${sk.desc}`;
-      const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: cost };
+      btn.title = `${extra ? `${form.order}: ${form.about}. ` : ''}${sk.desc} (${sk.stat} 보정 +${shown})${sk.soul ? ` 대가: ${sk.priceText}. ${sk.whenText} +${2 + (sk.momentMore || 0)}.` : ''}`;
+      const action = extra ? `[${form.order} 발동: ${form.title}] ${form.text}` : `[스킬 발동: ${sk.name}] ${sk.desc}`;
+      const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: cost, ...(extra ? { form: form.index } : {}) };
       const odds = s.story ? ` · ${oddsLabel(w, s, action, meta).split(' · ').at(-1)}` : '';
-      btn.innerHTML = `⚡ ${escapeHtml(sk.name)} Lv.${sk.level} <span class="skill-cost">${sk.stat}+${bonus} · -${cost}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}</span>`;
+      btn.innerHTML = `${extra ? `<small>${form.order}</small> ${escapeHtml(form.title)}` : `⚡ ${escapeHtml(sk.name)} Lv.${sk.level}`} <span class="skill-cost">${extra ? `${form.name}${form.isShallow ? ' · 심법이 얕음' : ''} · ` : ''}${sk.stat}${shown < 0 ? '' : '+'}${shown} · -${cost}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}</span>`;
       if (strain) btn.title += ` 공력을 바닥까지 써서 ${Math.round(strain.chance * 100)}% 확률로 몸이 상합니다.`;
       btn.addEventListener('click', () => handleAction(action, meta));
       skillBar.appendChild(btn);
+    }
+    if (forms.open.length) {
+      const note = document.createElement('p');
+      note.className = 'skill-note';
+      note.textContent = formNote(s);
+      skillBar.appendChild(note);
     }
     if (s.story) {
       const book = document.createElement('button');

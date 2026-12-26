@@ -6285,3 +6285,5 @@ body:not(.library-open):not(.library-admin) .library-only {
 .ha-train span { color: var(--text-soft); }
 .ha-train .bar-track { height: 6px; }
 .ha-train .pill-btn { justify-self: start; }
+.skill-note { flex-basis: 100%; margin: 0; color: var(--text-soft); font-size: 0.82rem; }
+.skill-btn { flex-wrap: wrap; text-align: left; }

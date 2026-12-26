@@ -1,0 +1,150 @@
+// Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
+// The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
+import { costOf, mainArt, stageOf } from './heartRules.js?v=1.1.0';
+import { ART_GRADES } from './heartArts.js?v=1.1.0';
+import { seeded } from './soulEngine.js?v=1.5.0';
+
+/** The four forms. `from`: the 성 that opens it. `by`: change to the roll. `cost`: how much more 공력. */
+export const FORMS = [
+  { id: 'base', name: '기본', from: 1, by: 0, cost: 1, about: '배운 그대로 쓴다' },
+  { id: 'guard', name: '막기', from: 2, by: 0, cost: 1.2, about: '실패해도 상처가 절반' },
+  { id: 'heavy', name: '강하게', from: 4, by: 2, cost: 1.5, about: '힘을 실어 성공이 쉬워짐' },
+  { id: 'last', name: '끝내기', from: 7, by: 4, cost: 2.2, about: '남은 힘을 모두 건다' }
+];
+const TOO_SHALLOW = -2; // A form opened with a deeper art than the one in use now
+
+/** What a form is called depends on the kind of the ability. */
+const CALLED = { martial: '초식', psychic: '단계', magic: '주문', body: '동작', exorcism: '법식', summon: '명령' };
+
+/** Names for the forms after the first, by kind. In martial arts they follow one syllable for the energy. */
+const NAMES = {
+  martial: { guard: ['회류벽', '반원막', '귀로식', '수렴세'], heavy: ['낙산격', '중천압', '만근보', '첩첩세'], last: ['귀일식', '무회결', '종언세', '일숨단'] },
+  psychic: { guard: ['밀어내는 마음', '닫힌 생각', '고요한 막'], heavy: ['짓누르는 마음', '겹친 생각', '가라앉는 시선'], last: ['꿰뚫는 마음', '마지막 생각', '감지 않는 눈'] },
+  magic: { guard: ['감싸는 고리', '되돌리는 글', '닫힌 문'], heavy: ['무거운 글', '세 겹의 고리', '내려앉는 별자리'], last: ['마지막 글', '다 타는 고리', '열린 문'] },
+  body: { guard: ['버티는 몸', '흘리는 어깨', '낮은 자세'], heavy: ['온몸 싣기', '깊은 걸음', '두 번째 숨'], last: ['돌아보지 않기', '마지막 숨', '끝까지 가기'] },
+  exorcism: { guard: ['막아서는 부름', '소금 울타리', '닫는 방울'], heavy: ['내리누르는 부름', '세 번 부르기', '붉은 못'], last: ['돌려보내는 부름', '이름 지우기', '마지막 방울'] },
+  summon: { guard: ['막아서라', '내 앞에 서라', '감싸라'], heavy: ['덮쳐라', '짓눌러라', '모두 풀어라'], last: ['끝내라', '전부 삼켜라', '돌아오지 마라'] }
+};
+const SYLLABLES = Object.fromEntries('빛광 새벽효 샘물천 연꽃련 종소리종 향불향 달빛월 눈꽃설 금빛금 무지개홍 피혈 그림자영 불꽃염 벼락뢰 독독 뼈골 연기연 용암용 가시극 쇠철 흙토 나무목 먹물묵 종이지 실사 돌석 바람풍 물결파 소금염 온기온 안개무 거울경 서리상 모래사 재회 유리유 이끼태 메아리향 별성 밤야'
+  .split(' ').map(word => [word.slice(0, -1), word.at(-1)]));
+const DOES = {
+  guard: '힘을 겹겹이 세워 밀려오는 것을 흘려보낸다',
+  heavy: '흩어진 힘을 한곳에 모아 무게로 누른다',
+  last: '물러설 힘을 남기지 않고 한 번에 모두 쏟는다'
+};
+
+const hashOf = text => [...text].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
+const isOpen = state => Boolean(state.story?.open);
+const giftOf = state => (isOpen(state) && (state.skills || []).find(s => s.gift)) || null;
+const calledOf = skill => CALLED[skill.kind] || CALLED.martial;
+
+/** One form of an ability: { index, id, order, title, text, by, cost, from, about }. */
+export function formOf(skill, index) {
+  const form = FORMS[index];
+  const called = calledOf(skill);
+  const order = ['초식', '단계'].includes(called) ? `${index + 1}${called}` : `${['첫째', '둘째', '셋째', '넷째'][index]} ${called}`;
+  if (!index) return { ...form, index, order, title: skill.name, text: skill.desc };
+  const element = skill.name.split(' ')[0];
+  const names = (NAMES[skill.kind] || NAMES.martial)[form.id];
+  const name = names[Math.floor(seeded(hashOf(skill.name), index) * names.length)];
+  const title = skill.kind === 'martial' ? `${SYLLABLES[element] || element}${name}` : skill.kind === 'summon' ? name : `${element}, ${name}`;
+  return { ...form, index, order, title, text: `${element}의 기운. ${DOES[form.id]}.` };
+}
+
+const openedBy = n => FORMS.filter(f => f.from <= n).length;
+const depthStage = state => { const art = mainArt(state); return art ? stageOf(state, art).n : 1; };
+
+/** The forms that can be used now: [{ ...form, isShallow }], and the next one still closed or null. */
+export function formsOf(state) {
+  const gift = giftOf(state);
+  if (!gift) return { open: [], next: null };
+  const count = Math.max(1, state.story.hearts?.forms || 1);
+  const n = depthStage(state);
+  const art = mainArt(state);
+  return {
+    open: FORMS.slice(0, count).map((f, i) => ({ ...formOf(gift, i), isShallow: f.from > n })),
+    next: FORMS[count] ? { ...formOf(gift, count), isBeyond: Boolean(art) && FORMS[count].from > art.stages } : null
+  };
+}
+
+/** How much strength the art puts into every ability: -1 without one, then 0 up to 3 for a high art learned to the end. */
+export function depthBonus(state) {
+  if (!isOpen(state)) return 0;
+  const art = mainArt(state);
+  if (!art) return -1;
+  const { n, most } = stageOf(state, art);
+  const level = Object.keys(ART_GRADES).indexOf(art.grade);
+  return Math.floor(((n - 1) / (most - 1)) * Math.min(3, 1 + level * 0.6) + 1e-9);
+}
+
+const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
+
+/** What the art and the form add to a roll with an ability: [{ label, by }]. */
+export function pressOf(state, meta) {
+  if (!isOpen(state) || !meta?.skillId) return [];
+  const form = chosen(state, meta);
+  const depth = depthBonus(state);
+  return [
+    { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
+    { label: form ? `${form.order}` : '', by: form?.by || 0 },
+    { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 }
+  ].filter(r => r.by);
+}
+
+/** One line for the player: what the art does to the strength, and what opens next. */
+export function formNote(state) {
+  const { open, next } = formsOf(state);
+  if (!open.length) return '';
+  const depth = depthBonus(state);
+  const subject = next && `${next.order}${next.order.endsWith('단계') ? '는' : '은'}`;
+  return [
+    depth < 0 ? '심법이 없어 힘이 덜 실립니다(보정 -1).' : depth ? `심법이 깊어 힘이 더 실립니다(보정 +${depth}).` : '',
+    !next ? `${calledOf(giftOf(state))}을 모두 열었습니다.`.replace('단계을', '단계를')
+      : depth < 0 ? `${subject} 심법을 익혀 ${next.from}성에 오르면 열립니다.`
+        : next.isBeyond ? `${subject} ${next.from}성까지 있는 더 깊은 심법이 있어야 열립니다.` : `${subject} 심법 ${next.from}성에서 열립니다.`
+  ].filter(Boolean).join(' ');
+}
+
+/** What a form really costs. */
+export const formCost = (state, skill, form) => costOf(state, Math.round(skill.mpCost * (form?.cost || 1)));
+
+/** A wound taken while guarding is halved. Returns the new wound. */
+export const guarded = (state, meta, hpDelta) => (hpDelta < 0 && chosen(state, meta)?.id === 'guard' ? Math.ceil(hpDelta / 2) : hpDelta);
+
+/** The first words of a turn told without the AI. */
+export function formLine(state, meta) {
+  const form = chosen(state, meta);
+  return form?.index ? `${form.order}, ‘${form.title}’. ${form.text}\n\n` : '';
+}
+
+const OPENED = {
+  guard: '같은 힘인데 이번에는 앞으로 나가지 않는다. 몸 둘레를 한 바퀴 돌아 제자리로 온다. 막는 법을 알겠다.',
+  heavy: '힘을 더 쓴 것이 아니다. 흩어지던 것이 흩어지지 않았을 뿐이다. 가벼운 손짓 하나에 바닥의 돌이 내려앉는다.',
+  last: '숨이 끝나는 자리에 한 걸음이 더 있다. 그 걸음을 디디면 돌아올 힘은 남지 않는다. 그래도 디딜 수 있다는 것을 안다.'
+};
+
+/** Opens what the art has grown deep enough for. Changes `state`; returns { deltas, text }. */
+export function openForms(state) {
+  const gift = giftOf(state);
+  if (!gift || !mainArt(state)) return { deltas: [], text: '' };
+  const had = Math.max(1, state.story.hearts.forms || 1);
+  const has = openedBy(depthStage(state));
+  if (has <= had) return { deltas: [], text: '' };
+  state.story.hearts.forms = has;
+  const fresh = FORMS.slice(had, has).map((f, i) => formOf(gift, had + i));
+  return {
+    deltas: fresh.map(f => ({ label: `새 ${calledOf(gift)}: ${f.order} ${f.title}`, kind: 'pos' })),
+    text: fresh.map(f => `── ${f.order} ──\n\n${OPENED[f.id]}\n\n‘${f.title}’. ${f.text}.`.replace('..', '.')).join('\n\n')
+  };
+}
+
+/** Tells the AI how much strength is in what is done now. */
+export function formDirective(state, meta) {
+  if (!isOpen(state) || !meta?.skillId) return '';
+  const form = chosen(state, meta);
+  const depth = depthBonus(state);
+  const how = depth < 0 || form?.isShallow ? '겉모습은 갖추었지만 속이 비어 있다. 힘이 제대로 실리지 않는 느낌을 보여 준다'
+    : depth >= 2 ? '움직임은 단순하고 작지만 그 안에 실린 힘은 깊고 무겁다. 요란하게 꾸미지 않는다'
+      : '겉모습과 속의 힘이 막 맞아 들기 시작한다';
+  return `${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}능력의 겉모습은 형식이고, 심법은 거기에 담기는 힘이다. 지금은 ${how}. 성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
+}

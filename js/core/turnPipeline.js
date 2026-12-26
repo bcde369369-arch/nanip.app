@@ -19,11 +19,12 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.19.0';
+import { settlePrice } from './closeCall.js?v=1.20.0';
+import { guarded, openForms } from './forms.js?v=1.0.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.4.0';
-import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.3.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.4.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.5.0';
-import { marginOf } from './contest.js?v=1.21.0';
+import { marginOf } from './contest.js?v=1.22.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -32,8 +33,8 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.22.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.13.0';
+} from './questBrain.js?v=2.23.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.14.0';
 import { isAtWall, settleHearts } from './heartRules.js?v=1.1.0';
 import {
   createStoryState,
@@ -46,7 +47,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.28.0';
+} from './storyArc.js?v=1.29.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -365,6 +366,11 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     outcome.hpDelta = settled.hpDelta;
     deltas.push(...settled.deltas);
   }
+  const spared = guarded(state, choiceMeta, outcome.hpDelta);
+  if (spared !== outcome.hpDelta) {
+    outcome.hpDelta = spared;
+    deltas.push({ label: '막아 냈다: 상처가 절반', kind: 'pos' });
+  }
   if (outcome.hpDelta) {
     next.hp = clamp(next.hp + outcome.hpDelta, 0, next.maxHp || 100);
     deltas.push({ label: `체력 ${outcome.hpDelta > 0 ? '+' : ''}${outcome.hpDelta}`, kind: outcome.hpDelta > 0 ? 'pos' : 'neg' });
@@ -487,6 +493,11 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   if (storyResult) deltas.push(...storyResult.deltas);
   const hearts = isOpen(next) && !storyResult?.ending
     ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: choiceMeta?.skillId ? -outcome.mpDelta : 0 }) : { deltas: [], text: '' };
+  if (isOpen(next) && !storyResult?.ending) {
+    const forms = openForms(next);
+    hearts.deltas.push(...forms.deltas);
+    hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');
+  }
   deltas.push(...hearts.deltas);
   if (isOpen(next) && !storyResult?.ending && !next.story.open.finale) refresh(next); // What can be trained may have changed
 
