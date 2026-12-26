@@ -9,12 +9,18 @@ const MOST_WARS = 2;
 const MOST_FALLEN = 2; // The world does not run out of powers
 const WEAK = 12;
 const HATE = -55, FRIEND = 55;
+const COOLED = 30; // An alliance does not outlive a feeling below this
+const ODDS = [0.1, 0.9]; // Nobody is sure of a battle
+const ALLY_HELP = 0.2; // The part of an ally's power that counts in a battle
+const BATTLE = { won: 2, lost: [7, 12], heir: 10 }; // `heir`: for the one who takes a fallen power's place
 
 /** How they stand to each other before anything happens. */
 const NATURE = {
   'agency|cult': -36, 'cult|keeper': -32, 'agency|demon': -22, 'clan|demon': -32, 'clan|corp': -20, 'corp|keeper': -20, 'cult|clan': -12, 'clan|cult': -12,
   'agency|corp': 28, 'clan|keeper': 32, 'demon|market': 24, 'corp|market': 18, 'cult|demon': 8, 'agency|clan': 6
 };
+/** The numbers of this engine, for its page. */
+export const POWER_RULES = { TENSE_DAYS, WAR_DAYS, MOST_WARS, MOST_FALLEN, WEAK, HATE, FRIEND, COOLED, ODDS, ALLY_HELP, BATTLE, NATURE };
 const pairOf = (a, b) => [a, b].sort().join('|');
 const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
 const pick = (list, number) => list[Math.floor(number * list.length)];
@@ -66,11 +72,11 @@ export function powersDay(open, ids, day, { kept, places }) {
 
   // Wars go on
   for (const war of [...p.wars]) {
-    const force = id => p.f[id].power + p.pacts.filter(x => x.split('|').includes(id)).reduce((sum, x) => sum + (p.f[x.split('|').find(y => y !== id)]?.power || 0) * 0.2, 0);
+    const force = id => p.f[id].power + p.pacts.filter(x => x.split('|').includes(id)).reduce((sum, x) => sum + (p.f[x.split('|').find(y => y !== id)]?.power || 0) * ALLY_HELP, 0);
     const share = force(war.a) / (force(war.a) + force(war.b));
-    const [won, lost] = number(`battle-${war.a}-${war.b}`) < clamp(0.5 + (share - 0.5) * 2, 0.1, 0.9) ? [war.a, war.b] : [war.b, war.a];
-    sway(open, won, 2);
-    sway(open, lost, -7 - Math.floor(number(`loss-${war.a}-${war.b}`) * 6));
+    const [won, lost] = number(`battle-${war.a}-${war.b}`) < clamp(0.5 + (share - 0.5) * 2, ...ODDS) ? [war.a, war.b] : [war.b, war.a];
+    sway(open, won, BATTLE.won);
+    sway(open, lost, -BATTLE.lost[0] - Math.floor(number(`loss-${war.a}-${war.b}`) * (BATTLE.lost[1] - BATTLE.lost[0] + 1)));
     if (p.f[lost].power <= WEAK && !kept(lost) && Object.values(p.f).filter(f => f.gone).length < MOST_FALLEN) { fall(lost, won); continue; }
     if (day - war.since >= WAR_DAYS || p.f[lost].power <= WEAK) { makePeace(open, war, day); out.push({ kind: 'peace', a: won, b: lost, city: war.city }); continue; }
     const city = places.taken(lost, won);
@@ -100,7 +106,7 @@ export function powersDay(open, ids, day, { kept, places }) {
     warm(open, a, b, isBad ? -12 - Math.floor(number('step') * 10) : 10 + Math.floor(number('step') * 9));
     const tie = p.ties[key];
     if (isBad) sway(open, b, -3);
-    if (isBad && p.pacts.includes(key) && tie < 30) { breakPact(a, b); tell('broken', a, b, { big: true }); }
+    if (isBad && p.pacts.includes(key) && tie < COOLED) { breakPact(a, b); tell('broken', a, b, { big: true }); }
     else if (isBad && tie <= HATE && p.wars.length + p.tense.length < MOST_WARS) { p.tense.push({ a, b, day }); tell('tense', a, b, { big: true }); }
     else if (!isBad && tie >= FRIEND && !p.pacts.includes(key)) { p.pacts.push(key); tell('pact', a, b, { big: true }); }
     else tell(isBad ? 'plot' : 'favour', a, b);
@@ -110,7 +116,7 @@ export function powersDay(open, ids, day, { kept, places }) {
   function breakPact(a, b) { p.pacts = p.pacts.filter(x => x !== pairOf(a, b)); }
   function fall(id, by) {
     p.f[id].gone = { by, day };
-    sway(open, by, 10);
+    sway(open, by, BATTLE.heir);
     p.wars = p.wars.filter(w => w.a !== id && w.b !== id);
     p.tense = p.tense.filter(t => t.a !== id && t.b !== id);
     p.pacts = p.pacts.filter(x => !x.split('|').includes(id));

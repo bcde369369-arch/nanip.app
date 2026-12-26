@@ -1,11 +1,11 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { lifeWords } from './livingPeople.js?v=1.3.0';
+import { lifeWords } from './livingPeople.js?v=1.5.0';
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.36.0';
+import { STORY_PATHS } from './storyArc.js?v=1.38.0';
 import { formDirective } from './forms.js?v=1.3.0';
 import { heartDirective } from './heartRules.js?v=1.3.0';
 import { bindingDirective } from './soulBinding.js?v=1.7.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.21.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.23.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];

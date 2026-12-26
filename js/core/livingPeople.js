@@ -12,6 +12,24 @@ const MOST_MISSING = 2; // At one time, so that they can be looked for
 const CALM_DAYS = 9; // Somebody who came back is left in peace
 const MOST_DEAD = 3; // In one game, the war not counted twice
 const EDGE = { grudge: 60, fear: 65, despair: 20, hope: 76 };
+/** Every mood goes back to the middle by itself, this much a day. */
+const DRIFT = { fear: { over: 32, down: -4, up: 2 }, hope: { over: 56, down: -2, under: 46, up: 3 }, grudge: { down: -1 } };
+/** What a day does to somebody, by what is so on that day. */
+const DAILY = {
+  bentFear: { fear: 13 }, bentDespair: { hope: -9 }, bentGrudge: { grudge: 10 }, bentHope: { hope: 7 },
+  siege: { fear: 22, hope: -8 }, feud: { fear: 7, hope: -3 }, held: { fear: 14, hope: -12, grudge: 6 }, dark: { hope: -3 }, bright: { hope: 3 },
+  badDay: { fear: 8, hope: -10 }, goodDay: { fear: -8, hope: 10 }, isWith: { fear: -8, hope: 4, grudge: -6 }
+};
+const MOURNING = { hope: -8, grudge: 8 };
+const COMFORT = { fear: -30, hope: 25, grudge: -30 };
+/** What becomes of somebody nobody found, as parts of 1. The rest come back changed. */
+const FATE = { wraith: 0.35, dead: 0.25 };
+const LOST_IN_FALL = 0.3;
+const LUCK = 0.2; // The part of all days that are bad ones, and as many are good ones
+const DARK = 35, BRIGHT = 65; // The state of the world that people feel
+const DISTRUST = 40; // Only who trusts the player less than this goes over to another side
+/** The numbers of this engine, for its page. */
+export const LIFE_RULES = { SIGN_DAYS, SEARCH_DAYS, AWAY_DAYS, MOST_MISSING, CALM_DAYS, MOST_DEAD, EDGE, DRIFT, DAILY, MOURNING, COMFORT, FATE, LOST_IN_FALL, LUCK, DARK, BRIGHT, DISTRUST };
 /** Never lost for good, never an enemy. */
 const KEPT = new Set(['jisu']);
 
@@ -49,7 +67,7 @@ export function comfort(open, npc, day) {
   const life = lifeOf(open, npc);
   const was = troubleOf(open, npc);
   life.sign = null;
-  shift(life, { fear: -30, hope: 25, grudge: -30 });
+  shift(life, COMFORT);
   life.bent = 'calm';
   if (life.is === 'missing') { Object.assign(life, { is: 'back', since: day, rest: day + CALM_DAYS }); delete life.seenAt; delete npc.away; }
   if (was) note(open, npc, day, 'saved');
@@ -65,7 +83,7 @@ export function note(open, npc, day, kind, where = '') {
 /** The sign that a mood shows, the strongest first. */
 function signFrom(npc, life, { isWith }) {
   const over = [
-    ['grudge', npc.trust < 40 && !KEPT.has(npc.id) && life.is !== 'turned' ? life.grudge - EDGE.grudge : -1],
+    ['grudge', npc.trust < DISTRUST && !KEPT.has(npc.id) && life.is !== 'turned' ? life.grudge - EDGE.grudge : -1],
     ['fear', life.fear - EDGE.fear], ['despair', EDGE.despair - life.hope], ['hope', life.grown < 2 ? life.hope - EDGE.hope : -1]
   ].filter(([kind, by]) => by >= 0 && (!isWith || kind === 'hope')).sort((a, b) => b[1] - a[1]);
   return over[0]?.[0] || null;
@@ -75,15 +93,17 @@ const stillOver = (life, kind) => ({ grudge: life.grudge >= EDGE.grudge - 12, fe
 /** One day of one mood. */
 function daily(open, npc, life, day, { siege, held, feud, stability, isWith }) {
   const luck = chanceOf(open, `${npc.id}-luck-${day}`);
-  shift(life, { fear: life.fear > 32 ? -4 : 2, hope: life.hope < 46 ? 3 : life.hope > 56 ? -2 : 0, grudge: -1 });
-  shift(life, { fear: { fear: 13 }[life.bent] || 0, hope: { despair: -9, hope: 7 }[life.bent] || 0, grudge: { grudge: 10 }[life.bent] || 0 });
-  if (siege) shift(life, { fear: 22, hope: -8 });
-  if (feud) shift(life, { fear: 7, hope: -3 });
-  if (held) shift(life, { fear: 14, hope: -12, grudge: 6 });
-  shift(life, { hope: stability < 35 ? -3 : stability > 65 ? 3 : 0 });
-  if (luck < 0.2) shift(life, { fear: 8, hope: -10 });
-  if (luck > 0.8) shift(life, { fear: -8, hope: 10 });
-  if (isWith) shift(life, { fear: -8, hope: 4, grudge: -6 });
+  const { fear, hope, grudge } = DRIFT;
+  shift(life, { fear: life.fear > fear.over ? fear.down : fear.up, hope: life.hope < hope.under ? hope.up : life.hope > hope.over ? hope.down : 0, grudge: grudge.down });
+  shift(life, { fear: DAILY.bentFear, despair: DAILY.bentDespair, grudge: DAILY.bentGrudge, hope: DAILY.bentHope }[life.bent] || {});
+  if (siege) shift(life, DAILY.siege);
+  if (feud) shift(life, DAILY.feud);
+  if (held) shift(life, DAILY.held);
+  if (stability < DARK) shift(life, DAILY.dark);
+  if (stability > BRIGHT) shift(life, DAILY.bright);
+  if (luck < LUCK) shift(life, DAILY.badDay);
+  if (luck > 1 - LUCK) shift(life, DAILY.goodDay);
+  if (isWith) shift(life, DAILY.isWith);
 }
 
 function grow(npc, life, awake) {
@@ -114,7 +134,7 @@ export function livePeople(open, people, day, { stability, where, world }) {
   };
   const leave = (npc, life, is, spot) => { life.is = is; life.since = day; life.sign = null; npc.away = { spot }; };
   const die = (npc, life, at, kind) => { lives.dead += 1; npc.isAlive = false; delete npc.away; life.is = 'dead'; life.since = day; life.sign = null; tell(npc, kind, at, { big: at.met }); mourn(npc); };
-  const mourn = gone => { for (const p of people) if (p !== gone && p.isAlive && p.faction === gone.faction) shift(lifeOf(open, p), { hope: -8, grudge: 8 }); };
+  const mourn = gone => { for (const p of people) if (p !== gone && p.isAlive && p.faction === gone.faction) shift(lifeOf(open, p), MOURNING); };
   const mayDie = npc => !KEPT.has(npc.id) && lives.dead < MOST_DEAD;
 
   for (const npc of people) {
@@ -122,7 +142,7 @@ export function livePeople(open, people, day, { stability, where, world }) {
     const at = where(npc);
     if (life.is === 'missing') { search(npc, life, at); continue; }
     if (at.fell && !at.isWith) { // The siege was the warning
-      if (mayDie(npc) && chanceOf(open, `${npc.id}-fall-${day}`) < 0.3) { die(npc, life, at, 'lost'); continue; }
+      if (mayDie(npc) && chanceOf(open, `${npc.id}-fall-${day}`) < LOST_IN_FALL) { die(npc, life, at, 'lost'); continue; }
       const to = world.refuge(npc);
       leave(npc, life, 'fled', to.spot); tell(npc, 'fled', at, { place: to.text }); continue;
     }
@@ -178,9 +198,9 @@ export function livePeople(open, people, day, { stability, where, world }) {
     const number = chanceOf(open, `${npc.id}-fate-${day}`);
     const { city } = life;
     delete life.seenAt;
-    if (mayDie(npc) && number < 0.6) {
-      die(npc, life, at, number < 0.35 ? 'wraith' : 'dead');
-      if (number < 0.35) { life.is = 'wraith'; open.wraiths = [...(open.wraiths || []), wraithOf(npc, city)]; }
+    if (mayDie(npc) && number < FATE.wraith + FATE.dead) {
+      die(npc, life, at, number < FATE.wraith ? 'wraith' : 'dead');
+      if (number < FATE.wraith) { life.is = 'wraith'; open.wraiths = [...(open.wraiths || []), wraithOf(npc, city)]; }
       return;
     }
     delete npc.away;

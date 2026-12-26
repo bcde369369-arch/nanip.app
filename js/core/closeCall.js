@@ -1,5 +1,5 @@
 // Close call: an action that fails by a hair can still be won, for a price the player chooses.
-import { getScene } from './storyArc.js?v=1.36.0';
+import { getScene } from './storyArc.js?v=1.38.0';
 
 const HAIR = 2; // Points short of the target
 

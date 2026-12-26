@@ -42,6 +42,9 @@ const MORE = {
   fled: '떠날 때 쌌던 가방은 아직 문 옆에 있다. 이제는 비어 있다.'
 };
 
+/** The endings by what somebody lived through, for the engine page: `LAST` replaces the written one, `MORE` follows it. */
+export const LIFE_ENDINGS = { LAST, MORE };
+
 /** How the life of somebody ends, by what they lived through: { text, instead } or null. `instead` takes the place of the written ending. */
 export function lastOf(open, npc, isFriend) {
   const kinds = (open.lives?.log || []).filter(e => e.id === npc.id).map(e => e.kind);

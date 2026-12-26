@@ -20,12 +20,14 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**관리자 알고리즘 목록: 살아 있는 세계 1~3** (Claude)
-- [ ] 인물, 세력, 기록을 세 항목으로 나누고 흐름 그림과 규칙 표 (`js/livingPanel.js`)
-- [ ] 플레이어 없이 며칠을 돌려 보는 모의실험 (`js/core/livingTrial.js`)
-- [ ] 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-26 관리자 알고리즘 목록에 살아 있는 세계 1~3단계 (Claude)
+- 목록에 인물, 세력 전쟁, 살아온 기록 세 엔진이 따로 있다(전체 32개). `tool: 'living-*'`이면 `js/livingPanel.js`의 화면이 열린다.
+- `js/core/livingTrial.js`: `runTrial({ number, days, stability, help })`가 게임과 같은 규칙(`openWorld.dayAlone`)으로 플레이어 없는 세계를 돌린다. `help`는 하루에 한 사람을 찾아가 늘 성공한다고 본다.
+- 규칙의 숫자를 `LIFE_RULES`, `POWER_RULES`로 모았다. 화면은 이 값을 읽는다. 모으기 전후의 결과가 같음을 세계 8개로 확인했다.
 
 ### 2026-12-26 살아온 기록과 결말 (Claude, 살아 있는 세계 3단계)
 - `js/core/livingRecords.js`: `open.lives.log`와 `open.powers.log`를 읽기만 한다. `recordOf`(한 사람의 날짜별 기록), `lastOf`(살아온 일에 따른 마지막 글), `chronicleOf`(세계의 연대기).

@@ -735,8 +735,8 @@ test('Living World 10K simulates 10,000 independent autonomous NPCs in real time
 import { NANIP_ENGINES, formatEngineRegistryMarkdown } from '../js/core/engineRegistry.js';
 
 test('Admin Engine Registry catalogs all active core engines and exports markdown summary', () => {
-  assert.equal(NANIP_ENGINES.length, 31);
-  assert.equal(new Set(NANIP_ENGINES.map(e => e.id)).size, 31);
+  assert.equal(NANIP_ENGINES.length, 32);
+  assert.equal(new Set(NANIP_ENGINES.map(e => e.id)).size, 32);
   assert.ok(NANIP_ENGINES.some(e => e.id === 'heart-forms' && e.tool === 'heart'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'living-world-10k'));
   assert.ok(NANIP_ENGINES.some(e => e.id === 'humanizer-imprint'));

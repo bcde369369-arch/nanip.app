@@ -9,9 +9,9 @@ import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, get
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
-import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.3.0';
-import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.0.0';
-import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.0.0';
+import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.5.0';
+import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.2.0';
+import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.2.0';
 import { formLine } from './forms.js?v=1.3.0';
 import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.3.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
@@ -35,7 +35,7 @@ export function withParticle(word, particle) {
   return word + PARTICLES[particle][hasFinal(word) && !(particle === '으로' && endsInL) ? 0 : 1];
 }
 /** "{n:이}" becomes the name with the right particle. */
-const fill = (text, words) => text.replace(/\{(\w)(?::(이다|이|은|을|과|도|으로))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
+export const fill = (text, words) => text.replace(/\{(\w)(?::(이다|이|은|을|과|도|으로))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
 
 const openOf = state => state.story?.open || null;
 /** The factions that came later: brought by the player, or sent into every game by the author. */
@@ -1114,6 +1114,16 @@ function newDay(state, day, badge, gauge, texts, called) {
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
   if (open.band) { const by = alliesOf(state).length * 3; state.gold += by; if (by) badge(`‘${open.band.name}’에서 온 돈 +${by}만 원`, 1); }
+}
+
+/** One day of the world with nobody playing, by the same rules as the game. For the engine pages. Returns the day. */
+export function dayAlone(state) {
+  const open = openOf(state);
+  open.hours += 24;
+  const { day } = clockOf(open.hours);
+  const nothing = () => {};
+  newDay(state, day, nothing, (key, label, by) => { state.story[key] = clamp(state.story[key] + by, 0, 100); }, [], nothing);
+  return day;
 }
 
 /** Somebody the AI brought in: kept from now on, with abilities given by the engine. */

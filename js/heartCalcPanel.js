@@ -2,13 +2,13 @@
 import { FORMS } from './core/forms.js?v=1.3.0';
 import { ART_GRADES, HEART_ARTS } from './core/heartArts.js?v=1.1.0';
 import { limitOf } from './core/heartRules.js?v=1.3.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.5.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.7.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.5.0';
 
-const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const number = n => n.toLocaleString('ko-KR');
-const percent = part => `${Math.round(part * 100)}%`;
-const signed = n => `${n > 0 ? '+' : ''}${n}`;
+export const percent = part => `${Math.round(part * 100)}%`;
+export const signed = n => `${n > 0 ? '+' : ''}${n}`;
 const range = ([low, high], show = String) => (low === high ? show(low) : `${show(low)}~${show(high)}`);
 export const SEVERITY = { hurt: '내상', burst: '폭주', fall: '경지 하락' };
 
@@ -16,8 +16,8 @@ const FLOWS = [
   ['심법이 위력이 되는 길', [['수련', '하루 한 번, 벽은 주사위와 세 문양'], ['심법의 성', '아낌과 위력이 커진다'], ['초식', `${FORMS.slice(1).map(f => `${f.from}성`).join(', ')}에서 하나씩 열린다`], ['이능력(무공)', '심법의 깊이 + 초식의 보정'], ['주사위', '성공 확률']]],
   ['공력이 한계에 이르는 길', [['차는 때', '심법마다 다르다'], ['쌓은 공력', '수련할 때도 쌓인다'], ['최대 공력', '쌓을수록 천천히 늘어난다'], ['한계', '멈추기, 갈아타기, 넘기'], ['역류', '내상, 폭주, 경지 하락']]]
 ];
-const flowHtml = ([title, steps]) => `<h5>${title}</h5><ol class="hc-flow">${steps.map(([name, about]) => `<li><b>${name}</b><span>${about}</span></li>`).join('')}</ol>`;
-const tableHtml = (caption, heads, rows) => `<div class="hc-table"><table><caption>${caption}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const flowHtml = ([title, steps]) => `<h5>${title}</h5><ol class="hc-flow">${steps.map(([name, about]) => `<li><b>${name}</b><span>${about}</span></li>`).join('')}</ol>`;
+export const tableHtml = (caption, heads, rows) => `<div class="hc-table"><table><caption>${caption}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 const tablesHtml = () => tableHtml('심법 등급', ['등급', '끝 성', '한계', '공력 아낌', '위력 보정', '알맞은 내구', '무리할 때 다칠 확률', '여는 초식'], gradeTable().map(g => [
   g.name, g.stages ? `${g.stages}성` : '-', g.limit === null ? '끝없음' : g.limit ? range(g.limit, number) : '-', g.grade ? range(g.saving, n => `${n}%`) : '-', range(g.strength, signed), g.vit || '-', percent(g.strain), `${g.forms}개`]))
@@ -25,7 +25,7 @@ const tablesHtml = () => tableHtml('심법 등급', ['등급', '끝 성', '한�
   + tableHtml('한계를 넘었을 때 (내구가 넉넉한 몸)', ['넘은 정도', '위력 보정', '역류 확률', '역류하면'], overTable().map(o => [`${o.percent}%`, signed(o.by), percent(o.risk), SEVERITY[o.severity]]));
 
 const START = [{ grade: 'low', n: 5, stored: 2000, form: 0 }, { grade: 'sole', n: 12, stored: 60000, form: 0, vit: 16 }];
-const options = (list, now) => list.map(([value, label]) => `<option value="${value}" ${value === now ? 'selected' : ''}>${label}</option>`).join('');
+export const options = (list, now) => list.map(([value, label]) => `<option value="${value}" ${value === now ? 'selected' : ''}>${label}</option>`).join('');
 const field = (label, inner) => `<label><span>${label}</span>${inner}</label>`;
 const numberField = (label, name, value, min, max, step = 1) => field(label, `<input type="number" name="${name}" value="${value}" min="${min}" max="${max}" step="${step}" inputmode="numeric">`);
 

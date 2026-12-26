@@ -6,24 +6,37 @@ export const NANIP_PLATFORM_VERSION = '7.2.0';
 /** `tool`: a page of its own that opens from the list. */
 export const NANIP_ENGINES = [
   {
-    id: 'living-factions',
-    category: 'game',
-    name: '살아 있는 세력 엔진',
-    version: 'v1.0.0',
-    status: 'active',
-    files: ['js/core/livingFactions.js'],
-    summary: '세력마다 힘과 땅, 서로의 감정이 있다. 암투가 쌓이면 이틀의 위협 뒤에 전쟁이 나고, 가까워지면 동맹을 맺는다. 약해진 세력은 무너지고 이긴 쪽이 그 자리를 차지한다.',
-    nextUpdate: '내가 세운 모임이 세력 싸움에 참여하기'
-  },
-  {
     id: 'living-people',
     category: 'game',
-    name: '살아 있는 인물 엔진',
+    name: '살아 있는 세계 1단계 · 인물 엔진',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/livingPeople.js', 'js/core/livingWords.js', 'js/core/livingTrial.js'],
+    summary: '인물마다 두려움, 희망, 원한이 하루마다 바뀐다. 넘치면 먼저 조짐이 보이고, 이틀 뒤 성장, 각성, 피난, 배신, 실종으로 이어진다. 찾지 못하면 죽거나 그림자가 된다.',
+    nextUpdate: '인물끼리의 우정과 원한',
+    tool: 'living-people'
+  },
+  {
+    id: 'living-factions',
+    category: 'game',
+    name: '살아 있는 세계 2단계 · 세력 전쟁 엔진',
+    version: 'v1.1.0',
+    status: 'active',
+    files: ['js/core/livingFactions.js', 'js/core/livingTrial.js'],
+    summary: '세력마다 힘과 땅, 서로의 감정이 있다. 암투가 쌓이면 이틀의 위협 뒤에 전쟁이 나고, 가까워지면 동맹을 맺는다. 약해진 세력은 무너지고 이긴 쪽이 그 자리를 차지한다.',
+    nextUpdate: '내가 세운 모임이 세력 싸움에 참여하기',
+    tool: 'living-factions'
+  },
+  {
+    id: 'living-records',
+    category: 'game',
+    name: '살아 있는 세계 3단계 · 살아온 기록 엔진',
     version: 'v1.0.0',
     status: 'active',
-    files: ['js/core/livingPeople.js', 'js/core/livingWords.js', 'js/core/livingRecords.js'],
-    summary: '인물마다 두려움, 희망, 원한이 하루마다 바뀐다. 넘치면 먼저 조짐이 보이고, 이틀 뒤 성장, 각성, 피난, 배신, 실종으로 이어진다. 찾지 못하면 죽거나 그림자가 된다. 살아온 일이 날짜별로 남고 결말의 뒷이야기를 바꾼다.',
-    nextUpdate: '인물끼리의 우정과 원한'
+    files: ['js/core/livingRecords.js', 'js/core/livingTrial.js'],
+    summary: '인물과 세력에게 일어난 일, 당신이 한 일을 날짜별로 모은다. 살아온 일에 따라 결말의 뒷이야기가 바뀌고, 세계의 연대기가 남는다.',
+    nextUpdate: '지난 게임의 연대기를 모아 두고 다시 읽기',
+    tool: 'living-records'
   },
   {
     id: 'heart-forms',
