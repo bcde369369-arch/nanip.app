@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.38.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.39.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -179,6 +179,7 @@
           <p class="field-help">아래 ‘창고에서 데려가기’는 내 게임에만 들어갑니다. 모두에게 보내려면 위를 쓰세요.</p>
           <div class="wb-tools">
             <button type="button" class="btn btn-secondary" id="scenarioSoulBtn">이능력 도감</button>
+            <button type="button" class="btn btn-secondary" id="scenarioHeartBtn">심법 도감</button>
             <button type="button" class="btn btn-secondary" id="scenarioVaultBtn" disabled>창고에서 데려가기</button>
           </div>
           <p id="scenarioVaultNote" class="field-help"></p>
@@ -1403,6 +1404,16 @@
     </div>
   </div>
 
+  <div id="heartBookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="heartBookTitle">
+    <div class="modal" style="max-width:820px;">
+      <div class="modal-head">
+        <h3 id="heartBookTitle">심법 도감</h3>
+        <button id="closeHeartBook" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="heartBookBody" class="sb-body"></div>
+    </div>
+  </div>
+
   <div id="soulBookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="soulBookTitle">
     <div class="modal" style="max-width:820px;">
       <div class="modal-head">
@@ -1515,6 +1526,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.50.0"></script>
+  <script type="module" src="./js/app.js?v=7.51.0"></script>
 </body>
 </html>

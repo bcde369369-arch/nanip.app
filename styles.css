@@ -6271,3 +6271,12 @@ body:not(.library-open):not(.library-admin) .library-only {
 .mode-mark { flex: none; width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; display: grid; place-items: center; font-weight: 700; }
 .mode-card.is-on .mode-mark { background: var(--gold); border-color: var(--gold); color: #17120a; }
 .mode-choice { margin-top: 12px; }
+.ha-find { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.ha-find input, .ha-find select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #17151f; color: var(--text); font: inherit; font-size: 0.9rem; }
+.ha-list { display: grid; gap: 8px; margin: 8px 0 14px; }
+.ha-list .sb-entry summary { line-height: 1.6; }
+.ha-list .sb-entry small { color: var(--text-soft); }
+.ha-list dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0 0; line-height: 1.6; }
+.ha-list dt { color: var(--gold-bright); }
+.ha-list dd { margin: 0; color: var(--text-soft); }
+@media (max-width: 640px) { .ha-find { grid-template-columns: repeat(3, 1fr); } .ha-find input { grid-column: 1 / -1; } }

@@ -3297,6 +3297,16 @@ function openStoryCollection(world) {
   $('storyCollectionModal').classList.remove('hidden');
 }
 
+/** The admin sees every art, and which of them sound like something taken out of another novel. */
+async function openHeartBook() {
+  const { openHeartArts } = await import('./heartPanel.js?v=1.0.0');
+  const seesAll = isAdminAuthenticated();
+  const works = seesAll ? await listWorks().catch(() => []) : [];
+  openHeartArts($('heartBookBody'), { seesAll, otherNames: works.flatMap(w => (w.skills || []).flatMap(s => [s.name, ...(s.aliases || [])])).filter(Boolean) });
+  $('heartBookModal').classList.remove('hidden');
+}
+const showHeartBook = () => openHeartBook().catch(() => showToast('심법 도감을 열지 못했습니다. 인터넷 연결을 확인해 주세요.'));
+
 function openSoulBook() {
   $('soulBookBody').innerHTML = renderSoulBook(escapeHtml);
   $('soulBookModal').classList.remove('hidden');
@@ -3657,6 +3667,12 @@ function renderGame() {
       book.textContent = '이능력 도감';
       book.addEventListener('click', openSoulBook);
       skillBar.appendChild(book);
+      const hearts = book.cloneNode();
+      delete hearts.dataset.soulBook;
+      hearts.dataset.heartBook = '';
+      hearts.textContent = '심법 도감';
+      hearts.addEventListener('click', showHeartBook);
+      skillBar.appendChild(hearts);
     }
 
     const choicesBox = $('choicesList');
@@ -5688,6 +5704,7 @@ function initEvents() {
   $('openVaultBtn').addEventListener('click', () => vaultPanel.open('write'));
   $('scenarioVaultBtn').addEventListener('click', () => vaultPanel.open('new'));
   $('scenarioSoulBtn').addEventListener('click', openSoulBook);
+  $('scenarioHeartBtn').addEventListener('click', showHeartBook);
   $('closeVault').addEventListener('click', () => vaultPanel.close());
   document.addEventListener('click', e => {
     if (!e.target.closest?.('[data-keep-lived]') || !isOpen(currentState)) return;
@@ -7539,6 +7556,7 @@ function initEvents() {
     workPanel.open({ show: { work: workId, group: 'skills', id: workSkill } });
   });
   $('closeEarth').addEventListener('click', () => $('earthModal').classList.add('hidden'));
+  $('closeHeartBook').addEventListener('click', () => $('heartBookModal').classList.add('hidden'));
   $('closeSoulBook').addEventListener('click', () => $('soulBookModal').classList.add('hidden'));
   $('closeStoryCollection').addEventListener('click', () => $('storyCollectionModal').classList.add('hidden'));
 
