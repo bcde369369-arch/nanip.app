@@ -5503,3 +5503,257 @@ body:not(.library-open):not(.library-admin) .library-only {
     gap: 6px;
   }
 }
+
+/* The open world: the line above the choices, the notebook and the map */
+.earth-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.earth-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  font-size: 0.86rem;
+}
+
+.earth-where strong {
+  color: var(--gold-bright);
+}
+
+.earth-where span,
+.earth-lead {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.earth-lead {
+  grid-column: 1;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.earth-lead b,
+.earth-next b {
+  margin-right: 6px;
+  color: var(--gold);
+}
+
+.earth-heat,
+.earth-short {
+  color: #fda4af;
+}
+
+.earth-buttons {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 6px;
+}
+
+.earth-notes h4 {
+  margin: 16px 0 6px;
+  color: var(--gold-bright);
+  font-size: 0.84rem;
+}
+
+.earth-notes ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 16px;
+}
+
+.earth-notes li,
+.earth-next,
+.earth-none {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.earth-notes small,
+.earth-none {
+  color: var(--muted);
+}
+
+.earth-big {
+  color: #fda4af;
+}
+
+.sidebar .earth-notes {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.earth-body {
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.earth-map {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0a1018;
+  cursor: pointer;
+}
+
+.earth-map circle {
+  fill: #5d6b80;
+}
+
+.earth-map text {
+  fill: rgba(210, 205, 196, 0.38);
+  font-size: 5px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.earth-map .seen,
+.earth-legend .seen {
+  fill: #a9c4e8;
+  background: #a9c4e8;
+}
+
+.earth-map .goal,
+.earth-legend .goal {
+  fill: var(--gold);
+  background: var(--gold);
+}
+
+.earth-map .here,
+.earth-legend .here {
+  fill: #f43f5e;
+  background: #f43f5e;
+}
+
+.earth-map .route {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.4;
+}
+
+.earth-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.earth-legend i {
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+}
+
+.earth-body .free-input {
+  width: 100%;
+}
+
+.earth-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.earth-parts .active,
+.earth-cities .active {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.earth-trip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+  background: rgba(223, 192, 138, 0.06);
+}
+
+.earth-trip span,
+.earth-trip p {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  word-break: keep-all;
+}
+
+.earth-trip .btn {
+  flex: 0 0 auto;
+}
+
+.earth-cities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.earth-cities button {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.earth-cities button:hover {
+  border-color: var(--border-gold);
+}
+
+.earth-cities span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 720px) {
+  .earth-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .earth-buttons {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 6px;
+  }
+
+  .earth-buttons .pill-btn {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  .earth-trip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .earth-cities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

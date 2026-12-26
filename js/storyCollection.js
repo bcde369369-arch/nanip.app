@@ -40,7 +40,7 @@ export function renderCollection(world, escapeHtml, book = null) {
   const { fates, city } = world.story;
   const endings = book ? world.story.endings : allEndings(world);
   const seenEndings = Object.keys(endings).filter(key => seen.endings.includes(key)); // The writer may have removed some
-  const hint = (key, e) => (e.when ? '아직 보지 못한 결말 · 숨은 조건' : `아직 보지 못한 결말 · ${STORY_PATHS[ENDING_PATHS[key]].label}의 길`);
+  const hint = (key, e) => (e.when ? '아직 보지 못한 결말 · 숨은 조건' : `아직 보지 못한 결말 · ${STORY_PATHS[e.path || ENDING_PATHS[key]].label}의 길`);
   const cast = book ? book.cast : supportingCast(world).map(npc => ({ id: npc.id, name: npc.name, fates: fates[npc.id] }));
   const seenFates = cast.flatMap(npc => statesOf(npc).map(to => `${npc.id}:${to}`)).filter(id => seen.fates.includes(id));
   const places = book ? book.cities.map(c => ({ ...c, prefix: `${c.id}:` })) : [{ name: '', city, prefix: '' }];

@@ -2,6 +2,8 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.14.0';
+import { isOpen } from './core/openWorld.js?v=1.0.0';
+import { placeToTell } from './core/openDirective.js?v=1.0.0';
 import { contestDirective } from './core/contest.js?v=1.7.0';
 import { duelDirective } from './core/duel.js?v=1.5.0';
 import { priceDirective } from './core/closeCall.js?v=1.5.0';
@@ -198,6 +200,11 @@ const RESULT_CRAFT = `2. [⚔️ 판정 결과 4단 고밀도 연출 규칙 (요
 // No numbered steps here, because the model copied them into the story
 const AUTHORED_CRAFT = `2. 행동의 순간은 오감으로 생생하게 그리고, 성공이면 무엇이 달라졌는지, 실패면 무엇을 잃거나 다쳤는지 분명히 보여 주세요. 그 자리에 있는 인물은 자기 말투로 말하게 하고, 끝은 다음이 궁금해지게 맺으세요. 순서 표시나 소제목 없이 이어지는 글로 쓰세요.`;
 
+/** What the AI adds in the open world. Everything with a number is the engine's. */
+const OPEN_FIELDS = wantsPlace => `${wantsPlace ? '  "place": "이곳이 어떤 곳인지 두 문장",\n' : ''}  "people": [{"name": "새로 나온 사람의 이름", "role": "하는 일", "voice": "말투", "goal": "바라는 것"}],
+  "ideas": [{"text": "이어서 해 볼 행동 한 문장", "path": "human"}],
+  "newItem": "새로 얻은 물건 이름 또는 빈 문자열"`;
+
 function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel', choiceMeta = null) {
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
@@ -244,7 +251,10 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
         : '')
     : '';
   const coming = authored ? sceneToWrite(world, state, judgeStoryTurn(world, state, userAction, choiceMeta, roll)) : null;
-  const lenSpec = (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
+  const roams = authored && isOpen(state);
+  const wantsPlace = roams && !state.story.open.finale && placeToTell(state, judgeStoryTurn(world, state, userAction, choiceMeta, roll));
+  // Everyday things pass quickly; the great moments get the room
+  const lenSpec = roams && !roll ? '공백 포함 500~800자 (4~7문단, 문단 사이 \\n\\n 줄바꿈)' : (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}${styleText}${!authored && ep.worldRules ? `\n세계관 규칙(어기지 마세요): ${ep.worldRules}` : ''}
 현재 지역: ${loc.name} (${loc.desc})
@@ -268,7 +278,7 @@ ${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
 4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지, narrative 안의 줄바꿈은 \\n\\n 사용):
 {
   "narrative": "서사 텍스트",
-  "hpDelta": -20에서 10 사이 정수,
+${roams ? OPEN_FIELDS(wantsPlace) : `  "hpDelta": -20에서 10 사이 정수,
   "mpDelta": -15에서 10 사이 정수,
   "xpGain": 15에서 60 사이 정수,
   "goldDelta": 0에서 50 사이 정수,
@@ -282,7 +292,7 @@ ${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
     {"text": "선택지 3", "hint": "영향력(INF) DC 13", "stat": "INF", "dc": 13}
   ],`}
   "isEnding": false,
-  "endingTitle": ""
+  "endingTitle": ""`}
 }`;
 }
 

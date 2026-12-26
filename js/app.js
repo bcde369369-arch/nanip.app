@@ -201,7 +201,9 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExc
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { adventureBook, adventureWorld, newAdventure } from './core/adventure.js?v=1.3.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.0.0';
+import { goChoice, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.0.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.3.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
@@ -306,7 +308,7 @@ async function startOfficialGame() {
     replacesSave: Boolean(loadWorldSave(base.id)),
     escapeHtml,
     onRoll: how => {
-      world = hasBottle ? newAdventure(base) : base;
+      world = hasBottle ? newOpenGame(base) : base;
       const cls = world.origins[0].classes[0];
       clearWorldSave(world.id);
       currentWorld = world;
@@ -315,7 +317,7 @@ async function startOfficialGame() {
       return hasBottle ? bindingStatus(currentState) : soulStatus(currentState);
     },
     onAnswer: answer => (hasBottle ? acceptGift() : answerSoulMeeting(answer)),
-    onDone: () => enterGame(world, currentState),
+    onDone: () => enterGame(currentWorld, currentState),
     onLeave: renderLobby
   });
 }
@@ -3048,9 +3050,13 @@ function renderGame() {
   $('worldTimeLabel').textContent = s.worldTime ? formatWorldTime(s.worldTime) : '1일차 · 심야';
   $('currentLocationBox').innerHTML = `${escapeHtml(currentLoc.name)} <small>위험도 ★${currentLoc.danger} · ${currentLoc.safeRest ? '안전 휴식 가능' : '위험 구역'}</small>`;
 
+  const roams = isOpen(s) && !s.story.open.finale;
+  renderEarth(s, roams);
+
   const travelBox = $('travelButtons');
   travelBox.innerHTML = '';
-  for (const neighborId of currentLoc.neighbors || []) {
+  if (roams) renderSpots(travelBox, s);
+  else for (const neighborId of currentLoc.neighbors || []) {
     const target = locations.find(l => l.id === neighborId);
     if (!target || target.from > s.story?.scene) continue; // Not known yet
     const btn = document.createElement('button');
@@ -3073,7 +3079,8 @@ function renderGame() {
 
   const locActions = $('locActionRow');
   locActions.innerHTML = '';
-  if (currentLoc.safeRest && !s.isEnding) {
+  if (roams) renderShelter(locActions, s);
+  else if (currentLoc.safeRest && !s.isEnding) {
     const restBtn = document.createElement('button');
     restBtn.type = 'button';
     restBtn.className = 'travel-btn';
@@ -3098,7 +3105,7 @@ function renderGame() {
       const buyBtn = document.createElement('button');
       buyBtn.type = 'button';
       buyBtn.className = 'travel-btn';
-      buyBtn.textContent = `🛒 ${item.name} (${cost}G)`;
+      buyBtn.textContent = `🛒 ${item.name} (${cost}${isOpen(s) ? '만 원' : 'G'})`;
       buyBtn.addEventListener('click', () => {
         const res = buyShopItem(currentState, item.name, currentLoc.priceMultiplier || 1);
         if (!res.ok) {
@@ -3108,7 +3115,7 @@ function renderGame() {
         currentState = res.state;
         saveWorldState(currentState);
         renderGame();
-        showToast(`${item.name}을(를) ${res.cost}G에 구매했습니다.`);
+        showToast(`${item.name} 구매 완료 (${res.cost}${isOpen(currentState) ? '만 원' : 'G'})`);
       });
       locActions.appendChild(buyBtn);
     }
@@ -3120,7 +3127,7 @@ function renderGame() {
   const level = s.level || 1;
   const xp = s.xp || 0;
   const xpNeed = getXpToNextLevel(level);
-  $('levelGoldLabel').textContent = `Lv.${level} · ${s.gold ?? 120}G`;
+  $('levelGoldLabel').textContent = `Lv.${level} · ${s.gold ?? 120}${isOpen(s) ? '만 원' : 'G'}`;
   const pStage = Math.max(1, Math.min(100, Number(s.powerStage) || (10 + (level - 1) * 8)));
   const pRealm = resolvePowerStage(pStage, `${s.originName || ''} ${s.roleName || ''}`);
   if ($('playerRealmBadge')) {
@@ -3177,7 +3184,7 @@ function renderGame() {
   // Quests & Factions
   const quests = s.quests || [];
   const doneCount = quests.filter(q => q.completed).length;
-  $('questCountLabel').textContent = `${doneCount}/${quests.length}`;
+  $('questCountLabel').textContent = isOpen(s) ? '' : `${doneCount}/${quests.length}`;
   $('questList').innerHTML = quests.map(q => `
     <div class="quest-item ${q.completed ? 'done' : ''}">
       <div class="quest-head">
@@ -3188,6 +3195,7 @@ function renderGame() {
     </div>
   `).join('');
 
+  if (isOpen(s)) $('questList').innerHTML = openStatus(s).jobs.map(j => `<div class="quest-item"><div class="quest-head"><span>◈ ${escapeHtml(j.title)}</span><span>${j.done}/${j.of}</span></div><div class="quest-desc">${escapeHtml(j.step)} · ${escapeHtml(j.at)}</div></div>`).join('') || '<div class="quest-desc">맡은 부탁이 없습니다.</div>';
   $('factionList').innerHTML = (s.factions || []).map(f => `
     <span class="faction-chip">${escapeHtml(f.name)} ${f.rep >= 0 ? '+' : ''}${f.rep}</span>
   `).join('');
@@ -3377,7 +3385,7 @@ function renderGame() {
     }
     s.choices.forEach((choice, idx) => {
       // Worked out now, because wounds and trust change the odds
-      const hint = s.story && choice.stat ? [choiceOdds(w, s, choice), choice.note || choice.hint?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') : choice.hint;
+      const hint = s.story && choice.stat ? [choiceOdds(w, s, choice), choice.note || choice.hint?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') : choice.hint || choice.note;
       const btn = document.createElement('button');
       btn.className = 'choice-btn';
       btn.disabled = isBusy;
@@ -3393,6 +3401,52 @@ function renderGame() {
     $('freeSubmitBtn').disabled = isBusy;
     $('freeSubmitBtn').textContent = isBusy ? '🎲 판정 중...' : '🎲 난입 실행';
   }
+}
+
+// ----- The open world: where one is, where one can go, and what is known -----
+
+function renderEarth(s, roams) {
+  document.querySelector('.divergence-box').classList.toggle('hidden', isOpen(s));
+  $('earthNotesPanel').classList.toggle('hidden', !isOpen(s));
+  $('earthBar').classList.add('hidden');
+  $('freeInput').placeholder = isOpen(s) ? '무엇이든 적어 보세요 (예: 역 앞 빵집으로 간다 / 비행기를 타고 카이로로 간다)' : '직접 대사나 행동을 입력해 원작에 난입하세요... (예: 손을 잡고 비밀 통로로 뛴다)';
+  if (!isOpen(s)) return;
+  $('earthNotes').innerHTML = notesHtml(s, escapeHtml);
+  const { city, country, place, situation } = openStatus(s);
+  $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
+  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { busy: isBusy || inEncounter(s), escapeHtml, onMap: showEarthMap, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml); }) });
+}
+
+function showEarthModal(title, fill) {
+  $('earthTitle').textContent = title;
+  fill($('earthBody'));
+  $('earthModal').classList.remove('hidden');
+}
+const showEarthMap = () => showEarthModal('세계 지도', body => openEarthMap(body, currentState, { escapeHtml, onGo: choice => { $('earthModal').classList.add('hidden'); handleAction(choice.text, choice); } }));
+
+function smallButton(box, label, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'travel-btn';
+  btn.disabled = isBusy || inEncounter(currentState);
+  btn.textContent = label;
+  btn.addEventListener('click', onClick);
+  box.appendChild(btn);
+}
+
+function renderSpots(box, s) {
+  const { spots, canLeave } = openStatus(s);
+  if (!canLeave || s.isEnding) return;
+  for (const spot of spots) smallButton(box, `→ ${spot.name}`, () => { const go = goChoice(currentState, spot.id); handleAction(go.text, go); });
+  smallButton(box, '🌏 다른 도시로', showEarthMap);
+}
+
+function renderShelter(box, s) {
+  const { canRest, canBase } = openStatus(s);
+  if (!canRest || s.isEnding) return;
+  const act = (text, type) => () => handleAction(text, plainChoice(text, type));
+  smallButton(box, '⛺ 눈을 붙인다 (8시간)', act('문을 잠그고 눈을 붙인다.', 'rest'));
+  if (canBase) smallButton(box, '🏠 본거지로 삼기 (100만 원)', act('이곳을 본거지로 삼는다.', 'base'));
 }
 
 let reelsSpinning = false;
@@ -3570,7 +3624,7 @@ async function dealWithSoul(action) {
   renderGame();
 }
 
-const showFortune = roll => (roll.fortune
+const showFortune = roll => (roll?.fortune
   ? showSpin(roll.fortune, { title: roll.outcome.includes('success') ? '얼마나 크게 이루었는가' : '얼마나 다쳤는가', text: FORTUNE_TEXT[roll.outcome.includes('success') ? 'win' : 'lose'][roll.fortune.kind] })
   : Promise.resolve());
 
@@ -3599,6 +3653,16 @@ async function handleAction(actionText, choiceMeta = null) {
     return;
   }
 
+  // In the open world the words themselves say what is being done, and everyday things need no die
+  const roams = isOpen(currentState) && !currentState.story.open.finale;
+  if (roams) {
+    choiceMeta = readAct(currentState, actionText, choiceMeta);
+    if (choiceMeta.act.type === 'refuse') {
+      showToast('그 일은 이 이야기에서 할 수 없습니다.');
+      return;
+    }
+  }
+
   // Constraint validation (e.g. dead NPC protection)
   const check = preValidateAction(currentState, actionText);
   if (!check.ok) {
@@ -3606,6 +3670,10 @@ async function handleAction(actionText, choiceMeta = null) {
     return;
   }
 
+  if (roams && !choiceMeta.roll) {
+    await finishTurn(actionText, choiceMeta, null, { shown: true });
+    return;
+  }
   if (duelHabit(currentWorld, currentState, choiceMeta)) {
     keepState(startDuel(currentWorld, currentState, actionText, choiceMeta));
     renderGame();
@@ -3633,7 +3701,7 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
   renderGame();
 
   const turnId = `t-${currentState.turn}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', `${currentWorld.title} (${roll.outcomeLabel})`, currentWorld.title);
+  trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', roll ? `${currentWorld.title} (${roll.outcomeLabel})` : currentWorld.title, currentWorld.title);
 
   // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing
   const animPromise = (shown ? Promise.resolve() : playD20RollAnimation(roll)).then(() => showFortune(roll));
@@ -7129,6 +7197,7 @@ function initEvents() {
     $('soulBookModal').classList.add('hidden');
     workPanel.open({ show: { work: workId, group: 'skills', id: workSkill } });
   });
+  $('closeEarth').addEventListener('click', () => $('earthModal').classList.add('hidden'));
   $('closeSoulBook').addEventListener('click', () => $('soulBookModal').classList.add('hidden'));
   $('closeStoryCollection').addEventListener('click', () => $('storyCollectionModal').classList.add('hidden'));
 

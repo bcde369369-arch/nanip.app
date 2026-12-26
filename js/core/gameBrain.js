@@ -129,8 +129,9 @@ export function buyShopItem(state, itemName, priceMultiplier = 1.0) {
   const entry = SHOP_CATALOG.find(i => i.name === itemName);
   if (!entry) return { ok: false, reason: '판매하지 않는 물품입니다.' };
   const cost = Math.round(entry.price * priceMultiplier);
+  const [purse, unit] = state.story?.open ? ['돈', '만 원'] : ['골드', 'G'];
   if ((state.gold || 0) < cost) {
-    return { ok: false, reason: `골드가 부족합니다. (필요: ${cost}G)` };
+    return { ok: false, reason: `${purse === '돈' ? '돈이' : '골드가'} 부족합니다. (필요: ${cost}${unit})` };
   }
   const next = structuredClone(state);
   next.gold -= cost;
@@ -139,7 +140,7 @@ export function buyShopItem(state, itemName, priceMultiplier = 1.0) {
     type: 'system',
     deltas: [
       { label: `구매: ${entry.name}`, kind: 'pos' },
-      { label: `골드 -${cost}G`, kind: 'neg' }
+      { label: `${purse} -${cost}${unit}`, kind: 'neg' }
     ]
   });
   return { ok: true, state: next, cost };

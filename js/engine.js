@@ -101,7 +101,8 @@ export function createInitialState(world, playerName, cls, customStats) {
 
 export function runDemoTurn(world, state, actionText, choiceMeta = null, roll = null) {
   const inferred = inferStatFromText(actionText);
-  const dice = roll || rollD20Check(state.stats, choiceMeta?.stat || inferred.stat, choiceMeta?.dc || inferred.dc);
+  // In the open world everyday things need no die
+  const dice = roll || state.story?.open ? roll : rollD20Check(state.stats, choiceMeta?.stat || inferred.stat, choiceMeta?.dc || inferred.dc);
   return generateOfflineOutcome(world, state, actionText, choiceMeta, dice);
 }
 

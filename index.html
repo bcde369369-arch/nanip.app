@@ -412,6 +412,11 @@
         <div id="locActionRow" class="loc-actions"></div>
       </div>
 
+      <div id="earthNotesPanel" class="panel hidden">
+        <div class="panel-title"><span>수첩</span></div>
+        <div id="earthNotes" class="earth-notes"></div>
+      </div>
+
       <div class="panel">
         <div class="panel-title">
           <span>캐릭터 상태</span>
@@ -523,6 +528,7 @@
       <div id="storyFeed" class="story-feed"></div>
 
       <div id="actionDeck" class="action-deck">
+        <div id="earthBar" class="earth-bar hidden"></div>
         <div id="fatePanel" class="fate-panel hidden"></div>
         <details id="servantPanel" class="servant-panel hidden"></details>
         <div id="skillBar" class="skill-bar"></div>
@@ -1363,6 +1369,16 @@
       <div id="endingSecretsBar" class="omen-box" style="margin:10px 0 0; font-size:0.76rem;"></div>
       <div id="endingForksSection" style="margin-top:8px;"></div>
       <div id="endingGalleryList" style="display:flex; flex-direction:column; gap:10px; margin-top:10px; max-height:52vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="earthModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="earthTitle">
+    <div class="modal" style="max-width:820px;">
+      <div class="modal-head">
+        <h3 id="earthTitle">세계 지도</h3>
+        <button id="closeEarth" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="earthBody" class="earth-body earth-notes"></div>
     </div>
   </div>
 

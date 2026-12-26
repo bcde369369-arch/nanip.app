@@ -465,7 +465,7 @@ export function judgeOpen(world, state, text, meta, roll) {
       tell = fill(pick(found.who ? REFUSES : NOTHING, number), { n: npc?.name || '' });
     } else if (npc) {
       fx.trust[npc.id] = success ? (rolled ? 7 : 4) : -4;
-      if (rolled || !open.mem[npc.id]) remember(npc.id, success ? `“${text.slice(0, 40)}”에 마음이 움직였다` : `“${text.slice(0, 40)}”가 마음에 들지 않았다`);
+      if (rolled || !open.mem[npc.id]) remember(npc.id, !rolled && success ? '당신과 이야기를 나누었다' : success ? `“${text.slice(0, 40)}”에 마음이 움직였다` : `“${text.slice(0, 40)}”가 마음에 들지 않았다`);
       const knows = cluesHere(state).some(c => c.who === npc.id);
       tell = success ? `${withParticle(npc.name, '은')} 당신의 말을 끝까지 듣는다. ${npc.goal}. 그것이 요즘 하는 생각의 전부라고 한다.${knows ? ' 더 할 말이 있는 얼굴이다. 물으면 대답해 줄지도 모른다.' : ''}` : `${withParticle(npc.name, '이')} 말없이 자리에서 일어선다. 말이 상한 자리에는 침묵이 앉는다.`;
       if (!rolled) fx.once = `talk-${npc.id}`;
