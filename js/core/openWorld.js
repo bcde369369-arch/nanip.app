@@ -832,6 +832,22 @@ function homeFor(open, number, nearTo = null) {
   return pick(spots, chance(open, `guest-spot-${number}`));
 }
 
+/** What an earlier game left behind is felt, but trust still has to be earned. */
+const livedStep = lived => ({ friend: 6 + 2 * Math.min(3, lived?.times || 0), foe: -8 }[lived?.bond] || 0);
+
+/** What the guests lived through in this game: [{ key, name, run, bond, dead, end, lines }]. Those who were never met are left out. */
+export function livedOf(state) {
+  const open = openOf(state);
+  return (open?.guests?.people || []).flatMap(({ id, key }) => {
+    const npc = personOf(state, id);
+    const lines = [...new Set(open.mem[id] || [])];
+    if (!npc || (!lines.length && npc.isAlive)) return [];
+    const bond = npc.trust >= TRUST.good ? 'friend' : npc.trust <= TRUST.foe && lines.length ? 'foe' : '';
+    lines.push(!npc.isAlive ? '그 길에서 목숨을 잃었다' : open.companions.includes(id) ? '당신과 끝까지 같은 길을 걸었다' : bond === 'friend' ? '당신을 깊이 믿게 되었다' : bond === 'foe' ? '당신을 원수로 여기게 되었다' : '당신을 알게 되었다');
+    return [{ key, name: npc.name, run: `r${open.seed}`, bond, dead: !npc.isAlive, end: state.isEnding ? state.endingTitle || '' : '', lines }];
+  });
+}
+
 /**
  * Brings people, factions and powers of the player's own making into the game. `party` holds words only (see partyOf); every number is given here.
  * Changes the given state. Returns { people, factions, skills, left }: what came, and the names of what did not.
@@ -871,7 +887,8 @@ export function bringGuests(state, party) {
     const stats = statsFor(open, id, read.tag === 'custom' ? pick(STAT_KEYS, chance(open, `${id}-key`)) : read.stat);
     if (['주연', '적'].includes(p.kind)) for (const key of STAT_KEYS) stats[key] = Math.min(17, stats[key] + 2);
     state.npcs.push(newPerson({
-      id, guest: true, at, name: p.name, role: p.role, faction: p.faction || '무소속', voice: p.voice, goal: p.goal, about: p.about, skill: p.skill, ties: p.ties || [], trust: { 주연: 35, 적: 12 }[p.kind] ?? 25, stats,
+      id, guest: true, at, name: p.name, role: p.role, faction: p.faction || '무소속', voice: p.voice, goal: p.goal, about: p.about, skill: p.skill, ties: p.ties || [], trust: clamp(({ 주연: 35, 적: 12 }[p.kind] ?? 25) + livedStep(p.lived), 5, TRUST.joins - 5), stats,
+      ...(p.lived ? { lived: p.lived } : {}),
       ...(YOUNG.test(`${p.role} ${p.about}`) ? { young: true } : {})
     }));
     guests.people.push({ id, key: p.key });

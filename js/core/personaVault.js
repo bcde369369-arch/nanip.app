@@ -1,6 +1,6 @@
 // The vault: every person, faction and power of every novel in the work book in one list, to look through, pick from and take along.
 // Pure: no DOM, no network, no storage. Only what `usable` lets through can be taken into a story or a game.
-import { completeness, fillable, fitOf, isFriendly, meaningsOf, readQuery, tiesOf } from './personaEngine.js?v=1.0.0';
+import { completeness, fillable, fitOf, isFriendly, livedShort, meaningsOf, readQuery, tiesOf } from './personaEngine.js?v=1.1.0';
 import { GROUPS, GROUP_IDS, forWriting, said, usable } from './workBook.js?v=1.3.0';
 
 /** How much one game can take along, so that its own story is still seen. */
@@ -34,6 +34,7 @@ export function vaultItems(works) {
       const { score, missing } = completeness(group, shown);
       const gaps = fillable(group, shown);
       return {
+        goal: shown.goal || '', lived: entry.lived || [],
         shown, names: mine && !work.own ? [mine.name] : [entry.name, ...(entry.aliases || [])], score, missing: missing.map(key => GROUPS[group].fields.find(([k]) => k === key)[1]), canFill: ready.has(entry.id) && gaps.length > 0,
         strong: [shown.title, shown.personality, shown.ability, shown.side, shown.effect, shown.creed].filter(Boolean).join(' '), meanings: meaningsOf(shown),
         key: keyOf(work, group, entry), workId: work.id, group, id: entry.id, title: work.title, own: Boolean(work.own), kind: entry.kind, name, was: name === entry.name ? '' : entry.name,
@@ -65,11 +66,22 @@ export function searchVault(items, { query = '', group = '', state = '', workId 
     .map(s => s.item);
 }
 
+/** The ties made by picking somebody for a part, seen from one of the two. cast: [{ from, to, label, back, type }] */
+const castTies = (cast, key) => cast.flatMap(t => (t.from === key ? [{ key: t.to, label: t.label, type: t.type }] : t.to === key ? [{ key: t.from, label: t.back, type: t.type }] : []));
+
 /** The picked entries of all works in the shape the writing tools take. */
-export function vaultForWriting(works, keys) {
+export function vaultForWriting(works, keys, cast = []) {
   const wanted = new Set(keys);
   const parts = works.map(work => forWriting({ ...work, ...Object.fromEntries(GROUP_IDS.map(g => [g, work[g].filter(e => wanted.has(keyOf(work, g, e)))])) }));
-  return { npcs: parts.flatMap(p => p.npcs), factions: parts.flatMap(p => p.factions), glossary: parts.flatMap(p => p.glossary) };
+  const names = new Map(works.flatMap(w => usable(w, 'people').map(e => [keyOf(w, 'people', e), e.name])));
+  const npcs = works.flatMap((work, i) => parts[i].npcs.map(npc => {
+    const entry = work.people.find(e => npc.id === `${work.id}-${e.id}`);
+    const key = keyOf(work, 'people', entry);
+    const bonds = castTies(cast, key).filter(t => wanted.has(t.key) && names.has(t.key)).map(t => `${names.get(t.key)}(${t.label})`);
+    const lived = livedShort(entry.lived, 5)?.lines.map(l => l.replaceAll('당신', '주인공')) || [];
+    return { ...npc, personality: [npc.personality, bonds.length && `관계: ${bonds.join(', ')}.`, lived.length && `겪은 일: ${lived.join(' / ')}`].filter(Boolean).join(' ') };
+  }));
+  return { npcs, factions: parts.flatMap(p => p.factions), glossary: parts.flatMap(p => p.glossary) };
 }
 
 const short = (text, most) => {
@@ -81,15 +93,15 @@ const short = (text, most) => {
 };
 
 /** The picked entries as guests of a game: words only, never numbers. Entries that may not be used are left out. */
-export function partyOf(works, keys) {
+export function partyOf(works, keys, cast = []) {
   const items = new Map(vaultItems(works.filter(w => keys.some(k => k.startsWith(`${w.id}/`)))).map(i => [i.key, i]));
   // Only ties to what may be used itself, so that no original name slips through
-  const tiesFor = (key, group) => (items.get(key)?.ties || []).filter(t => t.to.includes(`/${group}/`) && items.get(t.to)?.state === 'ready' && (t.type === 'foe' || isFriendly(t.type) || t.type === 'other')).slice(0, 12).map(({ to, label, type }) => ({ key: to, label, type }));
+  const tiesFor = (key, group) => [...castTies(cast, key).filter(t => items.get(t.key)?.group === group).map(({ key: to, ...t }) => ({ to, ...t })), ...(items.get(key)?.ties || []).filter(t => !castTies(cast, key).some(c => c.key === t.to))].filter(t => t.to.includes(`/${group}/`) && items.get(t.to)?.state === 'ready' && (t.type === 'foe' || isFriendly(t.type) || t.type === 'other')).slice(0, 12).map(({ to, label, type }) => ({ key: to, label, type }));
   const take = group => keys.flatMap(key => works.flatMap(work => usable(work, group).filter(e => keyOf(work, group, e) === key).map(e => ({ key, ...e })))).slice(0, PARTY_MOST[group]);
   return {
     people: take('people').map(({ key, kind, name, text: t }) => ({
       key, kind, name, role: short(t.title, 40).split(',')[0] || (kind === '적' ? '위험한 사람' : '낯선 사람'), faction: short(t.faction, 24), voice: short(t.speech, 90) || '말수가 적다',
-      goal: short(t.goal, 90) || '자기 길을 간다', about: [short(t.personality, 110), t.look && `겉모습: ${short(t.look, 80)}`, short(t.past, 90)].filter(Boolean).join(' '), skill: short([t.ability, t.weapon].filter(Boolean).join(' '), 110), ties: tiesFor(key, 'people')
+      goal: short(t.goal, 90) || '자기 길을 간다', about: [short(t.personality, 110), t.look && `겉모습: ${short(t.look, 80)}`, short(t.past, 90)].filter(Boolean).join(' '), skill: short([t.ability, t.weapon].filter(Boolean).join(' '), 110), ties: tiesFor(key, 'people'), lived: livedShort(items.get(key)?.lived)
     })),
     factions: take('factions').map(({ key, kind, name, text: t }) => ({ key, kind, name, about: short([t.creed, t.history, t.goal, t.power].filter(Boolean).join(' '), 200) || `${kind}이다.`, ties: tiesFor(key, 'factions') })),
     skills: take('skills').map(({ key, kind, name, text: t }) => ({ key, kind, name, desc: short(t.effect || t.look, 120) || `${name}의 힘이다.`, owner: short(t.owner, 24) }))

@@ -1,8 +1,8 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
 import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.3.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.2.0';
-import { buildFillPrompt, readFill } from './core/personaEngine.js?v=1.0.0';
+import { readingCost } from './core/personaVault.js?v=1.3.0';
+import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -224,6 +224,31 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       total.stopped = stopping || isRefused(reason || '');
     }
     return total;
+  }
+
+  /** Writes what a game left behind onto the people it belongs to. records: see livedOf. Returns their names. */
+  async function keepRecords(records) {
+    if (busy) throw new Error('busy');
+    await refresh();
+    const names = [];
+    for (const target of works) {
+      const before = names.length;
+      for (const r of records) {
+        const entry = target.people.find(e => r.key === `${target.id}/people/${e.id}`);
+        if (entry && keepLived(entry, { ...r, at: Date.now() })) names.push(r.name);
+      }
+      if (names.length > before) await saveWork(target);
+    }
+    return names;
+  }
+  async function forgetRecord({ workId, group: where, id }, run) {
+    if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
+    await refresh();
+    const target = works.find(w => w.id === workId);
+    const entry = target?.[where].find(e => e.id === id);
+    if (!entry?.lived) return;
+    entry.lived = entry.lived.filter(l => l.run !== run);
+    await saveWork(target);
   }
 
   /** Writes only the empty fields of the picked entries, in one's own novel or in one's own version. */
@@ -465,7 +490,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (!Object.keys(drafts).length) visible();
   }
 
-  return { file, find, remakePicks, fillPicks, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  return { file, find, remakePicks, fillPicks, keepRecords, forgetRecord, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */

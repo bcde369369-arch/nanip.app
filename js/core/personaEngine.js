@@ -198,3 +198,125 @@ export function readFill(answer, group, entries) {
     return Object.keys(text).length ? [{ id: entry.id, text }] : [];
   });
 }
+
+// ----- who makes a story together -----
+
+const CLASH = [['냉정한', '다정한'], ['정의로운', '교활한'], ['정의로운', '잔인한'], ['다정한', '잔인한'], ['용감한', '겁 많은'], ['과묵한', '유쾌한'], ['책임감 있는', '배신자'], ['책임감 있는', '교활한'], ['냉정한', '광기 어린'], ['정파', '사파'], ['정의로운', '악당'], ['보호자', '암살자'], ['외로운', '야심가'], ['영리한', '고집 센'], ['불', '얼음'], ['불', '물'], ['빛', '어둠'], ['독', '회복']];
+/** Contrasts that make good company instead of a fight. */
+const SPARK = [['냉정한', '다정한'], ['과묵한', '유쾌한'], ['용감한', '겁 많은'], ['영리한', '고집 센'], ['외로운', '다정한'], ['광기 어린', '냉정한']];
+const CALLINGS = ['검사', '무인', '마법사', '궁수', '암살자', '의원·치유', '책사', '상인', '수사·조사'];
+const ELEMENTS = ['불', '얼음', '번개', '바람', '물', '어둠', '빛', '독', '회복', '소환', '정신', '방어', '속도'];
+
+const between = (pairs, a, b) => pairs.map(([x, y]) => (a.meanings.includes(x) && b.meanings.includes(y) ? [x, y] : a.meanings.includes(y) && b.meanings.includes(x) ? [y, x] : null)).filter(Boolean);
+const shared = (list, a, b) => list.filter(m => a.meanings.includes(m) && b.meanings.includes(m));
+const has = (item, ...names) => names.filter(n => item.meanings.includes(n));
+const nameOf = m => m.split('·')[0];
+
+/** What the pair is to each other from then on, when they are picked as such. The traitor's tie stays unspoken until it breaks. */
+const CAST = [
+  {
+    role: '맞수', group: 'people', type: 'foe', label: '맞수', back: '맞수',
+    fit: (a, b, tie) => {
+      const clash = between(CLASH, a, b);
+      const same = shared(CALLINGS, a, b);
+      return { points: (tie === 'foe' ? 7 : isFriendly(tie) ? -4 : 0) + clash.length * 3 + same.length * 2 + (b.kind === '적' ? 3 : 0) + has(b, '악당', '잔인한', '오만한').length, why: tie === 'foe' ? '이미 원수 사이입니다.' : clash.length ? `성향이 반대라 부딪칩니다(${nameOf(clash[0][0])} ↔ ${nameOf(clash[0][1])}).` : same.length ? `같은 길을 걷습니다(${nameOf(same[0])}). 누가 위인지 가려야 합니다.` : '주인공의 앞을 막아설 만한 적입니다.' };
+    }
+  },
+  {
+    role: '길동무', group: 'people', type: 'ally', label: '동료', back: '동료',
+    fit: (a, b, tie) => {
+      const spark = between(SPARK, a, b);
+      const other = has(b, ...CALLINGS).filter(c => !a.meanings.includes(c));
+      return { points: (['ally', 'family', 'love'].includes(tie) ? 7 : tie === 'foe' ? -9 : 0) + (b.kind === '적' ? -6 : 0) - has(b, '악당', '잔인한', '배신자').length * 3 + spark.length * 3 + other.length * 2 + has(b, '다정한', '유쾌한', '책임감 있는', '보호자').length, why: isFriendly(tie) ? '이미 가까운 사이입니다.' : spark.length ? `서로 달라서 대화가 살아납니다(${nameOf(spark[0][0])} ↔ ${nameOf(spark[0][1])}).` : other.length ? `주인공에게 없는 재주가 있습니다(${nameOf(other[0])}).` : '곁에서 힘이 되어 줄 성격입니다.' };
+    }
+  },
+  {
+    role: '스승', group: 'people', type: 'teacher', label: '스승', back: '제자',
+    fit: (a, b, tie) => {
+      const same = shared(CALLINGS, a, b);
+      const master = has(b, '스승', '우두머리');
+      return { points: (tie === 'teacher' ? 7 : tie === 'foe' ? -6 : 0) + (master.includes('스승') ? 4 : master.length) + same.length * 2 + (b.kind === '적' ? -5 : 0) - has(b, '제자·학생').length * 6, why: tie === 'teacher' ? '이미 가르치고 배우는 사이입니다.' : same.length ? `같은 길을 걸어(${nameOf(same[0])}) 가르칠 것이 있습니다.` : '길을 가르쳐 줄 만한 사람입니다.' };
+    }
+  },
+  {
+    role: '배신자', group: 'people', type: 'other', label: '언젠가 배신할 사람', back: '속이고 있는 상대',
+    fit: (a, b, tie) => {
+      const dark = has(b, '배신자', '교활한', '야심가', '신비로운', '복수하는');
+      return { points: (dark.includes('배신자') ? 4 : 0) + dark.length * 3 + (dark.length && isFriendly(tie) ? 2 : 0) + (tie === 'foe' ? -5 : 0) + (dark.length ? 0 : -9), why: `믿게 한 뒤에 돌아설 수 있습니다(${nameOf(dark[0] || '')}).` };
+    }
+  },
+  {
+    role: '뒤에 있는 세력', group: 'factions', type: 'foe',
+    fit: (a, b, tie) => {
+      const dark = has(b, '비밀 조직', '사파', '종교', '야심가', '악당', '잔인한');
+      return { points: (tie === 'foe' ? 7 : tie ? -4 : 0) + dark.length * 3 + between(CLASH, a, b).length * 2, why: tie === 'foe' ? '주인공 쪽과 이미 적대하는 세력입니다.' : dark.length ? `사건의 뒤에 두기 좋습니다(${nameOf(dark[0])}).` : '주인공과 뜻이 어긋나는 세력입니다.' };
+    }
+  },
+  {
+    role: '어울리는 힘', group: 'skills', type: 'member',
+    fit: (a, b, tie) => {
+      const same = shared([...CALLINGS, ...ELEMENTS], a, b);
+      return { points: (tie ? 7 : 0) + same.length * 3, why: tie ? '원래 이 사람의 힘입니다.' : `잘 어울립니다(${nameOf(same[0] || '')}).` };
+    }
+  }
+];
+
+/**
+ * People, a faction and a power that make a story with the lead: [{ role, item, why, points, tie }], one for each role that somebody fits.
+ * `turn` shows the next best ones. Nothing is random, so the same vault gives the same answer.
+ */
+export function castFor(items, leadKey, { taken = [], turn = 0 } = {}) {
+  const lead = items.find(i => i.key === leadKey);
+  if (!lead || lead.group !== 'people') return [];
+  // The enemy of one's own house, or the house of one's own enemy, is an enemy too
+  const near = new Set(lead.ties.filter(t => t.type === 'foe' || t.type === 'member').flatMap(t => (items.find(i => i.key === t.to)?.ties || []).filter(x => (t.type === 'foe' ? x.type === 'member' : x.type === 'foe')).map(x => x.to)));
+  const tieTo = item => { const direct = lead.ties.find(t => t.to === item.key)?.type; return direct || (item.group === 'factions' && near.has(item.key) ? 'foe' : undefined); };
+  const used = new Set([leadKey, ...taken]);
+  const cast = [];
+  for (const part of CAST) {
+    const list = items.filter(i => i.group === part.group && i.kind !== '단역' && !used.has(i.key)).map(item => {
+      const { points, why } = part.fit(lead, item, tieTo(item));
+      return { role: part.role, item, why, points, tie: part.label ? { from: leadKey, to: item.key, label: part.label, back: part.back, type: part.type } : null };
+    }).filter(c => c.points >= 3).sort((a, b) => b.points - a.points || (b.item.state === 'ready') - (a.item.state === 'ready') || b.item.score - a.item.score || (a.item.key < b.item.key ? -1 : 1));
+    if (!list.length) continue;
+    const one = list[turn % Math.min(list.length, 5)];
+    used.add(one.item.key);
+    cast.push(one);
+  }
+  return cast;
+}
+
+/** One line to begin a story from. */
+export function seedOf(lead, cast) {
+  const who = role => cast.find(c => c.role === role)?.item;
+  const lines = [];
+  const goal = lead.goal?.replace(/[.\s]+$/, '');
+  if (goal) lines.push(`${lead.name}의 바람: ${goal}.`);
+  const foe = who('맞수');
+  if (foe) lines.push(`그 길을 ‘${foe.name}’ 쪽에서 막는다.${foe.goal ? ` 그쪽의 바람: ${foe.goal.replace(/[.\s]+$/, '')}.` : ''}`);
+  if (who('길동무')) lines.push(`곁에는 ‘${who('길동무').name}’.`);
+  if (who('배신자')) lines.push(`가장 믿은 순간에 ‘${who('배신자').name}’의 속내가 드러난다.`);
+  if (who('뒤에 있는 세력')) lines.push(`모든 일의 뒤에 ‘${who('뒤에 있는 세력').name}’의 이름이 있다.`);
+  return lines.length > 1 ? lines.join(' ') : '';
+}
+
+// ----- what was lived through -----
+
+export const LIVED_MOST = 8; // games one person remembers
+
+/** Puts what happened in one game on the entry. The same game told again takes the place of what was there. */
+export function keepLived(entry, record) {
+  const lines = (record.lines || []).map(l => line(l).slice(0, 160)).filter(Boolean).slice(0, 8);
+  const rest = (entry.lived || []).filter(l => l.run !== record.run);
+  if (!lines.length) return false;
+  entry.lived = [...rest, { run: record.run, at: record.at, bond: ['friend', 'foe'].includes(record.bond) ? record.bond : '', dead: Boolean(record.dead), end: line(record.end).slice(0, 40), lines }].slice(-LIVED_MOST);
+  return true;
+}
+
+/** The newest of it in a few lines, and what it left behind between the two: friend, foe or nothing. */
+export function livedShort(lived = [], most = 4) {
+  if (!lived.length) return null;
+  const last = lived.at(-1);
+  const earlier = lived.slice(0, -1).reverse().map(l => l.lines.at(-1));
+  return { times: lived.length, bond: last.bond, dead: last.dead, lines: [...last.lines.slice(-Math.max(1, most - earlier.length)), ...earlier].slice(0, most) };
+}

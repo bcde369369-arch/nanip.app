@@ -1,6 +1,6 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.6.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.7.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -43,7 +43,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     ...guests.factions.map(f => `<b>${escapeHtml(f.name)}</b> 세력 <small>${escapeHtml(f.at)} · 평판 ${f.rep}</small>`),
     ...guests.skills.map(k => `<b>${escapeHtml(k.name)}</b> ${escapeHtml(k.kind)} <small>${k.got ? '내 힘이 되었습니다' : k.owner ? `${escapeHtml(k.owner)}의 신뢰가 60이 되면 배웁니다` : '부탁을 끝내거나 괴물을 막아 내면 얻습니다'}</small>`)
   ], '아직 없습니다.') : '<p class="earth-none">내가 만든 인물과 세력, 능력을 이 게임에 데려올 수 있습니다.</p>'}
-    ${hasVault && !state.isEnding ? '<p><button type="button" class="pill-btn" data-vault-game>창고에서 데려오기</button></p>' : ''}` : ''}
+    ${hasVault && !state.isEnding ? '<p><button type="button" class="pill-btn" data-vault-game>창고에서 데려오기</button>' : ''}${hasVault && livedOf(state).length ? ' <button type="button" class="pill-btn" data-keep-lived>겪은 일을 인물에게 남기기</button>' : ''}` : ''}
     <h4>세상 소식</h4>
     ${list(s.news.map(n => `${n.big ? '<b class="earth-big">속보</b> ' : ''}${escapeHtml(n.text)} <small>${n.day}일째</small>`), '아직 새 소식이 없습니다.')}
     <h4>세상에 알려진 당신의 일</h4>

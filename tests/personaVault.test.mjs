@@ -7,7 +7,7 @@ import { buildStoryDirective, getStoryEpilogue } from '../js/core/storyArc.js';
 import { drink } from '../js/core/soulBinding.js';
 import * as O from '../js/core/openWorld.js';
 import { addRead, checkRead, createWork, rankWork } from '../js/core/workBook.js';
-import { buildFillPrompt, completeness, fillable, goodCompany, meaningsOf, readFill, readQuery, stem, tieType, tiesOf } from '../js/core/personaEngine.js';
+import { buildFillPrompt, castFor, completeness, keepLived, livedShort, seedOf, fillable, goodCompany, meaningsOf, readFill, readQuery, stem, tieType, tiesOf } from '../js/core/personaEngine.js';
 import { GROUPS } from '../js/core/workBook.js';
 import { PARTY_MOST, keyOf, partyOf, readingCost, searchVault, vaultForWriting, vaultItems } from '../js/core/personaVault.js';
 
@@ -200,4 +200,53 @@ test('ties never carry the names of somebody else\'s novel out', () => {
   work.people[1].mine = { name: '진태오', text: { title: '견습' }, problems: [] };
   const party = partyOf([work], keys(vaultItems([work])));
   assert.deepEqual(party.people.map(p => p.ties.map(t => t.label)), [['제자'], ['스승']]);
+});
+
+test('a cast is suggested with a reason, and its ties go into the game and the novel', () => {
+  const lead = at('한서율').key;
+  const cast = castFor(tied, lead);
+  const who = role => cast.find(c => c.role === role)?.item.name;
+  assert.equal(who('맞수'), '도무결');
+  assert.equal(who('뒤에 있는 세력'), '흑월당');
+  assert.equal(who('어울리는 힘'), '월영보');
+  assert.equal(new Set(cast.map(c => c.item.key)).size, cast.length);
+  assert.ok(cast.every(c => c.why && !/undefined/.test(c.why)));
+  assert.deepEqual(castFor(tied, lead), cast);
+  assert.deepEqual(castFor(tied, at('월영보').key), []);
+  assert.match(seedOf({ name: '한서율', goal: '문을 연다.' }, cast), /문을 연다\..*도무결/);
+  // Two who had nothing to do with each other
+  const ties = [{ from: lead, to: at('은노을').key, label: '언젠가 배신할 사람', back: '속이고 있는 상대', type: 'other' }];
+  const party = partyOf([TIED], keys(tied), ties);
+  assert.deepEqual(party.people.find(p => p.name === '한서율').ties.map(t => t.label), ['언젠가 배신할 사람', '원수']);
+  assert.deepEqual(party.people.find(p => p.name === '은노을').ties.map(t => t.label), ['속이고 있는 상대']);
+  assert.match(vaultForWriting([TIED], keys(tied), ties).npcs.find(n => n.name === '한서율').personality, /관계: 은노을\(언젠가 배신할 사람\)/);
+  assert.ok(!/관계:/.test(vaultForWriting([TIED], [lead], ties).npcs[0].personality));
+});
+
+test('what was lived through stays with the person and is felt in the next game', () => {
+  let state = outside(start(31, partyOf([TIED], keys(tied))).state);
+  assert.deepEqual(O.livedOf(state), []);
+  state = step(step(state, '한서율에게 간다'), '한서율을 설득한다');
+  const npc = state.npcs.find(n => n.name === '한서율');
+  npc.trust = 80;
+  const [record] = O.livedOf(state);
+  assert.equal(record.key, at('한서율').key);
+  assert.ok(record.bond === 'friend' && record.lines.length > 1 && !record.dead);
+  const work = structuredClone(TIED);
+  const entry = work.people[0];
+  const text = JSON.stringify(entry.text);
+  assert.ok(keepLived(entry, record) && keepLived(entry, record));
+  assert.equal(entry.lived.length, 1); // the same game is told once
+  assert.ok(!keepLived(entry, { run: 'x', lines: [] }));
+  assert.equal(JSON.stringify(entry.text), text);
+  const again = partyOf([work], keys(tied));
+  const first = p => outside(start(32, p).state).npcs.find(n => n.name === '한서율');
+  assert.ok(first(again).trust > first(partyOf([TIED], keys(tied))).trust && first(again).trust < 50);
+  let next = outside(start(32, again).state);
+  next = step(next, '한서율에게 간다');
+  assert.match(buildStoryDirective(adventureWorld(base, next), next, '기다린다', O.readAct(next, '기다린다'), null), /다른 날의 기억/);
+  assert.match(vaultForWriting([work], keys(tied)).npcs.find(n => n.name === '한서율').personality, /겪은 일: .*주인공을 깊이 믿게/);
+  for (let i = 0; i < 12; i++) keepLived(entry, { run: `r${i}`, lines: [`일 ${i}`] });
+  assert.equal(entry.lived.length, 8);
+  assert.deepEqual(livedShort(entry.lived).lines, ['일 11', '일 10', '일 9', '일 8']);
 });
