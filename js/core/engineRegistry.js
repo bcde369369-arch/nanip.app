@@ -3,15 +3,100 @@
 
 export const NANIP_PLATFORM_VERSION = '7.2.0';
 
-export const ENGINE_CATEGORIES = [
-  { id: 'all', label: '전체 (20)' },
-  { id: 'game', label: '🎮 게임 · NPC (10)' },
-  { id: 'studio', label: '✍️ 집필 · 스튜디오 (6)' },
-  { id: 'platform', label: '📖 뷰어 · AI · 인프라 (4)' }
-];
-
+/** `tool`: a page of its own that opens from the list. */
 export const NANIP_ENGINES = [
-  // 1. Game & NPC Brains (7)
+  {
+    id: 'heart-forms',
+    category: 'game',
+    name: '심법 · 초식 · 무공 엔진',
+    version: 'v1.2.0',
+    status: 'active',
+    files: ['js/core/heartRules.js', 'js/core/forms.js', 'js/core/heartArts.js', 'js/core/heartCalc.js'],
+    summary: '심법 1,000개, 수련과 벽 넘기, 쌓은 공력과 한계치, 한계 넘기와 역류, 심법의 깊이로 정해지는 무공의 위력, 성에 따라 열리는 초식 네 개.',
+    nextUpdate: '심법과 무공의 궁합, 상대에 맞춰 초식 고르기',
+    tool: 'heart'
+  },
+  {
+    id: 'open-world',
+    category: 'game',
+    name: '열린 세상 엔진 (자유 모험)',
+    version: 'v1.12.0',
+    status: 'active',
+    files: ['js/core/openWorld.js', 'js/core/earthAtlas.js', 'js/core/earthLife.js', 'js/core/earthStory.js'],
+    summary: '지구 전체를 무대로 이동, 시간, 사람, 부탁, 단서, 사건을 정한다. 직접 쓴 문장을 읽어 어떤 행동인지 가려낸다.',
+    nextUpdate: '본편 늘리기, 방관자의 생활'
+  },
+  {
+    id: 'earth-war',
+    category: 'game',
+    name: '침략 전쟁과 세 갈래 길 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/earthWar.js'],
+    summary: '네 이종족이 도시를 차례로 점령한다. 플레이어의 행동에 따라 세상이 구원자, 정복자, 방관자로 부른다.',
+    nextUpdate: '빼앗긴 도시 되찾기, 점령해 다스리기'
+  },
+  {
+    id: 'contest-duel',
+    category: 'game',
+    name: '대결 판정 · 세 문양 엔진',
+    version: 'v1.20.0',
+    status: 'active',
+    files: ['js/core/contest.js', 'js/core/duel.js', 'js/core/fateReels.js', 'js/core/closeCall.js'],
+    summary: '나와 상대의 능력치 차이, 약점, 신뢰, 부상을 더해 성공 확률을 정한다. 큰 싸움은 세 번 겨루고, 중요한 순간에는 세 문양이 함께 나온다.',
+    nextUpdate: '초식과 상대의 버릇 맞물리기'
+  },
+  {
+    id: 'ability-souls',
+    category: 'game',
+    name: '이능력 · 영혼 구속 엔진',
+    version: 'v1.5.0',
+    status: 'active',
+    files: ['js/core/soulBook.js', 'js/core/soulEngine.js', 'js/core/soulBinding.js'],
+    summary: '기운, 쓰는 법, 대가, 알맞은 때를 짝지어 이능력을 만든다. 영혼은 크기가 클수록 묶기 어렵고, 묶으면 종이 된다.',
+    nextUpdate: '종의 배신 사건'
+  },
+  {
+    id: 'ending-engine',
+    category: 'game',
+    name: '조합형 결말 엔진',
+    version: 'v1.26.0',
+    status: 'active',
+    files: ['js/core/endingEngine.js', 'js/core/endingTuner.js', 'js/core/storyArc.js'],
+    summary: '선택과 유대, 세계 안정으로 결말을 짝지어 낸다. 시나리오를 올리기 전에 어떤 결말이 얼마나 나오는지 계산한다.',
+    nextUpdate: '길마다 다른 결말, 결말 뒤 계속하기'
+  },
+  {
+    id: 'world-cast',
+    category: 'game',
+    name: '도시괴전기 편집 · 사건 보내기 엔진',
+    version: 'v1.10.0',
+    status: 'active',
+    files: ['js/core/worldCast.js', 'js/castEditor.js'],
+    summary: '관리자가 보낸 인물, 괴수, 세력, 사건, 문체를 모두의 게임에 넣는다. 보낼 때와 읽을 때 두 번 검사한다.',
+    nextUpdate: '앞 결과에 따라 이어지는 사건'
+  },
+  {
+    id: 'persona-vault',
+    category: 'studio',
+    name: '페르소나 저장 엔진',
+    version: 'v1.5.0',
+    status: 'active',
+    files: ['js/core/workBook.js', 'js/core/personaVault.js', 'js/core/budgetRead.js'],
+    summary: '소설에서 인물, 세력, 무공을 정해진 비용 안에서 뽑아 작품별로 쌓아 두고, 내 것으로 바꾼 것만 불러 쓴다.',
+    nextUpdate: '읽는 도중 기기 사이 맞추기'
+  },
+  {
+    id: 'style-engine',
+    category: 'studio',
+    name: '문체 엔진 · 새 문체 조합',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/styleEngine.js', 'js/core/styleBlend.js', 'js/core/styleTrial.js'],
+    summary: '장면마다 문장 길이와 쓰는 방식을 뽑고, 두세 작품의 강한 점을 골라 새 문체를 만든다. 원문은 넣지 않는다.',
+    nextUpdate: '실제 소설 두 편을 섞은 결과 견주기'
+  },
+  // Game & NPC Brains
   {
     id: 'living-world-10k',
     category: 'game',
@@ -217,6 +302,10 @@ export const NANIP_ENGINES = [
     nextUpdate: 'Firestore 기반 전 세계 사용자 합산 실시간 통계 대시보드'
   }
 ];
+
+const count = id => NANIP_ENGINES.filter(e => id === 'all' || e.category === id).length;
+export const ENGINE_CATEGORIES = [['all', '전체'], ['game', '🎮 게임 · NPC'], ['studio', '✍️ 집필 · 스튜디오'], ['platform', '📖 뷰어 · AI · 인프라']]
+  .map(([id, label]) => ({ id, label: `${label} (${count(id)})` }));
 
 export function formatEngineRegistryMarkdown() {
   const lines = [

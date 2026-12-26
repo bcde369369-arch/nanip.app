@@ -1,6 +1,6 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, rulesOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.2.0';
+import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.3.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.1.0';
 
 const KEY = 'nanip_heart_book_v1';
@@ -74,7 +74,7 @@ function vesselHtml(state, stuck, busy, odds) {
   const number = n => n.toLocaleString('ko-KR');
   const harden = hardenChoice(state);
   const { done, need } = hardenedOf(state);
-  const words = v.over ? `한계를 ${Math.round(v.over * 100)}% 넘었습니다. 이능력 보정 +${v.by}. 힘을 쓰거나 수련할 때마다 ${Math.round(v.risk * 100)}% 확률로 역류합니다. ${v.over < 0.2 ? '역류하면 몸이 상합니다.' : v.over < 0.4 ? '역류하면 공력이 모두 흩어집니다.' : '역류하면 경지가 한 성 떨어집니다.'}`
+  const words = v.over ? `한계를 ${Math.round(v.over * 100)}% 넘었습니다. 이능력 보정 +${v.by}. 힘을 쓰거나 수련할 때마다 ${Math.round(v.risk * 100)}% 확률로 역류합니다. ${{ hurt: '역류하면 몸이 상합니다.', burst: '역류하면 공력이 모두 흩어집니다.', fall: '역류하면 경지가 한 성 떨어집니다.' }[severityOf(v.over)]}`
     : v.isBeyond ? '한계를 넘기로 했습니다. 공력을 더 쌓으면 강해지지만 역류할 수 있습니다.'
       : v.isFull ? '이 심법이 담을 수 있는 만큼 다 찼습니다. 여기서 멈추거나, 더 깊은 심법으로 바꾸거나, 위험을 안고 한계를 넘을 수 있습니다.'
         : '공력이 차거나 수련할 때 쌓입니다. 많이 쌓을수록 최대 공력이 늘어납니다.';

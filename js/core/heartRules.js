@@ -148,7 +148,7 @@ export function vesselOf(state) {
   const hearts = heartsOf(state);
   const stored = storedOf(hearts, art);
   const limit = limitOf(art);
-  const over = limit ? Math.max(0, stored / limit - 1) : 0;
+  const over = limit ? Math.max(0, Math.round((stored / limit - 1) * 1e4) / 1e4) : 0;
   const need = VIT_NEEDED[LEVEL[art.grade]];
   const short = Math.max(0, need - (state.stats?.VIT ?? need));
   const upTo = over > 0 ? Math.min(12, 1 + Math.floor(over * 10) + Math.ceil(short / 2)) : 0;
@@ -167,14 +167,18 @@ export function setBeyond(state, isOn) {
   return next;
 }
 
+/** How bad it is when the force turns back, by how far past the limit: 'hurt', 'burst' or 'fall'. */
+export const severityOf = over => (over < 0.2 ? 'hurt' : over < 0.4 ? 'burst' : 'fall');
+
 /** The force turns back on the body. Changes the given state; returns the words. Never kills. */
 function turnBack(state, art, { over, limit }) {
   const { hearts } = state.story;
   const lose = to => { hearts.stored = Math.min(hearts.stored, Math.round(to)); };
-  if (over < 0.2) { lose(hearts.stored * 0.95); return ['역류, 내상', hurt(state, 8), '']; }
+  const severity = severityOf(over);
+  if (severity === 'hurt') { lose(hearts.stored * 0.95); return ['역류, 내상', hurt(state, 8), '']; }
   const hurtBy = [hurt(state, 12), gauge(state, 'stability', '세계 안정', 2)].filter(Boolean).join(', ');
   state.mp = 0;
-  if (over < 0.4) { lose(limit); return ['역류, 폭주 · 공력이 모두 흩어짐', hurtBy, '담을 수 없는 힘이 왔던 길을 거꾸로 달린다. 핏줄이 하나씩 끊어지는 소리가 난다. 넘쳤던 힘이 모두 빠져나간 뒤에야 숨이 돌아온다.']; }
+  if (severity === 'burst') { lose(limit); return ['역류, 폭주 · 공력이 모두 흩어짐', hurtBy, '담을 수 없는 힘이 왔던 길을 거꾸로 달린다. 핏줄이 하나씩 끊어지는 소리가 난다. 넘쳤던 힘이 모두 빠져나간 뒤에야 숨이 돌아온다.']; }
   const { n } = stageOf(state, art);
   lose(limit * 0.9);
   hearts.beyond = null;
