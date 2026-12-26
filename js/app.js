@@ -124,7 +124,7 @@ import {
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.12.0';
 import { openMapEngine } from './mapPanel.js?v=1.0.0';
-import { openLiving } from './livingPanel.js?v=1.2.0';
+import { openLiving } from './livingPanel.js?v=1.3.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.9.0';
 import {
   CODEX_RELATION_TYPES,
@@ -205,7 +205,7 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExc
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.5.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.7.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.1.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.25.0';
+import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.26.0';
 import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.25.0';
 import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.29.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.9.0';
@@ -3743,7 +3743,7 @@ function renderEarth(s, roams) {
   $('earthNotes').innerHTML = notesHtml(s, escapeHtml, hasVault);
   const { city, country, place, situation } = openStatus(s);
   $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
-  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { busy: isBusy || inEncounter(s), escapeHtml, onMap: showEarthMap, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml, hasVault); }) });
+  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml, hasVault); }) });
 }
 
 function showEarthModal(title, fill) {
@@ -3751,7 +3751,7 @@ function showEarthModal(title, fill) {
   fill($('earthBody'));
   $('earthModal').classList.remove('hidden');
 }
-const showEarthMap = view => showEarthModal('세계 지도', body => openEarthMap(body, currentState, { escapeHtml, view, onGo: choice => { $('earthModal').classList.add('hidden'); handleAction(choice.text, choice); } }));
+const showEarthMap = view => showEarthModal('세계 지도', body => openEarthMap(body, currentState, { escapeHtml, view, canGo: !isBusy && !inEncounter(currentState), onGo: choice => { $('earthModal').classList.add('hidden'); handleAction(choice.text, choice); } }));
 
 function smallButton(box, label, onClick) {
   const btn = document.createElement('button');
@@ -3767,7 +3767,7 @@ function renderSpots(box, s) {
   const { spots, canLeave } = openStatus(s);
   if (!canLeave || s.isEnding) return;
   for (const spot of spots) smallButton(box, `→ ${spot.name}`, () => { const go = goChoice(currentState, spot.id); handleAction(go.text, go); });
-  smallButton(box, '🌏 다른 도시로', showEarthMap);
+  smallButton(box, '🌏 다른 도시로', () => showEarthMap('world'));
 }
 
 function renderShelter(box, s) {

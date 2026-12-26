@@ -9,7 +9,7 @@ const HOURS = ['새벽', '낮', '저녁', '밤'];
 const stars = heat => `${'★'.repeat(heat)}${'☆'.repeat(MAX_HEAT - heat)}`;
 
 /** Where, when, how much money, who is after the player. */
-export function renderEarthBar(box, state, { busy, escapeHtml, onMap, onNotes }) {
+export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes }) {
   const s = openStatus(state);
   box.classList.remove('hidden');
   box.innerHTML = `
@@ -17,8 +17,8 @@ export function renderEarthBar(box, state, { busy, escapeHtml, onMap, onNotes })
     ${warLine(s, escapeHtml)}
     <p class="earth-lead"><b>지금 좇는 것</b> ${escapeHtml(s.lead.text)}</p>
     <div class="earth-buttons">
-      <button type="button" class="pill-btn" data-earth="map" ${s.isOutside && !busy ? '' : 'disabled'}>세계 지도</button>
-      <button type="button" class="pill-btn" data-earth="powers" ${s.isOutside && !busy ? '' : 'disabled'}>세력도</button>
+      <button type="button" class="pill-btn" data-earth="map">세계 지도</button>
+      <button type="button" class="pill-btn" data-earth="powers">세력도</button>
       <button type="button" class="pill-btn" data-earth="notes">수첩${s.clues.length ? ` ${s.clues.length}/5` : ''}</button>
     </div>`;
   box.querySelector('[data-earth="map"]').addEventListener('click', () => onMap('world'));
@@ -93,11 +93,12 @@ function powerCardHtml(c, escapeHtml) {
     ${c.rep ? row('나를 보는 눈', `${c.rep > 0 ? '좋다' : '나쁘다'} (${c.rep > 0 ? '+' : ''}${c.rep})`) : ''}</dl></div></div>`;
 }
 
-/** The map: the earth or the lands of the powers, a search box, and what the trip to the chosen city costs. `view` is 'world' or 'powers'. */
-export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world' }) {
+/** The map: the earth or the lands of the powers, a search box, and what the trip to the chosen city costs. `view` is 'world' or 'powers'. It can always be looked at; `canGo` tells whether one may set out now. */
+export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world', canGo = true }) {
   const { open } = state.story;
   const here = getCity(spotOf(open, open.spot).city);
-  const { lead, war, powers, canLeave } = openStatus(state);
+  const { lead, war, powers, canLeave: isFree } = openStatus(state);
+  const canLeave = isFree && canGo;
   const warOf = id => open.war?.cities[id];
   const goal = lead.spot ? getCity(spotOf(open, lead.spot).city) : null;
   const near = () => [...(goal && goal.id !== here.id ? [goal] : []), ...CITIES.filter(c => c.id !== here.id && c.id !== goal?.id).sort((a, b) => distanceKm(here, a) - distanceKm(here, b)).slice(0, 9)];

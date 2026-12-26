@@ -5,7 +5,7 @@ import { LIFE_RULES } from './core/livingPeople.js?v=1.5.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.2.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.2.0';
 import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.2.0';
-import { recordHtml } from './earthPanel.js?v=1.25.0';
+import { recordHtml } from './earthPanel.js?v=1.26.0';
 import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.9.0';
 
 const L = LIFE_RULES;
