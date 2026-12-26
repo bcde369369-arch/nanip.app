@@ -5600,48 +5600,44 @@ body:not(.library-open):not(.library-admin) .library-only {
   overflow-y: auto;
 }
 
-.earth-map {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #0a1018;
-  cursor: pointer;
-}
+.map-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.map-tabs .active { border-color: var(--gold); color: var(--gold-bright); }
+.map-frame { position: relative; }
+.earth-map { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--border-gold); border-radius: 12px; background: #0a1a2a; cursor: grab; touch-action: none; }
+.map-tools { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 6px; }
+.map-tools button { width: 40px; height: 40px; border: 1px solid var(--border-gold); border-radius: 10px; background: rgba(12, 11, 16, 0.86); color: var(--gold-bright); font: 700 1.05rem inherit; cursor: pointer; }
+.map-powers { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.map-power { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-left: 4px solid var(--power); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.map-power.active { border-color: var(--power); }
+.map-power img, .map-card img { flex: none; border-radius: 50%; }
+.map-power i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--power); }
+.map-power small { display: block; color: var(--text-soft); }
+.map-country { margin: 12px 0 0; }
+.map-card { display: flex; gap: 14px; margin: 12px 0; padding: 14px; border: 1px solid var(--border-gold); border-radius: 12px; }
+.map-card p { margin: 4px 0 10px; color: var(--text-soft); font-size: 0.9rem; }
+.map-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.88rem; }
+.map-card dt { color: var(--gold); white-space: nowrap; }
+.map-card dd { margin: 0; }
+.map-card meter { width: 110px; height: 10px; }
+@media (max-width: 640px) { .earth-map { aspect-ratio: 1 / 1; } .map-powers { grid-template-columns: 1fr 1fr; } .map-card img { width: 48px; height: 48px; } }
 
-.earth-map circle {
-  fill: #5d6b80;
-}
-
-.earth-map text {
-  fill: rgba(210, 205, 196, 0.38);
-  font-size: 5px;
-  text-anchor: middle;
-  pointer-events: none;
-}
-
-.earth-map .seen,
 .earth-legend .seen {
   fill: #a9c4e8;
   background: #a9c4e8;
 }
 
-.earth-map .goal,
 .earth-legend .goal {
   fill: var(--gold);
   background: var(--gold);
 }
 
-.earth-map .here,
 .earth-legend .here {
   fill: #f43f5e;
   background: #f43f5e;
 }
 
-.earth-map .war,
 .earth-legend .war { fill: var(--race); background: var(--race); }
 
-.earth-map .siege { fill: none; stroke: var(--race); stroke-width: 0.9; }
 .earth-legend .siege { border: 2px solid var(--muted); background: none; }
 
 .legion { --race: #ff8a3d; }
@@ -5653,13 +5649,6 @@ body:not(.library-open):not(.library-admin) .library-only {
 .war-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--race); }
 .earth-alarm,
 .earth-lead .earth-alarm { color: #ff9b5e; }
-
-.earth-map .route {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 0.6;
-  stroke-dasharray: 2 1.4;
-}
 
 .earth-legend {
   display: flex;

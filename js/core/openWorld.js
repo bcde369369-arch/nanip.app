@@ -41,7 +41,7 @@ const openOf = state => state.story?.open || null;
 /** The factions that came later: brought by the player, or sent into every game by the author. */
 const houses = open => [...(open.guests?.factions || []), ...(open.cast?.factions || [])];
 /** A faction of this world, or one the player brought along from the vault. */
-const factionName = (open, id) => FACTIONS[id]?.name || houses(open).find(f => f.id === id)?.name || '';
+export const factionName = (open, id) => FACTIONS[id]?.name || houses(open).find(f => f.id === id)?.name || '';
 export const isOpen = state => Boolean(openOf(state));
 export const truthOf = open => TRUTHS.find(t => t.id === open.truth);
 const pick = (list, number) => list[Math.floor(number * list.length)];
@@ -1051,7 +1051,7 @@ function peopleDay(state, day, went, texts) {
 
 // ----- Factions that live on their own -----
 
-const powerIds = open => [...FACTION_IDS, ...houses(open).map(f => f.id)];
+export const powerIds = open => [...FACTION_IDS, ...houses(open).map(f => f.id)];
 /** A day of the powers: threats, wars, pacts and falls, heard as news. */
 function factionDay(state, day, texts, gauge) {
   const { open } = state.story;
@@ -1620,7 +1620,7 @@ function powersNow(state) {
   const open = openOf(state);
   const name = id => factionName(open, id);
   return powerStatus(open).filter(f => name(f.id)).map(f => ({
-    name: name(f.id), power: f.power, strength: f.strength, isGone: Boolean(f.gone), rep: state.factions.find(x => x.id === f.id)?.rep || 0,
+    id: f.id, name: name(f.id), power: f.power, strength: f.strength, isGone: Boolean(f.gone), rep: state.factions.find(x => x.id === f.id)?.rep || 0,
     now: f.gone ? `${f.gone.day}일째 ${name(f.gone.by)}에게 무너짐` : [...f.wars.map(w => `${withParticle(name(w.foe), '과')} 전쟁 중(${getCity(w.city).name})`), ...f.tense.map(id => `${withParticle(name(id), '과')} 일촉즉발`), ...f.allies.map(id => `${withParticle(name(id), '과')} 동맹`)].join(' · ')
   }));
 }
@@ -1640,7 +1640,7 @@ export function openStatus(state) {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
     companions: open.companions.map(id => personOf(state, id)), jobs: jobsOf(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
-    spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
+    spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };
 }

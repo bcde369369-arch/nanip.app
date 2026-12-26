@@ -1,11 +1,12 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
+import { rulerHere } from './powerMap.js?v=1.0.0';
 import { lifeWords } from './livingPeople.js?v=1.5.0';
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.38.0';
+import { STORY_PATHS } from './storyArc.js?v=1.39.0';
 import { formDirective } from './forms.js?v=1.3.0';
 import { heartDirective } from './heartRules.js?v=1.3.0';
 import { bindingDirective } from './soulBinding.js?v=1.7.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.23.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.24.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -55,8 +56,11 @@ function livesLine(state) {
 
 /** How the powers stand, so that nobody speaks of a fallen one as if it stood. */
 function powersLine(state) {
-  const list = openStatus(state).powers.filter(f => f.now);
-  return list.length ? `세력의 판세(어긋나게 쓰지 마라. 이 장면과 이어질 때만 거리의 표식, 사람들의 말에 비친다): ${list.slice(0, 7).map(f => `${f.name} — ${f.now}`).join(' / ')}` : '';
+  const { powers, isOutside, city } = openStatus(state);
+  const list = powers.filter(f => f.now);
+  const ruler = isOutside && rulerHere(state, city.country);
+  const here = ruler ? `이 나라에서 가장 힘이 센 세력은 ${ruler}이다(거리의 표식이나 사람들의 말로만 비친다).` : '';
+  return here || list.length ? [here, list.length ? `세력의 판세(어긋나게 쓰지 마라. 이 장면과 이어질 때만 거리의 표식, 사람들의 말에 비친다): ${list.slice(0, 7).map(f => `${f.name} — ${f.now}`).join(' / ')}` : ''].filter(Boolean).join('\n') : '';
 }
 
 /** What the author sent to this city. */

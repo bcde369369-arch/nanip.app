@@ -1,6 +1,8 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.23.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.0.0';
+import { emblemOf, powerColors, worldMap } from './worldMap.js?v=1.0.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.24.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -15,10 +17,12 @@ export function renderEarthBar(box, state, { busy, escapeHtml, onMap, onNotes })
     ${warLine(s, escapeHtml)}
     <p class="earth-lead"><b>지금 좇는 것</b> ${escapeHtml(s.lead.text)}</p>
     <div class="earth-buttons">
-      <button type="button" class="pill-btn" data-earth="map" ${s.canLeave && !busy ? '' : 'disabled'}>세계 지도</button>
+      <button type="button" class="pill-btn" data-earth="map" ${s.isOutside && !busy ? '' : 'disabled'}>세계 지도</button>
+      <button type="button" class="pill-btn" data-earth="powers" ${s.isOutside && !busy ? '' : 'disabled'}>세력도</button>
       <button type="button" class="pill-btn" data-earth="notes">수첩${s.clues.length ? ` ${s.clues.length}/5` : ''}</button>
     </div>`;
-  box.querySelector('[data-earth="map"]').addEventListener('click', onMap);
+  box.querySelector('[data-earth="map"]').addEventListener('click', () => onMap('world'));
+  box.querySelector('[data-earth="powers"]').addEventListener('click', () => onMap('powers'));
   box.querySelector('[data-earth="notes"]').addEventListener('click', onNotes);
 }
 
@@ -78,38 +82,53 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     <p class="earth-none">${s.base ? `돌아올 곳: ${escapeHtml(getCity(s.base.city).name)} ${escapeHtml(s.base.name)}. ` : '안전한 곳을 100만 원에 본거지로 삼을 수 있습니다. '}${s.band ? `세운 모임: ‘${escapeHtml(s.band.name)}’ (따르는 사람 ${s.allies}명)` : `당신을 깊이 믿는 사람이 셋이면 “모임을 만든다”고 적어 세력을 세울 수 있습니다. 지금 ${s.allies}명.`}</p>`;
 }
 
-const X = lon => lon + 180;
-const Y = lat => 90 - lat;
+/** The powers under the map: one button each, and the card of the chosen one. */
+const powerButtons = (powers, colors, escapeHtml) => powers.map(f => `<button type="button" class="map-power" data-power="${f.id}" style="--power:${colors[f.id]}">${emblemOf(f.id) ? `<img src="${emblemOf(f.id)}" alt="" width="34" height="34">` : '<i></i>'}<span><b>${escapeHtml(f.name)}</b><small>${f.isGone ? '무너졌다' : `힘 ${f.power}`}</small></span></button>`).join('');
+function powerCardHtml(c, escapeHtml) {
+  const row = (label, text) => (text ? `<dt>${label}</dt><dd>${escapeHtml(text)}</dd>` : '');
+  return `<div class="map-card">${emblemOf(c.id) ? `<img src="${emblemOf(c.id)}" alt="" width="76" height="76">` : ''}<div><strong>${escapeHtml(c.name)}</strong><p>${escapeHtml(c.about)}</p>
+    <dl>${c.gone ? row('지금', `${c.gone.day}일째 ${c.gone.by}에게 무너졌다`) : `<dt>힘</dt><dd><meter min="0" max="100" value="${c.power}"></meter> ${c.power}</dd>`}
+    ${c.gone ? '' : row('세력권', c.countries ? `${c.places.join(', ')}${c.countries > c.places.length ? ` 등 ${c.countries}개 나라` : ''}` : '앞서는 나라가 없다')}
+    ${row('빼앗은 도시', c.taken.join(', '))}${row('전쟁', c.wars.map(w => `${w.foe} (${w.city})`).join(', '))}${row('동맹', c.allies.join(', '))}${row('사이가 나쁜 곳', c.foes.join(', '))}
+    ${c.rep ? row('나를 보는 눈', `${c.rep > 0 ? '좋다' : '나쁘다'} (${c.rep > 0 ? '+' : ''}${c.rep})`) : ''}</dl></div></div>`;
+}
 
-const LABELS = [['아시아', 88, 55], ['유럽', 14, 66], ['중동', 47, 21], ['아프리카', 21, 9], ['북아메리카', -108, 56], ['남아메리카', -57, -13], ['오세아니아', 134, -23]];
-
-/** The map: a dot for every city, a search box, and what the trip to the chosen one costs. */
-export function openEarthMap(body, state, { escapeHtml, onGo }) {
+/** The map: the earth or the lands of the powers, a search box, and what the trip to the chosen city costs. `view` is 'world' or 'powers'. */
+export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world' }) {
   const { open } = state.story;
   const here = getCity(spotOf(open, open.spot).city);
-  const { lead, war } = openStatus(state);
+  const { lead, war, powers, canLeave } = openStatus(state);
   const warOf = id => open.war?.cities[id];
-  const mark = c => (warOf(c.id)?.state === 'held' ? `war ${warOf(c.id).by}` : warOf(c.id)?.state === 'siege' ? `siege ${warOf(c.id).by}` : seen.has(c.id) ? 'seen' : '');
   const goal = lead.spot ? getCity(spotOf(open, lead.spot).city) : null;
   const near = () => [...(goal && goal.id !== here.id ? [goal] : []), ...CITIES.filter(c => c.id !== here.id && c.id !== goal?.id).sort((a, b) => distanceKm(here, a) - distanceKm(here, b)).slice(0, 9)];
   const seen = new Set(open.seen.map(id => spotOf(open, id).city));
+  const land = powerMap(state);
+  const ids = [...new Set([...powers.map(f => f.id), ...land.seats.map(s => s.id)])];
+  const colors = powerColors(ids);
+  const list = ids.map(id => powers.find(f => f.id === id) || { id, name: powerCard(state, land, id).name, power: 50, isGone: false });
   let part = '';
   let chosen = null;
 
   body.innerHTML = `
-    <svg class="earth-map" viewBox="0 14 360 146" role="img" aria-label="세계 지도. 점을 누르면 그 도시를 고릅니다.">
-      ${CITIES.map(c => `<circle cx="${X(c.lon)}" cy="${Y(c.lat)}" r="${{ held: 2.1, siege: 2.4 }[warOf(c.id)?.state] || (seen.has(c.id) ? 1.5 : 1)}" class="${mark(c)}"/>`).join('')}
-      ${LABELS.map(([name, lon, lat]) => `<text x="${X(lon)}" y="${Y(lat)}">${name}</text>`).join('')}
-      <path id="earthRoute" class="route" d=""/>
-      ${goal && goal.id !== here.id ? `<circle cx="${X(goal.lon)}" cy="${Y(goal.lat)}" r="2.6" class="goal"/>` : ''}
-      <circle cx="${X(here.lon)}" cy="${Y(here.lat)}" r="2.6" class="here"/>
-    </svg>
+    <div class="map-tabs" role="group" aria-label="지도 종류"><button type="button" class="pill-btn" data-view="world">세계 지도</button><button type="button" class="pill-btn" data-view="powers">세력도</button></div>
+    <div class="map-frame"><canvas class="earth-map" role="img" aria-label="세계 지도. 도시와 세력은 아래 목록에서도 고를 수 있습니다."></canvas>
+      <div class="map-tools"><button type="button" data-zoom="1.7" aria-label="확대">+</button><button type="button" data-zoom="0.59" aria-label="축소">−</button><button type="button" data-home aria-label="지금 있는 곳 보기">나</button></div></div>
+    <div data-only="powers">
+      <p class="earth-legend">나라마다 가장 센 세력의 색입니다. 가위표는 전쟁터, 점선은 동맹, 깃발은 빼앗은 도시입니다.</p>
+      <div id="earthPower" aria-live="polite"></div>
+      <div class="map-powers">${powerButtons(list, colors, escapeHtml)}</div>
+    </div>
     <p class="earth-legend"><i class="here"></i>지금 있는 곳 <i class="goal"></i>실마리가 있을 곳 <i class="seen"></i>가 본 곳</p>
     ${war ? `<p class="earth-legend">${war.races.map(r => `<span><i class="war ${r.id}"></i>${escapeHtml(r.name)} ${r.held}곳</span>`).join('')}<span><i class="siege"></i>빈 고리는 공격받는 중</span></p>` : ''}
+    <div data-only="world">
     <input id="earthSearch" class="free-input" type="search" placeholder="나라나 도시 이름 (예: 이집트, 파리, 부산)" aria-label="나라나 도시 찾기" autocomplete="off" />
     <div class="earth-parts">${PARTS.map(p => `<button type="button" class="pill-btn" data-part="${p}">${p}</button>`).join('')}${war?.besieged.length ? `<button type="button" class="pill-btn" data-part="war">공격받는 도시 ${war.besieged.length}</button>` : ''}</div>
     <div id="earthTrip" aria-live="polite"></div>
-    <div id="earthCities" class="earth-cities"></div>`;
+    <div id="earthCities" class="earth-cities"></div></div>`;
+  const map = worldMap(body.querySelector('.earth-map'), {
+    here, goal, seen, stateOf: warOf,
+    powers: { map: land, colors, wars: open.powers?.wars || [], allies: (open.powers?.pacts || []).map(x => x.split('|')) }
+  }, { onCity: city => choose(city), onPower: (id, code) => showPower(id, code) });
   const listBox = body.querySelector('#earthCities');
   const tripBox = body.querySelector('#earthTrip');
   const search = body.querySelector('#earthSearch');
@@ -120,15 +139,15 @@ export function openEarthMap(body, state, { escapeHtml, onGo }) {
     const spotId = lead.spot && spotOf(open, lead.spot).city === city.id && lead.spot !== 'nest' ? lead.spot : null;
     const go = tripChoice(state, city.id, spotId);
     const situation = situationOf(open, city.country);
-    body.querySelector('#earthRoute').setAttribute('d', `M${X(here.lon)} ${Y(here.lat)}L${X(city.lon)} ${Y(city.lat)}`);
+    map.route(city);
     tripBox.innerHTML = `
       <div class="earth-trip"><div><strong>${escapeHtml(getCountry(city.country).name)} ${escapeHtml(city.name)}</strong>
         <span>${tripNote(trip)} · ${trip.km.toLocaleString('ko-KR')}km</span>
         ${war && ['held', 'siege'].includes(warOf(city.id)?.state) ? `<p class="earth-alarm">${escapeHtml(war.races.find(r => r.id === warOf(city.id).by).name)} · ${warOf(city.id).state === 'held' ? '점령당한 도시입니다.' : '공격받고 있습니다. 가서 방어선에 설 수 있습니다.'}</p>` : ''}
         <p>${escapeHtml(situation.name)}. ${escapeHtml(situation.text)}</p>
         ${trip.short ? '<p class="earth-short">돈이 모자랍니다. 몰래 타고 갈 수 있지만 들키면 쫓기게 됩니다.</p>' : ''}</div>
-        <button type="button" class="btn btn-primary">${trip.short ? '몰래 타고 간다' : '떠난다'}</button></div>`;
-    tripBox.querySelector('button').addEventListener('click', () => onGo(go));
+        ${canLeave ? `<button type="button" class="btn btn-primary">${trip.short ? '몰래 타고 간다' : '떠난다'}</button>` : '<p class="earth-short">지금은 떠날 수 없습니다. 눈앞의 일이 먼저입니다.</p>'}</div>`;
+    tripBox.querySelector('button')?.addEventListener('click', () => onGo(go));
     listBox.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.city === city.id));
   };
   const showList = () => {
@@ -142,12 +161,23 @@ export function openEarthMap(body, state, { escapeHtml, onGo }) {
   };
   search.addEventListener('input', showList);
   body.querySelectorAll('[data-part]').forEach(b => b.addEventListener('click', () => { part = part === b.dataset.part ? '' : b.dataset.part; search.value = ''; showList(); }));
-  const map = body.querySelector('.earth-map');
-  map.addEventListener('click', event => {
-    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
-    const far = c => (X(c.lon) - at.x) ** 2 + (Y(c.lat) - at.y) ** 2;
-    choose(CITIES.filter(c => c.id !== here.id).reduce((a, b) => (far(b) < far(a) ? b : a)));
-  });
+  const showPower = (id, code = '') => {
+    map.select(id);
+    const race = code && land.held[code] && war?.races.find(r => r.id === land.held[code]);
+    body.querySelector('#earthPower').innerHTML = `${code ? `<p class="map-country"><b>${escapeHtml(getCountry(code).name)}</b> ${race ? `${escapeHtml(race.name)}에게 점령당했다` : `가장 센 세력은 ${escapeHtml(list.find(f => f.id === id).name)}`}</p>` : ''}${powerCardHtml(powerCard(state, land, id), escapeHtml)}`;
+    body.querySelectorAll('[data-power]').forEach(b => b.classList.toggle('active', b.dataset.power === id));
+    body.querySelector('#earthPower').scrollIntoView({ block: 'nearest' });
+  };
+  const showView = next => {
+    body.querySelectorAll('[data-only]').forEach(e => { e.hidden = e.dataset.only !== next; });
+    body.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === next));
+    map.show(next);
+  };
+  body.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { showView(b.dataset.view); if (b.dataset.view === 'world') map.focus(here, 90); }));
+  body.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => showPower(b.dataset.power)));
+  body.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => map.zoom(Number(b.dataset.zoom))));
+  body.querySelector('[data-home]').addEventListener('click', () => map.focus(here, 40));
   showList();
   if (goal && goal.id !== here.id) choose(goal);
+  showView(view);
 }
