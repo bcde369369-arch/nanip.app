@@ -3,7 +3,7 @@
 import { getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.4.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.5.0';
-import { strengthOf } from './forms.js?v=1.2.0';
+import { strengthOf } from './forms.js?v=1.3.0';
 import { costOf } from './heartRules.js?v=1.3.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 

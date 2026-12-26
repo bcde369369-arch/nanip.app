@@ -67,14 +67,14 @@ export function formsOf(state) {
   };
 }
 
-/** How much strength the art puts into every ability: -1 without one, then 0 up to 3 for a high art learned to the end. */
+/** How much strength the art puts into every ability: -1 without one, then from 0 up to 1 for the lowest grade and 5 for the highest, learned to the end. */
 export function depthBonus(state) {
   if (!isOpen(state)) return 0;
   const art = mainArt(state);
   if (!art) return -1;
   const { n, most } = stageOf(state, art);
   const level = Object.keys(ART_GRADES).indexOf(art.grade);
-  return Math.floor(((n - 1) / (most - 1)) * Math.min(3, 1 + level * 0.6) + 1e-9);
+  return Math.floor(((n - 1) / (most - 1)) * (1 + level) + 1e-9);
 }
 
 /** All that the art and going beyond its limit add, whatever form is used. */

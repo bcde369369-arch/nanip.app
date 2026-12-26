@@ -7,7 +7,7 @@ import { buildStoryDirective } from '../js/core/storyArc.js';
 import { weighAction } from '../js/core/contest.js';
 import { autoMeeting, bindingStatus, drink } from '../js/core/soulBinding.js';
 import { SOUL_ABILITIES, SOUL_ELEMENTS, SOUL_KINDS } from '../js/core/soulBook.js';
-import { HEART_ARTS } from '../js/core/heartArts.js';
+import { ART_GRADES, HEART_ARTS } from '../js/core/heartArts.js';
 import * as O from '../js/core/openWorld.js';
 import * as F from '../js/core/forms.js';
 import { changeArt, costOf } from '../js/core/heartRules.js';
@@ -56,12 +56,12 @@ test('the deeper the art, the more strength is in the same ability', () => {
   for (const art of HEART_ARTS) {
     const by = Array.from({ length: art.stages }, (_, i) => F.depthBonus(wear(state, art, i + 1)));
     assert.equal(by[0], 0);
-    assert.ok(by.at(-1) >= 1 && by.at(-1) <= 3, `${art.name} ${by}`);
+    assert.equal(by.at(-1), 1 + Object.keys(ART_GRADES).indexOf(art.grade), `${art.name} ${by}`);
     assert.ok(by.every((b, i) => !i || b >= by[i - 1]));
   }
   const sole = artOf('sole');
   assert.equal(bonusOf(wear(state, sole, 1)) - bonusOf(state), 1);
-  assert.equal(bonusOf(wear(state, sole, sole.stages)) - bonusOf(state), 4);
+  assert.equal(bonusOf(wear(state, sole, sole.stages)) - bonusOf(state), 6);
   assert.equal(F.depthBonus({ story: {} }), 0, 'a fixed story has no arts');
 });
 

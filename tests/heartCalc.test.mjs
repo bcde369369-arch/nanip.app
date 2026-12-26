@@ -72,6 +72,7 @@ test('the tables come from the rules', () => {
   const grades = C.gradeTable();
   assert.equal(grades.length, 6);
   assert.deepEqual(grades[1].limit, [2000, 2000]);
+  assert.deepEqual(grades.map(g => g.strength[1]), [-1, 1, 2, 3, 4, 5], 'every grade is stronger than the one before');
   assert.equal(grades[5].limit, null);
   assert.ok(grades[0].strain > grades[1].strain && grades[1].strain > grades[5].strain);
   assert.equal(grades[5].stages, HEART_ARTS.find(a => a.grade === 'sole').stages);

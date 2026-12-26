@@ -1,5 +1,5 @@
 // Story Collection: which endings, fates and city states this browser's player has seen.
-import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.31.0';
+import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.32.0';
 
 const KEY = 'nanip_story_endings_v1';
 const FATE_LABELS = { good: '밝은 앞날', middle: '그대로의 날들', bad: '어두운 앞날', bound: '당신의 종' };
