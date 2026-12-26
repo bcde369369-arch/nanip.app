@@ -1,9 +1,9 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, findName, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.4.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, cleanNovel, createWork, dropGuesses, findBorrowed, findName, forWriting, hasEntries, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.5.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.4.0';
+import { readingCost } from './core/personaVault.js?v=1.5.0';
 import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';
-import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.0.0';
+import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.1.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -44,12 +44,18 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
   /** Files a novel in the work book. The same text again opens the same book. quick: the quick look's answer. */
   async function file({ title, text, own, quick }) {
     await refresh();
+    text = cleanNovel(text);
     let found = works.find(w => w.mark === textMark(text));
+    // A book filed before its letters were put in order holds nothing. It is filled now instead of getting a twin
+    for (const w of found ? [] : works.filter(x => !hasEntries(x) && texts.includes(x.id))) {
+      if (textMark(cleanNovel(await loadText(w.id))) === textMark(text)) { found = w; await saveText(w.id, text); break; }
+    }
     if (!found) {
       found = createWork({ title, text, own });
     }
     if (!texts.includes(found.id)) await saveText(found.id, text); // the book may have come from another device
-    if (!found.done.length && !found.partSize) startOver(found, text); // was never read: begin in the finer way
+    Object.assign(found, { mark: textMark(text), size: text.length });
+    if ((!found.done.length && !found.partSize) || (found.done.length && !hasEntries(found))) startOver(found, text); // was never read: begin in the finer way
     found.own = own;
     if (quick) addRead(found, checkRead(quick, text), -1);
     rankWork(found, text);
@@ -68,7 +74,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       if (!answer) throw new Error('AI 설정이 꺼져 있습니다.');
       const story = checkStory(answer, index);
       if (!story) throw new Error('AI의 답이 비어 있습니다.');
-      return { story, reads: storyOnly ? [] : [checkRead(answer, text)] };
+      return { story, reads: storyOnly ? [] : [checkRead(answer, text, where.known)] };
     };
     try {
       return await get(part);
@@ -88,7 +94,13 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     work = target;
     visible();
     try {
-      const text = await loadText(target.id);
+      const kept = await loadText(target.id);
+      const text = cleanNovel(kept);
+      if (text !== kept) {
+        await saveText(target.id, text);
+        Object.assign(target, { mark: textMark(text), size: text.length });
+        startOver(target, text);
+      }
       if (!text) throw new Error('원고가 이 기기에 없습니다. 같은 소설을 다시 넣고 추출하면 이어서 읽습니다.');
       const parts = partsOf(target, text);
       const left = unread(target);
@@ -134,6 +146,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       busy = '';
       tell(missing
         ? `${target.total}조각 가운데 ${target.total - missing}조각을 읽고 멈췄습니다.${reason ? ` ${reason}` : ''} ‘이어서 읽기’를 누르면 나머지를 읽습니다.`
+        : !hasEntries(target) ? '끝까지 읽었지만 인물과 세력의 이름을 찾지 못했습니다. 원고의 글자가 깨져 보이지 않는지 확인하고 ‘처음부터 다시 읽기’를 눌러 주세요.'
         : `끝까지 읽었습니다. 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
     } catch (err) {
       busy = '';
@@ -324,7 +337,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
   /** The book of a novel that was filed before, or null. */
   async function find(text) {
     await refresh();
-    return works.find(w => w.mark === textMark(text)) || null;
+    return works.find(w => w.mark === textMark(cleanNovel(text))) || null;
   }
 
   // ----- the check before publishing -----

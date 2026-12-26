@@ -13,7 +13,7 @@ import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { withoutSource } from './core/workBook.js?v=1.4.0';
+import { withoutSource } from './core/workBook.js?v=1.5.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -63,17 +63,26 @@ export function saveAISettings(settings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-/** The same JSON with quotation marks and line breaks inside its texts escaped, as models forget to do in dialogue. */
+/** The same JSON with what models get wrong put right: bare quotation marks in dialogue, line breaks, names of fields without their quotation marks. */
 function mendJson(json) {
   let out = '';
   let inside = false;
+  const within = []; // '{' or '[' around the present place
   for (let i = 0; i < json.length; i++) {
     const c = json[i];
-    if (!inside) { inside = c === '"'; out += c; }
+    if (!inside) {
+      const key = within.at(-1) === '{' && /[{,]\s*$/.test(out.slice(-40)) && json.slice(i, i + 60).match(/^-?\s*"?([A-Za-z_]\w*)"?\s*:/);
+      if (key) { out += `"${key[1]}":`; i += key[0].length - 1; continue; }
+      if (c === ',' && /^\s*[}\]]/.test(json.slice(i + 1, i + 60))) continue; // a comma after the last item
+      if (c === '{' || c === '[') within.push(c);
+      else if (c === '}' || c === ']') within.pop();
+      inside = c === '"';
+      out += c;
+    }
     else if (c === '\\') { out += c + (json[i + 1] ?? ''); i++; }
     else if (c === '\n' || c === '\r' || c === '\t') out += { '\n': '\\n', '\r': '', '\t': ' ' }[c];
     else if (c !== '"') out += c;
-    else if (/^\s*(?:[}\]:]|,\s*["{[\dtfn-]|$)/.test(json.slice(i + 1, i + 60))) { inside = false; out += c; }
+    else if ((within.at(-1) === '{' ? /^\s*(?:[}:]|,\s*(?:-?\s*"?[A-Za-z_]\w*"?\s*:|})|$)/ : /^\s*(?:\]|,\s*["{[\]\dtfn-]|$)/).test(json.slice(i + 1, i + 80))) { inside = false; out += c; }
     else out += '\\"';
   }
   return out;
@@ -425,9 +434,14 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
 }`;
 
   const userPrompt = `[소설 원고 발췌]\n${excerpt}`;
-  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', settings });
+  const look = () => invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'dna', settings });
+  let res = await look();
   if (!res?.text) return null;
-  const parsed = parseAIJson(res.text);
+  let parsed;
+  try { parsed = parseAIJson(res.text); } catch {
+    res = await look(); // the answer broke off or was mixed up: one more try
+    parsed = parseAIJson(res?.text);
+  }
   return { ...parsed, _coverageLabel: coverageLabel, _modelUsed: res.modelUsed || '' };
 }
 

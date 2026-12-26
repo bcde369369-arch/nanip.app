@@ -13,3 +13,12 @@ test('sound JSON is read as it is, and what is cut off is still an error', () =>
   assert.throws(() => parseAIJson('{"a": "그는'));
   assert.throws(() => parseAIJson('없음'));
 });
+
+test('two quoted sayings after one another and a comma after the last item are read', () => {
+  const answer = parseAIJson('{"sampleQuote": ""가자", "빨리 와"", "goal": "딸", "list": ["a", "b",],}');
+  assert.deepEqual(answer, { sampleQuote: '"가자", "빨리 와"', goal: '딸', list: ['a', 'b'] });
+});
+
+test('fields whose names lost a quotation mark or got a dash are read', () => {
+  assert.deepEqual(parseAIJson('{"list": [{\n "base": "의성",\n history": "오래된 절",\n - "power": "불탔다",\n goal: "지킨다"}], "n": 1}'), { list: [{ base: '의성', history: '오래된 절', power: '불탔다', goal: '지킨다' }], n: 1 });
+});

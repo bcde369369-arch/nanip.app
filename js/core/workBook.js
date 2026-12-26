@@ -53,7 +53,12 @@ export const OUTLINE_FIELDS = [
 ];
 
 const line = value => (typeof value === 'string' || typeof value === 'number' ? String(value) : Array.isArray(value) ? value.filter(v => typeof v === 'string').join(', ') : '').replace(/\s+/g, ' ').trim();
-const compact = text => String(text || '').replace(/\s+/g, '');
+/**
+ * A novel with its letters in the usual form. Files saved on Apple devices hold ‘윤’ as ㅇ+ㅠ+ㄴ, and some e-books hide
+ * marks between letters. They look the same, but no name is found in them.
+ */
+export const cleanNovel = text => String(text || '').normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '');
+const compact = text => cleanNovel(text).replace(/\s+/g, '');
 const EMPTY = /^(?:(?:본문|원고|원작|이 조각)에 ?)?(?:없음|불명|미상|불분명|알 수 없음|정보 없음|언급 없음|나오지 않음|해당 없음|무소속|무|-|\?)\.?$/;
 
 export const partsOf = (work, text) => splitNovel(text, work.partSize || OLD_PART_SIZE);
@@ -135,22 +140,46 @@ const CALLED_FACTS = 4; // how much has to be told of them
 
 const NOT_NAMES = new Set(['주인공', '화자', '나', '노인', '소년', '소녀', '남자', '여자', '사내', '병사', '병사들', '아버지', '어머니', '스승', '제자', '사부', '사형', '사제', '장로', '교주', '소교주', '문주', '장문인', '황제', '황자', '황녀', '공작', '기사단장', '단장', '대장', '왕', '여왕', '왕자', '공주', '의원', '점소이', '무사', '괴물', '검', '칼', '도', '창', '활', '내공', '무공', '마법', '이름', '없음']);
 
-/** Keeps what can be used from an answer. A name that is not in the text was made up and is dropped. */
-export function checkRead(answer, text) {
+/** Whether a novel is written in Korean. In any other, the AI's Korean spelling of a name cannot be looked up. */
+function isKorean(text) {
+  const letters = text.match(/\p{L}/gu) || [];
+  return !letters.length || letters.filter(c => /[가-힣]/.test(c)).length / letters.length > 0.2;
+}
+
+/** The name as it can be kept, or '' when the text knows nothing like it. */
+function nameIn(source, group, item, known) {
+  const full = cleanNovel(line(item?.name));
+  const bare = full.replace(/\s*[(（[［].*$/, '').replace(/^["'“‘<《「『]+|["'”’>》」』]+$/g, '').trim();
+  const has = value => value.length > 1 && source.includes(compact(value));
+  if (has(full)) return full;
+  if (bare.length < 2) return '';
+  const words = bare.split(' ');
+  const isGivenThere = group === 'people' && /^[가-힣]{3}$/.test(bare) && has(bare.slice(1)); // "윤대성" where the text says only "대성"
+  const isTold = has(bare) || known.has(compact(bare)) || isGivenThere || (words.length > 1 && words.every(has))
+    || (Array.isArray(item.aliases) ? item.aliases : []).map(line).some(a => !NOT_NAMES.has(a) && has(a));
+  return isTold ? bare : '';
+}
+
+export const hasEntries = work => GROUP_IDS.some(g => work[g].length > 0);
+
+/** Keeps what can be used from an answer. A name that is not in the text was made up and is dropped. known: names met before. */
+export function checkRead(answer, text, known = []) {
   const source = compact(text);
+  const sure = isKorean(source);
+  const before = new Set(known.map(compact));
   const result = {};
   for (const group of GROUP_IDS) {
     result[group] = (Array.isArray(answer?.[group]) ? answer[group] : []).flatMap(item => {
-      const name = line(item?.name).slice(0, 40);
+      const name = (sure ? nameIn(source, group, item, before) : cleanNovel(line(item?.name))).slice(0, 40);
       const isCalled = group === 'people' && CALLED.has(name) && GROUPS.people.fields.filter(([key]) => { const v = line(item[key]); return v && !EMPTY.test(v); }).length >= CALLED_FACTS;
-      if (name.length < 2 || (NOT_NAMES.has(name) && !isCalled) || !source.includes(compact(name))) return [];
+      if (name.length < 2 || (NOT_NAMES.has(name) && !isCalled)) return [];
       const facts = {};
       for (const [key] of GROUPS[group].fields) {
         const value = line(item[key]).slice(0, 700);
         if (value && !EMPTY.test(value)) facts[key] = value;
       }
       const aliases = (Array.isArray(item.aliases) ? item.aliases : []).map(line)
-        .filter(a => a.length > 1 && a.length < 20 && a !== name && !NOT_NAMES.has(a) && source.includes(compact(a)));
+        .filter(a => a.length > 1 && a.length < 20 && a !== name && !NOT_NAMES.has(a) && (!sure || source.includes(compact(a))));
       const kind = GROUPS[group].kinds.find(k => line(item.kind).includes(k)) || '';
       return [{ name, aliases, kind, facts }];
     });

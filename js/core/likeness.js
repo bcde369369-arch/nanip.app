@@ -1,7 +1,7 @@
 // How much a new version still resembles the original it was made from. Pure and without AI.
 // It weighs words and motifs, field by field. It is a help for the writer, not a legal opinion.
 import { stem } from './personaEngine.js?v=1.1.0';
-import { GROUPS, said } from './workBook.js?v=1.4.0';
+import { GROUPS, said } from './workBook.js?v=1.5.0';
 
 export const ALIKE = 55; // from here on it should be changed again
 export const SOMEWHAT = 25;

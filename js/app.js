@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.30.0';
+} from './ai.js?v=5.31.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -211,7 +211,7 @@ import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from '
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.22.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.1.0';
-import { createCastEditor } from './castEditor.js?v=1.1.0';
+import { createCastEditor } from './castEditor.js?v=1.2.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.30.0';
 import {
   chapterBrief,
@@ -237,7 +237,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.12.0';
+} from './core/storyDna.js?v=1.13.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -262,10 +262,10 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.9.0';
-import { createVaultPanel } from './vaultPanel.js?v=1.4.0';
-import { readingCost } from './core/personaVault.js?v=1.4.0';
-import { fromQuickLook, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.4.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.10.0';
+import { createVaultPanel } from './vaultPanel.js?v=1.5.0';
+import { readingCost } from './core/personaVault.js?v=1.5.0';
+import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.5.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -5536,7 +5536,7 @@ function initEvents() {
   $('closeWorkBook').addEventListener('click', () => $('workBookModal').classList.add('hidden'));
 
   $('extractPersonaBtn').addEventListener('click', async () => {
-    const raw = (studioFullNovelText || $('studioSourceNovel').value || '').trim();
+    const raw = cleanNovel(studioFullNovelText || $('studioSourceNovel').value).trim();
     if (!raw) {
       showToast('먼저 외부 소설 파일을 불러오거나 본문을 붙여넣어 주세요.');
       return;
@@ -5546,7 +5546,7 @@ function initEvents() {
 
     // What was read once is never paid for twice
     const known = await workPanel.find(raw).catch(() => null);
-    if (known && isRead(known) && $('sourceDepth').value === 'full' && !$('cumulativeLearnCheck')?.checked && loadSavedPersonas().some(p => p.sourceTitle === known.title)) {
+    if (known && isRead(known) && hasEntries(known) && $('sourceDepth').value === 'full' && !$('cumulativeLearnCheck')?.checked && loadSavedPersonas().some(p => p.sourceTitle === known.title)) {
       await workPanel.file({ title: known.title, text: raw, own });
       $('workProgress').textContent = '이미 끝까지 읽은 소설이라 저장된 것을 열었습니다. AI를 쓰지 않았습니다.';
       showToast('이미 읽은 소설입니다. 저장된 것을 열었습니다.');
@@ -5640,7 +5640,7 @@ function initEvents() {
     const work = await workPanel.file({ title: titleHint, text: raw, own, quick: fromQuickLook({ ...everything, skills: aiDna?.skills }) })
       .catch(() => { showToast('이 브라우저에 작품 도감을 저장하지 못했습니다.'); return null; });
     if (work) {
-      $('workProgress').textContent = `작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length} · 능력 ${work.skills.length}개를 담았습니다.`;
+      $('workProgress').textContent = !hasEntries(work) ? '훑어보기에서는 이름을 찾지 못했습니다. ‘끝까지 정밀하게’로 읽으면 더 찾습니다.' : `작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length} · 능력 ${work.skills.length}개를 담았습니다.`;
       if ($('sourceDepth').value === 'full' && aiDna) workPanel.read(work);
     }
 

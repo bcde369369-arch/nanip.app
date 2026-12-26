@@ -1,8 +1,8 @@
 // The vault: every person, faction and power of every novel in the work book in one list, to look through, pick from and take along.
 // Pure: no DOM, no network, no storage. Only what `usable` lets through can be taken into a story or a game.
 import { completeness, fillable, fitOf, isFriendly, livedShort, meaningsOf, readQuery, tiesOf } from './personaEngine.js?v=1.1.0';
-import { likenessOf } from './likeness.js?v=1.0.0';
-import { GROUPS, GROUP_IDS, forWriting, said, usable } from './workBook.js?v=1.4.0';
+import { likenessOf } from './likeness.js?v=1.1.0';
+import { GROUPS, GROUP_IDS, forWriting, said, usable } from './workBook.js?v=1.5.0';
 
 /** How much one game can take along, so that its own story is still seen. */
 export const PARTY_MOST = { people: 5, factions: 2, skills: 5 };
