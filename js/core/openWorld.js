@@ -232,7 +232,7 @@ const SAYS = {
   press: /(설득|협박|위협|속인|속여|부탁|캐묻|추궁|털어놓|따진|따져|사정한)/,
   talk: /(묻는|물어|말을 건|말한다|말을 한|대화|이야기를 나|이야기한|인사|“|"|전화)/
 };
-const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰래|부순|부수|훔|도망|달아|던진|막아|버틴|헤엄|타고 넘|마법|이능|내공|열어젖|폭파|불을 지)/;
+const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰래|부순|부수|훔|도망|달아|던진|걷어차|발로 차|강제로|밀어 올|막아|버틴|헤엄|타고 넘|마법|이능|내공|열어젖|폭파|불을 지)/;
 const LOCAL_GO = /(?:^|[\s,.])([가-힣A-Za-z0-9·' ]{2,24}?)(?:으로|로|에)\s*(?:간다|가자|가서|가 본다|가본다|향한다|들어간다|들른다|걸어간다|달려간다|찾아간다|올라간다|내려간다|이동한다)/;
 const NOT_PLACES = /^(나|너|안|밖|위|아래|뒤|앞|옆|집|거기|여기|저기|그곳|이곳|어디|그쪽|저쪽|다시|바로|곧바|스스|따|서|홀|새|그대|억지|몰래|천천히|혼자|함께)$/;
 
@@ -792,7 +792,12 @@ function choicesNow(state) {
   const people = hereIn(state).filter(n => n.id !== DAUGHTER);
   const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && joinable(n));
   if (friend) add(`${friend.name}에게 함께 가자고 한다.`, { type: 'join', who: friend.id }, joinsGladly(state, friend) ? { roll: false, note: '동료' } : { path: 'human', stat: 'INF', dc: 11, foe: friend.id, note: '동료' });
-  for (const idea of open.ideas) if (list.length < 5) add(idea.text, null, { ...readAct(state, idea.text), ...(idea.path ? { path: idea.path } : {}) });
+  for (const idea of open.ideas) {
+    if (list.length >= 5) break;
+    const read = readAct(state, idea.text);
+    // No ability is shown for what needs no die
+    add(idea.text, null, { ...read, ...(read.roll ? {} : { stat: null, dc: null }), ...(idea.path ? { path: idea.path } : {}) });
+  }
   const talker = people.find(n => !list.some(c => c.act.who === n.id) && !open.companions.includes(n.id));
   if (talker && list.length < 5) add(`${withParticle(talker.name, '과')} 이야기를 나눈다.`, { type: 'talk', who: talker.id }, { roll: false, note: '대화' });
   if (spot.gate && list.length < 6) add('금 가까이 다가가 건너오는 것과 마주한다.', { type: 'gate' }, { roll: false, note: '위험 · 돈과 영혼' });

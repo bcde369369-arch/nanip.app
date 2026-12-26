@@ -1,19 +1,19 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.15.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.16.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { isOpen } from './core/openWorld.js?v=1.0.0';
-import { placeToTell } from './core/openDirective.js?v=1.0.0';
-import { contestDirective } from './core/contest.js?v=1.8.0';
-import { duelDirective } from './core/duel.js?v=1.6.0';
-import { priceDirective } from './core/closeCall.js?v=1.6.0';
+import { isOpen } from './core/openWorld.js?v=1.1.0';
+import { placeToTell } from './core/openDirective.js?v=1.1.0';
+import { contestDirective } from './core/contest.js?v=1.9.0';
+import { duelDirective } from './core/duel.js?v=1.7.0';
+import { priceDirective } from './core/closeCall.js?v=1.7.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { withoutSource } from './core/workBook.js?v=1.1.0';
+import { withoutSource } from './core/workBook.js?v=1.2.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 

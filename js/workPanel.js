@@ -1,5 +1,5 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.1.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.2.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 

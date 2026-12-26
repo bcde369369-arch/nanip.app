@@ -139,6 +139,14 @@ test('a new place and the people in it stay as they were', () => {
   assert.match(buildStoryDirective(worldOf(back.state), back.state, '빵을 산다', O.readAct(back.state, '빵을 산다'), null), /오금순/);
 });
 
+test('an idea that needs no die shows none', () => {
+  let game = outside(5);
+  game = say(game, '역 앞 빵집으로 간다', '', { place: '', people: [], ideas: [{ text: '진열대에 놓인 오래된 신문을 집어 넘긴다.', path: 'human' }, { text: '잠긴 창고 문을 발로 차서 연다.', path: 'demon' }] });
+  const [paper, door] = ['신문', '창고'].map(word => game.state.choices.find(c => c.text.includes(word)));
+  assert.deepEqual([paper.roll, paper.stat], [false, null]);
+  assert.ok(door.roll && door.stat && door.dc);
+});
+
 test('people remember what was done to them', () => {
   let game = outside(3);
   const person = game.state.npcs.find(n => game.state.story.open.scene.npcs.includes(n.id));
@@ -182,10 +190,11 @@ test('the AI can add words, a face and ideas, but never a number', () => {
   const text = '역 앞 빵집으로 간다';
   const meta = O.readAct(state, text);
   const engine = generateOfflineOutcome(world, state, text, meta, null);
-  const narrative = '빵 굽는 냄새가 난다. 오금순이 앞치마에 손을 닦는다. 그가 의자를 하나 빼 준다. 당신은 앉는다. '.repeat(6);
+  const narrative = '빵 굽는 냄새가 난다. 오금순이 앞치마에 손을 닦는다. 그가 의자를 하나 빼 준다. 주인공은 앉는다. '.repeat(6);
   const raw = { narrative, goldDelta: 999, hpDelta: -99, npcTrustDelta: [{ id: 'haewol', delta: 90 }], isEnding: true, place: '화덕이 따뜻한 작은 빵집이다. 진열대 끝에 불씨를 담은 병이 있다.',
     people: [{ name: '오금순', role: '주인', voice: '느린 존댓말', goal: '가게를 닫지 않는다' }, { name: '둘째', role: 'x', voice: 'x', goal: 'x' }], ideas: [{ text: '오금순에게 불씨를 담은 병에 대해 묻는다.', path: 'human' }, { text: 'DC 5로 문을 연다고 말한다.', path: 'x' }, null] };
   const out = validateAIOutcome(world, state, text, meta, null, raw);
+  assert.ok(!/주인공/.test(out.narrative) && /당신은 앉는다/.test(out.narrative));
   assert.equal(out.goldDelta, 0);
   assert.equal(out.hpDelta, engine.hpDelta);
   assert.equal(out.isEnding, false);

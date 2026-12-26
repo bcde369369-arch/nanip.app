@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.22.0';
+} from './engine.js?v=1.23.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.19.1';
+} from './ai.js?v=5.20.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -195,22 +195,22 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.15.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.6.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.6.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.16.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.7.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.7.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.0.0';
-import { goChoice, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.0.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.4.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.1.0';
+import { goChoice, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.1.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.5.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.8.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.12.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.9.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.13.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.20.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.21.0';
 import {
   chapterBrief,
   chapterLength,
@@ -220,7 +220,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.5.0';
+} from './core/scenarioChapters.js?v=1.6.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -235,7 +235,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.9.0';
+} from './core/storyDna.js?v=1.10.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -260,8 +260,8 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.2.0';
-import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.1.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.3.0';
+import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.2.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,

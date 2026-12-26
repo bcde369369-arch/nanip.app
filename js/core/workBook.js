@@ -114,9 +114,9 @@ export function buildReadPrompt(part, { index, total, known = [] }) {
 규칙:
 1. 이 조각에 실제로 적힌 것만 쓰세요. 적혀 있지 않은 칸은 아예 빼세요. 짐작하거나 지어내지 마세요.
 2. 본문 문장을 그대로 옮기지 말고, 칸마다 자기 말로 구체적인 2~4문장으로 정리하세요. "강하다", "차갑다"로 끝내지 말고 어떤 장면에서 어떻게 드러났는지까지 쓰세요.
-3. 이름은 본문에 적힌 그대로 쓰세요. "노인", "병사들"처럼 이름이 없는 사람은 넣지 마세요.
+3. 이름은 본문에 적힌 그대로 쓰세요. 이름이 없어도 사건을 움직이거나 중요한 말을 하는 사람은 본문에서 부르는 말("노인", "노승")을 이름으로 넣고, title에 어떤 사람인지 쓰세요. 스쳐 가는 사람과 "병사들" 같은 무리는 넣지 마세요.
 4. 같은 사람을 다르게 부르면 하나로 묶고 다른 이름은 aliases에 넣으세요. "소교주", "사형" 같은 직함은 aliases에 넣지 마세요.
-5. people은 12명, factions는 8개, skills는 12개까지. skills에는 이름이 있는 무공, 무기, 마법, 이능력, 영물, 신조나 교리, 특별한 도구를 넣으세요.
+5. 세력과 능력도 이름만 적지 말고, 무엇을 할 수 있는지, 누가 어떤 장면에서 썼는지, 무엇을 치렀는지까지 쓰세요. people은 12명, factions는 8개, skills는 12개까지. skills에는 이름이 있는 무공, 무기, 마법, 이능력, 영물, 신조나 교리, 특별한 도구를 넣으세요.
 6. ${STORY_RULES}
 반드시 아래 JSON 형식으로만 응답하세요:
 {
@@ -129,6 +129,10 @@ export function buildReadPrompt(part, { index, total, known = [] }) {
   };
 }
 
+// People without a name who may still carry a story
+const CALLED = new Set(['노인', '노승', '노파', '소년', '소녀', '스승', '사부', '교주', '문주', '장문인', '황제', '왕', '여왕', '의원', '아버지', '어머니']);
+const CALLED_FACTS = 4; // how much has to be told of them
+
 const NOT_NAMES = new Set(['주인공', '화자', '나', '노인', '소년', '소녀', '남자', '여자', '사내', '병사', '병사들', '아버지', '어머니', '스승', '제자', '사부', '사형', '사제', '장로', '교주', '소교주', '문주', '장문인', '황제', '황자', '황녀', '공작', '기사단장', '단장', '대장', '왕', '여왕', '왕자', '공주', '의원', '점소이', '무사', '괴물', '검', '칼', '도', '창', '활', '내공', '무공', '마법', '이름', '없음']);
 
 /** Keeps what can be used from an answer. A name that is not in the text was made up and is dropped. */
@@ -138,7 +142,8 @@ export function checkRead(answer, text) {
   for (const group of GROUP_IDS) {
     result[group] = (Array.isArray(answer?.[group]) ? answer[group] : []).flatMap(item => {
       const name = line(item?.name).slice(0, 40);
-      if (name.length < 2 || NOT_NAMES.has(name) || !source.includes(compact(name))) return [];
+      const isCalled = group === 'people' && CALLED.has(name) && GROUPS.people.fields.filter(([key]) => { const v = line(item[key]); return v && !EMPTY.test(v); }).length >= CALLED_FACTS;
+      if (name.length < 2 || (NOT_NAMES.has(name) && !isCalled) || !source.includes(compact(name))) return [];
       const facts = {};
       for (const [key] of GROUPS[group].fields) {
         const value = line(item[key]).slice(0, 700);
@@ -364,7 +369,7 @@ export function ownNames(work) {
   for (const group of GROUP_IDS) {
     for (const entry of work[group]) {
       for (const name of [entry.name, ...entry.aliases]) {
-        if (COMMON.has(compact(name)) || NOT_NAMES.has(name) || (compact(name).length < 3 && (group !== 'people' || name !== entry.name))) continue;
+        if (COMMON.has(compact(name)) || NOT_NAMES.has(name) || CALLED.has(name) || (compact(name).length < 3 && (group !== 'people' || name !== entry.name))) continue;
         names.set(name, entry.id);
       }
     }

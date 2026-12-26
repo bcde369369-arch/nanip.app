@@ -1,12 +1,12 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.15.0';
+import { STORY_PATHS } from './storyArc.js?v=1.16.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.0.0';
+import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.1.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
-const STYLE = '짧고 담백한 문장. 대사가 아닌 문장은 ‘~다’로 끝낸다. 꾸미는 말과 비유를 아끼고 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 않는다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
+const STYLE = '짧고 담백한 문장. 대사가 아닌 문장은 현재형 ‘~다’로 끝낸다(‘걸었다’가 아니라 ‘걷는다’). 꾸미는 말과 비유를 아끼고 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 않는다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
 
 const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '믿는 편이다' : trust >= 25 ? '아직 잘 모른다' : '경계한다');
 
@@ -28,7 +28,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
   const { open } = state.story;
   const base = [
     '\n[이야기 진행 규칙 — 반드시 지킬 것]',
-    `주인공은 ${state.playerName}이다. ${world.story.about} 서술에서는 이름 대신 ‘당신’이라고 부른다.`,
+    `주인공은 ${state.playerName}이다. ${world.story.about} 서술에서는 이름 대신 ‘당신’이라고만 부르고 ‘주인공’이라는 말은 쓰지 않는다.`,
     '무대는 하룻밤 사이 하늘이 갈라지고 게이트가 열린 지금의 지구다. 무공, 마법, 이세계 종족이 나타났다. 나라와 도시는 실제 이름을 쓰되 실제로 살아 있는 사람, 실제 회사·학교·종교 단체의 이름은 쓰지 않는다.',
     '수정이는 열한 살 아이다. 어떤 경우에도 성적으로 그리거나 다치게 그리지 않는다. 가족의 정만 그린다.',
     `문체: ${STYLE}`
@@ -72,7 +72,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     fx.event ? `장면 끝에 새 일이 벌어진다. 시스템이 바로 이어서 보여 주므로 ${fx.event.type === 'reunion' ? '수정이를 만나는 순간은 쓰지 말고, 문 앞에 닿는 데서 멈춘다' : '그 일은 쓰지 말고 바로 앞에서 멈춘다'}.` : '',
     place ? `처음 와 보는 곳이다(${place.name}). "place"에 이곳이 어떤 곳인지 두 문장으로 적는다. 다시 왔을 때도 그대로일 것만 적는다. 이 도시와 나라에 어울리는 실제 같은 모습에 달라진 세상의 흔적을 하나 넣는다.` : '',
     fx.event || open.event ? '"people"과 "ideas"는 빈 배열로 둔다.' : [
-      '이 장면에서 이름을 가진 새 사람이 꼭 필요하면 한 명까지 만들고 "people"에 적는다. 이 자리에 이미 이야기할 사람이 있으면 만들지 않는다. 실제 인물의 이름은 쓰지 않는다. 이름은 이 나라 사람답게 짓는다.',
+      '장면에 새 사람이 나와 말하거나 주인공을 상대하면(가게 주인, 직원, 손님) 이름표, 간판, 소개, 남이 부르는 소리로 이름이 드러나게 쓰고 "people"에 한 명 적는다. 그 사람은 다음에 와도 이곳에 있다. 이미 이야기할 사람이 있으면 새로 만들지 않는다. 실제 인물의 이름은 쓰지 않는다. 이름은 이 나라 사람답게 짓는다.',
       '"ideas"에는 이 장면에서 이어서 해 볼 만한 서로 다른 행동을 셋 적는다. 방금 쓴 장면의 물건과 사람을 쓰고, 한 문장 20~60자, ‘~한다.’로 끝낸다. 결과나 숨은 사실을 미리 말하지 마라. "path"는 angel(지키고 돕는다), demon(힘으로 빼앗고 부순다), human(말하고 손잡는다), watcher(숨고 지켜본다) 가운데 하나다.'
     ].join('\n'),
     '수정이를 찾거나, 큰 적을 만나거나, 다른 도시로 옮겨 가는 일은 시스템이 정한다. 위에 적힌 만큼만 움직인다.'

@@ -6,10 +6,10 @@ import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
 import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.2.0';
-import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.15.0';
-import { isOpen } from './openWorld.js?v=1.0.0';
-import { placeToTell } from './openDirective.js?v=1.0.0';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.16.0';
+import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.16.0';
+import { isOpen } from './openWorld.js?v=1.1.0';
+import { placeToTell } from './openDirective.js?v=1.1.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.17.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],
@@ -131,7 +131,7 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
 
   if (isOpen(state)) {
     // There the engine alone moves numbers, people and time
-    return { ...engine, narrative: tidyProse(narrative), newItem: validateItem(raw.newItem, roll), told: validateOpenAdditions(world, state, actionText, choiceMeta, roll, raw) };
+    return { ...engine, narrative: tidyProse(narrative).replace(/주인공(?=(?:은|이|을|의|에게|과|도)[^가-힣])/g, '당신'), newItem: validateItem(raw.newItem, roll), told: validateOpenAdditions(world, state, actionText, choiceMeta, roll, raw) };
   }
   const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId).filter(n => n.isAlive);
   outcome.npcTrustDelta = validateTrust(raw.npcTrustDelta, engine.npcTrustDelta, localNpcs);

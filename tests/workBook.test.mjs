@@ -185,3 +185,13 @@ test('the reason the AI does not answer is told in plain words', () => {
   assert.equal(aiTrouble('x timeout (18000ms)').stop, false);
   assert.equal(aiTrouble('JSON 파싱 실패').text, 'JSON 파싱 실패');
 });
+
+test('somebody without a name is kept only when much is told of them', () => {
+  const text = `${TEXT} 노인은 문간에 앉아 있었다.`;
+  const told = { name: '노인', kind: '조연', look: '두 다리가 없다.', past: '가문을 잃었다.', goal: '복수를 바란다.', deeds: '경전을 만들었다.' };
+  const read = checkRead({ people: [told, { name: '소년', look: '작다.' }] }, text);
+  assert.deepEqual(read.people.map(p => p.name), ['노인']);
+  const work = createWork({ title: 'x', text });
+  addRead(work, read, 0);
+  assert.deepEqual(ownNames(work), []);
+});
