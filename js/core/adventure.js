@@ -7,6 +7,8 @@ import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.4.0';
 import { giftOf } from './soulBinding.js?v=1.1.0';
+import { PEOPLE, TRUTHS } from './earthStory.js?v=1.0.0';
+import { openBook, openEndings, worldNow } from './openWorld.js?v=1.0.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.0.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
@@ -76,23 +78,9 @@ function storylineNumber(plan) {
   return digits.reduce((sum, [digit, base]) => sum * base + digit, 0);
 }
 
-/** The base world telling the adventure of this plan. */
-export function composeAdventure(base, plan) {
-  const hasBottle = plan.v >= 2;
-  const voice = VOICES[plan.kind];
-  const opening = hasBottle ? { ...voice.first, ...(voice.again || { text: `${OTHER_VOICE}\n\n${voice.first.text}` }) } : voice.first;
-  const lastLines = hasBottle ? BOTTLE_LAST_LINES : LAST_LINES;
-  const obstacle = byId(OBSTACLES, plan.obstacle);
-  const outside = byId(OUTSIDES, plan.outside);
-  const daughter = byId(DAUGHTERS, plan.daughter);
-  const friends = plan.friends.map(id => byId(COMPANIONS, id));
-  const foe = byId(ADVERSARIES, plan.foe);
-  const secret = byId(SECRETS, plan.secret);
-
-  const words = { 음성: plan.voice, 능력: plan.ability };
+/** Turns written pieces into scenes. `words` fills in names, `ids` says who is meant by a role. */
+function sceneMaker(words, ids) {
   const fill = text => text.replace(/\{(음성|능력)(?:\|(이다|이|은|을|과))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
-
-  const ids = { voice: `v-${plan.kind}`, foe: `a-${foe.id}`, friends: friends.map(f => `c-${f.id}`) };
   const makeScene = (piece, { loc, npcs, friend }) => {
     const idOf = role => ({ 음성: ids.voice, 적: ids.foe, 동료: friend })[role];
     return {
@@ -107,6 +95,24 @@ export function composeAdventure(base, plan) {
       })
     };
   };
+  return { fill, makeScene };
+}
+
+/** The base world telling the adventure of this plan. */
+export function composeAdventure(base, plan) {
+  const hasBottle = plan.v >= 2;
+  const voice = VOICES[plan.kind];
+  const opening = hasBottle ? { ...voice.first, ...(voice.again || { text: `${OTHER_VOICE}\n\n${voice.first.text}` }) } : voice.first;
+  const lastLines = hasBottle ? BOTTLE_LAST_LINES : LAST_LINES;
+  const obstacle = byId(OBSTACLES, plan.obstacle);
+  const outside = byId(OUTSIDES, plan.outside);
+  const daughter = byId(DAUGHTERS, plan.daughter);
+  const friends = plan.friends.map(id => byId(COMPANIONS, id));
+  const foe = byId(ADVERSARIES, plan.foe);
+  const secret = byId(SECRETS, plan.secret);
+
+  const ids = { voice: `v-${plan.kind}`, foe: `a-${foe.id}`, friends: friends.map(f => `c-${f.id}`) };
+  const { fill, makeScene } = sceneMaker({ 음성: plan.voice, 능력: plan.ability }, ids);
 
   const middle = {
     friend1: () => makeScene(friends[0], { loc: 'road', npcs: [ids.friends[0]], friend: ids.friends[0] }),
@@ -201,6 +207,52 @@ export function composeAdventure(base, plan) {
   };
 }
 
+const OUTSIDE = '재 섞인 바람이 얼굴에 닿는다. 당신은 불탄 운봉사 마당에 서 있다. 해가 뜨는지 지는지 알 수 없는 하늘에, 세로로 가느다란 금이 가 있다.\n\n주머니에서 휴대폰이 켜진다. 밀린 뉴스가 한꺼번에 뜬다. 어젯밤 세계 곳곳에서 하늘이 갈라졌다. 어떤 나라는 문을 닫았고, 어떤 나라에서는 사람이 하늘을 날았다고 한다. 부재중 전화는 스물두 통. 수정이의 이름은 없다.\n\n수정이는 살아 있다. 어디엔가. 이 산이든, 지구 반대편이든.';
+
+/** Chooses what an open game keeps from beginning to end: its seed and the one truth. `offer` is the ability in the bottle. */
+export function planOpen(seed, offer) {
+  const pick = (list, n) => list[Math.floor(seeded(seed, 7100 + n) * list.length)];
+  return { v: 3, seed, kind: offer.kind, ability: offer.name, voice: VOICES[offer.kind].name || offer.name.split(' ').slice(1).join(' '), obstacle: pick(OBSTACLES, 1).id, truth: pick(TRUTHS, 2).id };
+}
+
+/** The world of an open game as far as it never changes. What changes is kept in the save, see openWorld.js. */
+export function composeOpen(base, plan) {
+  const voice = VOICES[plan.kind];
+  const { fill, makeScene } = sceneMaker({ 음성: plan.voice, 능력: plan.ability }, {});
+  const opening = { ...voice.first, ...(voice.again || { text: `${OTHER_VOICE}\n\n${voice.first.text}` }) };
+  const place = { loc: 'tomb', npcs: [] };
+  const person = npc => ({ secret: '', knownFacts: [], locationId: 'offstage', ...npc });
+  return {
+    ...base,
+    scenario: undefined,
+    locations: [{ id: 'tomb', name: '운봉사 지하', danger: 2, priceMultiplier: 1, safeRest: false, neighbors: [], desc: '천 년 된 절 아래 숨겨진 돌방.' }],
+    npcs: [person(base.npcs.find(n => n.id === 'sujeong')), ...PEOPLE.map(({ after, day, night, ...npc }) => person(npc))],
+    factions: [],
+    quests: [],
+    openingText: BOTTLE_LAST_LINES,
+    opening: () => BOTTLE_LAST_LINES,
+    story: {
+      ...base.story,
+      open: true,
+      about: ABOUT_BOTTLE,
+      plan,
+      voiceName: plan.voice,
+      voice: { ...voice.npc, fact: fill(voice.fact) },
+      pieces: { opening: makeScene(opening, place), obstacle: makeScene(byId(OBSTACLES, plan.obstacle), place) },
+      outside: OUTSIDE,
+      finale: {
+        title: '마지막 선택', goal: '이 힘으로 어떻게 살 것인지 정한다', loc: 'home', npcs: ['sujeong'],
+        text: '수정이가 옆에서 잠들어 있다. 창밖의 하늘에는 아직 금이 가 있다.\n\n손바닥의 문양이 희미하게 빛난다. 여기까지 온 길이 거기 다 적혀 있는 것 같다. 이제 어떤 사람으로 살 것인지, 당신이 정해야 한다.',
+        choices: [
+          ['angel', 'ARC', 14, '문이 열린 곳마다 찾아가 막아서는 사람이 된다.'], ['demon', 'PWR', 14, '아무도 딸을 건드리지 못할 만큼 두려운 이름이 된다.'],
+          ['human', 'INF', 13, '수정이의 손을 잡고 집으로 돌아간다.'], ['watcher', 'SNS', 13, '세상의 일에서 물러나 조용한 곳에서 지켜본다.']
+        ].map(([path, stat, dc, text]) => ({ path, stat, dc, text }))
+      },
+      acts: [], endings: openEndings(), extraEndings: [], fates: {}, links: []
+    }
+  };
+}
+
 const composed = new Map();
 
 /** The world a saved adventure is played in, or null when the save belongs to another kind of story. */
@@ -208,14 +260,20 @@ export function adventureWorld(base, state) {
   const plan = state.story?.adventure;
   if (!plan) return null;
   const key = `${base.id}|${JSON.stringify(plan)}`;
-  if (!composed.has(key)) composed.set(key, composeAdventure(base, plan));
-  return composed.get(key);
+  if (!composed.has(key)) composed.set(key, plan.v >= 3 ? composeOpen(base, plan) : composeAdventure(base, plan));
+  return worldNow(composed.get(key), state);
 }
 
 /** A new adventure: which one it is follows from the ability the bottle will wake. */
 export function newAdventure(base, rng = Math.random) {
   const { seed } = createSouls(rng);
   return composeAdventure(base, planAdventure(seed, giftOf(seed)));
+}
+
+/** A new game in the open world. */
+export function newOpenGame(base, rng = Math.random) {
+  const { seed } = createSouls(rng);
+  return composeOpen(base, planOpen(seed, giftOf(seed)));
 }
 
 /** Everybody and every kind of world an adventure can bring, for the collection of endings. */
@@ -225,5 +283,6 @@ export function adventureBook() {
     ...COMPANIONS.map(c => ({ id: `c-${c.id}`, name: c.npc.name, fates: c.fates })),
     ...ADVERSARIES.map(a => ({ id: `a-${a.id}`, name: a.npc.name, fates: a.fates, bound: FOE_SOULS[a.id].bound }))
   ];
-  return { endings: ENDS, cast, cities: OUTSIDES.map(({ id, name, city }) => ({ id, name, city })) };
+  const open = openBook();
+  return { endings: { ...open.endings, ...ENDS }, cast: [...open.cast, ...cast], cities: [...open.cities, ...OUTSIDES.map(({ id, name, city }) => ({ id, name, city }))] };
 }

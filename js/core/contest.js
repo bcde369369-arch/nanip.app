@@ -5,6 +5,7 @@ import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.4.0';
 import { helpAtLast } from './soulBinding.js?v=1.1.0';
 import { spinSymbols } from './fateReels.js?v=1.3.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.0.0';
 import { getScene, isTurningPoint } from './storyArc.js?v=1.14.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
@@ -26,6 +27,7 @@ function findFoe(world, state, meta, actionText) {
   if (!world.story || !state.story?.contests || meta?.tag === 'explore') return null;
   const scene = getScene(world, state.story);
   if (scene.isFinale) return null;
+  if (state.story.open) return meta?.foe ? { npc: world.npcs.find(n => n.id === meta.foe && n.stats), dc: meta.dc } : null;
   const known = id => world.npcs.find(n => n.id === id && n.stats);
   if (meta?.skillId) {
     const against = scene.choices.find(c => c.foe && c.path === meta.path) || (meta.tag === 'fight' && scene.choices.find(c => c.foe && c.isFight));
@@ -45,6 +47,7 @@ function findFoe(world, state, meta, actionText) {
  */
 export function weighAction(world, state, actionText, meta) {
   const inferred = inferStatFromText(actionText || '');
+  if (isOpen(state) && !getScene(world, state.story).isFinale) meta = readAct(state, actionText || '', meta);
   const stat = meta?.stat || inferred.stat;
   const mine = state.stats?.[stat] ?? 10;
   const skillBonus = meta?.skillBonus || 0;
@@ -55,7 +58,7 @@ export function weighAction(world, state, actionText, meta) {
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
     const help = meta?.path && !meta.skillId && world.story && getScene(world, state.story).isFinale ? helpAtLast(state) : null;
-    const bonus = skillBonus + moment + (charge?.by || 0) + (help?.by || 0);
+    const bonus = skillBonus + moment + (charge?.by || 0) + (help?.by || 0) + (helpFrom(state, stat)?.by || 0);
     return { stat, dc, bonus, help, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), contest: null, charge };
   }
 
@@ -70,6 +73,8 @@ export function weighAction(world, state, actionText, meta) {
   const health = state.hp / (state.maxHp || 100);
   const known = Math.max(-MOST_KNOWN, Math.min(MOST_KNOWN, (state.story.marks || []).filter(m => m.npc === foe.npc.id).reduce((sum, m) => sum + m.by, 0)));
   add(known > 0 ? '약점' : '경계', known);
+  const friend = helpFrom(state, stat);
+  if (friend) add(friend.label, friend.by);
   add('부상', health < 0.25 ? -2 : health < 0.5 ? -1 : 0);
   add('두 번째 시도', state.story.tries > 0 ? 1 : 0);
 

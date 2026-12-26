@@ -4,6 +4,8 @@ import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
 import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.4.0';
 import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
+import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.0.0';
+import { openDirective } from './openDirective.js?v=1.0.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
@@ -45,6 +47,7 @@ const learnsSkills = state => Boolean(state.story.learnsSkills && Array.isArray(
 
 /** The scene the player is in now. After the last act this is the finale. */
 export function getScene(world, storyState) {
+  if (storyState.open) return openScene(world, storyState);
   const scenes = allScenes(world.story);
   return scenes[storyState.scene]
     || { ...world.story.finale, act: world.story.finale, actIndex: world.story.acts.length, isFinale: true };
@@ -52,15 +55,16 @@ export function getScene(world, storyState) {
 
 export function getStoryStatus(world, state) {
   const scene = getScene(world, state.story);
+  const { open } = state.story;
   return {
-    actLabel: `${scene.actIndex + 1}막 · ${scene.act.title}`,
+    actLabel: open ? `${scene.act.title}${scene.isFinale ? '' : ` · ${openStatus(state).place}`}` : `${scene.actIndex + 1}막 · ${scene.act.title}`,
     sceneTitle: scene.title,
     goal: scene.act.goal,
     stability: state.story.stability,
     bond: state.story.bond,
     paths: Object.entries(STORY_PATHS).map(([id, p]) => ({ id, label: p.label, points: state.story.paths[id], awakened: state.story.awakened.includes(id) })),
     marks: state.story.marks || [],
-    remembers: supportingCast(world).filter(npc => state.story.fates?.[npc.id]).map(npc => npc.name)
+    remembers: open ? [] : supportingCast(world).filter(npc => state.story.fates?.[npc.id]).map(npc => npc.name)
   };
 }
 
@@ -80,11 +84,13 @@ function hasMetBond(world, storyState) {
 }
 
 function finaleChoices(world, storyState) {
+  if (storyState.open) return world.story.finale.choices; // Whoever walked freely may end freely
   return world.story.finale.choices.filter(c => !['angel', 'demon'].includes(c.path) || storyState.awakened.includes(c.path));
 }
 
 export function buildStoryChoices(world, state) {
   const scene = getScene(world, state.story);
+  if (state.story.open && !scene.isFinale) return scene.choices;
   const statName = key => STAT_DEFS.find(s => s.key === key).name;
   const list = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
   const wordsOf = c => state.story.told?.choices?.[c.path] || c.text; // The AI's wording for this game, when there is one
@@ -127,6 +133,7 @@ function pickEndingKey(world, storyState, path, success) {
 }
 
 function defaultEndingKey(world, storyState, path, success) {
+  if (storyState.open) return openEndingKey(path, success);
   if (path === 'angel') return success ? 'gatekeeper' : 'fallen';
   if (path === 'demon') return success ? 'abyssFather' : 'contract';
   if (path === 'watcher') return success ? 'window' : 'darkRoom';
@@ -152,6 +159,7 @@ export function getStoryEpilogue(world, state) {
   const { ending: key, fates, stability } = state.story || {};
   const ending = world.story && key ? allEndings(world)[key] : null;
   if (!ending) return null;
+  if (state.story.open) return openEpilogue(state, cityState, world.story.soulEndings?.[soulEnding(state)] || '');
   const cast = supportingCast(world).map(npc => {
     const { to, scene, choice } = fates[npc.id] || { to: 'middle' };
     // A servant's life goes on in the book, whatever was decided before
@@ -183,6 +191,7 @@ function formatEpilogue({ cast, city, links, souls }) {
 /** Works out what this turn means for the story without changing anything. */
 export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
   const scene = getScene(world, state.story);
+  if (state.story.open && !scene.isFinale) return judgeOpen(world, state, actionText, choiceMeta, roll);
   const success = !roll || roll.outcome === 'success' || roll.outcome === 'crit_success';
   if (choiceMeta?.tag === 'explore') return { kind: 'explore', scene, success };
 
@@ -204,6 +213,7 @@ export function judgeStoryTurn(world, state, actionText, choiceMeta, roll) {
 /** What happened, in the author's words. Used when no AI narrative is available. */
 export function describeStoryTurn(verdict, actionText) {
   if (verdict.kind === 'final') return verdict.ending.text;
+  if (verdict.kind === 'open') return verdict.tell;
   if (verdict.kind === 'explore') {
     return verdict.success
       ? '어둠 속을 더듬어 아직 쓸 만한 것을 찾아냈다. 누군가 급히 떠나며 남긴 온기가 남아 있다.'
@@ -217,12 +227,14 @@ export function describeStoryTurn(verdict, actionText) {
 }
 
 export function formatScene(scene) {
+  if (scene.city || scene.act === scene) return `── ${scene.title} ──\n\n${scene.text}`; // In the open world a scene is a place or an event
   return `── ${scene.actIndex + 1}막 · ${scene.act.title}${scene.isFinale ? '' : ` : ${scene.title}`} ──\n\n${scene.text}`;
 }
 
 /** The last scene of every act is a great moment: there the symbols turn after the die. Only in adventures with the bottle. */
 export function isTurningPoint(world, state, choiceMeta) {
   if (state.story?.souls?.v !== 2 || choiceMeta?.tag === 'explore') return false;
+  if (state.story.open) return ['piece', 'guard', 'boss'].includes(state.story.open.event?.type) && !getScene(world, state.story).isFinale;
   const scene = getScene(world, state.story);
   return !scene.isFinale && getScene(world, { ...state.story, scene: state.story.scene + 1 }).actIndex !== scene.actIndex;
 }
@@ -242,6 +254,7 @@ function enterScene(state, scene, world) {
 
 /** Puts a new campaign, or a turn taken while elsewhere, into the current scene's place. */
 export function placeInScene(state, world) {
+  if (state.story.open) return; // There people go where they like
   enterScene(state, getScene(world, state.story), world);
 }
 
@@ -271,6 +284,7 @@ export function sceneToWrite(world, state, verdict) {
 
 /** Applies a verdict to the (already cloned) state. Returns badges, the next scene's text and any ending. `told` is the AI's wording from sceneToWrite. */
 export function applyStoryTurn(state, world, verdict, told = null) {
+  if (verdict.kind === 'open') return applyOpen(state, world, verdict, told, STORY_PATHS);
   const story = state.story;
   const deltas = [];
   const change = (key, label, amount) => {
@@ -406,6 +420,7 @@ function comingSceneLines(world, { scene, isNew, choices }) {
 /** Tells the AI which scene to write and where to stop. */
 export function buildStoryDirective(world, state, actionText, choiceMeta, roll) {
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
+  if (state.story.open) return openDirective(world, state, verdict, choiceMeta);
   const status = getStoryStatus(world, state);
   const lines = [
     '\n[📖 이야기 진행 규칙 — 반드시 지킬 것]',

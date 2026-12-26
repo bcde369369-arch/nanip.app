@@ -21,6 +21,7 @@ const choiceOf = (world, state, meta) => getScene(world, state.story).choices.fi
 export function duelHabit(world, state, meta) {
   if (!world.story || !state.story?.contests || !meta?.path || meta.skillId || meta.tag === 'explore') return null;
   if (state.story.charge?.sure || getScene(world, state.story).isFinale) return null; // A finishing move ends it at once
+  if (state.story.open) return meta.duel || null;
   const choice = choiceOf(world, state, meta);
   return choice?.duel && choice.foe && world.npcs.find(n => n.id === choice.foe)?.stats ? choice.duel : null;
 }
@@ -28,7 +29,7 @@ export function duelHabit(world, state, meta) {
 export function startDuel(world, state, actionText, meta) {
   const habit = duelHabit(world, state, meta);
   const next = structuredClone(state);
-  const foe = world.npcs.find(n => n.id === choiceOf(world, state, meta).foe);
+  const foe = world.npcs.find(n => n.id === (meta.foe || choiceOf(world, state, meta).foe));
   next.story.duel = { actionText, meta: { ...meta }, habit, foe: foe.name, rounds: [] };
   return next;
 }

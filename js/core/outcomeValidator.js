@@ -7,6 +7,8 @@ import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
 import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.2.0';
 import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.14.0';
+import { isOpen } from './openWorld.js?v=1.0.0';
+import { placeToTell } from './openDirective.js?v=1.0.0';
 import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.15.0';
 
 export const AI_OUTCOME_LIMITS = {
@@ -88,6 +90,28 @@ function validateTold(world, state, actionText, choiceMeta, roll, raw) {
   return { scene, choices, skeleton: coming.isNew ? coming.scene.text : '', soFar: `${verdict.scene.text} ${state.story.told?.scene || ''} ${actionText} ${describeStoryTurn(verdict, actionText)}` };
 }
 
+const PATH_IDS = new Set(['angel', 'demon', 'human', 'watcher']);
+const NAME = /^[가-힣A-Za-z· ]{2,14}$/;
+const oneLine = value => cleanText(value).replace(/\s+/g, ' ');
+
+/** What the AI may add to the open world: how a new place looks, one new person, and things to try. Nothing with a number. */
+function validateOpenAdditions(world, state, actionText, choiceMeta, roll, raw) {
+  const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
+  if (verdict.kind !== 'open') return { place: '', people: [], ideas: [] };
+  const place = tidyProse(stripGameNotes(oneLine(raw.place)));
+  const isBusy = Boolean(verdict.fx.event || (state.story.open.event && !verdict.fx.eventEnd));
+  const taken = new Set([...world.npcs, ...state.npcs].map(n => n.name));
+  const people = (isBusy || !Array.isArray(raw.people) ? [] : raw.people).slice(0, 1).map(p => ({ name: oneLine(p?.name), role: oneLine(p?.role), voice: oneLine(p?.voice), goal: oneLine(p?.goal) }))
+    .filter(p => NAME.test(p.name) && !taken.has(p.name) && !/수정|대성/.test(p.name) && within(p.role, [2, 40]) && within(p.voice, [2, 60]) && within(p.goal, [2, 80]) && raw.narrative.includes(p.name));
+  const ideas = [];
+  for (const idea of isBusy || !Array.isArray(raw.ideas) ? [] : raw.ideas.slice(0, 5)) {
+    const text = oneLine(idea?.text);
+    if (within(text, TOLD_CHOICE) && !/DC|D20|주사위|결말/i.test(text) && !ideas.some(i => i.text === text)) ideas.push({ text, path: PATH_IDS.has(idea.path) ? idea.path : null });
+    if (ideas.length === 3) break;
+  }
+  return { place: placeToTell(state, verdict) && within(place, [15, 300]) ? place : '', people, ideas };
+}
+
 /** Returns an outcome safe to commit, or null when the AI gave no usable narrative. */
 export function validateAIOutcome(world, state, actionText, choiceMeta, roll, raw) {
   const text = cleanText(raw?.narrative);
@@ -105,6 +129,10 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
   // A skill always costs what its button shows
   if (choiceMeta?.mpCost) outcome.mpDelta = -choiceMeta.mpCost;
 
+  if (isOpen(state)) {
+    // There the engine alone moves numbers, people and time
+    return { ...engine, narrative: tidyProse(narrative), newItem: validateItem(raw.newItem, roll), told: validateOpenAdditions(world, state, actionText, choiceMeta, roll, raw) };
+  }
   const localNpcs = getNpcsAtLocation(state.npcs || [], state.locationId).filter(n => n.isAlive);
   outcome.npcTrustDelta = validateTrust(raw.npcTrustDelta, engine.npcTrustDelta, localNpcs);
   outcome.newItem = validateItem(raw.newItem, roll);

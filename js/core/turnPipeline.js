@@ -33,6 +33,7 @@ import {
   updateFactionReputation,
   resolveTacticalCombat
 } from './questBrain.js?v=2.8.0';
+import { beginOpen, isOpen } from './openWorld.js?v=1.0.0';
 import {
   createStoryState,
   placeInScene,
@@ -125,6 +126,7 @@ export function openStoryScene(state, world, sceneIndex) {
       meetSoul(state, scene);
     }
   }
+  if (world.story.open) beginOpen(state, world);
   // The angel and demon choices of the finale are normally earned on the way
   if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
   placeInScene(state, world);
@@ -192,6 +194,7 @@ export function buildDynamicChoices(world, state, locations) {
 }
 
 export function generateOfflineOutcome(world, state, actionText, choiceMeta, roll) {
+  if (isOpen(state)) return openOutcome(world, state, actionText, choiceMeta, roll);
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = getNpcsAtLocation(state.npcs, state.locationId);
@@ -305,6 +308,20 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
   };
 }
 
+/** What a turn of the open world costs and brings. Money, trust and everything else follow from the verdict itself. */
+function openOutcome(world, state, actionText, choiceMeta, roll) {
+  const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
+  const isDangerous = verdict.kind === 'open' && (['event', 'fight', 'gate'].includes(verdict.act.type) || Boolean(choiceMeta?.skillId));
+  const lost = roll && !roll.outcome.includes('success');
+  return {
+    narrative: describeStoryTurn(verdict, actionText),
+    hpDelta: !lost || roll.charge?.sure ? 0 : isDangerous ? (roll.outcome === 'crit_fail' ? -20 : roll.contest && marginOf(roll) === 'narrow' ? -6 : -12) : roll.outcome === 'crit_fail' ? -8 : 0,
+    mpDelta: choiceMeta?.mpCost ? -choiceMeta.mpCost : 0,
+    xpGain: !roll ? 5 : roll.outcome === 'crit_success' ? 55 : lost ? 15 : 35,
+    goldDelta: 0, divergenceDelta: 0, npcTrustDelta: [], newItem: '', omen: '', choices: [], isEnding: false, endingTitle: ''
+  };
+}
+
 const NUMERIC_OUTCOME_FIELDS = ['hpDelta', 'mpDelta', 'goldDelta', 'xpGain', 'divergenceDelta'];
 
 // Last line of defence: a string or NaN must never reach the save ("30" + 120 gold became 12030)
@@ -399,7 +416,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
 
   // Faction reputation & Dynamic Quest tracking
   const isSuccess = roll ? (roll.outcome === 'success' || roll.outcome === 'crit_success') : true;
-  const localNpcsNow = getNpcsAtLocation(next.npcs || [], next.locationId);
+  const localNpcsNow = isOpen(next) ? [] : getNpcsAtLocation(next.npcs || [], next.locationId); // There the verdict moves the factions
   const facChanges = updateFactionReputation(next, localNpcsNow, isSuccess);
   for (const fc of facChanges) {
     deltas.push({ label: `${fc.name} 평판 ${fc.delta > 0 ? '+' : ''}${fc.delta}`, kind: fc.delta > 0 ? 'pos' : 'neg' });

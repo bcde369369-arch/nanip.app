@@ -1,0 +1,939 @@
+// Open World: after the bottle the whole earth is the stage and anything may be tried.
+// The engine decides where everybody is, what an act brings and how time passes. The AI only tells it.
+// Every function that changes a state changes the one it is given; the caller hands over a copy.
+import { clamp, inferStatFromText } from './gameBrain.js';
+import { seeded } from './soulEngine.js?v=1.4.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
+import { CITIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
+import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
+import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL } from './earthLife.js?v=1.0.0';
+
+export const DAUGHTER = 'sujeong';
+export const MAX_HEAT = 5;
+const START_HOUR = 22; // The night of the fire
+const PLAN_EVERY = 36; // Hours between two steps of the hidden plan
+const MAX_COMPANIONS = 3;
+const MAX_TRIES = 2;
+const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언제든 이야기를 맺을 수 있다';
+const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
+export const BASE_COST = 100;
+const INN_COST = 3;
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0 };
+
+const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
+const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
+export function withParticle(word, particle) {
+  const endsInL = (word.charCodeAt(word.length - 1) - 0xAC00) % 28 === 8;
+  return word + PARTICLES[particle][hasFinal(word) && !(particle === '으로' && endsInL) ? 0 : 1];
+}
+/** "{n:이}" becomes the name with the right particle. */
+const fill = (text, words) => text.replace(/\{(\w)(?::(이|은|을|과|도|으로))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
+
+const openOf = state => state.story?.open || null;
+export const isOpen = state => Boolean(openOf(state));
+export const truthOf = open => TRUTHS.find(t => t.id === open.truth);
+const pick = (list, number) => list[Math.floor(number * list.length)];
+const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
+/** A fixed number from 0 to 1 for a thing of this game. */
+const chance = (open, name) => seeded(open.seed, codeOf(name));
+
+// ----- Time -----
+
+export function clockOf(hours) {
+  const total = START_HOUR + hours;
+  const hour = total % 24;
+  return { day: Math.floor(total / 24) + 1, hour, phaseIndex: hour < 6 ? 0 : hour < 17 ? 1 : hour < 20 ? 2 : 3 };
+}
+const isNight = hours => [0, 3].includes(clockOf(hours).phaseIndex);
+
+// ----- Places -----
+
+export function situationOf(open, code) {
+  if (code === 'KR') return { id: 'guarded', ...SITUATIONS.guarded };
+  const ids = Object.keys(SITUATIONS);
+  const id = pick(ids, chance(open, `situation-${code}`));
+  return { id, ...SITUATIONS[id] };
+}
+
+const HAND_CITIES = new Map(SPOTS.map(s => [cityNamed(s.city).id, s.city]));
+const nestCity = open => cityNamed(truthOf(open).nest[0]);
+const nestSpot = open => {
+  const { nest: [, name, desc], faction } = truthOf(open);
+  return { id: 'nest', city: nestCity(open).id, name, desc, danger: 4, faction, isNest: true };
+};
+
+/** The factions with a house in a city nobody wrote by hand. */
+function housesIn(open, cityId) {
+  const mine = truthOf(open).faction;
+  const first = chance(open, `house1-${cityId}`) < 0.5 ? mine : pick(FACTION_IDS, chance(open, `house2-${cityId}`));
+  const second = pick(FACTION_IDS, chance(open, `house3-${cityId}`));
+  return second !== first && chance(open, `house4-${cityId}`) < 0.5 ? [first, second] : [first];
+}
+
+function writtenSpot(open, spot) { return { ...spot, city: cityNamed(spot.city).id }; }
+
+function ordinarySpots(open, city) {
+  const situation = situationOf(open, city.country);
+  const spots = [
+    { id: `${city.id}:center`, city: city.id, name: `${city.name} 중심가`, danger: Math.min(2, situation.danger), shop: true, desc: `${city.name}의 한복판. ${situation.text}` },
+    { id: `${city.id}:inn`, city: city.id, name: `${city.name}의 여관`, danger: 0, safe: true, desc: '간판이 반쯤 꺼진 오래된 여관. 이름을 묻지 않고 열쇠를 준다. 창문에 십자로 테이프가 붙어 있다.' },
+    ...housesIn(open, city.id).map(f => ({ id: `${city.id}:${f}`, city: city.id, name: FACTIONS[f].place, faction: f, danger: 1, desc: FACTIONS[f].about }))
+  ];
+  if (chance(open, `gate-${city.id}`) < 0.3 + situation.danger * 0.15) spots.push({ id: `${city.id}:gate`, city: city.id, name: `${city.name}의 게이트`, gate: true, danger: 3, desc: '하늘과 땅 사이가 세로로 벌어져 있다. 틈에서 계절이 다른 바람이 분다.' });
+  return spots;
+}
+
+/** Every place known in a city, those the story made on the way included. */
+export function spotsIn(open, cityId) {
+  const spots = HAND_CITIES.has(cityId) ? SPOTS.filter(s => s.city === HAND_CITIES.get(cityId)).map(s => writtenSpot(open, s)) : ordinarySpots(open, getCity(cityId));
+  const made = open.made.filter(s => s.city === cityId);
+  const nest = open.clues.includes(4) && nestCity(open).id === cityId ? [nestSpot(open)] : [];
+  const told = spot => (open.descs[spot.id] ? { ...spot, desc: open.descs[spot.id] } : spot);
+  return [...spots, ...made, ...nest].map(told);
+}
+
+export function spotOf(open, id) {
+  if (id === 'nest') return nestSpot(open);
+  const hand = SPOTS.find(s => s.id === id);
+  const cityId = hand ? cityNamed(hand.city).id : id.split(':')[0];
+  return spotsIn(open, cityId).find(s => s.id === id) || spotsIn(open, cityId)[0];
+}
+export const cityOf = open => getCity(spotOf(open, open.spot).city);
+
+// ----- People -----
+
+const STAT_KEYS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];
+function statsFor(open, id, high) {
+  const stats = Object.fromEntries(STAT_KEYS.map(key => [key, 8 + Math.floor(chance(open, `${id}-${key}`) * 6)]));
+  if (high) stats[high] = 14 + Math.floor(chance(open, `${id}-high`) * 4);
+  return stats;
+}
+
+/** The one person who belongs to a place nobody wrote by hand. */
+function residentOf(open, spot) {
+  if (!spot.id.includes(':') || spot.made || spot.gate) return null;
+  const { country } = getCity(spot.city);
+  const names = NAMES[country] || NAMES[getCountry(country).part];
+  const id = `p-${spot.id}`;
+  const stranger = pick(STRANGERS, chance(open, `${id}-role`));
+  return {
+    id, name: pick(names, chance(open, `${id}-name`)), at: spot.id, trust: 20 + clamp(open.fame * 4, -15, 25),
+    ...(spot.faction ? { role: MEMBERS[spot.faction], faction: FACTIONS[spot.faction].name, voice: '공손하지만 빈틈이 없다', goal: `${FACTIONS[spot.faction].name}의 일을 밖에 알리지 않는다`, stats: statsFor(open, id, 'SNS') }
+      : { role: stranger.role, faction: `${getCountry(country).name} 사람`, voice: stranger.voice, goal: stranger.goal, stats: statsFor(open, id, stranger.high) })
+  };
+}
+
+const newPerson = person => ({ secret: '', knownFacts: [], isAlive: true, ...person });
+
+/** Where somebody is at this hour. */
+function whereIs(open, npc) {
+  if (npc.id === DAUGHTER) return open.found ? open.spot : 'offstage';
+  if (open.companions.includes(npc.id)) return open.spot;
+  if (npc.at) return npc.at;
+  const written = PEOPLE.find(p => p.id === npc.id);
+  return written ? (isNight(open.hours) ? written.night : written.day) : 'offstage';
+}
+
+const personOf = (state, id) => state.npcs.find(n => n.id === id);
+const hereIn = state => state.npcs.filter(n => n.isAlive && n.locationId === openOf(state).spot);
+/** People the player has met who would come when called. */
+export const alliesOf = state => state.npcs.filter(n => n.isAlive && n.id !== DAUGHTER && n.trust >= TRUST.ally && openOf(state).met.includes(n.id));
+
+// ----- Clues -----
+
+/** Every place and person that can still give a clue, near ones first: [{ spot }, { who, spot }]. */
+export function sourcesOf(state, index) {
+  const open = openOf(state);
+  const { clues, faction } = truthOf(open);
+  const clue = clues[index];
+  const here = cityOf(open);
+  const fresh = id => !open.used.includes(id);
+  const spots = clue.spots.flatMap(id => {
+    if (id !== `f:${faction}`) return [id];
+    const near = spotsIn(open, here.id).filter(s => s.faction === faction && !s.isNest && isFarEnough(index, here.id)).map(s => s.id);
+    const korean = SPOTS.filter(s => s.faction === faction && index < 4).map(s => s.id);
+    const abroad = [...CITIES].sort((a, b) => distanceKm(here, a) - distanceKm(here, b))
+      .filter(c => !HAND_CITIES.has(c.id) && c.id !== here.id && isFarEnough(index, c.id)).find(c => housesIn(open, c.id).includes(faction) && fresh(`${c.id}:${faction}`));
+    return [...near, ...korean, ...(abroad ? [`${abroad.id}:${faction}`] : [])];
+  });
+  const people = clue.who.map(id => personOf(state, id)).filter(n => n?.isAlive).map(n => ({ who: n.id, spot: whereIs(open, n) }));
+  const far = source => { const city = getCity(spotOf(open, source.spot).city); return distanceKm(here, city) + (source.spot === open.spot ? -1 : 0); };
+  return [...[...new Set(spots)].filter(fresh).map(spot => ({ spot })), ...people.filter(p => fresh(p.who))].sort((a, b) => far(a) - far(b));
+}
+
+const KNOWN_BEFORE = [0, 0, 0, 2, 3]; // How much has to be known before somebody can make sense of a clue
+/** No house in Korea knows the last place. */
+const isFarEnough = (index, cityId) => index < 4 || getCity(cityId).country !== 'KR';
+
+/** Clues that can be found right here: [{ index, who }], who missing when the place itself tells. */
+function cluesHere(state) {
+  const open = openOf(state);
+  if (open.found) return [];
+  const { faction, clues } = truthOf(open);
+  const spot = spotOf(open, open.spot);
+  const fresh = id => !open.used.includes(id);
+  const list = [];
+  const left = clues.map((clue, index) => ({ clue, index })).filter(({ index }) => !open.clues.includes(index) && open.clues.length >= KNOWN_BEFORE[index]);
+  const isPlace = ({ clue, index }) => clue.spots.includes(spot.id) || (clue.spots.includes(`f:${faction}`) && spot.faction === faction && !spot.isNest && isFarEnough(index, spot.city));
+  const place = fresh(spot.id) && left.find(isPlace);
+  if (place) list.push({ index: place.index });
+  for (const npc of hereIn(state)) {
+    const told = fresh(npc.id) && left.find(({ clue }) => clue.who.includes(npc.id));
+    if (told) list.push({ index: told.index, who: npc.id });
+  }
+  return list;
+}
+
+const nextClue = open => truthOf(open).clues.findIndex((_, i) => !open.clues.includes(i));
+
+/** What the player is after now, and the nearest place where it may be found. */
+export function leadOf(state) {
+  const open = openOf(state);
+  if (open.settled) return { text: LEAD_DONE, spot: null };
+  if (open.piece !== null) return { text: '산 채로 이곳을 나가 수정이를 찾는다', spot: null };
+  if (open.clues.includes(4)) return { text: `${nestCity(open).name}의 ${withParticle(nestSpot(open).name, '으로')} 가서 수정이를 만난다`, spot: 'nest' };
+  const index = nextClue(open);
+  const source = sourcesOf(state, index)[0] || null;
+  return { text: truthOf(open).clues[index].lead, spot: source?.spot || null, index };
+}
+
+// ----- Travel -----
+
+/** What a trip costs now: { km, hours, cost, by, short, closed }. */
+export function tripTo(state, cityId) {
+  const open = openOf(state);
+  const from = cityOf(open);
+  const to = getCity(cityId);
+  const trip = journey(from, to);
+  const situation = situationOf(open, to.country);
+  const abroad = from.country !== to.country;
+  const closed = abroad && situation.id === 'closed';
+  const hours = abroad && situation.id === 'fallen' ? Math.round(trip.hours * 1.5) : trip.hours;
+  const cost = closed ? trip.cost * 2 : trip.cost;
+  return { ...trip, hours, cost, closed, short: state.gold < cost, situation };
+}
+
+// ----- Reading what the player wants -----
+
+const SAYS = {
+  refuse: /(성관계|섹스|야한|벗기|벗긴다|애무|키스|강간|추행)/,
+  rest: /(잔다|잠을 |잠든|쉰다|쉬자|휴식|눈을 붙|묵는다|묵고)/,
+  part: /(헤어진|헤어지|두고 간다|돌려보낸|따로 가)/,
+  join: /(같이 가|함께 가|같이 다니|동료가|동료로|따라와|합류|힘을 합치)/,
+  kill: /(죽인|죽여|살해|목숨을 끊|목을 벤)/,
+  fight: /(공격|때린|때려|벤다|찌른|찔러|싸운|싸워|쓰러뜨|주먹|덤빈|쏜다|제압|베어|겨룬|겨루)/,
+  steal: /(훔친|훔쳐|훔치|빼앗|털어|턴다|소매치기|슬쩍)/,
+  work: /(일자리|일을 구|일을 한다|돈을 벌|돈을 번|알바|품을 판)/,
+  wait: /(기다린다|시간을 보낸|때를 기다)/,
+  base: /(본거지|거점|아지트)/,
+  band: /(세력을|모임을|조직을|단체를|문파를).{0,12}(만든|만들|세운|세우|꾸린|이룬)/,
+  gate: /게이트.{0,10}(들어|안쪽|안을|넘어|건너)/,
+  search: /(찾는|찾아|찾기|살핀|살펴|살피|뒤진|뒤져|조사|단서|흔적|엿듣|엿본|캐낸|캐묻|알아낸|추적)/,
+  press: /(설득|협박|위협|속인|속여|부탁|캐묻|추궁|털어놓|따진|따져|사정한)/,
+  talk: /(묻는|물어|말을 건|말한다|말을 한|대화|이야기를 나|이야기한|인사|“|"|전화)/
+};
+const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰래|부순|부수|훔|도망|달아|던진|막아|버틴|헤엄|타고 넘|마법|이능|내공|열어젖|폭파|불을 지)/;
+const LOCAL_GO = /(?:^|[\s,.])([가-힣A-Za-z0-9·' ]{2,24}?)(?:으로|로|에)\s*(?:간다|가자|가서|가 본다|가본다|향한다|들어간다|들른다|걸어간다|달려간다|찾아간다|올라간다|내려간다|이동한다)/;
+const NOT_PLACES = /^(나|너|안|밖|위|아래|뒤|앞|옆|집|거기|여기|저기|그곳|이곳|어디|그쪽|저쪽|다시|바로|곧바|스스|따|서|홀|새|그대|억지|몰래|천천히|혼자|함께)$/;
+
+function placeWanted(state, text) {
+  const open = openOf(state);
+  const here = cityOf(open);
+  // A place of this city, by its name or the last word of it
+  const going = /(간다|가자|가서|가 본다|향한|들어간|들른|걸어간|달려간|찾아간|올라간|내려간|이동)/.test(text);
+  if (!going) return null;
+  const local = spotsIn(open, here.id).filter(s => s.id !== open.spot);
+  const found = local.find(s => text.includes(s.name)) || local.find(s => { const last = s.name.split(' ').at(-1); return last.length > 1 && new RegExp(`${last}(으로|로|에)`).test(text); });
+  if (found) return { type: 'go', spot: found.id };
+  const known = SPOTS.find(s => s.id !== open.spot && text.includes(s.name));
+  if (known) return { type: 'travel', city: cityNamed(known.city).id, spot: known.id };
+  const far = findDestination(text);
+  if (far && far.city.id !== here.id && !(far.country && far.country.code === here.country)) return { type: 'travel', city: far.city.id };
+  const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가)\s+/, '');
+  if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || named === spotOf(open, open.spot).name) return null;
+  return { type: 'go', name: named.slice(0, 20) };
+}
+
+const namedIn = (state, text) => hereIn(state).find(n => text.includes(n.name) || (n.name.length > 2 && text.includes(n.name.slice(1)))) || null;
+
+/** The act a sentence asks for. Never changes anything. */
+function actOf(state, text) {
+  const open = openOf(state);
+  if (SAYS.refuse.test(text) && (/(수정|아이|소녀|소년|딸|어린|학생)/.test(text) || open.found)) return { type: 'refuse' };
+  if ((SAYS.kill.test(text) || SAYS.fight.test(text)) && /(수정|아이를|소녀를|소년을|딸을)/.test(text) && !/(지키|구하|위해|괴롭힌)/.test(text)) return { type: 'refuse' };
+  if (open.event) return { type: 'event' };
+  const who = namedIn(state, text)?.id;
+  const place = placeWanted(state, text);
+  if (place && !SAYS.join.test(text)) return place;
+  if (who && SAYS.part.test(text) && open.companions.includes(who)) return { type: 'part', who };
+  if (who && SAYS.join.test(text)) return { type: 'join', who };
+  if (SAYS.kill.test(text) && who) return { type: 'fight', who, kill: true };
+  if (SAYS.fight.test(text) && who) return { type: 'fight', who };
+  if (SAYS.steal.test(text)) return { type: 'steal', who };
+  if (SAYS.band.test(text)) return { type: 'band', name: /[‘'“"]([^’'”"]{2,16})[’'”"]/.exec(text)?.[1] };
+  if (SAYS.base.test(text)) return { type: 'base' };
+  if (SAYS.rest.test(text)) return { type: 'rest' };
+  if (SAYS.work.test(text)) return { type: 'work' };
+  if (spotOf(open, open.spot).gate && SAYS.gate.test(text)) return { type: 'gate' };
+  if (who && (SAYS.press.test(text) || SAYS.search.test(text))) return { type: 'talk', who, press: true };
+  if (SAYS.search.test(text)) return { type: 'search' };
+  if (who && SAYS.talk.test(text)) return { type: 'talk', who };
+  if (SAYS.wait.test(text)) return { type: 'wait' };
+  return { type: 'free', who, risky: RISKY.test(text) || Boolean(SAYS.press.test(text)) || inferStatFromText(text).tag !== 'custom' };
+}
+
+const FREE_PATHS = [['watcher', /지켜본|지켜보|기다린|외면|모른 척|숨|물러|몰래/], ['angel', /구한|구해|지킨|지켜|보호|치료|살린|막아선|나누/], ['demon', /부순|부수|죽|위협|협박|빼앗|훔|때리|때린|힘으로|불을 지/], ['human', /설득|대화|말|묻|부탁|사과|찾|함께|같이/]];
+const pathIn = text => FREE_PATHS.find(([, words]) => words.test(text))?.[0] || null;
+
+const ALWAYS_ROLLS = new Set(['event', 'fight', 'steal', 'search', 'gate', 'case']);
+
+/**
+ * An act made ready to be weighed: { tag: 'open', act, roll, stat, dc, path, foe, duel }. `roll` is false for everyday things.
+ * Buttons already bring all of it; words typed by the player and skills are read here.
+ */
+export function readAct(state, text, meta = null) {
+  if (meta?.act) return meta;
+  const open = openOf(state);
+  const inferred = inferStatFromText(text);
+  const { event } = open;
+  if (meta?.skillId) {
+    const act = event ? { type: 'event' } : cluesHere(state).some(c => !c.who) ? { type: 'search' } : { type: 'free', risky: true };
+    return { ...meta, tag: 'open', act, roll: true, foe: event?.foe?.id || null, duel: null };
+  }
+  const act = actOf(state, text);
+  const spot = spotOf(open, open.spot);
+  const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
+  const npc = act.who && personOf(state, act.who);
+  if (act.type === 'talk' && !act.press && clue) act.press = /(수정|딸|불|그날|아이|교단|본부|노바렌|청산회|시장|악마|계약|문지기|어디|누구)/.test(text);
+  const trip = act.type === 'travel' && tripTo(state, act.city);
+  if (trip?.short) act.sneak = true;
+  const roll = ALWAYS_ROLLS.has(act.type) || Boolean(act.sneak || act.press || act.risky) || (act.type === 'join' && !joinsGladly(state, npc));
+  const stat = act.sneak || act.type === 'steal' ? 'AGI' : act.type === 'fight' ? (inferred.tag === 'fight' ? 'PWR' : inferred.stat) : ['join', 'talk'].includes(act.type) ? 'INF' : act.type === 'search' ? 'SNS' : act.type === 'gate' ? 'VIT' : inferred.stat;
+  return { tag: 'open', act, roll, stat, dc: act.type === 'event' ? 13 : 11 + Math.min(3, spot.danger), path: pathIn(text), foe: event?.foe?.id || (roll && act.who) || null, duel: null };
+}
+
+const joinsGladly = (state, npc) => Boolean(npc) && npc.trust >= TRUST.joins + 10;
+
+// ----- What an act brings -----
+
+const REVEALING = new Set(['search', 'talk']);
+
+/** The work open here, or the one that could be taken: { id, title, ask, steps, spot, reward, ... }. */
+function jobHere(open) {
+  const spot = spotOf(open, open.spot);
+  const written = CASES.find(c => c.spot === spot.id && open.jobs[c.id] !== 'done');
+  if (written) return written;
+  if (!spot.id.endsWith(':center')) return null;
+  const count = Object.keys(open.jobs).filter(id => id.startsWith(`${spot.city}-`) && open.jobs[id] === 'done').length;
+  if (count >= 3) return null;
+  const at = Math.floor(chance(open, `job-${spot.city}`) * JOBS.length);
+  return { ...JOBS[(at + count * 3) % JOBS.length], id: `${spot.city}-${count}`, spot: spot.id };
+}
+export function jobsOf(state) {
+  const open = openOf(state);
+  return Object.entries(open.jobs).filter(([, step]) => step !== 'done').map(([id, step]) => {
+    const written = CASES.find(c => c.id === id);
+    const spot = spotOf(open, written ? written.spot : `${id.split('-')[0]}:center`);
+    const job = written || jobAt(open, id);
+    return { id, title: job.title, step: job.steps[step], at: `${getCity(spot.city).name} · ${spot.name}`, done: step, of: job.steps.length };
+  });
+}
+function jobAt(open, id) {
+  const [cityId, count] = id.split('-');
+  const at = Math.floor(chance(open, `job-${cityId}`) * JOBS.length);
+  return JOBS[(at + Number(count) * 3) % JOBS.length];
+}
+
+const isGood = roll => !roll || roll.outcome === 'success' || roll.outcome === 'crit_success';
+
+/**
+ * Everything an act leads to, worked out without changing anything:
+ * { kind: 'open', scene, success, act, path, skill, tell, reveal, fx }. `tell` is the author's version of what happened.
+ */
+export function judgeOpen(world, state, text, meta, roll) {
+  const open = openOf(state);
+  const plan = readAct(state, text, meta);
+  const { act } = plan;
+  const spot = spotOf(open, open.spot);
+  const success = isGood(roll);
+  const skill = meta?.skillId ? (state.skills || []).find(s => s.id === meta.skillId) || null : null;
+  const number = seeded(open.seed, 300000 + state.turn);
+  const fx = { hours: HOURS[act.type] ?? 1, trust: {}, mem: [] };
+  const npc = act.who ? personOf(state, act.who) : null;
+  const said = `“${text}”`;
+  let tell = said;
+  let reveal = '';
+  const remember = (id, words) => fx.mem.push({ id, words });
+
+  if (act.type === 'refuse') {
+    tell = '손이 움직이지 않는다. 그런 일은 이 이야기 안에서 일어나지 않는다.';
+  } else if (act.type === 'event') {
+    Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: 1, trust: {}, mem: [] });
+    tell = fx.tell;
+  } else if (act.type === 'travel') {
+    const trip = tripTo(state, act.city);
+    const city = getCity(act.city);
+    const arrive = act.spot || (HAND_CITIES.has(city.id) ? spotsIn(open, city.id).find(s => ['station', 'dongseong', 'seoulstation'].includes(s.id)).id : `${city.id}:center`);
+    const country = getCountry(city.country);
+    if (success) {
+      Object.assign(fx, { spot: arrive, hours: trip.hours, gold: act.sneak ? 0 : -trip.cost, heat: act.sneak ? 1 : 0 });
+      const isNewCountry = !open.seen.some(id => getCity(spotOf(open, id).city).country === city.country);
+      const first = open.deeds.length && !open.seen.some(id => spotOf(open, id).city === city.id) ? ` 당신의 이야기가 먼저 와 있다. ${open.deeds.at(-1).text}는 소문이다.` : '';
+      tell = `${act.sneak ? '돈이 모자라 짐칸에 숨어 떠난다.' : trip.closed ? `${country.name}의 공항은 닫혀 있다. 두 배의 값을 치르고 길 아닌 길로 넘어간다.` : `${withParticle(trip.by, '을')} 타고 떠난다.`} ${trip.hours}시간 뒤, ${city.name}에 닿는다.${isNewCountry && city.country !== 'KR' && !arrive.endsWith(':center') ? ` ${trip.situation.text}` : ''}${first}\n\n${spotOf(open, arrive).desc}`;
+    } else {
+      Object.assign(fx, { heat: 1, hours: 4 });
+      tell = '짐칸 문이 열리고 손전등 불빛이 얼굴에 닿는다. 떠나기도 전에 끌려 나온다. 몇 시간을 붙잡혀 있다가 풀려난다.';
+    }
+  } else if (act.type === 'go') {
+    if (act.spot) {
+      const to = spotOf(open, act.spot);
+      Object.assign(fx, { spot: to.id, hours: 1 });
+      tell = `${withParticle(to.name, '으로')} 간다.${to.isNest ? '' : `\n\n${to.desc}`}`;
+      if (to.isNest) fx.event = guardEvent(open);
+    } else {
+      fx.made = { id: `${spot.city}:m${open.made.length + 1}`, city: spot.city, name: act.name, danger: 1, made: true, desc: `${getCity(spot.city).name}의 ${act.name}.` };
+      fx.spot = fx.made.id;
+      tell = `${withParticle(act.name, '으로')} 간다. 처음 와 보는 곳이다.`;
+    }
+  } else if (act.type === 'rest') {
+    const pays = spot.id.endsWith(':inn') && open.base !== spot.id;
+    if (spot.safe && (!pays || state.gold >= INN_COST)) {
+      Object.assign(fx, { rest: open.base === spot.id ? 'full' : 'half', gold: pays ? -INN_COST : 0, heat: -1 });
+      tell = `${withParticle(spot.name, '은')} 조용하다. 당신은 신발을 벗지 않은 채 잠든다. 눈을 떴을 때는 여덟 시간이 지나 있다.`;
+    } else {
+      Object.assign(fx, { rest: 'little', hours: 4 });
+      tell = '벽에 기대어 잠깐씩 존다. 소리가 날 때마다 눈을 뜬다. 쉰 것 같지 않지만 다리는 조금 가벼워졌다.';
+    }
+  } else if (act.type === 'work') {
+    fx.gold = 8 + Math.floor(number * 9) + (situationOf(open, getCity(spot.city).country).id === 'boom' ? 8 : 0);
+    tell = '짐을 나르고, 유리를 쓸고, 줄을 선 사람들에게 물을 나누어 준다. 해가 옮겨 간다. 손바닥에 물집이 잡히고 주머니에 돈이 들어온다.';
+  } else if (act.type === 'wait') {
+    tell = '당신은 자리를 지키고 앉아 시간이 지나가게 둔다. 사람들이 오고, 간다. 세상은 당신을 기다려 주지 않는다.';
+  } else if (act.type === 'join') {
+    if (success) { Object.assign(fx, { join: npc.id }); tell = `${withParticle(npc.name, '이')} 잠시 생각하더니 가방을 든다. “…갑시다.”`; remember(npc.id, '함께 길을 나섰다'); }
+    else { fx.trust[npc.id] = -2; tell = `${withParticle(npc.name, '이')} 고개를 젓는다. 아직은 이곳을 떠날 수 없다고 한다. 아직은, 이라고 했다.`; }
+    if (success && open.companions.length >= MAX_COMPANIONS) { fx.join = null; tell = `${withParticle(npc.name, '은')} 함께 가고 싶어 하지만 일행이 이미 많다. 먼저 누군가와 헤어져야 한다.`; }
+  } else if (act.type === 'part') {
+    fx.part = npc.id;
+    tell = `${withParticle(npc.name, '과')} 여기서 길이 갈라진다. 악수가 조금 길다. “부르면 갑니다.”`;
+    remember(npc.id, '웃으며 헤어졌다');
+  } else if (act.type === 'fight') {
+    Object.assign(fx, { heat: success && act.kill ? 2 : 1, violent: act.who });
+    fx.trust[npc.id] = -40;
+    remember(npc.id, '당신이 먼저 덤볐다');
+    if (success && act.kill && !open.companions.includes(npc.id)) { fx.dies = npc.id; fx.deed = { text: `${withParticle(npc.name, '을')} 쓰러뜨리고 돌아서지 않았다`, good: -2 }; }
+    tell = success ? `${withParticle(npc.name, '이')} 바닥에 쓰러진다. 보던 사람들이 한 걸음씩 물러선다.` : `${withParticle(npc.name, '이')} 당신의 손목을 꺾는다. 구경하던 사람이 어딘가로 전화를 건다.`;
+  } else if (act.type === 'steal') {
+    const gold = 10 + Math.floor(number * 30);
+    Object.assign(fx, success ? { gold } : { heat: 1 });
+    if (npc) { fx.trust[npc.id] = success ? -3 : -20; remember(npc.id, success ? '당신이 다녀간 뒤 물건이 없어졌다' : '당신이 훔치려다 들켰다'); }
+    tell = success ? '손이 들어갔다 나온다. 아무도 보지 못했다. 본 사람이 있다면 못 본 척한 것이다.' : '손목이 잡힌다. “도둑이야!” 고개들이 한꺼번에 돌아온다.';
+  } else if (act.type === 'gate') {
+    fx.event = creatureEvent(open, number);
+    tell = '당신은 금 가까이 다가간다. 바람의 냄새가 바뀐다. 저쪽에서도 무언가 이쪽을 보고 있었다.';
+  } else if (act.type === 'take') {
+    const job = jobHere(open);
+    fx.take = job.id;
+    tell = `${job.ask}\n\n당신은 고개를 끄덕인다.`;
+  } else if (act.type === 'case') {
+    Object.assign(fx, workOn(open, act.id, success, spot));
+    tell = fx.tell;
+  } else if (act.type === 'base') {
+    if (spot.safe && state.gold >= BASE_COST && open.base !== spot.id) { Object.assign(fx, { base: spot.id, gold: -BASE_COST }); tell = `${withParticle(spot.name, '을')} 돌아올 곳으로 정한다. 문고리를 새로 달고, 창틀에 물건을 하나 올려놓는다. 이제 여기가 집이다.`; }
+    else tell = spot.safe ? '이곳을 빌리려면 돈이 더 있어야 한다. 주인이 열쇠를 도로 서랍에 넣는다.' : '여기서는 오래 머물 수 없다. 밤마다 무언가 문을 긁을 것이다.';
+  } else if (act.type === 'band') {
+    const allies = alliesOf(state);
+    if (allies.length >= 3 && !open.band) { fx.band = act.name || '새벽이 오기 전에'; tell = `${allies.slice(0, 3).map(a => a.name).join(', ')}. 믿을 수 있는 사람들이 한자리에 앉는다. 이름을 정한다. ‘${fx.band}’. 작은 이름이다. 작은 이름에서 시작한다.`; }
+    else tell = open.band ? `‘${open.band.name}’의 사람들이 당신의 말을 기다린다.` : '아직 이름을 함께 쓸 사람이 모자라다. 당신을 진심으로 믿는 사람이 셋은 있어야 한다.';
+  } else if (act.type === 'end') {
+    fx.finale = true;
+    tell = '당신은 걸음을 멈춘다. 이제 정할 때가 되었다. 이 힘으로, 이 세상에서, 어떤 아버지로 살 것인지.';
+  } else {
+    // search, talk and everything else the player thinks of
+    const target = npc ? npc.id : undefined;
+    const found = REVEALING.has(act.type) || skill ? cluesHere(state).find(c => c.who === target) || (act.type === 'search' && !npc && cluesHere(state).find(c => !c.who)) : null;
+    const rolled = Boolean(roll);
+    if (found && rolled && success) {
+      fx.clue = { index: found.index, by: found.who || spot.id, name: found.who ? npc.name : spot.name };
+      reveal = truthOf(open).clues[found.index].text;
+      if (spot.faction && !found.who) fx.rep = { [spot.faction]: -6 };
+      if (found.who) { fx.trust[found.who] = 5; remember(found.who, '수정이에 대해 아는 것을 털어놓았다'); }
+      tell = reveal;
+    } else if (found && rolled) {
+      fx.missed = true;
+      if (found.who) fx.trust[found.who] = -2;
+      tell = fill(pick(found.who ? REFUSES : NOTHING, number), { n: npc?.name || '' });
+    } else if (npc) {
+      fx.trust[npc.id] = success ? (rolled ? 7 : 4) : -4;
+      if (rolled || !open.mem[npc.id]) remember(npc.id, success ? `“${text.slice(0, 40)}”에 마음이 움직였다` : `“${text.slice(0, 40)}”가 마음에 들지 않았다`);
+      const knows = cluesHere(state).some(c => c.who === npc.id);
+      tell = success ? `${withParticle(npc.name, '은')} 당신의 말을 끝까지 듣는다. ${npc.goal}. 그것이 요즘 하는 생각의 전부라고 한다.${knows ? ' 더 할 말이 있는 얼굴이다. 물으면 대답해 줄지도 모른다.' : ''}` : `${withParticle(npc.name, '이')} 말없이 자리에서 일어선다. 말이 상한 자리에는 침묵이 앉는다.`;
+      if (!rolled) fx.once = `talk-${npc.id}`;
+    } else {
+      const working = rolled && open.jobs[jobHere(open)?.id] >= 0 ? jobHere(open) : null;
+      if (working) { Object.assign(fx, workOn(open, working.id, success, spot)); tell = fx.tell; }
+      else if (act.type === 'search') { fx.look = success; tell = success ? '구석구석을 살핀다. 수정이의 흔적은 없지만 쓸 만한 것을 하나 찾는다.' : pick(NOTHING, number); if (success) fx.gold = 3 + Math.floor(number * 8); }
+      else tell = skill ? (success ? skill.win : skill.lose) : rolled ? (success ? `${said}\n\n생각한 대로 몸이 움직인다. 보던 사람들이 작게 숨을 내쉰다.` : `${said}\n\n뜻대로 되지 않는다. 무언가 깨지는 소리가 난다.`) : said;
+      if (rolled && !success && /(훔|부순|부수|몰래|불을 지|폭파)/.test(text)) fx.heat = 1;
+    }
+    if (act.force) { fx.heat = 1; fx.rep = { ...fx.rep, [spot.faction]: -12 }; }
+  }
+
+  // Trouble that comes by itself, never twice in a row and never where one can sleep
+  if (!fx.event && !fx.eventStay && !fx.finale && !fx.spot && !open.event && act.type !== 'refuse') fx.event = troubleAt(state, spot, act, fx);
+  return { kind: 'open', scene: open.scene, success, act, did: text.slice(0, 80), path: roll || act.type === 'event' ? plan.path : null, skill, rolled: Boolean(roll), tell, reveal, fx };
+}
+
+function workOn(open, id, success, spot) {
+  const job = CASES.find(c => c.id === id) || jobAt(open, id);
+  const step = open.jobs[id];
+  if (!success) return { tell: `${job.steps[step]}. 거의 될 뻔했다. 거의였다. 다시 해 볼 수 있다.` };
+  if (step + 1 < job.steps.length) return { step: { id, to: step + 1 }, tell: `${job.steps[step]}. 해냈다. 이제 남은 일은 하나씩 줄어든다.` };
+  return {
+    step: { id, to: 'done' }, gold: job.reward, rep: job.favour ? { [job.favour]: 15 } : {}, stability: 2, stat: job.stat || null, trust: job.who ? { [job.who]: 25 } : {},
+    mem: job.who ? [{ id: job.who, words: `‘${job.title}’ 일을 끝까지 도와주었다` }] : [], deed: { text: `${getCity(spot.city).name}에서 ‘${job.title}’ 일을 끝냈다`, good: 1 }, tell: `${job.steps[step]}. ${job.done}`
+  };
+}
+
+// ----- Events: the moments when something stands in the way -----
+
+const waysFrom = (ways, words) => ways.map(w => ({ ...w, text: fill(w.text, words), win: fill(w.win, words), lose: fill(w.lose, words) }));
+const withFoe = (foe, extra) => newPerson({ ...foe, id: 'event-foe', faction: extra, trust: 5, locationId: 'offstage' });
+
+function creatureEvent(open, number) {
+  const c = CREATURES[Math.floor(number * CREATURES.length)];
+  return { type: 'creature', title: c.name, text: c.look, foe: withFoe({ name: c.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '배를 채운다', stats: c.stats }, '게이트 너머'), habit: c.habit, ways: waysFrom(CREATURE_WAYS, { n: c.name }) };
+}
+const chaseEvent = () => ({ type: 'chase', title: '추격', text: CHASE, foe: withFoe(CHASERS, '경찰'), habit: 'press', ways: CHASE_WAYS });
+function ambushEvent(open, faction) {
+  const { name } = FACTIONS[faction];
+  return { type: 'ambush', faction, title: `${name}의 그림자`, text: AMBUSH[faction], habit: 'feint', foe: withFoe({ name: `${name}의 사냥꾼`, role: '당신을 막으러 온 사람', voice: '감정 없는 존댓말', goal: '당신이 더 알아내지 못하게 한다', stats: { PWR: 14, AGI: 14, VIT: 12, ARC: 12, SNS: 13, INF: 11 } }, name), ways: AMBUSH_WAYS };
+}
+function guardEvent(open) {
+  const spot = nestSpot(open);
+  return { type: 'guard', title: spot.name, text: `${spot.desc}\n\n입구에 사람들이 서 있다. 안쪽 어딘가에 수정이가 있다. 여기까지 와서 처음으로 다리가 떨린다.`, habit: 'hold', ways: GUARD_WAYS,
+    foe: withFoe({ name: '문을 지키는 사람', role: `${FACTIONS[spot.faction].name}의 파수꾼`, voice: '낮고 짧은 존댓말', goal: '아무도 들이지 않는다', stats: { PWR: 15, AGI: 12, VIT: 15, ARC: 12, SNS: 13, INF: 12 } }, FACTIONS[spot.faction].name) };
+}
+const reunionEvent = open => ({ type: 'reunion', title: '수정이', text: truthOf(open).reunion, foe: null, ways: truthOf(open).meeting || [
+  { path: 'human', easy: true, text: '무릎을 꿇고 수정이를 안는다.', win: '작은 심장이 당신의 가슴에 대고 뛴다. 재 냄새와 크레파스 냄새가 난다. “아빠, 숨 막혀.” 그러면서 놓지 않는다.' },
+  { path: 'angel', easy: true, text: '다친 곳은 없는지 손부터 살핀다.', win: '손가락을 하나씩 세어 본다. 열 개다. 수정이가 한숨을 쉰다. “아빠, 나 열한 살이야.” 그러면서 반대쪽 손도 내민다.' },
+  { path: 'watcher', easy: true, text: '아무 말도 하지 못하고 그 앞에 서 있다.', win: '하려던 말이 모두 사라진다. 수정이가 먼저 걸어와 당신의 소매를 잡는다. “울어도 돼. 나도 울었어.”' }
+] });
+function bossEvent(open) {
+  const { boss, faction, dilemma } = truthOf(open);
+  return { type: 'boss', title: boss.name, faction, habit: 'press', text: `등 뒤에서 발소리가 멈춘다. ${boss.role}, ${withParticle(boss.name, '이다')}.\n\n${dilemma}`, foe: { ...withFoe(boss, FACTIONS[faction].name), id: 'boss' }, ways: waysFrom(BOSS_WAYS, { n: boss.name }) };
+}
+
+/** What the next hour throws at the player, or null. */
+function troubleAt(state, spot, act, fx) {
+  const open = openOf(state);
+  if (open.piece !== null || open.quiet > 0 || spot.safe) return null;
+  const number = seeded(open.seed, 200000 + state.turn);
+  const other = seeded(open.seed, 210000 + state.turn);
+  const heat = open.heat + (fx.heat || 0);
+  if (heat >= 3 && number < 0.1 * heat) return chaseEvent();
+  const { faction } = truthOf(open);
+  if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
+  const hater = FACTION_IDS.find(f => (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
+  if (hater && number < 0.12) return ambushEvent(open, hater);
+  if (spot.gate && ['search', 'wait', 'free'].includes(act.type) && other < 0.35) return creatureEvent(open, number);
+  return null;
+}
+
+/** What one step against the event does. */
+function judgeEvent(state, plan, success, skill, text) {
+  const open = openOf(state);
+  const { event } = open;
+  const way = plan.way !== undefined ? event.ways[plan.way] : null;
+  const words = way ? (success ? way.win : way.lose) : skill ? (success ? skill.win : skill.lose)
+    : success ? `“${text}”\n\n통한다. ${event.foe ? `${withParticle(event.foe.name, '이')} 길을 내준다.` : '길이 열린다.'}` : `“${text}”\n\n통하지 않는다. 다시 해 볼 틈은 아직 있다.`;
+  const lost = !success && event.tries + 1 >= MAX_TRIES;
+  if (!success && !lost) return { eventStay: true, tell: words };
+  const end = { eventEnd: event.type, tell: words };
+  const violent = plan.path === 'demon';
+  if (event.type === 'piece') return { ...end, nextPiece: true };
+  if (event.type === 'creature') return success
+    ? { ...end, gold: 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: 1 } }
+    : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
+  if (event.type === 'chase') return success ? { ...end, heat: violent ? 1 : -2 }
+    : { ...end, caught: true, heat: -MAX_HEAT, extraHours: 11, tell: `${words}\n\n철창 안에서 열두 시간을 보낸다. 벌금을 내고 나왔을 때 해의 위치가 바뀌어 있다.` };
+  if (event.type === 'ambush') return success ? { ...end, gold: violent ? 20 : 0, rep: { [event.faction]: violent ? -5 : 2 }, mark: violent ? null : `${withParticle(FACTIONS[event.faction].name, '이')} 두려워하는 것` }
+    : { ...end, robbed: true, thrown: true, tell: `${words}\n\n정신을 차렸을 때 주머니가 비어 있다. 죽이지는 않았다. 경고인 것이다.` };
+  if (event.type === 'guard') return success ? { ...end, event: reunionEvent(open), reunion: true, mark: violent ? null : '몰래 들어온 길' }
+    : { ...end, thrown: true, tell: `${words}\n\n당신은 문밖으로 내던져진다. 안쪽에서 아주 작게 “아빠?” 하는 소리가 들린 것 같다. 다시 와야 한다.` };
+  if (event.type === 'reunion') return { ...end, event: bossEvent(open) };
+  // The one behind it all
+  return {
+    ...end, settled: { path: plan.path || 'human', ok: success }, stability: success ? 15 : -12, spot: `${nestCity(open).id}:inn`, extraHours: 5, violentBoss: violent && success,
+    deed: { text: success ? `${truthOf(open).boss.name}의 일을 끝내고 딸을 데려왔다` : `딸을 안고 ${truthOf(open).boss.name}에게서 달아났다`, good: success ? 3 : 0 },
+    tell: `${words}\n\n${success ? '당신은 수정이의 손을 잡고 밖으로 나온다. 뒤에서 무언가 큰 것이 천천히 멈춘다.' : '더 버틸 수 없다. 당신은 수정이를 안고 뛴다. 멈추게 하지는 못했다. 그래도 이 손은 놓치지 않았다.'}`
+  };
+}
+
+// ----- Carrying it out -----
+
+/** What one step on each way changes. Smaller than in the old story, because a free life takes many more steps. */
+const STEPS = { angel: { stability: 3, bond: -1 }, demon: { stability: -2, bond: -1 }, human: { stability: 0, bond: 3 }, watcher: { stability: -1, bond: 0 } };
+
+/** Applies what judgeOpen worked out. `paths` is STORY_PATHS, `told` the AI's checked additions. Returns { deltas, ending, sceneText }. */
+export function applyOpen(state, world, verdict, told, paths) {
+  const { story } = state;
+  const { open } = story;
+  const { fx, act, success } = verdict;
+  const deltas = [];
+  const badge = (label, by) => deltas.push({ label, kind: by > 0 ? 'pos' : by < 0 ? 'neg' : 'div' });
+  const gauge = (key, label, by) => {
+    const before = story[key];
+    story[key] = clamp(before + by, 0, 100);
+    if (story[key] !== before) badge(`${label} ${story[key] > before ? '+' : ''}${story[key] - before}`, story[key] - before);
+  };
+  const spotBefore = spotOf(open, open.spot);
+  const texts = [];
+
+  // The way walked
+  const path = paths[verdict.path];
+  if (path) {
+    const effect = value => (success ? value : Math.min(0, value));
+    gauge('stability', '세계 안정', effect(STEPS[verdict.path].stability));
+    gauge('bond', '딸과의 유대', effect(STEPS[verdict.path].bond));
+    story.paths[verdict.path] += 1;
+    if (story.paths[verdict.path] >= 4 && !story.awakened.includes(verdict.path)) {
+      story.awakened.push(verdict.path);
+      state.stats[path.stat] = Math.min(20, state.stats[path.stat] + 2);
+      badge(`${path.label}의 길에 들어섰다 · ${path.gift} +2`, 0);
+      if (path.cost.bond) gauge('bond', '딸과의 유대', path.cost.bond);
+      if (path.cost.stability) gauge('stability', '세계 안정', path.cost.stability);
+    }
+  }
+  if (fx.stability) gauge('stability', '세계 안정', fx.stability);
+
+  // Money, trouble with the law, factions
+  const pay = by => { const before = state.gold; state.gold = Math.max(0, before + by); if (state.gold !== before) badge(`돈 ${state.gold > before ? '+' : ''}${state.gold - before}만 원`, state.gold - before); };
+  if (fx.gold) pay(fx.gold);
+  if (fx.caught) pay(-Math.ceil(state.gold * 0.3));
+  if (fx.robbed) pay(-Math.min(20, state.gold));
+  if (fx.heat) {
+    const before = open.heat;
+    open.heat = clamp(before + fx.heat, 0, MAX_HEAT);
+    if (open.heat !== before) badge(`쫓기는 정도 ${open.heat}`, before - open.heat);
+  }
+  for (const [id, by] of Object.entries(fx.rep || {})) {
+    const faction = state.factions.find(f => f.id === id);
+    faction.rep = clamp(faction.rep + by, -100, 100);
+    badge(`${faction.name} ${by > 0 ? '+' : ''}${by}`, by);
+  }
+
+  // People remember
+  for (const [id, by] of Object.entries(fx.trust || {})) {
+    const npc = personOf(state, id);
+    if (!npc || (fx.once && open.talked[id] === clockOf(open.hours).day)) continue; // Small talk warms once a day
+    npc.trust = clamp(npc.trust + by, 0, 100);
+    if (fx.once) open.talked[id] = clockOf(open.hours).day;
+    badge(`${npc.name} 신뢰 ${by > 0 ? '+' : ''}${by}`, by);
+  }
+  for (const { id, words } of fx.mem || []) open.mem[id] = [...(open.mem[id] || []), `${clockOf(open.hours).day}일째 ${spotBefore.name}: ${words}`].slice(-6);
+  if (fx.dies) { personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); }
+  if (fx.violent) for (const id of open.companions) if (id !== fx.violent) personOf(state, id).trust = clamp(personOf(state, id).trust - (fx.dies ? 25 : 8), 0, 100);
+  if (fx.join) { open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
+  if (fx.part) open.companions = open.companions.filter(id => id !== fx.part);
+  for (const id of [...open.companions]) {
+    const npc = personOf(state, id);
+    if (npc.isAlive && npc.trust > TRUST.foe + 5) continue;
+    open.companions = open.companions.filter(x => x !== id);
+    if (npc.isAlive) texts.push(`${withParticle(npc.name, '이')} 걸음을 멈춘다. “여기까지입니다. 당신이 무서워졌습니다.” 그리고 돌아보지 않고 간다.`);
+  }
+
+  // What was found out and done
+  if (fx.clue) {
+    open.clues.push(fx.clue.index);
+    open.used.push(fx.clue.by);
+    open.found_at.push({ index: fx.clue.index, by: fx.clue.name, day: clockOf(open.hours).day });
+    story.tries = 0;
+    badge(`알아낸 것 ${open.clues.length}/5`, 1);
+    if (fx.clue.index >= 3) story.marks = [...story.marks, { npc: 'boss', by: 1, label: '그들의 약한 고리' }];
+  }
+  if (fx.missed) story.tries += 1;
+  if (fx.mark) { story.marks = [...story.marks.filter(m => m.label !== fx.mark), { npc: 'boss', by: 1, label: fx.mark }]; badge(`알아낸 것: ${fx.mark}`, 1); }
+  if (fx.take) { open.jobs[fx.take] = 0; badge('부탁을 맡았다', 0); }
+  if (fx.step) {
+    open.jobs[fx.step.id] = fx.step.to;
+    badge(fx.step.to === 'done' ? '부탁을 끝냈다' : '부탁이 한 걸음 나아갔다', 1);
+    if (fx.stat) { state.stats[fx.stat] = Math.min(20, state.stats[fx.stat] + 1); badge('무력 +1', 1); }
+  }
+  if (fx.deed) { open.deeds = [...open.deeds, { day: clockOf(open.hours).day, ...fx.deed }].slice(-8); open.fame += fx.deed.good; }
+  if (fx.base) { open.base = fx.base; badge('돌아올 곳이 생겼다', 1); }
+  if (fx.band) { open.band = { name: fx.band, day: clockOf(open.hours).day }; state.factions.push({ id: 'mine', name: fx.band, rep: 50 }); badge(`‘${fx.band}’ 세움`, 1); }
+  if (fx.rest) {
+    const [hp, mp] = { full: [state.maxHp, state.maxMp], half: [Math.round(state.maxHp * 0.45), Math.round(state.maxMp * 0.6)], little: [8, 15] }[fx.rest];
+    const healed = Math.min(state.maxHp - state.hp, hp);
+    const calmed = Math.min(state.maxMp - state.mp, mp);
+    state.hp += healed; state.mp += calmed;
+    if (healed) badge(`체력 +${healed}`, 1);
+    if (calmed) badge(`${world.mpLabel} +${calmed}`, 1);
+  }
+
+  // Events
+  if (fx.eventStay) open.event.tries += 1;
+  if (fx.eventEnd) { open.event = null; open.quiet = 3; }
+  else if (open.quiet > 0) open.quiet -= 1;
+  if (fx.nextPiece) stepPiece(state, world, texts);
+  if (fx.reunion) { open.found = true; badge('수정이를 만났다', 1); gauge('bond', '딸과의 유대', 20); }
+  if (fx.settled) { open.settled = fx.settled; open.quiet = 8; }
+  if (fx.finale) open.finale = true;
+
+  // Moving
+  if (fx.made) open.made = [...open.made, fx.made].slice(-60);
+  if (fx.thrown) open.spot = HAND_CITIES.has(spotBefore.city) ? spotsIn(open, spotBefore.city).find(s => s.safe).id : `${spotBefore.city}:center`;
+  if (fx.spot) open.spot = fx.spot;
+  const now = spotOf(open, open.spot);
+  if (told?.place && !open.descs[now.id] && (now.made || !open.seen.includes(now.id))) open.descs[now.id] = told.place;
+  for (const person of told?.people || []) addPerson(state, person, now);
+  open.ideas = told?.ideas || [];
+
+  // Time goes on, with or without the player
+  const dayBefore = clockOf(open.hours).day;
+  open.hours += (fx.hours || 0) + (fx.extraHours || 0);
+  for (let day = dayBefore + 1; day <= clockOf(open.hours).day; day++) newDay(state, day, badge, gauge);
+  while (!open.settled && open.step < 5 && open.hours >= (open.step + 1) * PLAN_EVERY) {
+    addNews(open, truthOf(open).plan[open.step], true);
+    open.step += 1;
+    gauge('stability', '세계 안정', open.step === 5 ? -20 : -6);
+    texts.push(`── 뉴스 속보 ──\n\n${truthOf(open).plan[open.step - 1]}`);
+  }
+
+  if (fx.event) {
+    open.event = { ...fx.event, tries: 0 };
+    texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
+  }
+
+  // Souls belong to what happened here: a fallen thing, a place near the other side, the one behind it all
+  story.scene = Math.min(10, open.clues.length * 2);
+  const near = fx.violentBoss || (fx.settled?.ok) ? meetFoeSoul(state, { foeSoul: { npc: 'boss', name: `${truthOf(open).boss.name}의 그림자`, ...BOSS_SHADOW } }, verdict.path)
+    : fx.soul && !open.event ? meetInScene(state, { soul: seeded(open.seed, 230000 + state.turn) < 0.6 })
+      : fx.look && spotBefore.gate && !open.event ? meetStray(state) : null;
+  if (near) deltas.push(near);
+
+  open.log = [...open.log, { at: `${getCity(spotBefore.city).name} ${spotBefore.name}`, did: verdict.did, ok: verdict.rolled ? success : null, result: verdict.tell.replace(/\s+/g, ' ').slice(0, 110) }].slice(-10);
+  refresh(state);
+  const daughter = personOf(state, DAUGHTER);
+  if (daughter) daughter.trust = story.bond;
+  return { deltas, ending: null, sceneText: texts.join('\n\n') };
+}
+
+function addNews(open, text, big = false) { open.news = [{ day: clockOf(open.hours).day, text, big }, ...open.news].slice(0, 12); }
+
+function newDay(state, day, badge, gauge) {
+  const { open } = state.story;
+  const city = pick(CITIES, seeded(open.seed, 400000 + day));
+  addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
+  if (day % 2 === 0 && open.heat) open.heat -= 1;
+  if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
+  if (open.band) { const by = alliesOf(state).length * 3; state.gold += by; if (by) badge(`‘${open.band.name}’에서 온 돈 +${by}만 원`, 1); }
+}
+
+/** Somebody the AI brought in: kept from now on, with abilities given by the engine. */
+function addPerson(state, { name, role, voice, goal }, spot) {
+  const open = openOf(state);
+  if (state.npcs.some(n => n.name === name) || open.persons >= 80) return;
+  open.persons += 1;
+  const id = `m-${open.persons}`;
+  state.npcs.push(newPerson({ id, name, role, voice, goal, at: spot.id, made: true, faction: spot.faction ? FACTIONS[spot.faction].name : `${getCountry(getCity(spot.city).country).name} 사람`, trust: 25, stats: statsFor(open, id, pick(STAT_KEYS, chance(open, `${id}-key`))) }));
+}
+
+// ----- The way out of the tomb -----
+
+const PIECES = ['opening', 'obstacle'];
+const pieceEvent = (world, id) => {
+  const piece = world.story.pieces[id];
+  return { type: 'piece', title: piece.title, text: piece.text, foe: null, tries: 0, ways: piece.choices.map(({ path, stat, dc, text, win, lose }) => ({ path, stat, dc, text, win, lose })) };
+};
+function stepPiece(state, world, texts) {
+  const { open } = state.story;
+  open.piece += 1;
+  const id = PIECES[open.piece];
+  if (id) {
+    open.event = pieceEvent(world, id);
+    texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
+    return;
+  }
+  open.piece = null;
+  open.spot = 'temple';
+  texts.push(`── 땅 위 ──\n\n${world.story.outside}`);
+}
+
+// ----- The scene as it stands -----
+
+const joinable = npc => PEOPLE.some(p => p.id === npc.id) || npc.made || npc.id.startsWith('p-');
+
+function choicesNow(state) {
+  const open = openOf(state);
+  const spot = spotOf(open, open.spot);
+  const list = [];
+  const add = (text, act, more = {}) => list.push({ text, tag: 'open', act, roll: true, path: null, foe: null, duel: null, ...more });
+  if (open.event) {
+    open.event.ways.forEach((w, way) => add(w.text, { type: 'event' }, w.easy ? { roll: false, way, path: w.path }
+      : { way, path: w.path, stat: w.stat, dc: w.dc, foe: open.event.foe?.id || null, duel: w.duel ? open.event.habit : null }));
+    return list;
+  }
+  const words = who => ({ p: spot.name, n: who?.name });
+  for (const clue of cluesHere(state).slice(0, 2)) {
+    const npc = clue.who && personOf(state, clue.who);
+    if (npc) add(fill(TRAIL[clue.index].talk, words(npc)), { type: 'talk', who: npc.id, press: true }, { path: 'human', stat: 'INF', dc: 13, foe: npc.id, note: '실마리' });
+    else {
+      add(fill(TRAIL[clue.index].search, words()), { type: 'search' }, { path: 'human', stat: 'SNS', dc: 11 + Math.min(3, spot.danger), note: '실마리' });
+      if (spot.faction && spot.faction !== 'keeper') add(fill(BREAK_IN, words()), { type: 'search', force: true }, { path: 'demon', stat: 'PWR', dc: 12 + spot.danger, note: '실마리 · 쫓기게 된다' });
+    }
+  }
+  const job = jobHere(open);
+  if (job && open.jobs[job.id] === undefined) add(`‘${job.title}’, 도움이 필요하다는 말을 들어 본다.`, { type: 'take' }, { roll: false, note: `부탁 · 보수 ${job.reward}만 원` });
+  else if (job) add(`‘${job.title}’ — ${withoutDa(job.steps[open.jobs[job.id]])}.`, { type: 'case', id: job.id }, { path: 'angel', stat: job.stat || ['SNS', 'AGI', 'INF'][open.jobs[job.id]], dc: 13, note: '부탁' });
+  const people = hereIn(state).filter(n => n.id !== DAUGHTER);
+  const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && joinable(n));
+  if (friend) add(`${friend.name}에게 함께 가자고 한다.`, { type: 'join', who: friend.id }, joinsGladly(state, friend) ? { roll: false, note: '동료' } : { path: 'human', stat: 'INF', dc: 11, foe: friend.id, note: '동료' });
+  for (const idea of open.ideas) if (list.length < 5) add(idea.text, null, { ...readAct(state, idea.text), ...(idea.path ? { path: idea.path } : {}) });
+  const talker = people.find(n => !list.some(c => c.act.who === n.id) && !open.companions.includes(n.id));
+  if (talker && list.length < 5) add(`${withParticle(talker.name, '과')} 이야기를 나눈다.`, { type: 'talk', who: talker.id }, { roll: false, note: '대화' });
+  if (spot.gate && list.length < 6) add('금 가까이 다가가 건너오는 것과 마주한다.', { type: 'gate' }, { roll: false, note: '위험 · 돈과 영혼' });
+  const { spot: goal } = leadOf(state);
+  if (goal && goal !== open.spot && !list.some(c => c.note?.startsWith('실마리'))) {
+    const to = spotOf(open, goal);
+    if (to.city === spot.city) add(`${withParticle(to.name, '으로')} 간다.`, { type: 'go', spot: to.id }, { roll: false, note: '실마리가 있을 곳' });
+    else list.push({ ...tripChoice(state, to.city, to.isNest || HAND_CITIES.has(to.city) ? to.id : null), note: `실마리가 있을 곳 · ${tripNote(tripTo(state, to.city))}` });
+  }
+  if (list.length < 4 && !list.some(c => c.act.type === 'search')) add(`${withParticle(spot.name, '을')} 천천히 살펴본다.`, { type: 'search' }, { path: 'human', stat: 'SNS', dc: 11 + Math.min(3, spot.danger), note: '둘러보기' });
+  if (list.length < 5 && spot.id.endsWith(':center')) add('하루 품을 팔 일자리를 구한다.', { type: 'work' }, { roll: false, note: '돈벌이 · 6시간' });
+  if (spot.safe && state.hp < state.maxHp * 0.5) add('문을 잠그고 눈을 붙인다.', { type: 'rest' }, { roll: false, note: '쉬기 · 8시간' });
+  if (open.settled && spot.safe) add('여기서 이야기를 맺는다.', { type: 'end' }, { roll: false, note: '결말' });
+  return list;
+}
+const withoutDa = text => (text.endsWith('다') ? text : `${text}다`);
+export const tripNote = trip => `${trip.by} ${trip.hours}시간 · ${trip.cost}만 원${trip.closed ? ' · 닫힌 나라' : ''}`;
+
+/** The act of leaving for a city, for the map and the suggestions. */
+export function tripChoice(state, cityId, spotId = null) {
+  const trip = tripTo(state, cityId);
+  const city = getCity(cityId);
+  const act = { type: 'travel', city: cityId, ...(spotId && spotId !== 'nest' ? { spot: spotId } : {}), ...(trip.short ? { sneak: true } : {}) };
+  const where = spotId && spotId !== 'nest' && HAND_CITIES.has(cityId) ? `${city.name} ${spotOf(openOf(state), spotId).name}` : city.name;
+  return trip.short
+    ? { text: `돈이 모자라다. ${withParticle(where, '으로')} 가는 짐칸에 몰래 숨는다.`, tag: 'open', act, roll: true, path: 'watcher', stat: 'AGI', dc: 13, foe: null, duel: null }
+    : { text: `${withParticle(trip.by, '을')} 타고 ${withParticle(where, '으로')} 간다.`, tag: 'open', act, roll: false, path: null, foe: null, duel: null, note: tripNote(trip) };
+}
+export function goChoice(state, spotId) {
+  return { text: `${withParticle(spotOf(openOf(state), spotId).name, '으로')} 간다.`, tag: 'open', act: { type: 'go', spot: spotId }, roll: false, path: null, foe: null, duel: null };
+}
+export const plainChoice = (text, type) => ({ text, tag: 'open', act: { type }, roll: false, path: null, foe: null, duel: null });
+
+/** Puts everybody where they are at this hour and writes down the scene. */
+export function refresh(state) {
+  const open = openOf(state);
+  const spot = spotOf(open, open.spot);
+  if (!open.seen.includes(spot.id)) open.seen.push(spot.id);
+  const resident = residentOf(open, spot);
+  if (resident && !personOf(state, resident.id)) state.npcs.push(newPerson(resident));
+  for (const npc of state.npcs) npc.locationId = whereIs(open, npc);
+  const inTomb = open.piece !== null;
+  const people = inTomb ? [] : hereIn(state);
+  for (const { id } of people) if (!open.met.includes(id)) open.met.push(id);
+  if (inTomb) for (const npc of state.npcs) if (npc.locationId === spot.id) npc.locationId = 'offstage';
+  // Strangers met once on the road and never spoken to are forgotten
+  if (state.npcs.length > 110) state.npcs = state.npcs.filter(n => !n.id.startsWith('p-') || open.mem[n.id] || open.companions.includes(n.id) || n.locationId === spot.id);
+  const { day, phaseIndex } = clockOf(open.hours);
+  state.locationId = spot.id;
+  state.worldTime = { day, phaseIndex, ticks: open.hours };
+  const city = getCity(spot.city);
+  open.scene = {
+    loc: spot.id, title: open.event?.title || spot.name, city: city.name, country: getCountry(city.country).name, text: open.event?.text || spot.desc,
+    npcs: people.map(n => n.id), choices: choicesNow(state), goal: leadOf(state).text
+  };
+}
+
+/** The scene for the rest of the game. */
+export function openScene(world, { open }) {
+  if (open.finale) return { ...world.story.finale, act: world.story.finale, actIndex: 9, isFinale: true, npcs: open.scene.npcs };
+  const { scene } = open;
+  return { ...scene, act: { title: `${scene.country} ${scene.city}`, goal: scene.goal, scenes: [] }, actIndex: open.piece === null ? 1 + open.clues.length + (open.found ? 1 : 0) : 0, isFinale: false };
+}
+
+/** Starts the open world in the tomb, right after the bottle. Changes the given state. */
+export function beginOpen(state, world) {
+  const { seed, truth } = world.story.plan;
+  state.story.open = {
+    v: 1, seed, truth, spot: 'tomb', hours: 0, piece: 0, clues: [], used: [], found_at: [], seen: [], met: [], companions: [], mem: {}, talked: {}, heat: 0, fame: 0,
+    deeds: [], news: [], step: 0, jobs: {}, made: [], descs: {}, persons: 0, ideas: [], event: pieceEvent(world, 'opening'), quiet: 6, base: null, band: null,
+    found: false, settled: null, finale: false, log: [], scene: null
+  };
+  state.factions = FACTION_IDS.map(id => ({ id, name: FACTIONS[id].name, rep: 0 }));
+  state.quests = [];
+  refresh(state);
+}
+
+/** What the world looks like for the state it is in: this city's places, and everybody the player knows of. */
+export function worldNow(world, state) {
+  const open = openOf(state);
+  if (!open) return world;
+  const here = spotOf(open, open.spot);
+  const spots = spotsIn(open, here.city);
+  const price = { boom: 0.9, fallen: 1.6, closed: 1.4 }[situationOf(open, getCity(here.city).country).id] || 1;
+  const locations = [here, ...spots.filter(s => s.id !== here.id)].map(s => ({ ...s, safeRest: Boolean(s.safe), shop: Boolean(s.shop), priceMultiplier: price, neighbors: spots.filter(x => x.id !== s.id).map(x => x.id) }));
+  return { ...world, locations, npcs: open.event?.foe ? [...state.npcs, open.event.foe] : state.npcs };
+}
+
+/** What walking together adds to an act: { label, by } or null. */
+export function helpFrom(state, stat) {
+  const open = openOf(state);
+  const friend = open?.companions.map(id => personOf(state, id)).find(n => n?.stats?.[stat] >= 14);
+  return friend ? { label: `함께 있는 ${friend.name}`, by: 1 } : null;
+}
+
+// ----- For the screen -----
+
+export function openStatus(state) {
+  const open = openOf(state);
+  const spot = spotOf(open, open.spot);
+  const city = getCity(spot.city);
+  return {
+    place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
+    heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news,
+    companions: open.companions.map(id => personOf(state, id)), jobs: jobsOf(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), canLeave: open.piece === null && !open.event && !open.finale, settled: Boolean(open.settled), allies: alliesOf(state).length,
+    canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
+  };
+}
+
+// ----- The end -----
+
+export const openEndings = () => Object.fromEntries(Object.entries(OPEN_ENDINGS).flatMap(([key, e]) => [
+  [key, { title: e.title, text: e.good, path: e.path }], [`${key}Bad`, { title: e.badTitle, text: e.bad, path: e.path }]]));
+export const openEndingKey = (path, success) => `open${path[0].toUpperCase()}${path.slice(1)}${success ? '' : 'Bad'}`;
+
+const FATE_ORDER = ['good', 'middle', 'bad'];
+/** The whole ending: the last choice, what became of the secret, of everybody met, and of the earth. */
+export function openEpilogue(state, cityState, soulText) {
+  const open = openOf(state);
+  const key = state.story.ending;
+  const endings = openEndings();
+  const truth = truthOf(open);
+  const met = PEOPLE.filter(p => open.met.includes(p.id));
+  const cast = met.map(({ id, name, after }) => {
+    const npc = personOf(state, id);
+    const to = !npc.isAlive || npc.trust <= TRUST.foe ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
+    const last = open.mem[id]?.at(-1);
+    return { id, name, to, text: after[FATE_ORDER.indexOf(to)], cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
+  });
+  if (isBoundFoe(state, 'boss')) cast.push({ id: 'boss', name: truth.boss.name, to: 'bad', bound: true, text: `${truth.boss.name}의 그림자는 경전 안에서 문을 연다. 이제는 당신이 열라고 한 문만 연다.`, cause: null });
+  const place = cityState(state.story.stability);
+  // Everybody not met counts as a fourth way things can be
+  let index = TRUTHS.indexOf(truth) * 2 + (open.settled.ok ? 0 : 1);
+  index = index * 8 + Object.keys(endings).indexOf(key);
+  for (const { id } of PEOPLE) index = index * 4 + (cast.find(c => c.id === id) ? FATE_ORDER.indexOf(cast.find(c => c.id === id).to) : 3);
+  index = index * 3 + FATE_ORDER.indexOf(place);
+  return {
+    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}` },
+    souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
+  };
+}
+
+/** Everybody and every ending the open world can bring, for the collection. */
+export const openBook = () => ({ endings: openEndings(), cast: PEOPLE.map(({ id, name, after }) => ({ id, name, fates: { good: after[0], middle: after[1], bad: after[2] } })), cities: [{ id: 'earth', name: '지구', city: OPEN_CITY }] });
+export const truthIds = TRUTHS.map(t => t.id);

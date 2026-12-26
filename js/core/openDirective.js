@@ -1,0 +1,74 @@
+// Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
+import { PEOPLE } from './earthStory.js?v=1.0.0';
+import { bindingDirective } from './soulBinding.js?v=1.1.0';
+import { DAUGHTER, clockOf, openStatus, spotOf, truthOf } from './openWorld.js?v=1.0.0';
+
+const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
+const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
+const STYLE = '짧고 담백한 문장. 대사가 아닌 문장은 ‘~다’로 끝낸다. 꾸미는 말과 비유를 아끼고 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 않는다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
+
+const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '믿는 편이다' : trust >= 25 ? '아직 잘 모른다' : '경계한다');
+
+function personLine(state, npc) {
+  const memory = state.story.open.mem[npc.id] || [];
+  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}. 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
+}
+
+/** Whether this turn takes the player to a place that has not been told yet. */
+export function placeToTell(state, verdict) {
+  const { open } = state.story;
+  const id = verdict.fx.made ? verdict.fx.made.id : verdict.fx.spot;
+  if (!id || open.descs[id] || open.seen.includes(id)) return null;
+  const spot = verdict.fx.made || spotOf(open, id);
+  return { name: spot.name, isMade: Boolean(verdict.fx.made) };
+}
+
+export function openDirective(world, state, verdict, choiceMeta) {
+  const { open } = state.story;
+  const base = [
+    '\n[이야기 진행 규칙 — 반드시 지킬 것]',
+    `주인공은 ${state.playerName}이다. ${world.story.about} 서술에서는 이름 대신 ‘당신’이라고 부른다.`,
+    '무대는 하룻밤 사이 하늘이 갈라지고 게이트가 열린 지금의 지구다. 무공, 마법, 이세계 종족이 나타났다. 나라와 도시는 실제 이름을 쓰되 실제로 살아 있는 사람, 실제 회사·학교·종교 단체의 이름은 쓰지 않는다.',
+    '수정이는 열한 살 아이다. 어떤 경우에도 성적으로 그리거나 다치게 그리지 않는다. 가족의 정만 그린다.',
+    `문체: ${STYLE}`
+  ];
+  const souls = bindingDirective(state, choiceMeta?.skillId);
+  if (souls) base.push(souls);
+  if (verdict.kind === 'final') {
+    return [...base, `이번에 이야기가 끝난다. 결말은 ‘${verdict.ending.title}’로 정해졌다. 다음을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`, '다른 사람들과 세상의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라. "ideas"와 "people"은 빈 배열로 둔다.'].join('\n');
+  }
+
+  const status = openStatus(state);
+  const here = state.npcs.filter(n => open.scene.npcs.includes(n.id));
+  const daughter = open.found && here.some(n => n.id === DAUGHTER);
+  const with_ = status.companions.map(n => n.name);
+  const absent = PEOPLE.filter(p => !open.scene.npcs.includes(p.id) && open.met.includes(p.id)).map(p => p.name);
+  const place = placeToTell(state, verdict);
+  const { act, fx } = verdict;
+  const lines = [
+    `지금: ${clockOf(open.hours).day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
+    `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
+    `이 자리에 있는 사람:\n${here.filter(n => n.id !== DAUGHTER).map(n => personLine(state, n)).join('\n') || '- 이름 있는 사람은 없다'}${with_.length ? `\n이 가운데 ${with_.join(', ')}은(는) 주인공과 함께 다니는 동료다. 말없이 사라지게 하지 말고 한 번은 움직이거나 말하게 한다.` : ''}`,
+    daughter ? '수정이도 곁에 있다. 말투: 씩씩하고 엉뚱하다. “아빠, 나 열한 살이야.” 무서우면 말이 많아진다.' : '수정이는 아직 찾지 못했다. 모습도 목소리도 나오지 않는다.',
+    absent.length ? `아는 사이지만 여기 없는 사람: ${absent.join(', ')}. 전화나 회상이 아니면 등장시키지 마라.` : '',
+    open.event?.foe ? `앞을 막아선 이: ${open.event.foe.name}(${open.event.foe.role}). 말투: ${open.event.foe.voice}. 상황: ${open.event.text}` : open.event ? `지금 벌어지는 일: ${open.event.text}` : '',
+    status.clues.length ? `주인공이 지금까지 알아낸 것(어긋나는 말을 쓰지 마라):\n${status.clues.map(c => `- ${c.text}`).join('\n')}` : '주인공은 수정이에게 무슨 일이 있었는지 아직 아무것도 모른다.',
+    open.settled ? `수정이를 데려간 일은 끝났다. 진실: ${truthOf(open).truth}` : '아직 밝혀지지 않은 진실이 더 있다. 짐작해서 쓰거나 암시하거나 새 단서를 지어내지 마라. 누가 데려갔는지도 위에 적힌 것까지만 쓴다.',
+    `쫓기는 정도: ${HEAT_WORDS[open.heat]}. 주머니 사정: ${state.gold < 10 ? '거의 빈손이다' : state.gold < 80 ? '넉넉하지 않다' : '당분간 버틸 만하다'}.`,
+    open.deeds.length ? `세상에 알려진 주인공의 일: ${open.deeds.slice(-3).map(d => d.text).join(' / ')}` : '',
+    open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
+    open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',
+    open.piece !== null ? `주인공은 아직 땅 밑에 있다. 머릿속 음성(${world.story.voiceName})은 몸이 없고 주인공에게만 들린다. 그 말은 『 』 안에 쓴다. 말투: ${world.story.voice.voice}.` : '머릿속 음성은 꼭 필요할 때가 아니면 말하지 않는다. 말하면 『 』 안에 짧게 쓴다.',
+    `\n[이번에 일어난 일] 주인공의 행동: ${verdict.did}\n결과(뜻을 바꾸지 말고 장면으로 펼친다): ${verdict.tell}`,
+    verdict.rolled ? '' : '이번 행동은 막는 것이 없는 보통의 일이다. 싸움이나 새 위기를 만들지 말고, 사람과 장소가 살아 있게 자연스럽게 흘러가게 쓴다.',
+    verdict.reveal ? '위 결과에 적힌 사실은 이번에 밝혀진다. 하나도 빠뜨리지 말고, 어떻게 알게 되었는지 장면으로 보여 준다. 그보다 더 밝히지는 마라.' : act.type === 'talk' ? '이 대화로 수정이의 일에 대한 새 사실이 나오지는 않는다. 그 사람의 사연과 요즘 세상 이야기를 나눈다.' : '',
+    fx.event ? `장면 끝에 새 일이 벌어진다. 시스템이 바로 이어서 보여 주므로 ${fx.event.type === 'reunion' ? '수정이를 만나는 순간은 쓰지 말고, 문 앞에 닿는 데서 멈춘다' : '그 일은 쓰지 말고 바로 앞에서 멈춘다'}.` : '',
+    place ? `처음 와 보는 곳이다(${place.name}). "place"에 이곳이 어떤 곳인지 두 문장으로 적는다. 다시 왔을 때도 그대로일 것만 적는다. 이 도시와 나라에 어울리는 실제 같은 모습에 달라진 세상의 흔적을 하나 넣는다.` : '',
+    fx.event || open.event ? '"people"과 "ideas"는 빈 배열로 둔다.' : [
+      '이 장면에서 이름을 가진 새 사람이 꼭 필요하면 한 명까지 만들고 "people"에 적는다. 이 자리에 이미 이야기할 사람이 있으면 만들지 않는다. 실제 인물의 이름은 쓰지 않는다. 이름은 이 나라 사람답게 짓는다.',
+      '"ideas"에는 이 장면에서 이어서 해 볼 만한 서로 다른 행동을 셋 적는다. 방금 쓴 장면의 물건과 사람을 쓰고, 한 문장 20~60자, ‘~한다.’로 끝낸다. 결과나 숨은 사실을 미리 말하지 마라. "path"는 angel(지키고 돕는다), demon(힘으로 빼앗고 부순다), human(말하고 손잡는다), watcher(숨고 지켜본다) 가운데 하나다.'
+    ].join('\n'),
+    '수정이를 찾거나, 큰 적을 만나거나, 다른 도시로 옮겨 가는 일은 시스템이 정한다. 위에 적힌 만큼만 움직인다.'
+  ];
+  return [...base, ...lines.filter(Boolean)].join('\n');
+}
