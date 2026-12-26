@@ -39,6 +39,7 @@ import {
   requestAIDraftPrologue,
   requestAIStoryDnaExtraction,
   requestAIJson,
+  requestAIMetered,
   requestAIPlotSuggestions,
   requestAIRewriteText,
   requestAIPersonaFusion,
@@ -55,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.31.0';
+} from './ai.js?v=5.34.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -211,7 +212,7 @@ import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from '
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.22.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.1.0';
-import { createCastEditor } from './castEditor.js?v=1.2.0';
+import { createCastEditor } from './castEditor.js?v=1.5.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.30.0';
 import {
   chapterBrief,
@@ -237,7 +238,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.13.0';
+} from './core/storyDna.js?v=1.16.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -262,10 +263,12 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.10.0';
-import { createVaultPanel } from './vaultPanel.js?v=1.5.0';
-import { readingCost } from './core/personaVault.js?v=1.5.0';
-import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.5.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.13.0';
+import { createVaultPanel } from './vaultPanel.js?v=1.8.0';
+import { budgetEstimate } from './core/budgetRead.js?v=1.0.0';
+import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.0.0';
+import { readingCost } from './core/personaVault.js?v=1.8.0';
+import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.8.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -740,6 +743,8 @@ const workPanel = createWorkPanel({
   modal: $('workBookModal'),
   body: $('workBookBody'),
   ask: (prompts, task) => requestAIJson(prompts, aiSettings, task),
+  askMetered: (prompts, task) => requestAIMetered(prompts, aiSettings, task),
+  onStyle: keepCraft,
   toast: showToast,
   onUse: useWorkEntries,
   onProgress: (text, reading) => {
@@ -753,6 +758,7 @@ const workPanel = createWorkPanel({
     text: (p.samplePassages || []).join('\n')
   }))
 });
+setTimeout(() => refreshLibraryWorks(), 0);
 
 // Everything ever read out of novels in one place, to take into a novel or a game
 const vaultPanel = createVaultPanel({
@@ -835,6 +841,7 @@ const librarySync = createLibrarySync({
       if (newer) renderExtractedPersonaCard();
     }
     workPanel.reload();
+    refreshLibraryWorks();
     vaultPanel.reload();
     showVaultButton();
   }
@@ -918,6 +925,52 @@ async function mayPublish(value, privateOnly = false) {
   }
 }
 
+let libraryWorks = []; // the work books, for what the persona cards say about them
+const learnFrom = new Map(); // work id -> { memoryId, craft }: a persona that takes the style on top of its own
+
+async function refreshLibraryWorks() {
+  libraryWorks = await workPanel.list().catch(() => []);
+  if (!$('studioModal').classList.contains('hidden')) renderSavedPersonaVaultSelect();
+}
+
+const workOfPersona = p => (p.isFused ? null : libraryWorks.find(w => w.id === p.workId) || libraryWorks.find(w => w.title === p.sourceTitle)) || null;
+
+/** What a persona holds, in words. Of somebody else's novel it holds only the style; the people are in the work book. */
+function personaHolds(p) {
+  const style = hasCraft(p) ? `문체 ${Object.keys(p.craft.scenes).length}가지` : '문체';
+  if (p.source !== 'safe') return `${style} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}`;
+  const work = workOfPersona(p);
+  return work ? `${style} · 작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length}` : style;
+}
+
+/** Puts the style that was read out of a novel into its persona. */
+async function keepCraft(work) {
+  if (!hasCraft(work)) return;
+  const more = learnFrom.get(work.id);
+  const saved = loadSavedPersonas();
+  const found = more ? saved.find(p => p.memoryId === more.memoryId) : saved.find(p => p.workId === work.id) || saved.find(p => !p.isFused && p.sourceTitle === work.title);
+  const persona = found || { label: `${work.title} 문체`, pov: '3인칭', mood: '', source: work.own ? 'own' : 'safe', styleGuide: numbersInWords(work.craft.numbers).slice(0, 2).join('. '), factions: [], npcs: [], sampleLines: [] };
+  const craft = more?.craft ? mergeCraft([{ craft: more.craft }, work]) : work.craft;
+  const kept = savePersonaToMemory({ ...persona, craft, ...(more ? {} : { workId: work.id }) }, persona.sourceTitle || work.title);
+  if (!kept) return;
+  if (!found || studioExtractedPersona?.memoryId === kept.memoryId) studioExtractedPersona = kept;
+  renderExtractedPersonaCard();
+  await refreshLibraryWorks();
+}
+
+function craftHtml(p) {
+  if (!hasCraft(p)) return '<div class="dna-section field-help">장면마다 쓰는 법은 아직 뽑지 않았습니다. 작품 도감에서 ‘500원 안에서 뽑기’를 누르면 채워집니다.</div>';
+  const { numbers, scenes } = p.craft;
+  return `<div class="dna-section"><div class="dna-section-title">✍️ 장면마다 쓰는 법</div>
+    ${SCENE_KINDS.filter(k => scenes[k.id]).map(({ id }) => { const s = scenes[id]; return `<details class="craft-kind"><summary><b>${kindLabel(id)}</b> <span>${escapeHtml(s.how[0])}</span></summary>
+      <ul>${s.how.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>
+      ${s.pace ? `<p><b>호흡</b> ${escapeHtml(s.pace)}</p>` : ''}${s.senses ? `<p><b>감각</b> ${escapeHtml(s.senses)}</p>` : ''}${s.avoid.length ? `<p><b>하지 않는 것</b> ${escapeHtml(s.avoid.join(' / '))}</p>` : ''}
+      ${s.sample ? `<p class="field-help">이 방식으로 새로 쓴 본보기 글 (원작의 글이 아닙니다)</p><blockquote>${escapeHtml(s.sample)}</blockquote>` : ''}</details>`; }).join('')}
+    ${numbers ? `<details class="craft-kind"><summary><b>숫자로 본 문체</b></summary><ul>${numbersInWords(numbers).map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul></details>` : ''}</div>`;
+}
+
+const chosenBudget = () => Number($('sourceDepth').value) || 0;
+
 function renderSourceHint() {
   const size = (studioFullNovelText || $('studioSourceNovel').value || '').trim();
   const calls = size ? splitNovel(size).length : 0;
@@ -925,7 +978,9 @@ function renderSourceHint() {
     $('sourceOwner').value === 'own'
       ? '뽑은 내용을 그대로 글쓰기에 쓸 수 있습니다.'
       : '뽑은 내용은 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
-    $('sourceDepth').value === 'full'
+    chosenBudget()
+      ? `문체와 쓰는 방식을 가장 먼저 뽑고, 주요 인물과 세력을 정리합니다.${size ? (({ won, share }) => ` 이 소설은 약 ${share}%를 고르게 훑습니다. AI 사용료는 약 ${won}원입니다.`)(budgetEstimate(size.length, chosenBudget())) : ''} 고른 금액에 가까워지면 스스로 멈춥니다.`
+      : $('sourceDepth').value === 'full'
       ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 2}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다. AI 사용료는 어림잡아 ${readingCost(size.length).toLocaleString('ko-KR')}원입니다. 한 번 읽으면 창고에 남아 다시 들지 않습니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
       : '여덟 곳만 골라 읽습니다. AI를 한 번 씁니다. 나중에 작품 도감에서 끝까지 읽을 수 있습니다.'
   ].join(' ');
@@ -1076,6 +1131,8 @@ function renderExtractedPersonaCard() {
       </div>`
     : '';
 
+  const craftSection = craftHtml(p);
+
   const protHtml = p.protagonist?.name
     ? `<div class="dna-section">
         <div class="dna-section-title">👑 주인공 프로필</div>
@@ -1142,6 +1199,7 @@ function renderExtractedPersonaCard() {
       </div>
       ${sampleHtml}
       ${fusionRecipeHtml}
+      ${craftSection}
       ${worldSection}
       ${protHtml}
       ${facHtml}
@@ -1263,7 +1321,7 @@ function renderSavedPersonaVaultSelect() {
     `<option value="">— 기억된 페르소나 선택 (${list.length}개 보관 중) —</option>` +
     list.map(p => {
       const prot = p.protagonist?.name ? ` · 👑${p.protagonist.name}` : '';
-      const cnt = `세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}`;
+      const cnt = personaHolds(p);
       return `<option value="${escapeHtml(p.memoryId)}" ${p.memoryId === activeId ? 'selected' : ''}>${escapeHtml(p.sourceTitle || p.label)} (${cnt}${prot})</option>`;
     }).join('');
   if (delBtn) delBtn.classList.toggle('hidden', !activeId);
@@ -1288,11 +1346,12 @@ function renderSavedPersonaVaultSelect() {
             <strong style="color:${isActive ? 'var(--gold-bright)' : 'var(--text)'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.isFused ? '👑 ' : '📖 '}${escapeHtml(p.sourceTitle || p.label)}</strong>
             <span class="dna-tag" style="font-size:0.64rem; padding:0 5px;">${escapeHtml(p.pov || '3인칭')}</span>
           </div>
-          <div style="color:var(--text-soft); margin:3px 0; font-size:0.69rem;">${escapeHtml(p.mood || '일반')} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}</div>
+          <div style="color:var(--text-soft); margin:3px 0; font-size:0.69rem;">${p.mood ? `${escapeHtml(p.mood)} · ` : ''}${escapeHtml(personaHolds(p))}</div>
           ${quote ? `<div style="font-size:0.68rem; opacity:0.8; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">“${escapeHtml(quote)}”</div>` : ''}
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
             <button type="button" class="rewrite-btn ${isActive ? 'active-ai' : ''}" data-vault-apply="${escapeHtml(p.memoryId)}" style="padding:2px 7px; font-size:0.68rem;">${isActive ? '✅ 적용중' : '적용'}</button>
             <button type="button" class="rewrite-btn ${mix.checked ? 'active-ai' : ''}" data-vault-mix="${escapeHtml(p.memoryId)}" style="padding:2px 7px; font-size:0.68rem;">${mix.checked ? '🧬 조합됨' : '+ 조합 담기'}</button>
+            ${workOfPersona(p) ? `<button type="button" class="rewrite-btn" data-vault-book="${escapeHtml(workOfPersona(p).id)}" style="padding:2px 7px; font-size:0.68rem;">작품 도감</button>` : ''}
             <button type="button" class="rewrite-btn" data-vault-del="${escapeHtml(p.memoryId)}" style="padding:2px 6px; font-size:0.68rem; margin-left:auto;">🗑️</button>
           </div>
         </div>
@@ -1312,6 +1371,8 @@ function renderSavedPersonaVaultSelect() {
         showToast(`✅ 《${found.sourceTitle || found.label}》 페르소나가 적용되었습니다!`);
       });
     });
+
+    cardsEl.querySelectorAll('[data-vault-book]').forEach(btn => btn.addEventListener('click', () => workPanel.open({ show: { work: btn.dataset.vaultBook, group: 'people' } })));
 
     cardsEl.querySelectorAll('[data-vault-mix]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -5546,7 +5607,8 @@ function initEvents() {
 
     // What was read once is never paid for twice
     const known = await workPanel.find(raw).catch(() => null);
-    if (known && isRead(known) && hasEntries(known) && $('sourceDepth').value === 'full' && !$('cumulativeLearnCheck')?.checked && loadSavedPersonas().some(p => p.sourceTitle === known.title)) {
+    const budget = chosenBudget();
+    if (known && hasEntries(known) && (budget ? known.paidFor >= budget && hasCraft(known) : isRead(known) && $('sourceDepth').value === 'full') && !$('cumulativeLearnCheck')?.checked && loadSavedPersonas().some(p => p.sourceTitle === known.title)) {
       await workPanel.file({ title: known.title, text: raw, own });
       $('workProgress').textContent = '이미 끝까지 읽은 소설이라 저장된 것을 열었습니다. AI를 쓰지 않았습니다.';
       showToast('이미 읽은 소설입니다. 저장된 것을 열었습니다.');
@@ -5578,7 +5640,7 @@ function initEvents() {
       aiErrorReason = 'AI 설정이 데모 모드로 되어 있습니다 (상단 AI 설정에서 실시간 AI 선택)';
     }
 
-    if (aiErrorReason && aiSettings.mode !== 'demo') {
+    if (aiErrorReason && aiSettings.mode !== 'demo' && (!budget || aiTrouble(aiErrorReason).stop)) {
       // Counting words finds no people and no story, so nothing is saved in place of what the AI would have read
       const { stop, text } = aiTrouble(aiErrorReason);
       const title = studioLastSourceTitle || $('studioTitle').value.trim() || newPersonaTitle();
@@ -5591,9 +5653,9 @@ function initEvents() {
       return;
     }
 
-    const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;
+    const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : budget ? [] : localPersona.factions;
     const mergedFactionNames = (mergedFactions || []).map(f => typeof f === 'string' ? f : f.name).filter(Boolean);
-    const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : localPersona.npcs;
+    const mergedNpcs = Array.isArray(aiDna?.npcs) && aiDna.npcs.length ? aiDna.npcs : budget ? [] : localPersona.npcs;
     const covLabel = aiDna?._coverageLabel
       ? `${studioFullNovelMeta ? studioFullNovelMeta + ' → ' : ''}${aiDna._coverageLabel}`
       : `로컬 전권 분석 (${raw.length.toLocaleString()}자)`;
@@ -5641,6 +5703,7 @@ function initEvents() {
       .catch(() => { showToast('이 브라우저에 작품 도감을 저장하지 못했습니다.'); return null; });
     if (work) {
       $('workProgress').textContent = !hasEntries(work) ? '훑어보기에서는 이름을 찾지 못했습니다. ‘끝까지 정밀하게’로 읽으면 더 찾습니다.' : `작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length} · 능력 ${work.skills.length}개를 담았습니다.`;
+      freshPersona.workId = work.id;
       if ($('sourceDepth').value === 'full' && aiDna) workPanel.read(work);
     }
 
@@ -5676,6 +5739,11 @@ function initEvents() {
       const saved = savePersonaToMemory(studioExtractedPersona, titleHint);
       if (saved) studioExtractedPersona = saved;
     }
+    if (work && budget && aiSettings.mode !== 'demo') {
+      if (isCumulative) learnFrom.set(work.id, { memoryId: studioExtractedPersona.memoryId, craft: prevPersona.craft }); else learnFrom.delete(work.id);
+      workPanel.readWithin(work, budget, 20); // the look above took part of the money
+    }
+    refreshLibraryWorks();
     resetStudioInjectSelection();
 
     $('studioPov').value = studioExtractedPersona.pov;
@@ -5710,7 +5778,7 @@ function initEvents() {
       });
       showToast(aiDna ? '✨ AI 정밀 Story DNA 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
     } else {
-      showToast(aiDna ? '✨ AI 정밀 문체·인물·세력 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
+      showToast(budget && workPanel.isBusy() ? '문체와 인물을 자세히 뽑고 있습니다. 화면을 켜 두세요.' : aiDna ? '✨ AI 정밀 문체·인물·세력 추출 완료!' : '🧬 정밀 문체·인물·세력 추출 완료!');
     }
   });
 
@@ -6782,6 +6850,17 @@ function initEvents() {
     }
   });
 
+  $('compareStyleBtn')?.addEventListener('click', () => {
+    const box = $('compareStyleBox');
+    const want = studioExtractedPersona?.craft?.numbers;
+    const text = $('studioPrologue').value;
+    box.classList.remove('hidden');
+    if (!want) { box.textContent = '견줄 문체가 없습니다. 1. 페르소나에서 소설의 문체를 먼저 뽑아 주세요.'; return; }
+    if (text.trim().length < 300) { box.textContent = '글이 300자보다 길어야 견줄 수 있습니다.'; return; }
+    const notes = compareStyle(want, text);
+    box.innerHTML = notes.length ? `<b>뽑은 문체와 다른 곳 ${notes.length}가지</b><ul>${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul><p class="field-help">‘🖋️ 원작 문체’를 누르면 이 점을 함께 고칩니다.</p>` : '문장 길이, 대사, 끝맺음이 뽑은 문체와 비슷합니다.';
+  });
+
   document.querySelectorAll('.rewrite-btn[data-rewrite]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const ta = $('studioPrologue');
@@ -6806,7 +6885,8 @@ function initEvents() {
         const extra = {
           contextBefore: full.slice(Math.max(0, targetStart - 300), targetStart),
           contextAfter: full.slice(targetEnd, Math.min(full.length, targetEnd + 300)),
-          povCharacter: ($('studioPovLockInput')?.value || '').trim()
+          povCharacter: ($('studioPovLockInput')?.value || '').trim(),
+          notes: mode === 'style' ? compareStyle(studioExtractedPersona?.craft?.numbers, targetText) : []
         };
         const rewritten = await requestAIRewriteText(targetText, mode, d, aiSettings, extra);
         if (!rewritten) {

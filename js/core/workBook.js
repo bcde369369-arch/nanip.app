@@ -239,7 +239,7 @@ export function checkOutline(answer) {
 
 /** Drops guesses of the quick look that the reading never met. What the writer worked on stays. */
 export function dropGuesses(work) {
-  for (const group of GROUP_IDS) work[group] = work[group].filter(e => e.mine || e.edited || e.parts.some(p => p >= 0));
+  for (const group of GROUP_IDS) work[group] = work[group].filter(e => e.mine || e.edited || e.deep || e.parts.some(p => p >= 0));
 }
 
 /** Makes a book that was read before ready to be read again in smaller parts. The writer's own words stay. */
@@ -561,6 +561,6 @@ export function withoutSource(persona) {
 /** The same for other people's eyes: without the titles of the books it came from. */
 export function publicPersona(persona) {
   if (!persona) return persona;
-  const { sourceTitle, sourceBooks, fusionRecipe, synergySummary, coverageLabel, workId, memoryId, isFused, ...rest } = withoutSource(persona);
+  const { sourceTitle, sourceBooks, fusionRecipe, synergySummary, coverageLabel, workId, book, memoryId, isFused, ...rest } = withoutSource(persona);
   return rest;
 }

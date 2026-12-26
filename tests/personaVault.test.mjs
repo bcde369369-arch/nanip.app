@@ -63,7 +63,7 @@ test('the vault finds what is looked for in every novel', () => {
   assert.deepEqual(searchVault(all, { query: '백리향' }).map(i => [i.name, i.was, i.state]), [['오하린', '백리향', 'ready']]);
   assert.deepEqual(searchVault(all, { group: 'skills', state: 'raw' }).map(i => i.name), ['유리검결']);
   assert.equal(searchVault(all, { query: '없는말이다' }).length, 0);
-  assert.equal(readingCost(100000), 550);
+  assert.equal(readingCost(100000), 200);
 });
 
 test('somebody else\'s people only leave the vault once they were made one\'s own', () => {

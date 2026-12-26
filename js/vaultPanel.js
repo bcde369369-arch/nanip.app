@@ -1,8 +1,8 @@
 // The vault on screen: looks through every novel's people, factions and powers at once, and takes the picked ones into a novel or a game.
-import { GROUPS, GROUP_IDS } from './core/workBook.js?v=1.5.0';
-import { LEVELS, canFreshen } from './core/likeness.js?v=1.1.0';
+import { GROUPS, GROUP_IDS } from './core/workBook.js?v=1.8.0';
+import { LEVELS, canFreshen } from './core/likeness.js?v=1.4.0';
 import { TIE_NAMES, castFor, commonMeanings, goodCompany, seedOf } from './core/personaEngine.js?v=1.1.0';
-import { PARTY_MOST, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems } from './core/personaVault.js?v=1.5.0';
+import { PARTY_MOST, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems } from './core/personaVault.js?v=1.8.0';
 
 const PICKED_KEY = 'nanip_vault_picked_v1';
 const PARTY_KEY = 'nanip_vault_party_v1';

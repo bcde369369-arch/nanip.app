@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.32.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.33.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -725,10 +725,13 @@
                 </select>
               </div>
               <div class="field">
-                <label for="sourceDepth">얼마나 읽을까요?</label>
+                <label for="sourceDepth">얼마까지 쓸까요?</label>
                 <select id="sourceDepth">
-                  <option value="full">끝까지 정밀하게</option>
-                  <option value="quick">빠르게 훑기</option>
+                  <option value="500">500원: 문체 전체 + 인물 20 · 세력 10 (추천)</option>
+                  <option value="300">300원: 문체 다섯 장면 + 인물 12 · 세력 6</option>
+                  <option value="100">100원: 전투·분위기 문체 + 인물 5</option>
+                  <option value="full">끝까지 정밀하게 (비쌉니다)</option>
+                  <option value="quick">빠르게 훑기 (20원 안쪽)</option>
                 </select>
               </div>
             </div>
@@ -1038,10 +1041,12 @@
               <button type="button" class="rewrite-btn" data-rewrite="sensory">🎨 오감 확장</button>
               <button type="button" class="rewrite-btn" data-rewrite="tighten">✂️ 군더더기 압축</button>
               <button type="button" class="rewrite-btn" data-rewrite="style">🖋️ 원작 문체</button>
+              <button id="compareStyleBtn" type="button" class="rewrite-btn" title="문장 길이, 대사, 끝맺음을 뽑은 문체와 견줍니다. AI를 쓰지 않습니다">📏 문체 견주기</button>
               <button id="deAiPolishBtn" type="button" class="rewrite-btn active-ai" title="감지된 AI 번역투·어미 반복·금지어를 제거하고 1티어 인간 작가 리듬으로 전면 교정">🧬 AI 냄새 제거 (De-AI)</button>
               <button id="auditConsistencyBtn" type="button" class="rewrite-btn" title="기억장부와 비교해 설정 모순·개연성·반복 표현을 AI가 채점 검수">🔍 설정 모순·개연성 검수</button>
               <button id="betaReaderBtn" type="button" class="rewrite-btn" title="사이다파·추리파·감정선파 가상 독자 3명의 솔직한 댓글 반응 시뮬레이션">👀 베타 독자 3인 반응</button>
             </div>
+            <div id="compareStyleBox" class="story-memory-bar hidden" style="margin-top:8px;" role="status"></div>
             <div id="consistencyAuditBox" class="story-memory-bar hidden" style="margin-top:8px;"></div>
             <div id="betaReaderBox" class="plot-cards-wrap hidden" style="margin-top:8px;"></div>
             <p class="field-help" style="margin:4px 0 0;">팁: 본문 일부를 드래그해 선택하고 퇴고 버튼을 누르면 해당 구간만, 선택하지 않으면 마지막 장면을 다듬어 줍니다.</p>
@@ -1506,6 +1511,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.44.0"></script>
+  <script type="module" src="./js/app.js?v=7.45.0"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // Story DNA, Author Persona, Draft Writer & Book Cover Engine (NANIP 서재)
-import { publicPersona } from './workBook.js?v=1.5.0';
+import { publicPersona } from './workBook.js?v=1.8.0';
+import { mergeCraft } from './styleEngine.js?v=1.0.0';
 
 export const PERSONA_PRESETS = [
   { id: 'dark-fantasy', name: '다크 판타지 서사', tone: '웅장하고 서늘한 비극미, 치밀한 세계관 묘사' },
@@ -451,6 +452,9 @@ export function mergePersonasLocal(personas = [], customName = '') {
     sourceTitle: titleName,
     sourceBooks,
     isFused: true,
+    workId: undefined,
+    book: undefined,
+    craft: mergeCraft(valid),
     isAiExtracted: valid.some(p => p.isAiExtracted),
     mood: combinedMood,
     label: `[융합 ${sourceBooks.length}권] ${combinedMood} · ${valid[0].pov}`,

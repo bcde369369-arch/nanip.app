@@ -1,9 +1,10 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, cleanNovel, createWork, dropGuesses, findBorrowed, findName, forWriting, hasEntries, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.5.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, cleanNovel, createWork, dropGuesses, findBorrowed, findName, forWriting, hasEntries, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.8.0';
+import { BUDGETS, applyDetail, buildDetailPrompt, budgetEstimate, readFor } from './core/budgetRead.js?v=1.0.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.5.0';
+import { readingCost } from './core/personaVault.js?v=1.8.0';
 import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';
-import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.1.0';
+import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.4.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -17,7 +18,7 @@ const loadPassed = () => { try { return JSON.parse(localStorage.getItem(PASSED_K
  * ask(prompts, task) returns the AI's JSON, or null when AI is off. onUse(ready, work) puts entries into the writing tools.
  * moreSources() gives other material that is not the writer's own: [{ title, names, text }].
  */
-export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = () => {}, moreSources = () => [] }) {
+export function createWorkPanel({ modal, body, ask, askMetered, onStyle = () => {}, toast, onUse, onProgress = () => {}, moreSources = () => [] }) {
   let works = [];
   let texts = []; // ids of the works whose novel is in this browser
   let work = null;
@@ -30,7 +31,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
 
   const tell = text => {
     status = text;
-    onProgress(text, busy === 'read');
+    onProgress(text, busy === 'read' || busy === 'within');
     const line = body.querySelector('[data-status]');
     if (line) line.textContent = text;
   };
@@ -86,6 +87,60 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     }
   }
 
+  /** Keeps the screen on while something long is read: a phone that sleeps stops it. */
+  async function awake(run) {
+    let lock = null;
+    const hold = async () => { if (!document.hidden) lock = await navigator.wakeLock?.request('screen').catch(() => null); };
+    await hold();
+    document.addEventListener('visibilitychange', hold);
+    try { return await run(); } finally {
+      document.removeEventListener('visibilitychange', hold);
+      lock?.release().catch(() => {});
+    }
+  }
+
+  /** Reads a novel for about so much money: the style first, then who matters and what happens. */
+  async function readWithin(target, won, spent = 0) {
+    if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
+    busy = 'within';
+    stopping = false;
+    work = target;
+    visible();
+    try {
+      const text = cleanNovel(await loadText(target.id));
+      if (!text) throw new Error('원고가 이 기기에 없습니다. 같은 소설을 다시 넣고 추출해 주세요.');
+      const done = await awake(() => readFor(target, text, won, { ask: askMetered, save: () => saveWork(target), say: tell, stopped: () => stopping, isFinal: isRefused, spent }));
+      busy = '';
+      await onStyle(target);
+      const got = `문체 ${done.styled}가지 · 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}. AI 사용료 약 ${done.won.toLocaleString('ko-KR')}원`;
+      tell(stopping ? `멈췄습니다. 여기까지 저장했습니다. ${got}` : target.paidFor >= won ? `다 뽑았습니다. ${got}` : `중간에 멈췄습니다. ${done.reason ? aiTrouble(done.reason).text : ''} 여기까지 저장했습니다. ${got}`);
+    } catch (err) {
+      busy = '';
+      tell(`읽지 못했습니다. ${err.message}`);
+    }
+    await refresh();
+    visible();
+  }
+
+  /** One entry in detail, from the places where it is told of. */
+  async function detail(entry, where = group) {
+    if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
+    busy = 'detail';
+    const target = work;
+    visible();
+    let failure = 'AI의 답을 읽지 못했습니다. 한 번 더 눌러 주세요.';
+    let done = 0;
+    try {
+      const { answer } = await askMetered(buildDetailPrompt(where, [entry], cleanNovel(await loadText(target.id)), 9000), 'book');
+      done = applyDetail(answer, where, [entry]);
+      if (done) await saveWork(target);
+    } catch (err) { failure = err.message; }
+    busy = '';
+    tell(done ? `${entry.name}의 설명을 자세히 채웠습니다.` : failure);
+    await refresh();
+    visible();
+  }
+
   /** Reads every part that is not read yet, then makes one description out of what was gathered. Can be stopped and goes on later. */
   async function read(target) {
     if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
@@ -124,7 +179,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
           }
         }
       };
-      await Promise.all(Array.from({ length: AT_ONCE }, reader));
+      await awake(() => Promise.all(Array.from({ length: AT_ONCE }, reader)));
       rankWork(target, text);
       await saveWork(target);
       if (isRead(target)) {
@@ -390,12 +445,12 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
   /** The story: the whole of it, then what happens in each part. */
   function storyHtml() {
     const { outline, story = [] } = work;
-    if (!story.length) return `<p class="omen-box">줄거리가 아직 없습니다. ${busy ? '읽는 중입니다.' : '위의 읽기 버튼을 누르면 부분마다 무슨 일이 일어났는지 정리합니다.'}</p>`;
+    if (!story.length && !outline && !work.skim?.notes.length) return `<p class="omen-box">줄거리가 아직 없습니다. ${busy ? '읽는 중입니다.' : '위의 읽기 버튼을 누르면 부분마다 무슨 일이 일어났는지 정리합니다.'}</p>`;
     const row = (label, text) => `<div class="wb-row"><b>${label}</b><p>${esc(text)}</p></div>`;
     return `<div class="wb-story">
       ${outline ? `<h4>전체 줄거리</h4>${OUTLINE_FIELDS.filter(([key]) => outline[key]).map(([key, label]) => row(label, outline[key])).join('')}`
     : isRead(work) && !busy && texts.includes(work.id) ? '<p><button type="button" class="btn btn-secondary" data-read>전체 줄거리 정리하기 (AI 1번)</button></p>' : ''}
-      <h4>부분별 줄거리 ${story.length} / ${work.total}</h4>
+      ${!story.length && work.skim?.notes.length ? `<h4>훑어 읽은 줄거리 ${work.skim.notes.length}부분</h4>${work.skim.notes.map(n => `<details><summary><b>${esc(n.title)}</b><span>${esc(n.summary.slice(0, 90))}…</span></summary>${row('줄거리', n.summary)}</details>`).join('')}` : `<h4>부분별 줄거리 ${story.length} / ${work.total}</h4>`}
       ${story.map(s => `<details ${story.length === 1 ? 'open' : ''}><summary><b>${s.part + 1}. ${esc(s.title)}</b><span>${esc(s.summary.slice(0, 90))}…</span></summary>
         ${row('줄거리', s.summary)}
         ${s.events.length ? `<div class="wb-row"><b>사건</b><ol>${s.events.map(e => `<li>${esc(e.what)}${e.why ? `<small>까닭: ${esc(e.why)}</small>` : ''}${e.result ? `<small>결과: ${esc(e.result)}</small>` : ''}</li>`).join('')}</ol></div>` : ''}
@@ -424,8 +479,9 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       ${both ? '<div class="wb-row wb-two wb-heads"><span></span><strong>원래 (나만 봄)</strong><strong>내 것</strong></div>' : ''}
       ${both ? `<div class="wb-row wb-two"><b>이름</b><p>${esc(entry.name)}</p>${nameBox(entry.mine?.name || '')}</div>` : work.own ? `<div class="wb-row"><b>이름</b>${nameBox(entry.name)}</div>` : ''}
       ${rows.join('') || '<p class="field-help">설명이 아직 없습니다. 끝까지 읽으면 채워집니다.</p>'}
+      ${!entry.deep && texts.includes(work.id) ? `<button type="button" class="pill-btn" data-detail ${busy ? 'disabled' : ''}>원고에서 자세히 뽑기 (약 10원)</button>` : ''}
       <div class="wb-tools">
-        ${work.own ? '' : `<input type="text" data-idea aria-label="바꿀 때 넣을 내 생각" placeholder="바꿀 때 넣을 내 생각 (안 써도 됩니다)"><button type="button" class="btn ${entry.mine ? 'btn-secondary' : 'btn-primary'}" data-remake ${busy ? 'disabled' : ''}>${entry.mine ? '다시 바꾸기' : '내 것으로 바꾸기'}</button>`}
+        ${work.own ? '' : `<input type="text" class="free-input" data-idea aria-label="바꿀 때 넣을 내 생각" placeholder="바꿀 때 넣을 내 생각 (안 써도 됩니다)"><button type="button" class="btn ${entry.mine ? 'btn-secondary' : 'btn-primary'}" data-remake ${busy ? 'disabled' : ''}>${entry.mine ? '다시 바꾸기' : '내 것으로 바꾸기'}</button>`}
         ${work.own || both ? `<button type="button" class="btn btn-primary" data-save>저장</button>` : '<button type="button" class="btn btn-secondary" data-write>직접 쓰기</button>'}
       </div>`;
   }
@@ -449,15 +505,16 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
         <label><input type="checkbox" data-own ${work.own ? 'checked' : ''} ${busy ? 'disabled' : ''}> 내가 쓴 소설입니다</label>
         <button type="button" class="pill-btn" data-remove ${busy ? 'disabled' : ''}>작품 지우기</button>
       </div>
-      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.total - left}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
+      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left && left === work.total && work.skim?.done.length ? `전체 ${work.size.toLocaleString('ko-KR')}자 가운데 약 ${Math.round((work.skim.done.length / work.skim.total) * 100)}%를 고르게 훑고, 주요 항목은 자세히 정리했습니다.` : left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.total - left}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
       <div class="wb-tools">
-        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
+        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (약 ${readingCost((work.size * left) / work.total).toLocaleString('ko-KR')}원)</button>` : ''}
+        ${!busy && texts.includes(work.id) ? Object.keys(BUDGETS).map(Number).filter(won => won > (work.paidFor || 0) && (won === 500 || !work.paidFor)).map(won => `<button type="button" class="btn ${won === 500 ? 'btn-primary' : 'btn-secondary'}" data-within="${won}">${won}원 안에서 뽑기</button>`).join('') : ''}
         ${!busy && work.done.length && texts.includes(work.id) && !left ? '<button type="button" class="btn btn-secondary" data-again>처음부터 다시 읽기</button>' : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
         ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
       </div>
       <p class="field-help" data-status role="status">${esc(status)}</p>
-      <div class="wb-tabs" role="group" aria-label="볼 것"><button type="button" class="pill-btn ${tells ? 'active-ai' : ''}" data-group="story" aria-pressed="${tells}">줄거리 ${work.story?.length || 0}</button>${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
+      <div class="wb-tabs" role="group" aria-label="볼 것"><button type="button" class="pill-btn ${tells ? 'active-ai' : ''}" data-group="story" aria-pressed="${tells}">줄거리 ${work.story?.length || work.skim?.notes.length || 0}</button>${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
       ${tells ? storyHtml() : `<div class="wb-desk ${entry ? 'wb-has-entry' : ''}">
         <div class="wb-list">${byKind(work[group]).map(([kind, list]) => `<h4>${kind} ${list.length}</h4>${list.map(e => `<button type="button" data-entry="${e.id}" class="${e === entry ? 'on' : ''}"><b>${esc(e.name)}</b>${e.mine ? `<span class="wb-mine">${e.mine.problems?.length ? '고칠 곳 있음' : `내 것: ${esc(e.mine.name)}`}</span>` : ''}<span>${esc((said(e, GROUPS[group].fields[0][0]) || said(e, GROUPS[group].fields[1][0])).slice(0, 48))}</span></button>`).join('')}`).join('') || '<p class="field-help">아직 찾은 것이 없습니다.</p>'}</div>
         <div class="wb-entry">${entry ? entryHtml(entry) : '<p class="field-help">왼쪽에서 하나를 고르면 자세한 설명이 나옵니다.</p>'}</div>
@@ -503,6 +560,11 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       await saveWork(work);
       read(work);
     }
+    else if (d.within) {
+      const cost = budgetEstimate(work.size, Number(d.within));
+      if (confirm(`문체를 먼저 뽑고, 소설의 약 ${cost.share}%를 훑은 뒤 주요 인물과 세력을 자세히 정리합니다. AI 사용료는 약 ${cost.won}원입니다. 시작할까요?`)) readWithin(work, Number(d.within));
+    }
+    else if ('detail' in d) detail(entry);
     else if ('write' in d) { drafts[entry.id] = {}; render(); }
     else if ('save' in d) saveTyped(entry);
     else if ('fresh' in d) {
@@ -546,7 +608,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (!Object.keys(drafts).length) visible();
   }
 
-  return { file, find, remakePicks, fillPicks, freshPicks, keepRecords, forgetRecord, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  return { file, find, readWithin, remakePicks, fillPicks, freshPicks, keepRecords, forgetRecord, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */

@@ -13,7 +13,9 @@ import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { withoutSource } from './core/workBook.js?v=1.5.0';
+import { withoutSource } from './core/workBook.js?v=1.8.0';
+import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks } from './core/styleEngine.js?v=1.0.0';
+import { wonOf } from './core/budgetRead.js?v=1.0.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -275,7 +277,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
         ? `\n[원작 문체 레퍼런스 문단 — 문장 길이·줄바꿈·어미 호흡을 그대로 재현하세요]\n${ep.samplePassages[0].slice(0, 380)}`
         : ep.sampleLines?.length
         ? `\n문체 레퍼런스 문장: "${ep.sampleLines.join('" / "')}"`
-        : '')
+        : '') + craftPrompt(ep, userAction, { samples: 1 })
     : '';
   const coming = authored ? sceneToWrite(world, state, judgeStoryTurn(world, state, userAction, choiceMeta, roll)) : null;
   const roams = authored && isOpen(state);
@@ -503,7 +505,7 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     : '';
 
   const strongStyleDirective = styleStrength === 'strong'
-    ? `\n[고강도 문체 복제 지침]\n- ${passages ? '레퍼런스 문단' : '위에 적은 문체 특징'}의 문장 길이, 줄바꿈 리듬, 대사 비중, 어미를 따르되 문장은 새로 쓰세요.\n- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼", "알 수 없는 기운", "심장이 두근거렸다", 설명적 요약 문장) 사용을 엄격히 금지합니다.\n- 감정을 설명하지 말고 행동·시선·소리·질감 등 감각 묘사와 짧은 대사로 보여주세요.`
+    ? `\n[고강도 문체 복제 지침]\n- ${passages ? '레퍼런스 문단' : hasCraft(persona) ? '[문체]에 적힌 방식과 본보기 글' : '위에 적은 문체 특징'}의 문장 길이, 줄바꿈 리듬, 대사 비중, 어미를 따르되 문장은 새로 쓰세요.\n- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼", "알 수 없는 기운", "심장이 두근거렸다", 설명적 요약 문장) 사용을 엄격히 금지합니다.\n- 감정을 설명하지 말고 행동·시선·소리·질감 등 감각 묘사와 짧은 대사로 보여주세요.`
     : `\n[자연스러운 문체 참고 지침]\n- 원작의 분위기와 시점을 자연스럽게 살리면서 가독성 좋게 집필하세요.`;
 
   // Opt-in memory injection (only included when user explicitly selected them)
@@ -588,17 +590,20 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
   });
   const studioDestinyRule = options.studioDestiny ? buildDestinyPromptDirective(options.studioDestiny) : '';
 
-  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${humanizerRule}${studioDestinyRule}${combatDetailRule}`;
+  const beatRule = `\n[프로 웹소설 2단계 집필 구조 & 분량 엄수]\n- 목표 분량: **${lengthSpec.label}**. ${lengthSpec.detail}\n- 집필 전 내부적으로 장면 목표 → 인물 간 대사와 갈등·위기 상승 → 몰입감 있는 엔딩 훅을 설계한 뒤 본문으로 풀어내세요.\n- [인물 생존 · 상태 장부]에 '사망'으로 기록된 인물은 절대 살려서 재등장시키지 마세요.${causalAndTensionRule}${proseCraftRule}${humanizerRule}${studioDestinyRule}${persona.craft?.scenes?.battle ? '\n[전투] "치열하게 싸웠다"처럼 요약하지 말고 한 합씩 보여 주세요. 쓰는 방식은 [문체]의 전투 장면을 따르세요.' : combatDetailRule}`;
+  // Which scene is written decides which part of the style is told
+  const about = [options.sceneDirective, options.authorNote, actPlan?.label, actPlan?.instruction, isContinue ? draftInput.prologue.trim().slice(-1200) : ''].filter(Boolean).join('\n');
+  const whole = !actPlan && lengthMode !== 'scene' && lengthMode !== 'short';
   const systemPrompt = (isContinue
     ? `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 제공된 기존 본문(${chapterLabel})의 흐름과 장편 기억장부, 원작 문체 페르소나 DNA를 완벽히 이어받아 다음 장면을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 집필하세요. 앞 내용을 반복하지 말고 마크다운이나 설명 없이 소설 본문만 출력하세요.`
-    : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective;
+    : `당신은 한국어 상업 웹소설 베스트셀러 작가입니다. 장편 기억장부와 원작 문체 페르소나 DNA, 레퍼런스 문단의 필체를 그대로 재현하여 ${chapterLabel} 본문을 **${lengthSpec.label}** 분량으로 깊이 있고 풍성하게 작성하세요. 마크다운이나 설명 없이 소설 본문만 출력하세요.`) + beatRule + strongStyleDirective + lineBreakRule(persona);
 
   const prevContext = isContinue
     ? `\n\n[기존 본문 마지막 부분 — 이 바로 뒤를 이어 쓰세요]\n${draftInput.prologue.trim().slice(-1500)}`
     : '';
 
   const userPrompt = `제목: ${draftInput.title}
-추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${styleRules}${fusionHint}${worldRules}${glossary}${passages}
+추출된 문체 페르소나 DNA: ${persona.styleGuide || draftInput.personaTone || '몰입감 있는 웹소설 문체'}${traits}${styleRules}${fusionHint}${worldRules}${glossary}${passages}${craftPrompt(persona, about, { whole, samples: 2 })}
 시점: ${draftInput.pov}
 장르: ${draftInput.genreLabel}
 소개: ${draftInput.premise}
@@ -607,13 +612,23 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 원작 타임라인 경고: ${draftInput.originalFate}${memoryBlock}${injectBlock}${prevContext}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: false, task: 'draft', settings });
-  return res?.text ? res.text.trim() : null;
+  const text = res?.text ? res.text.trim() : null;
+  return text && hasCraft(persona) ? fitToStyle(text, numbersFor(persona, about, whole), draftInput, settings) : text;
 }
 
 /** One JSON answer for prompts made elsewhere. Null when AI is turned off. */
 export async function requestAIJson({ systemPrompt, userPrompt }, settings, task = 'plan') {
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task, settings });
   return res?.text ? parseAIJson(res.text) : null;
+}
+
+/** The same with its price: { answer, won }. answer is null when what came could not be read; it was paid for all the same. */
+export async function requestAIMetered({ systemPrompt, userPrompt }, settings, task) {
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task, settings });
+  if (!res) throw new Error('AI 설정이 꺼져 있습니다.');
+  let answer = null;
+  try { answer = parseAIJson(res.text); } catch { /* broke off */ }
+  return { answer, won: wonOf({ usage: res.usage, modelUsed: res.modelUsed, letters: [systemPrompt.length + userPrompt.length, (res.text || '').length] }) };
 }
 
 export function mergeStoryMemory(prev = { summaries: [], foreshadowing: [] }, update = {}) {
@@ -679,6 +694,20 @@ const REWRITE_MODE_PROMPTS = {
   style: '사건과 의미는 유지하되, 원작 문체 페르소나 DNA와 레퍼런스 문단의 호흡·줄바꿈·어미 리듬에 맞춰 프로 작가 필체로 전면 퇴고하세요.'
 };
 
+/**
+ * Holds a new draft against the measured style. Line breaks are set right at no cost; a draft whose sentences are far off
+ * is written over once, and the closer one of the two stays.
+ */
+async function fitToStyle(text, numbers, draftInput, settings) {
+  const draft = settleBreaks(text, numbers);
+  const notes = compareStyle(numbers, draft);
+  if (!notes.some(n => /^(?:문장이|짧게 끊는)/.test(n)) || draft.length > 7000) return draft;
+  const again = await requestAIRewriteText(draft, 'style', draftInput, settings, { notes }).catch(() => null);
+  if (!again || again.length < draft.length * 0.7) return draft;
+  const second = settleBreaks(again, numbers);
+  return compareStyle(numbers, second).length < notes.length ? second : draft;
+}
+
 export async function requestAIRewriteText(targetText, rewriteMode, draftInput, settings, extra = {}) {
   const text = (targetText || '').trim();
   if (!text) return null;
@@ -702,7 +731,7 @@ export async function requestAIRewriteText(targetText, rewriteMode, draftInput, 
 - 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼") 금지.
 - 원본의 사건과 인물은 유지하고, 마크다운이나 해설 없이 퇴고된 소설 본문만 출력하세요.`;
 
-  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}${surroundHint}
+  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}${craftPrompt(persona, text, { samples: 1 })}${extra.notes?.length ? `\n[세어 본 결과. 이것을 고치세요]\n- ${extra.notes.join('\n- ')}` : ''}${surroundHint}
 
 [퇴고할 원문]
 ${text}`;
@@ -808,7 +837,7 @@ export async function requestAISelfReflectionPolish(draftText, draftInput, setti
 마크다운이나 비평 해설 없이 오직 최종 완성된 소설 본문만 출력하세요.`;
 
   const userPrompt = `제목: ${draftInput.title} | 시점: ${draftInput.pov}
-문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}
+문체 DNA: ${persona.styleGuide || '웹소설 문체'}${styleRules}${refPassage}${craftPrompt(persona, text, { whole: true, samples: 1 })}
 
 [1차 초안 — 자가 비평 후 최종본으로 끌어올리세요]
 ${text.slice(0, 7500)}`;
@@ -860,7 +889,7 @@ export async function requestAIAutoFixFromAudit(chapterText, issues = [], draftI
 - 마크다운이나 설명 없이 수정된 소설 본문만 출력하세요.`;
 
   const userPrompt = `제목: ${draftInput.title} | 시점: ${draftInput.pov}
-문체 DNA: ${persona.styleGuide || '웹소설 문체'}
+문체 DNA: ${persona.styleGuide || '웹소설 문체'}${craftPrompt(persona, text, { samples: 0 })}
 
 [검수 지적 사항 — 모두 해결하세요]
 ${issueLines || '상투적 표현을 제거하고 문체 밀도와 개연성을 높이세요.'}
@@ -886,7 +915,7 @@ export async function requestAINextSentenceHints(chapterText, draftInput, settin
   ]
 }`;
 
-  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}
+  const userPrompt = `시점: ${draftInput.pov} | 문체 DNA: ${persona.styleGuide || '웹소설 문체'}${craftPrompt(persona, tail, { samples: 1 })}
 [현재 글 마지막 부분]
 ${tail || '(새 화의 첫 문장 3가지를 제안하세요)'}`;
 
@@ -957,13 +986,14 @@ export async function requestAIDeAiPolish(targetText, humanReport, draftInput, s
   const smellList = (humanReport?.aiSmellHits || []).map(h => `"${h.pattern}"(${h.count}회)`).join(', ') || '일반 AI 번역투·균일한 문장 호흡';
   const bannedList = (humanReport?.bannedHits || []).map(h => `"${h.word}"`).join(', ');
   const humanizerDir = buildHumanizerPromptDirective(authorImprint);
+  const craft = craftPrompt(withoutSource(draftInput.extractedPersona), text, { samples: 0 });
 
   const systemPrompt = `당신은 대한민국 최정상급 웹소설 '인간미 교정(De-AI)' 전문 수석 편집자입니다.
 아래 원고에서 AI 특유의 번역투, 상투적 감정 요약, 같은 종결 어미 연속 반복, 단조로운 문장 길이를 모두 제거하고, 실제 1티어 인간 웹소설 작가가 직접 쓴 듯한 날것의 구어체·불규칙한 단문/장문 호흡·서브텍스트로 전면 교정하세요.
 - 사건·인물·분량은 유지하되 문장의 결만 완전히 사람답게 바꾸세요.
 - 마크다운이나 해설 없이 교정된 소설 본문만 출력하세요.${humanizerDir}`;
 
-  const userPrompt = `시점: ${draftInput.pov}
+  const userPrompt = `시점: ${draftInput.pov}${craft}
 [감지된 AI 냄새] ${smellList}${bannedList ? `\n[감지된 작가 금지어 — 반드시 제거] ${bannedList}` : ''}
 [어미 3연속 반복 구간] ${humanReport?.endingStreakCount || 0}곳 | 현재 문장 호흡 변화도: ${humanReport?.burstiness || 0}
 
