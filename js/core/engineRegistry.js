@@ -6,6 +6,16 @@ export const NANIP_PLATFORM_VERSION = '7.2.0';
 /** `tool`: a page of its own that opens from the list. */
 export const NANIP_ENGINES = [
   {
+    id: 'living-people',
+    category: 'game',
+    name: '살아 있는 인물 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/livingPeople.js', 'js/core/livingWords.js'],
+    summary: '인물마다 두려움, 희망, 원한이 하루마다 바뀐다. 넘치면 먼저 조짐이 보이고, 이틀 뒤 성장, 각성, 피난, 배신, 실종으로 이어진다. 찾지 못하면 죽거나 그림자가 된다.',
+    nextUpdate: '세력끼리의 전쟁과 동맹, 인물이 살아온 기록'
+  },
+  {
     id: 'heart-forms',
     category: 'game',
     name: '심법 · 초식 · 무공 엔진',

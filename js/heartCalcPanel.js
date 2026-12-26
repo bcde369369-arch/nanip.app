@@ -2,7 +2,7 @@
 import { FORMS } from './core/forms.js?v=1.3.0';
 import { ART_GRADES, HEART_ARTS } from './core/heartArts.js?v=1.1.0';
 import { limitOf } from './core/heartRules.js?v=1.3.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.1.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.2.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.5.0';
 
 const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

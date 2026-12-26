@@ -1,10 +1,11 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
+import { lifeWords } from './livingPeople.js?v=1.0.0';
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.32.0';
+import { STORY_PATHS } from './storyArc.js?v=1.33.0';
 import { formDirective } from './forms.js?v=1.3.0';
 import { heartDirective } from './heartRules.js?v=1.3.0';
 import { bindingDirective } from './soulBinding.js?v=1.7.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.17.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.18.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -31,7 +32,9 @@ const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '�
 
 function personLine(state, npc) {
   const memory = state.story.open.mem[npc.id] || [];
-  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}.${npc.about ? ` 어떤 사람: ${npc.about}` : ''}${npc.skill ? ` 할 수 있는 것: ${npc.skill}` : ''}${npc.guest && tiesHere(state, npc).length ? ` 아는 사람: ${tiesHere(state, npc).map(t => `${t.npc.name}(${t.label}${t.npc.isAlive ? '' : ', 죽었다'})`).join(', ')}. 이 관계에 맞게 말하고 움직인다. ‘배신할 사람’이나 ‘속이고 있는 상대’는 아직 아무도 모르니 작은 낌새로만 보인다.` : ''}${npc.lived ? ` 꿈에서 본 듯 희미하게 남은 다른 날의 기억: ${npc.lived.lines.join(' / ')}. 까닭은 모르지만 주인공이 낯익다.${npc.lived.bond === 'friend' ? ' 왠지 마음이 놓인다.' : npc.lived.bond === 'foe' ? ' 왠지 꺼림칙하다.' : ''}${npc.lived.dead ? ' 제가 죽는 꿈을 꾼 적이 있다.' : ''} 이 세계에서 실제로 있었던 일처럼 말하지 않고, 낯익은 느낌으로만 드러낸다.` : ''}${npc.young ? ' 미성년자다. 성적으로 그리거나 다치게 그리지 않는다.' : ''} 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
+  const life = lifeWords(state.story.open, npc);
+  const lately = life && [life.mood, life.sign, life.now].filter(Boolean).join('. ');
+  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}.${npc.about ? ` 어떤 사람: ${npc.about}` : ''}${npc.skill ? ` 할 수 있는 것: ${npc.skill}` : ''}${lately ? ` 요즘: ${lately}. 말로 설명하지 말고 태도와 손짓에 배어 나오게 한다.` : ''}${npc.guest && tiesHere(state, npc).length ? ` 아는 사람: ${tiesHere(state, npc).map(t => `${t.npc.name}(${t.label}${t.npc.isAlive ? '' : ', 죽었다'})`).join(', ')}. 이 관계에 맞게 말하고 움직인다. ‘배신할 사람’이나 ‘속이고 있는 상대’는 아직 아무도 모르니 작은 낌새로만 보인다.` : ''}${npc.lived ? ` 꿈에서 본 듯 희미하게 남은 다른 날의 기억: ${npc.lived.lines.join(' / ')}. 까닭은 모르지만 주인공이 낯익다.${npc.lived.bond === 'friend' ? ' 왠지 마음이 놓인다.' : npc.lived.bond === 'foe' ? ' 왠지 꺼림칙하다.' : ''}${npc.lived.dead ? ' 제가 죽는 꿈을 꾼 적이 있다.' : ''} 이 세계에서 실제로 있었던 일처럼 말하지 않고, 낯익은 느낌으로만 드러낸다.` : ''}${npc.young ? ' 미성년자다. 성적으로 그리거나 다치게 그리지 않는다.' : ''} 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
 }
 
 /** Whether this turn takes the player to a place that has not been told yet. */
@@ -41,6 +44,13 @@ export function placeToTell(state, verdict) {
   if (!id || open.descs[id] || open.seen.includes(id)) return null;
   const spot = verdict.fx.made || spotOf(open, id);
   return { name: spot.name, isMade: Boolean(verdict.fx.made) };
+}
+
+/** What has become of people while the player was elsewhere. */
+function livesLine(state) {
+  const { open } = state.story;
+  const gone = state.npcs.filter(n => open.met.includes(n.id) && lifeWords(open, n)?.now).map(n => `${n.name} — ${lifeWords(open, n).now}`);
+  return gone.length ? `주인공이 없는 사이에도 사람들은 살아간다. 지금까지 일어난 일(바꾸거나 되돌리지 마라. 죽은 사람과 사라진 사람은 나오지 않는다): ${gone.slice(-6).join(' / ')}` : '';
 }
 
 /** What the author sent to this city. */
@@ -113,6 +123,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     `쫓기는 정도: ${HEAT_WORDS[open.heat]}. 주머니 사정: ${state.gold < 10 ? '거의 빈손이다' : state.gold < 80 ? '넉넉하지 않다' : '당분간 버틸 만하다'}.`,
     open.deeds.length ? `세상에 알려진 주인공의 일: ${open.deeds.slice(-3).map(d => d.text).join(' / ')}` : '',
     castLine(after),
+    livesLine(after),
     open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',

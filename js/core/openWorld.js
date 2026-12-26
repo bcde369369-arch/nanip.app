@@ -9,6 +9,7 @@ import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, get
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
+import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, troubleOf } from './livingPeople.js?v=1.0.0';
 import { formLine } from './forms.js?v=1.3.0';
 import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.3.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
@@ -143,6 +144,7 @@ const newPerson = person => ({ secret: '', knownFacts: [], isAlive: true, ...per
 function whereIs(open, npc) {
   if (npc.id === DAUGHTER) return open.found ? open.spot : 'offstage';
   if (open.companions.includes(npc.id)) return open.spot;
+  if (npc.away) return npc.away.spot || 'offstage'; // Fled, or gone missing
   if (npc.at) return npc.at;
   const written = PEOPLE.find(p => p.id === npc.id);
   return written ? (isNight(open.hours) ? written.night : written.day) : 'offstage';
@@ -170,7 +172,7 @@ export function sourcesOf(state, index) {
       .filter(c => !HAND_CITIES.has(c.id) && c.id !== here.id && isFarEnough(index, c.id)).find(c => housesIn(open, c.id).includes(faction) && fresh(`${c.id}:${faction}`));
     return [...near, ...korean, ...(abroad ? [`${abroad.id}:${faction}`] : [])];
   });
-  const people = clue.who.map(id => personOf(state, id)).filter(n => n?.isAlive).map(n => ({ who: n.id, spot: whereIs(open, n) }));
+  const people = clue.who.map(id => personOf(state, id)).filter(n => n?.isAlive).map(n => ({ who: n.id, spot: whereIs(open, n) })).filter(p => p.spot !== 'offstage');
   const far = source => { const city = getCity(spotOf(open, source.spot).city); return distanceKm(here, city) + (source.spot === open.spot ? -1 : 0); };
   return [...[...new Set(spots)].filter(fresh).map(spot => ({ spot })), ...people.filter(p => fresh(p.who))].sort((a, b) => far(a) - far(b));
 }
@@ -340,9 +342,10 @@ export function readAct(state, text, meta = null) {
   const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
   const npc = act.who && personOf(state, act.who);
   if (act.type === 'talk' && !act.press && clue) act.press = /(수정|딸|불|그날|아이|교단|본부|노바렌|청산회|시장|악마|계약|문지기|어디|누구)/.test(text);
+  if (act.type === 'talk' && !act.press && npc && troubleOf(open, npc)) act.comfort = true;
   const trip = act.type === 'travel' && tripTo(state, act.city);
   if (trip?.short) act.sneak = true;
-  const roll = ALWAYS_ROLLS.has(act.type) || Boolean(act.sneak || act.press || act.risky) || (act.type === 'join' && !joinsGladly(state, npc));
+  const roll = ALWAYS_ROLLS.has(act.type) || Boolean(act.sneak || act.press || act.comfort || act.risky) || (act.type === 'join' && !joinsGladly(state, npc));
   const stat = act.sneak || act.type === 'steal' ? 'AGI' : act.type === 'fight' ? (inferred.tag === 'fight' ? 'PWR' : inferred.stat) : ['join', 'talk'].includes(act.type) ? 'INF' : act.type === 'search' ? 'SNS' : act.type === 'gate' ? 'VIT' : inferred.stat;
   return { tag: 'open', act, roll, stat, dc: act.type === 'event' ? 13 : 11 + Math.min(3, spot.danger), path: pathIn(text), foe: event?.foe?.id || (roll && act.who) || null, duel: null };
 }
@@ -351,6 +354,13 @@ const joinsGladly = (state, npc) => Boolean(npc) && npc.trust >= TRUST.joins + 1
 
 // ----- What an act brings -----
 
+const COMFORT = {
+  fear: '{n:이} 무엇을 보았는지 처음부터 말한다. 당신은 끼어들지 않는다. 다 듣고 나서 함께 문과 창을 하나씩 확인한다. {n:이} 싸 두었던 짐을 푼다.',
+  despair: '한참 동안 둘 다 말이 없다. 당신은 가지 않는다. {n:이} 먼저 입을 연다. 별것 아닌 이야기다. 그러다 별것인 이야기가 된다. 돌아설 때, 꺼져 있던 불이 켜진다.',
+  grudge: '{n:이} 쌓아 둔 말을 모두 쏟는다. 틀린 말이 하나도 없다. 당신은 변명하지 않는다. 한참 뒤 {n:이} 한숨을 쉰다. 그 말 하나면 됐다고 한다.',
+  missing: '{n:이} 거기 있다. 며칠을 헤맨 얼굴이다. 당신은 이름을 부르고, 옆에 앉아 기다린다. 해가 옮겨 가고 나서야 {n:이} 고개를 든다. 누가 찾으러 올 줄은 몰랐다고 한다. 당신은 집 앞까지 함께 걷는다.',
+  no: '{n:이} 무언가 말하려다 만다. 아무것도 아니라고 한다. 아무것도 아닌 얼굴이 아니다. 오늘은 여기까지다. 다시 오면 달라질지도 모른다.'
+};
 const REVEALING = new Set(['search', 'talk']);
 
 /** The work open here, or the one that could be taken: { id, title, ask, steps, spot, reward, ... }. */
@@ -405,6 +415,10 @@ export function judgeOpen(world, state, text, meta, roll) {
   } else if (act.type === 'event') {
     Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: 1, trust: {}, mem: [] });
     tell = fx.tell;
+  } else if (act.type === 'talk' && act.comfort && roll) {
+    const trouble = troubleOf(open, npc);
+    if (success) { fx.comfort = npc.id; fx.trust[npc.id] = 8; remember(npc.id, '힘들 때 끝까지 들어 주었다'); }
+    tell = fill(COMFORT[success ? trouble || 'fear' : 'no'], { n: npc.name });
   } else if (act.type === 'travel') {
     const trip = tripTo(state, act.city);
     const city = getCity(act.city);
@@ -578,8 +592,9 @@ const waysFrom = (ways, words) => ways.map(w => ({ ...w, text: fill(w.text, word
 const withFoe = (foe, extra) => newPerson({ ...foe, id: 'event-foe', faction: extra, trust: 5, locationId: 'offstage' });
 
 /** The beasts the author sent to a city, less those this player has put down. */
-export const beastsIn = (open, cityId) => (open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id));
-const beastEvent = b => ({ type: 'creature', beast: b.id, level: b.level, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(CREATURE_WAYS, { n: b.name }) });
+export const beastsIn = (open, cityId) => [...(open.wraiths || []).filter(w => w.city === cityId), ...(open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id))];
+const wraithEvent = b => ({ type: 'creature', beast: b.id, wraith: true, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '제때 찾지 못한 사람', voice: '끝맺지 못한 말을 되풀이한다', goal: '하지 못한 말을 끝까지 하고 싶다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(WRAITH_WAYS, { n: b.name }) });
+const beastEvent = b => (b.of ? wraithEvent(b) : { type: 'creature', beast: b.id, level: b.level, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(CREATURE_WAYS, { n: b.name }) });
 /** The author's events that can be met in a city: those of the city itself, and those that may happen anywhere. */
 export const sentIn = (open, cityId) => (open.cast?.events || []).filter(e => (!e.city || e.city === cityId) && !open.cast.done.includes(e.id));
 /** Who stands in the way of an event: a beast, somebody of the people, or the hand of a faction. */
@@ -695,6 +710,7 @@ function judgeEvent(state, plan, success, skill, text) {
   const end = { eventEnd: event.type, tell: words };
   const violent = plan.path === 'demon';
   if (event.type === 'piece') return { ...end, nextPiece: true };
+  if (event.wraith && success) return { ...end, beaten: event.beast, stability: 2, deed: { text: `${withParticle(event.title, '을')} 떠나보냈다`, good: violent ? 0 : 1 } };
   if (event.type === 'creature') return success
     ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.level >= 4 ? 2 : 1 } }
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
@@ -786,12 +802,14 @@ export function applyOpen(state, world, verdict, told, paths) {
     npc.trust = clamp(npc.trust + by, 0, 100);
     if (npc.ties && !fx.once && Math.abs(by) >= 4 && !fx.dies) wordSpreads(state, npc, by, badge);
     if (fx.once) open.talked[id] = clockOf(open.hours).day;
+    else if (id !== DAUGHTER && by) feel(open, npc, by);
     badge(`${npc.name} 신뢰 ${by > 0 ? '+' : ''}${by}`, by);
   }
   for (const { id, words } of fx.mem || []) open.mem[id] = [...(open.mem[id] || []), `${clockOf(open.hours).day}일째 ${spotBefore.name}: ${words}`].slice(-6);
   if (fx.dies) { personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); if (personOf(state, fx.dies).ties) wordSpreads(state, personOf(state, fx.dies), -75, badge); }
   if (fx.violent) for (const id of open.companions) if (id !== fx.violent) personOf(state, id).trust = clamp(personOf(state, id).trust - (fx.dies ? 25 : 8), 0, 100);
-  if (fx.join) { open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
+  if (fx.comfort) { const npc = personOf(state, fx.comfort); if (comfort(open, npc, clockOf(open.hours).day)) badge(`${npc.name}의 마음을 붙잡았다`, 1); }
+  if (fx.join) { delete personOf(state, fx.join).away; open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
   if (fx.part) open.companions = open.companions.filter(id => id !== fx.part);
   for (const id of [...open.companions]) {
     const npc = personOf(state, id);
@@ -840,6 +858,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.left && turnedAway(open.war, fx.left)) called('watcher', 4);
 
   if (fx.done && open.cast) open.cast.done = [...open.cast.done, fx.done].slice(-60);
+  if (fx.beaten) open.wraiths = (open.wraiths || []).filter(w => w.id !== fx.beaten);
   if (fx.beaten && open.cast) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
   // Events
@@ -847,7 +866,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.eventEnd) { open.event = null; open.quiet = 3; }
   else if (open.quiet > 0) open.quiet -= 1;
   if (fx.nextPiece) stepPiece(state, world, texts);
-  if (fx.reunion) { open.found = true; badge('수정이를 만났다', 1); gauge('bond', '딸과의 유대', 20); }
+  if (fx.reunion) { const mother = personOf(state, 'jisu'); if (mother?.away) comfort(open, mother, clockOf(open.hours).day); if (mother) delete mother.away; open.found = true; badge('수정이를 만났다', 1); gauge('bond', '딸과의 유대', 20); }
   if (fx.settled) { open.settled = fx.settled; open.quiet = 8; }
   if (fx.finale) open.finale = true;
 
@@ -904,13 +923,13 @@ const CALLED = {
 /** A day of the invasion. The player hears of it, wherever they are. */
 function warNews(state, day, gauge, texts, called) {
   const { open } = state.story;
-  if (day < WAR_DAY) return;
+  if (day < WAR_DAY) return null;
   if (!open.war) {
     open.war = beginWar(open.seed, day, safeCities(open));
     const homes = Object.entries(open.war.homes).map(([race, id]) => `${getCity(id).name}에 ${withParticle(RACES[race].name, '이')}`);
     addNews(open, `하늘의 금이 넓어졌다. ${homes.join(', ')} 내려왔다. 네 도시와 연락이 끊겼다.`, true);
     texts.push(`── 긴급 속보 ──\n\n하늘의 금이 한꺼번에 넓어졌다. 이번에 넘어온 것은 길 잃은 괴물이 아니다. 군대다.\n\n${homes.join('. ')}. 하룻밤 사이에 네 도시가 넘어갔다. 화면 속 기자가 묻는다. 누가 막을 것이냐고. 화면이 꺼진다. 손바닥의 문양이 뜨겁다.\n\n막을 수도 있다. 이 틈에 무언가를 가질 수도 있다. 못 본 척할 수도 있다. 그것은 당신이 정한다.`);
-    return;
+    return null;
   }
   const here = cityOf(open).id;
   const holds = id => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85);
@@ -937,6 +956,49 @@ function warNews(state, day, gauge, texts, called) {
   }
   const now = calledNow(open.war);
   if (now?.way === 'conqueror') { state.gold += now.level * 5; addNews(open, `누군가 ${withParticle(state.playerName, '이')} 묵는 곳 문 앞에 돈 봉투를 두고 갔다. 이름은 없었다.`); }
+  return went;
+}
+
+// ----- People who live on their own -----
+
+const homeOf = npc => npc.at || PEOPLE.find(p => p.id === npc.id)?.day || null;
+const lives = (open, npc) => npc.isAlive && npc.id !== DAUGHTER && !(open.found && npc.id === 'jisu') && !npc.young && !YOUNG.test(npc.role) && Boolean(homeOf(npc)) && (!npc.id.startsWith('p-') || Boolean(open.mem[npc.id]));
+const UNHEARD = /^sign-|^(calmed|returned|sighted)$/; // Of strangers only the larger things reach the news
+
+/** A day in the life of everybody. The player hears of those they know, and of the larger things. */
+function peopleDay(state, day, went, texts) {
+  const { open } = state.story;
+  if (open.piece !== null) return;
+  const placeWords = spot => (spot.name.startsWith(getCity(spot.city).name) ? spot.name : `${getCity(spot.city).name} ${spot.name}`);
+  const isLost = city => isHeld(open.war, city) || isBesieged(open.war, city);
+  const world = {
+    refuge(npc) {
+      const from = spotOf(open, homeOf(npc)).city;
+      const near = CITIES.filter(c => c.id !== from && !isLost(c.id)).sort((a, b) => distanceKm(getCity(from), a) - distanceKm(getCity(from), b)).slice(0, 4);
+      const city = pick(near, chance(open, `refuge-${npc.id}-${day}`));
+      const spot = spotsIn(open, city.id).find(s => s.safe);
+      return { spot: spot.id, city: city.id, text: placeWords(spot) };
+    },
+    hiding(npc, city) {
+      const spots = spotsIn(open, city).filter(s => !s.safe && !s.isNest && !s.made && s.id !== 'tomb' && s.id !== homeOf(npc));
+      const spot = pick(spots, chance(open, `hiding-${npc.id}-${day}`));
+      return { spot: spot.id, city, text: placeWords(spot) };
+    },
+    side: npc => pick(['cult', 'agency', 'corp', 'demon'].map(id => FACTIONS[id].name).filter(name => name !== npc.faction), chance(open, `side-${npc.id}`))
+  };
+  const where = npc => {
+    const home = spotOf(open, homeOf(npc)).city;
+    const isWith = open.companions.includes(npc.id);
+    const city = isWith ? cityOf(open).id : npc.away?.spot ? spotOf(open, npc.away.spot).city : home;
+    return { city, isWith, met: open.met.includes(npc.id), siege: isBesieged(open.war, city), held: isHeld(open.war, city), fell: Boolean(went?.fell.includes(city)), homeLost: isHeld(open.war, home) };
+  };
+  for (const e of livePeople(open, state.npcs.filter(n => lives(open, n)), day, { stability: state.story.stability, where, world })) {
+    if (!e.met && UNHEARD.test(e.kind)) continue;
+    const text = fill(e.text, { n: e.met ? e.npc.name : `${e.npc.role} ${e.npc.name}` });
+    if (e.letter && !(open.found && e.npc.id === 'jisu')) { texts.push(`── ${e.npc.name}의 문자 ──\n\n${e.letter}`); continue; }
+    addNews(open, text, Boolean(e.big));
+    if (e.met && !UNHEARD.test(e.kind) || e.kind === 'sighted') texts.push(`── 들려온 소식 ──\n\n${text}`);
+  }
 }
 
 function newDay(state, day, badge, gauge, texts, called) {
@@ -948,7 +1010,8 @@ function newDay(state, day, badge, gauge, texts, called) {
     addNews(open, `${city.name}에서 ${withParticle(f.name, '이')} ${pick(['새 사람을 모으고 있다', '게이트 앞을 막아섰다', '누군가와 비밀리에 만났다', '오래된 물건을 찾고 있다'], seeded(open.seed, 420000 + day))}.`);
   }
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
-  warNews(state, day, gauge, texts, called);
+  const went = warNews(state, day, gauge, texts, called);
+  peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
@@ -1215,9 +1278,14 @@ function showNow(state) {
 /** What is said on the streets: whom and what the author sent, as far as the player has not found it yet. */
 function rumoursOf(state) {
   const open = openOf(state);
-  if (!open.cast) return [];
   const at = id => { const spot = spotOf(open, id); return { city: spot.city, text: `${getCity(spot.city).name} ${spot.name}` }; };
+  const own = [
+    ...state.npcs.filter(n => n.isAlive && n.away?.spot && open.met.includes(n.id)).map(n => ({ name: n.name, what: troubleOf(open, n) === 'missing' ? '실종 · 보았다는 사람이 있음' : '피난 중', city: at(n.away.spot).city, at: at(n.away.spot).text })),
+    ...(open.wraiths || []).map(w => ({ name: w.name, what: '떠나지 못한 사람', city: w.city, at: getCity(w.city).name }))
+  ];
+  if (!open.cast) return own;
   return [
+    ...own,
     ...(open.cast.events || []).filter(e => e.city && !open.cast.done.includes(e.id)).map(e => ({ name: e.name, what: `사건 ${'★'.repeat(e.level)}${daysLeft(open, e) === null ? '' : ` · ${daysLeft(open, e)}일 남음`}`, city: e.city, at: getCity(e.city).name })),
     ...open.cast.beasts.filter(b => b.city && !open.cast.beaten.includes(b.id)).map(b => ({ name: b.name, what: `괴수 ${'★'.repeat(b.level)}`, city: b.city, at: getCity(b.city).name })),
     ...open.cast.people.map(id => personOf(state, id)).filter(n => n?.isAlive && !open.met.includes(n.id)).map(n => ({ name: n.name, what: n.role, city: at(n.at).city, at: at(n.at).text })),
@@ -1262,7 +1330,7 @@ export function guestList(state) {
   if (!open?.guests) return null;
   const where = id => { const spot = spotOf(open, id); return `${getCity(spot.city).name} · ${spot.name}`; };
   return {
-    people: open.guests.people.map(g => personOf(state, g.id)).filter(Boolean).map(n => ({ name: n.name, role: n.role, trust: n.trust, isAlive: n.isAlive, at: open.companions.includes(n.id) ? '함께 있음' : where(n.at), ties: tiesHere(state, n).map(t => `${t.npc.name}(${t.label})`) })),
+    people: open.guests.people.map(g => personOf(state, g.id)).filter(Boolean).map(n => ({ name: n.name, role: n.role, trust: n.trust, isAlive: n.isAlive, at: open.companions.includes(n.id) ? '함께 있음' : n.away ? (n.away.spot ? where(n.away.spot) : '알 수 없음') : where(n.at), ties: tiesHere(state, n).map(t => `${t.npc.name}(${t.label})`) })),
     factions: open.guests.factions.map(f => ({ name: f.name, at: where(f.spot), rep: state.factions.find(x => x.id === f.id)?.rep || 0 })),
     skills: open.guests.skills.map(({ name, kind, owner, got }) => ({ name, kind, got, owner: state.npcs.some(n => n.guest && n.isAlive && n.name === owner) ? owner : '' }))
   };
@@ -1320,7 +1388,11 @@ function choicesNow(state) {
   }
   if (isBesieged(open.war, spot.city)) add('사이렌이 울리는 방어선으로 간다.', { type: 'front' }, { roll: false, note: `침략 · ${raceIn(open, spot.city).name}` });
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
-  for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: `괴수 · 위험 ${'★'.repeat(beast.level)}` });
+  const worried = hereIn(state).find(n => troubleOf(open, n));
+  if (worried) add(`${worried.name}의 곁에 앉아 이야기를 끝까지 듣는다.`, { type: 'talk', who: worried.id, comfort: true }, { path: 'human', stat: 'INF', dc: 11, foe: worried.id, note: '위태로운 사람' });
+  const lost = state.npcs.find(n => n.isAlive && n.away?.spot && n.away.spot !== spot.id && troubleOf(open, n) === 'missing' && spotOf(open, n.away.spot).city === spot.city);
+  if (lost) add(`${withParticle(lost.name, '을')} 보았다는 ${withParticle(spotOf(open, lost.away.spot).name, '으로')} 간다.`, { type: 'go', spot: lost.away.spot }, { roll: false, note: '사라진 사람' });
+  for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `괴수 · 위험 ${'★'.repeat(beast.level)}` });
   const job = jobHere(open);
   if (job && open.jobs[job.id] === undefined) add(`‘${job.title}’, 도움이 필요하다는 말을 들어 본다.`, { type: 'take' }, { roll: false, note: `부탁 · 보수 ${job.reward}만 원` });
   else if (job) add(`‘${job.title}’ — ${withoutDa(job.steps[open.jobs[job.id]])}.`, { type: 'case', id: job.id }, { path: 'angel', stat: job.stat || ['SNS', 'AGI', 'INF'][open.jobs[job.id]], dc: 13, note: '부탁' });
@@ -1432,13 +1504,20 @@ export function helpFrom(state, stat) {
 
 // ----- For the screen -----
 
+/** How those the player knows are doing, for the notebook: the worst off first. */
+function livesNow(state) {
+  const open = openOf(state);
+  return state.npcs.filter(n => n.id !== DAUGHTER && open.met.includes(n.id)).map(n => ({ name: n.name, role: n.role, ...lifeWords(open, n) })).filter(l => l.mood || l.now)
+    .sort((a, b) => Number(b.isWorry) - Number(a.isWorry) || Number(Boolean(b.now)) - Number(Boolean(a.now))).slice(0, 14);
+}
+
 export function openStatus(state) {
   const open = openOf(state);
   const spot = spotOf(open, open.spot);
   const city = getCity(spot.city);
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
-    heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news,
+    heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state),
     companions: open.companions.map(id => personOf(state, id)), jobs: jobsOf(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
@@ -1473,7 +1552,7 @@ export function openEpilogue(state, cityState, soulText) {
   const met = PEOPLE.filter(p => open.met.includes(p.id));
   const cast = met.map(({ id, name, after }) => {
     const npc = personOf(state, id);
-    const to = !npc.isAlive || npc.trust <= TRUST.foe ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
+    const to = !npc.isAlive || npc.trust <= TRUST.foe || troubleOf(open, npc) === 'missing' ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
     const last = open.mem[id]?.at(-1);
     return { id, name, to, text: after[FATE_ORDER.indexOf(to)], cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
   });
