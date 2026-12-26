@@ -1,10 +1,10 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
 import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.10.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.10.0';
-import { STAT_DEFS } from './worlds.js?v=5.13.0';
-import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.4.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.12.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.11.0';
+import { STAT_DEFS } from './worlds.js?v=5.14.0';
+import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.5.0';
 import { getStatMod } from './core/gameBrain.js';
 import { STORY_SKILLS } from './core/skillBrain.js?v=1.3.0';
 
@@ -56,6 +56,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   const takeDownBtn = button('사이트에서 내리기', takeDown, 'pill-btn sc-danger');
 
   root.replaceChildren(
+    el('p', { className: 'field-help' }, '올린 시나리오가 없으면 손님은 프롤로그 뒤에 판마다 다른 모험을 합니다. 여기서 시나리오를 올리면 프롤로그 뒤에 모두가 이 고정된 이야기를 합니다. ‘사이트에서 내리기’를 누르면 다시 판마다 다른 모험으로 돌아갑니다.'),
     status,
     el('div', { className: 'sc-tools' },
       button('✍️ 집필 도구 열기', () => write(chapterFor(selected)), 'pill-btn active-ai'),
@@ -498,7 +499,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.11.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.12.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);

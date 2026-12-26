@@ -4,7 +4,7 @@ import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.0.0';
-import { createSouls, drawSoul, seeded } from './soulEngine.js?v=1.1.0';
+import { createSouls, drawSoul, seeded } from './soulEngine.js?v=1.2.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
 const MIDDLE = ['friend1', 'trace', 'foe', 'price', 'friend2']; // These may come in any order

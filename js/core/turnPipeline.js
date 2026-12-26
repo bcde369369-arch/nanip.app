@@ -19,10 +19,10 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.2.0';
+import { settlePrice } from './closeCall.js?v=1.3.0';
 import { settleReels } from './fateReels.js?v=1.1.0';
-import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.0.0';
-import { marginOf } from './contest.js?v=1.4.0';
+import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.2.0';
+import { marginOf } from './contest.js?v=1.5.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -31,7 +31,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.5.0';
+} from './questBrain.js?v=2.6.0';
 import {
   createStoryState,
   placeInScene,
@@ -43,7 +43,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.10.0';
+} from './storyArc.js?v=1.12.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };

@@ -534,3 +534,14 @@ export const PROLOGUE = `무명(無名)의 불경 — 프롤로그
 그러나 이번엔 다리가 움직이지 않았다. 몸이 한계를 말하고 있었다.
 
 그때였다.`;
+
+const GAME_STARTS_AFTER = '늙고 메마른 음성이었다.';
+
+/** The part everybody reads before the first die. What comes after it is a different story for every player. */
+export const PROLOGUE_BEFORE_DIE = PROLOGUE.slice(0, PROLOGUE.indexOf(GAME_STARTS_AFTER) + GAME_STARTS_AFTER.length);
+
+// Which block of text each scene starts with: 전화, 산불, 대피소, 산길, 산신각, 추락, 시체, 석상, 상자, 경전
+const SCENE_STARTS = [0, 2, 4, 5, 7, 10, 14, 19, 21, 23];
+
+/** The same text as scenes to read one by one. */
+export const PROLOGUE_SCENES = SCENE_STARTS.map((start, i) => PROLOGUE_BEFORE_DIE.split(/\n\s*\n/).slice(start, SCENE_STARTS[i + 1]).join('\n\n'));

@@ -5,9 +5,9 @@ import { STAT_DEFS } from '../worlds.js';
 import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
-import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.1.0';
-import { judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.11.0';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.12.0';
+import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.2.0';
+import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.12.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.13.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],
@@ -74,7 +74,8 @@ const within = (text, [min, max]) => text.length >= min && text.length <= max;
 
 /** The AI's wording of the coming scene. Whatever is missing or leaves out a person of the scene is told in the author's words. */
 function validateTold(world, state, actionText, choiceMeta, roll, raw) {
-  const coming = world.story?.plan ? sceneToWrite(world, state, judgeStoryTurn(world, state, actionText, choiceMeta, roll)) : null;
+  const verdict = world.story?.plan ? judgeStoryTurn(world, state, actionText, choiceMeta, roll) : null;
+  const coming = verdict && sceneToWrite(world, state, verdict);
   if (!coming) return null;
   const text = tidyProse(stripGameNotes(cleanText(raw.nextScene)));
   const people = world.npcs.filter(npc => coming.scene.text.includes(npc.name));
@@ -84,7 +85,7 @@ function validateTold(world, state, actionText, choiceMeta, roll, raw) {
     const words = cleanText(raw.nextChoices?.[path]).replace(/\s+/g, ' ');
     if (within(words, TOLD_CHOICE) && !/DC|D20|주사위/i.test(words) && !Object.values(choices).includes(words)) choices[path] = words;
   }
-  return { scene, choices, skeleton: coming.isNew ? coming.scene.text : '' };
+  return { scene, choices, skeleton: coming.isNew ? coming.scene.text : '', soFar: `${verdict.scene.text} ${state.story.told?.scene || ''} ${actionText} ${describeStoryTurn(verdict, actionText)}` };
 }
 
 /** Returns an outcome safe to commit, or null when the AI gave no usable narrative. */
@@ -114,8 +115,8 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
 
   const told = validateTold(world, state, actionText, choiceMeta, roll, raw);
   if (world.story?.plan) outcome.narrative = tidyProse(narrative);
-  if (told?.skeleton) outcome.narrative = cutForetold(outcome.narrative, told.skeleton);
-  outcome.told = told && { scene: told.scene, choices: told.choices };
+  if (told?.skeleton) outcome.narrative = cutForetold(outcome.narrative, told.skeleton, told.soFar);
+  if (told) outcome.told = { scene: told.scene, choices: told.choices };
   outcome.choices = outcome.isEnding ? [] : validateChoices(raw.choices);
   if (!outcome.isEnding && !outcome.choices.length) {
     outcome.choices = engine.choices.length

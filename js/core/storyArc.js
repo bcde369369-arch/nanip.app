@@ -2,7 +2,7 @@
 // path costs, and which ending is reached. The AI only writes how the current scene plays out.
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
-import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.0.0';
+import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.2.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
@@ -164,7 +164,7 @@ export function getStoryEpilogue(world, state) {
   if (world.story.plan) index += world.story.number * Object.keys(world.story.endings).length * FATES.length ** cast.length * CITY_STATES.length;
   const links = (world.story.links || []).flatMap(({ who, text }, i) =>
     (who.every(({ npc, to }) => cast.find(c => c.id === npc).to === to) ? [{ index: i, who: who.map(w => w.npc), text }] : []));
-  return { key, title: ending.title, number: index + 1, cast, links, city: { id: world.story.cityId || '', to: city, text: world.story.city[city] }, souls: world.story.soulEndings?.[soulEnding(state)] || '' };
+  return { key, title: ending.title, text: ending.text, number: index + 1, cast, links, city: { id: world.story.cityId || '', to: city, text: world.story.city[city] }, souls: world.story.soulEndings?.[soulEnding(state)] || '' };
 }
 
 /** A text about two characters follows the later of their own texts. */
@@ -372,7 +372,7 @@ function adventureLines(world, state) {
     past.length ? `지금까지 겪은 일(이어서 써라. 여기에 어긋나는 말을 쓰지 마라):\n${past.join('\n')}` : '',
     '주인공이 아직 모르는 비밀이 더 있다. 짐작해서 쓰거나 암시하지 마라.',
     `머릿속 음성(${world.story.voiceName})은 몸이 없다. 주인공에게만 들리고, 그 말은 『 』 안에 쓴다. 말투: ${world.npcs[1].voice}. 실제로 눈앞에 있는 이의 말은 “ ” 안에 쓰고, 누가 한 말인지 바꾸지 마라.`,
-    `문체: 짧고 담백한 문장으로 쓴다. 모든 문장은 ‘~다’로 끝낸다(대사 제외). 꾸미는 말과 비유를 아끼고, 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘아스라이’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 마라. 본보기:\n${STYLE_SAMPLE}`
+    `문체: 짧고 담백한 문장으로 쓴다. 모든 문장은 ‘~다’로 끝낸다(대사 제외). 꾸미는 말과 비유를 아끼고, 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘아스라이’, ‘일념 하나로’ 같은 익숙한 표현과 필요 없는 영어 낱말을 쓰지 마라. 할 일이나 목표를 정리하는 문장으로 끝내지 말고, 보이는 장면에서 끝낸다. 본보기:\n${STYLE_SAMPLE}`
   ].filter(Boolean);
 }
 

@@ -5037,3 +5037,128 @@ body:not(.library-open):not(.library-admin) .library-only {
 #worldGrid .world-actions .btn-primary {
   flex-basis: 100%;
 }
+
+/* The prologue, read before the first die */
+.reading-prologue {
+  overflow: hidden;
+}
+
+.prologue {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transition: background 1.2s;
+}
+
+.prologue-dark {
+  background: #000;
+}
+
+.prologue-bar,
+.prologue-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+.prologue-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.prologue-nav {
+  padding: 24px 20px calc(48px + env(safe-area-inset-bottom));
+}
+
+.prologue-nav .btn-primary {
+  flex: 1;
+}
+
+.prologue-text {
+  flex: 1;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  padding: 20px;
+  outline: none;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.95;
+  word-break: keep-all;
+  animation: prologue-in 0.8s;
+}
+
+.prologue-text h1 {
+  margin: 0 0 40px;
+  font-size: 1.35rem;
+  color: var(--gold);
+}
+
+.prologue-text p {
+  margin: 0 0 0.75em;
+}
+
+.prologue-gap {
+  height: 1.4em;
+}
+
+.prologue-die,
+.prologue-soul {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 32px 20px;
+  animation: prologue-in 1.6s;
+}
+
+.prologue-die,
+.prologue-soul {
+  word-break: keep-all;
+}
+
+.prologue-die {
+  text-align: center;
+}
+
+.prologue-die svg {
+  width: 108px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.prologue-die > p:not(.field-help) {
+  margin: 22px 0;
+  font-family: var(--font-serif);
+}
+
+.prologue-die .field-help {
+  margin: 20px 0;
+}
+
+.prologue-soul .choice-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+
+@keyframes prologue-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prologue,
+  .prologue-text,
+  .prologue-die,
+  .prologue-soul {
+    animation: none;
+    transition: none;
+  }
+}

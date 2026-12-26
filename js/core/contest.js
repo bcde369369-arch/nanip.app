@@ -2,8 +2,8 @@
 // The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
-import { momentBonus } from './soulEngine.js?v=1.0.0';
-import { getScene } from './storyArc.js?v=1.10.0';
+import { momentBonus } from './soulEngine.js?v=1.2.0';
+import { getScene } from './storyArc.js?v=1.12.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };

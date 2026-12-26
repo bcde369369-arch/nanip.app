@@ -31,12 +31,22 @@ export function tidyProse(text) {
   }).join('\n\n');
 }
 
-/** Takes off the end of a narrative that already tells the scene to come, which is shown on its own. */
-export function cutForetold(narrative, sceneText) {
-  const lines = sceneText.split(/(?<=[.!?…”』])\s+/).filter(line => line.length >= 14);
+const TELLTALE_WORDS = 4;
+const stems = text => new Set((text.match(/[가-힣]{2,}/g) || []).map(word => word.slice(0, 2)));
+
+/**
+ * Takes off the end of a narrative that already tells the scene to come, which is shown on its own.
+ * Such a paragraph shows by its words: several that belong to the next scene and that nothing before it (`soFar`) used.
+ */
+export function cutForetold(narrative, sceneText, soFar) {
+  const before = stems(soFar);
+  const telltale = [...stems(sceneText)].filter(stem => !before.has(stem));
   const blocks = narrative.split('\n\n');
-  const at = blocks.findIndex(block => lines.some(line => block.includes(line)));
-  const kept = at > 0 ? blocks.slice(0, at).join('\n\n') : '';
+  const at = blocks.findIndex((block, i) => {
+    const words = stems(block);
+    return i > 0 && telltale.filter(stem => words.has(stem)).length >= TELLTALE_WORDS;
+  });
+  const kept = blocks.slice(0, Math.max(at, 0)).join('\n\n');
   return kept.length >= 200 ? kept : narrative;
 }
 

@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.13.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.14.0';
 import {
   getStatMod,
   formatMod,
@@ -8,6 +8,7 @@ import {
   saveCloudLink,
   getStoryStatus,
   openStoryScene,
+  settleSoulAnswer,
   onLocalSaveError,
   clearWorldSave,
   createInitialState,
@@ -27,7 +28,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.18.0';
+} from './engine.js?v=1.19.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -53,7 +54,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.13.0';
+} from './ai.js?v=5.14.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -189,16 +190,18 @@ import {
   getCloudUser
 } from './cloud.js?v=1.8.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.10.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.2.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.2.0';
-import { answerSoul, drawSoul, soulStatus } from './core/soulEngine.js?v=1.0.0';
-import { collectSoul, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.1.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.12.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.3.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.3.0';
+import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.2.0';
+import { adventureBook, adventureWorld, newAdventure } from './core/adventure.js?v=1.0.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.0.0';
+import { collectSoul, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.2.0';
 import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.1.0';
-import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.4.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.8.0';
+import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.5.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.9.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.15.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.16.0';
 import {
   chapterBrief,
   chapterLength,
@@ -208,7 +211,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.1.0';
+} from './core/scenarioChapters.js?v=1.2.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -272,8 +275,33 @@ const scenarioReady = loadLiveScenario(WORLDS[0], fetchScenarioDocument).then(li
 function worldForState(world, state) {
   if (!world.story) return world;
   if (state.scenario) return applyScenario(world, state.scenario);
-  return WORLDS.find(w => w.id === world.id) || world;
+  const base = WORLDS.find(w => w.id === world.id) || world;
+  return adventureWorld(base, state) || base;
 }
+
+/** The official game: the prologue, the first die, and then this player's own story. A published scenario is played as it was written. */
+async function startOfficialGame() {
+  await scenarioReady;
+  const [base] = officialWorlds();
+  let world = base;
+  openPrologue({
+    replacesSave: Boolean(loadWorldSave(base.id)),
+    escapeHtml,
+    onRoll: () => {
+      world = liveScenario.scenario ? base : newAdventure(base);
+      const cls = world.origins[0].classes[0];
+      clearWorldSave(world.id);
+      currentWorld = world;
+      keepState(drawSoul(createInitialState(world, '', cls, { ...cls.stats })));
+      return soulStatus(currentState);
+    },
+    onAnswer: answerSoulMeeting,
+    onDone: () => enterGame(world, currentState),
+    onLeave: renderLobby
+  });
+}
+
+const startAgain = world => (world.story && !world.isPreview ? startOfficialGame() : (clearWorldSave(world.id), openEntryModal(world)));
 let currentState = null;
 let livingWorld10k = null;
 let sim10kTimer = null;
@@ -503,7 +531,6 @@ function renderLobby() {
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
-        <button class="btn btn-secondary" data-prologue>소설 먼저 읽기</button>
         <button class="btn btn-secondary" data-soul-book>이능력 도감</button>
         ${loadCollection(world.id).endings.length ? '<button class="btn btn-secondary" data-collection>결말 도감</button>' : ''}
         ${isAdminAuthenticated() ? '<button class="btn btn-secondary" data-edit-scenario>시나리오 수정</button>' : ''}
@@ -521,15 +548,10 @@ function renderLobby() {
   });
 
   grid.querySelectorAll('[data-new]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      await scenarioReady;
-      const world = officialWorlds().find(w => w.id === btn.dataset.new);
-      if (world) openEntryModal(world);
-    });
+    btn.addEventListener('click', startOfficialGame);
   });
 
   grid.querySelector('[data-soul-book]')?.addEventListener('click', openSoulBook);
-  grid.querySelector('[data-prologue]')?.addEventListener('click', () => readPrologue(officialWorlds()[0]));
   grid.querySelector('[data-collection]')?.addEventListener('click', () => openStoryCollection(officialWorlds()[0]));
   grid.querySelector('[data-edit-scenario]')?.addEventListener('click', () => openScenarioEditor());
 }
@@ -2128,6 +2150,7 @@ function startLivingWorld10kLoop() {
 
 function enterGame(world, state) {
   stopViewerActiveTools();
+  world = worldForState(world, state);
   currentWorld = world;
   currentState = state;
   document.body.setAttribute('data-theme', world.theme);
@@ -2716,10 +2739,6 @@ async function handleViewerFileUpload(file) {
 
 function nanipFromCurrentViewerScene() {
   if (!viewerBook || !viewerBook.chapters.length) return;
-  if (viewerBook.world) {
-    openEntryModal(viewerBook.world); // The official work already has its own game
-    return;
-  }
   const ch = viewerBook.chapters[viewerBook.currentIndex];
   const pages = getCurrentChapterPages();
   const pageIdx = viewerBook.pageIndex || 0;
@@ -2788,20 +2807,13 @@ function renderEndingRecord(epilogue) {
 }
 
 function openStoryCollection(world) {
-  $('storyCollectionBody').innerHTML = renderCollection(world, escapeHtml);
+  $('storyCollectionBody').innerHTML = renderCollection(world, escapeHtml, liveScenario.scenario ? null : adventureBook());
   $('storyCollectionModal').classList.remove('hidden');
 }
 
 function openSoulBook() {
   $('soulBookBody').innerHTML = renderSoulBook(escapeHtml);
   $('soulBookModal').classList.remove('hidden');
-}
-
-/** The author's prologue. The game begins where it ends. */
-async function readPrologue(world) {
-  const { PROLOGUE } = await import('./core/sevenSoulsPrologue.js?v=1.0.0');
-  viewerBook = { title: world.title, format: 'NANIP', chapters: [{ title: '프롤로그 · 무명의 불경', content: PROLOGUE }], currentIndex: 0, pageIndex: 0, world };
-  openViewer();
 }
 
 function renderGame() {
@@ -2829,7 +2841,7 @@ function renderGame() {
   travelBox.innerHTML = '';
   for (const neighborId of currentLoc.neighbors || []) {
     const target = locations.find(l => l.id === neighborId);
-    if (!target) continue;
+    if (!target || target.from > s.story?.scene) continue; // Not known yet
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'travel-btn';
@@ -3308,8 +3320,7 @@ async function rollForSoul() {
   isBusy = true;
   document.querySelectorAll('#actionDeck button').forEach(b => { b.disabled = true; });
   try {
-    const outcome = offer.rank === 'wild' ? 'crit_fail' : offer.rank === 'legend' ? 'crit_success' : 'success';
-    await playD20RollAnimation({ d20: offer.die, outcome, outcomeLabel: `${offer.rankName} 영혼` }, { title: '영혼의 등급' });
+    await playD20RollAnimation(soulRollShown(offer), { title: '영혼의 등급' });
     await spinSoulReels($('choicesList'), offer);
   } finally {
     isBusy = false;
@@ -3317,13 +3328,17 @@ async function rollForSoul() {
   renderGame();
 }
 
-function settleSoul(answer) {
-  if (isBusy) return;
+function answerSoulMeeting(answer) {
   const offer = soulStatus(currentState)?.offer;
-  const next = answerSoul(currentState, answer);
+  const next = settleSoulAnswer(currentState, currentWorld, answer);
   if (next === currentState) return;
   if (answer === 'bind' && !currentWorld.isPreview) collectSoul(offer);
   keepState(next);
+}
+
+function settleSoul(answer) {
+  if (isBusy) return;
+  answerSoulMeeting(answer);
   renderGame();
 }
 
@@ -4755,9 +4770,7 @@ function initEvents() {
   });
 
   $('resetWorldBtn').addEventListener('click', () => {
-    if (!currentWorld) return;
-    clearWorldSave(currentWorld.id);
-    openEntryModal(currentWorld);
+    if (currentWorld) startAgain(currentWorld);
   });
 
   $('copyLogBtn').addEventListener('click', async () => {
@@ -6851,8 +6864,7 @@ function initEvents() {
   $('importCodeBtn').addEventListener('click', importWorldCode);
   $('adminImportCodeBtn')?.addEventListener('click', importWorldCode);
   $('endingRestartBtn').addEventListener('click', () => {
-    clearWorldSave(currentWorld.id);
-    openEntryModal(currentWorld);
+    startAgain(currentWorld);
   });
   $('endingLobbyBtn').addEventListener('click', renderLobby);
   $('endingCollectionBtn').addEventListener('click', () => openStoryCollection(currentWorld));
