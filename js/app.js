@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.26.0';
+} from './engine.js?v=1.28.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.23.0';
+} from './ai.js?v=5.25.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -195,22 +195,22 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.19.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.10.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.10.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.21.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.12.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.12.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.4.0';
-import { bringGuests, goChoice, guestRoom, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.4.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.8.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.6.0';
+import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.6.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.10.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.12.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.16.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.14.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.18.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.24.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.26.0';
 import {
   chapterBrief,
   chapterLength,
@@ -220,7 +220,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.9.0';
+} from './core/scenarioChapters.js?v=1.11.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -260,9 +260,9 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.5.0';
-import { createVaultPanel } from './vaultPanel.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.0.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.7.0';
+import { createVaultPanel } from './vaultPanel.js?v=1.2.0';
+import { readingCost } from './core/personaVault.js?v=1.2.0';
 import { fromQuickLook, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.3.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
@@ -733,6 +733,7 @@ const vaultPanel = createVaultPanel({
   toast: showToast,
   listWorks: () => workPanel.list(),
   remake: (picks, say) => workPanel.remakePicks(picks, say),
+  fill: (picks, say) => workPanel.fillPicks(picks, say),
   onShow: show => workPanel.open({ show }),
   onParty: showVaultButton,
   onWrite: (ready, works) => useWorkEntries(ready, { title: works.length === 1 ? works[0].title : '창고에서 고른 것', own: works.every(w => w.own) }),
@@ -741,7 +742,7 @@ const vaultPanel = createVaultPanel({
     const next = structuredClone(currentState);
     const came = bringGuests(next, party);
     if (came.people.length || came.factions.length || came.skills.length) { keepState(next); renderGame(); }
-    return { ...came, room: guestRoom(next) };
+    return { ...came, room: guestRoom(next), here: guestKeys(next) };
   }
 });
 
@@ -5443,7 +5444,7 @@ function initEvents() {
   document.addEventListener('click', e => {
     if (!e.target.closest?.('[data-vault-game]') || !isOpen(currentState)) return;
     $('earthModal').classList.add('hidden');
-    vaultPanel.open('game', guestRoom(currentState));
+    vaultPanel.open('game', guestRoom(currentState), guestKeys(currentState));
   });
   $('codexToWorkBook').addEventListener('click', () => { $('npcCodexModal').classList.add('hidden'); workPanel.open(); });
   $('closeWorkBook').addEventListener('click', () => $('workBookModal').classList.add('hidden'));

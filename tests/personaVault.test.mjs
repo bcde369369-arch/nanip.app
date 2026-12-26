@@ -7,6 +7,8 @@ import { buildStoryDirective, getStoryEpilogue } from '../js/core/storyArc.js';
 import { drink } from '../js/core/soulBinding.js';
 import * as O from '../js/core/openWorld.js';
 import { addRead, checkRead, createWork, rankWork } from '../js/core/workBook.js';
+import { buildFillPrompt, completeness, fillable, goodCompany, meaningsOf, readFill, readQuery, stem, tieType, tiesOf } from '../js/core/personaEngine.js';
+import { GROUPS } from '../js/core/workBook.js';
 import { PARTY_MOST, keyOf, partyOf, readingCost, searchVault, vaultForWriting, vaultItems } from '../js/core/personaVault.js';
 
 // Written for this test
@@ -122,4 +124,80 @@ test('a child from the vault is never hurt, and guests may come while a game is 
   Object.assign(state.story, { ending: 'openHuman' }); state.story.open.settled = { path: 'human', ok: true };
   const { cast } = getStoryEpilogue(adventureWorld(base, state), state);
   assert.ok(cast.some(c => c.guest && c.name === '하늘' && c.to === 'good'));
+});
+
+// A family of its own for the ties
+const TIED = (() => {
+  const text = '한서율 은노을 도무결 흑월당 백송문 월영보 한서율 은노을';
+  const work = createWork({ title: '인연', text, own: true });
+  return rankWork(addRead(work, checkRead({
+    people: [
+      { name: '한서율', kind: '주연', title: '젊은 검수', faction: '백송문', personality: '싸늘하고 침착하다. 웃는 일이 드물다.', relations: '은노을(스승), 도무결(원수)' },
+      { name: '은노을', kind: '조연', title: '백송문의 장로', personality: '정이 많고 장난을 좋아한다.' }, { name: '도무결', kind: '적', title: '흑월당의 당주', personality: '무자비하다.' }
+    ],
+    factions: [{ name: '백송문', kind: '문파', enemies: '흑월당' }, { name: '흑월당', kind: '조직', leader: '도무결' }], skills: [{ name: '월영보', kind: '무공', effect: '순식간에 거리를 좁힌다.', owner: '한서율' }]
+  }, text), 0), text);
+})();
+const tied = vaultItems([TIED]);
+const at = name => tied.find(i => i.name === name);
+
+test('ties are read from the words and hold both ways', () => {
+  const seen = name => at(name).ties.map(t => [tied.find(i => i.key === t.to).name, t.label, t.type]);
+  assert.deepEqual(seen('한서율'), [['은노을', '스승', 'teacher'], ['도무결', '원수', 'foe'], ['백송문', '소속 세력', 'member'], ['월영보', '능력', 'member']]);
+  assert.deepEqual(seen('은노을'), [['한서율', '제자', 'teacher']]);
+  assert.deepEqual(seen('흑월당').map(t => t[0]), ['도무결', '백송문']);
+  assert.deepEqual(['어릴 때부터 믿는 친구', '가문의 숙적', '인간적인 형사', '의형제', '큰형'].map(tieType), ['ally', 'foe', 'other', 'family', 'family']);
+  const free = tiesOf([{ key: 'a', group: 'people', names: ['가온'], text: { relations: '나래: 전쟁에서 목숨을 구해 준 은인. 다솜을 증오한다' } }, { key: 'b', group: 'people', names: ['나래'], text: {} }, { key: 'c', group: 'people', names: ['다솜'], text: {} }]);
+  assert.deepEqual(free.a.map(t => t.type), ['ally', 'foe']);
+  assert.deepEqual(goodCompany(tied, [at('한서율').key]).map(c => c.item.name).slice(0, 2).sort(), ['도무결', '은노을']);
+});
+
+test('the search understands words of the same meaning', () => {
+  assert.equal(searchVault(tied, { query: '차가운 검사' })[0].name, '한서율');
+  assert.equal(searchVault(tied, { query: '다정한 스승' })[0].name, '은노을');
+  assert.equal(searchVault(tied, { query: '잔인한 두목' })[0].name, '도무결');
+  assert.deepEqual(searchVault(tied, { meaning: '속도' }).map(i => i.name), ['월영보']);
+  assert.equal(searchVault(tied, { query: '우주선 조종사' }).length, 0);
+  assert.equal(stem('검객을'), '검객');
+  assert.ok(!meaningsOf({ ability: '고독을 즐긴다' }).includes('독') && !meaningsOf({ goal: '스승을 찾는다' }).includes('스승') && meaningsOf({ goal: '스승을 찾는다' }).includes('누군가를 찾는') && readQuery('바다').length === 1);
+});
+
+test('gaps are counted, and only gaps are filled', () => {
+  const { score, missing } = completeness('people', { title: '검객', personality: '약속은 목숨처럼 지키지만 아무도 믿지 않는다.', speech: '짧은 반말' });
+  assert.ok(score > 25 && score < 50 && missing[0] === 'look' && !missing.includes('speech'));
+  assert.equal(completeness('skills', {}).score, 0);
+  const entry = { id: 'p1', name: '한서율', kind: '주연', text: { title: '검수', personality: '냉정하다' } };
+  const { userPrompt } = buildFillPrompt('people', [entry], GROUPS.people.fields);
+  assert.match(userPrompt, /채울 칸.*speech\(말투\)/);
+  assert.ok(!fillable('people', entry.text).includes('faction'));
+  const [filled] = readFill({ items: [{ id: '[p1]', fill: { personality: '다정하다고 바꾼다', speech: '낮은 존댓말로 짧게 끊는다.', faction: '새 문파', look: '없음' } }] }, 'people', [entry]);
+  assert.deepEqual(filled.text, { speech: '낮은 존댓말로 짧게 끊는다.' });
+});
+
+test('in a game the ties of the guests matter', () => {
+  let state = outside(start(21, partyOf([TIED], keys(tied))).state);
+  const npc = name => state.npcs.find(n => n.name === name);
+  const cityOf = name => O.spotOf(state.story.open, npc(name).at).city;
+  assert.equal(cityOf('은노을'), cityOf('한서율'));
+  assert.deepEqual(O.tiesHere(state, npc('한서율')).map(t => [t.npc.name, t.type]), [['은노을', 'teacher'], ['도무결', 'foe']]);
+  state = step(state, '한서율에게 간다');
+  assert.match(buildStoryDirective(adventureWorld(base, state), state, '기다린다', O.readAct(state, '기다린다'), null), /아는 사람: 은노을\(스승\), 도무결\(원수\)/);
+  const before = [npc('은노을').trust, npc('도무결').trust];
+  state = step(state, '한서율을 설득한다');
+  assert.ok(npc('은노을').trust > before[0] && npc('도무결').trust < before[1]);
+  // Two enemies do not walk together
+  state.story.open.companions = [npc('도무결').id]; npc('도무결').trust = 80; npc('한서율').trust = 90;
+  O.refresh(state);
+  state = step(state, '한서율에게 함께 가자고 한다');
+  assert.deepEqual(state.story.open.companions, [npc('도무결').id]);
+});
+
+test('ties never carry the names of somebody else\'s novel out', () => {
+  const text = '백리향은 설운곡의 문주다. 한도겸은 백리향의 제자다.';
+  const work = rankWork(addRead(createWork({ title: '남', text }), checkRead({ people: [{ name: '백리향', kind: '주연', relations: '한도겸(제자)' }, { name: '한도겸', kind: '조연' }], factions: [], skills: [] }, text), 0), text);
+  work.people[0].mine = { name: '오하린', text: { relations: '진태오(제자)' }, problems: [] };
+  assert.ok(!/한도겸|백리향/.test(JSON.stringify(partyOf([work], keys(vaultItems([work]))))));
+  work.people[1].mine = { name: '진태오', text: { title: '견습' }, problems: [] };
+  const party = partyOf([work], keys(vaultItems([work])));
+  assert.deepEqual(party.people.map(p => p.ties.map(t => t.label)), [['제자'], ['스승']]);
 });

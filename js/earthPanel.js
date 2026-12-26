@@ -1,6 +1,6 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.4.0';
+import { MAX_HEAT, guestList, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.6.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -39,7 +39,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     ${list(met.map(n => `<b>${escapeHtml(n.name)}</b>${n.isAlive ? '' : ' (사망)'} <small>신뢰 ${n.trust}</small><br>${escapeHtml(s.mem[n.id].at(-1))}`), '아직 없습니다.')}
     ${guests || (hasVault && !state.isEnding) ? `<h4>창고에서 데려온 것</h4>
     ${guests ? list([
-    ...guests.people.map(p => `<b>${escapeHtml(p.name)}</b>${p.isAlive ? '' : ' (사망)'} ${escapeHtml(p.role)} <small>${escapeHtml(p.at)} · 신뢰 ${p.trust}</small>`),
+    ...guests.people.map(p => `<b>${escapeHtml(p.name)}</b>${p.isAlive ? '' : ' (사망)'} ${escapeHtml(p.role)} <small>${escapeHtml(p.at)} · 신뢰 ${p.trust}${p.ties?.length ? ` · ${escapeHtml(p.ties.join(', '))}` : ''}</small>`),
     ...guests.factions.map(f => `<b>${escapeHtml(f.name)}</b> 세력 <small>${escapeHtml(f.at)} · 평판 ${f.rep}</small>`),
     ...guests.skills.map(k => `<b>${escapeHtml(k.name)}</b> ${escapeHtml(k.kind)} <small>${k.got ? '내 힘이 되었습니다' : k.owner ? `${escapeHtml(k.owner)}의 신뢰가 60이 되면 배웁니다` : '부탁을 끝내거나 괴물을 막아 내면 얻습니다'}</small>`)
   ], '아직 없습니다.') : '<p class="earth-none">내가 만든 인물과 세력, 능력을 이 게임에 데려올 수 있습니다.</p>'}

@@ -424,7 +424,9 @@ export function judgeOpen(world, state, text, meta, roll) {
   } else if (act.type === 'join') {
     if (success) { Object.assign(fx, { join: npc.id }); tell = `${withParticle(npc.name, '이')} 잠시 생각하더니 가방을 든다. “…갑시다.”`; remember(npc.id, '함께 길을 나섰다'); }
     else { fx.trust[npc.id] = -2; tell = `${withParticle(npc.name, '이')} 고개를 젓는다. 아직은 이곳을 떠날 수 없다고 한다. 아직은, 이라고 했다.`; }
-    if (success && open.companions.length >= MAX_COMPANIONS) { fx.join = null; tell = `${withParticle(npc.name, '은')} 함께 가고 싶어 하지만 일행이 이미 많다. 먼저 누군가와 헤어져야 한다.`; }
+    const rival = success && rivalOf(state, npc);
+    if (rival) { fx.join = null; fx.mem = []; tell = `${withParticle(npc.name, '이')} ${withParticle(rival.name, '을')} 보고 걸음을 멈춘다. “저 사람과는 같은 길을 걷지 않습니다.” 둘 중 하나를 골라야 한다.`; }
+    else if (success && open.companions.length >= MAX_COMPANIONS) { fx.join = null; tell = `${withParticle(npc.name, '은')} 함께 가고 싶어 하지만 일행이 이미 많다. 먼저 누군가와 헤어져야 한다.`; }
   } else if (act.type === 'part') {
     fx.part = npc.id;
     tell = `${withParticle(npc.name, '과')} 여기서 길이 갈라진다. 악수가 조금 길다. “부르면 갑니다.”`;
@@ -643,6 +645,14 @@ export function applyOpen(state, world, verdict, told, paths) {
   for (const [id, by] of Object.entries(fx.rep || {})) {
     const faction = state.factions.find(f => f.id === id);
     faction.rep = clamp(faction.rep + by, -100, 100);
+    // An enemy of theirs is glad of their loss, and the other way round
+    for (const tie of open.guests?.factions.find(f => f.id === id)?.ties || []) {
+      const other = state.factions.find(f => f.id === open.guests.factions.find(g => g.key === tie.key)?.id);
+      const step = Math.trunc(by / 2) * (tie.type === 'foe' ? -1 : 1);
+      if (!other || !step || tie.type === 'other') continue;
+      other.rep = clamp(other.rep + step, -100, 100);
+      badge(`${other.name} ${step > 0 ? '+' : ''}${step}`, step);
+    }
     badge(`${faction.name} ${by > 0 ? '+' : ''}${by}`, by);
   }
 
@@ -651,11 +661,12 @@ export function applyOpen(state, world, verdict, told, paths) {
     const npc = personOf(state, id);
     if (!npc || (fx.once && open.talked[id] === clockOf(open.hours).day)) continue; // Small talk warms once a day
     npc.trust = clamp(npc.trust + by, 0, 100);
+    if (npc.ties && !fx.once && Math.abs(by) >= 4 && !fx.dies) wordSpreads(state, npc, by, badge);
     if (fx.once) open.talked[id] = clockOf(open.hours).day;
     badge(`${npc.name} 신뢰 ${by > 0 ? '+' : ''}${by}`, by);
   }
   for (const { id, words } of fx.mem || []) open.mem[id] = [...(open.mem[id] || []), `${clockOf(open.hours).day}일째 ${spotBefore.name}: ${words}`].slice(-6);
-  if (fx.dies) { personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); }
+  if (fx.dies) { personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); if (personOf(state, fx.dies).ties) wordSpreads(state, personOf(state, fx.dies), -75, badge); }
   if (fx.violent) for (const id of open.companions) if (id !== fx.violent) personOf(state, id).trust = clamp(personOf(state, id).trust - (fx.dies ? 25 : 8), 0, 100);
   if (fx.join) { open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
   if (fx.part) open.companions = open.companions.filter(id => id !== fx.part);
@@ -773,21 +784,47 @@ function addPerson(state, { name, role, voice, goal }, spot) {
 
 // ----- Guests from the vault -----
 
+const isFriend = type => ['teacher', 'love', 'family', 'ally'].includes(type);
+/** The ties of a guest to others who are in this game too: [{ npc, label, type }]. */
+export function tiesHere(state, npc) {
+  const guests = openOf(state)?.guests;
+  return (npc.ties || []).map(t => ({ npc: personOf(state, guests?.people.find(g => g.key === t.key)?.id), label: t.label, type: t.type })).filter(t => t.npc);
+}
+/** A companion this person would not walk with, or null. */
+const rivalOf = (state, npc) => tiesHere(state, npc).find(t => t.type === 'foe' && openOf(state).companions.includes(t.npc.id))?.npc || null;
+
+/** What is done to one is heard by those tied to them. */
+function wordSpreads(state, npc, by, badge) {
+  for (const { npc: other, label, type } of tiesHere(state, npc)) {
+    if (!other.isAlive || !(isFriend(type) || type === 'foe')) continue;
+    const step = Math.max(1, Math.round(Math.abs(by) / (type === 'foe' ? 4 : 3))) * Math.sign(by) * (type === 'foe' ? -1 : 1);
+    const before = other.trust;
+    other.trust = clamp(before + step, 0, 100);
+    if (other.trust !== before) badge(`${other.name} 신뢰 ${step > 0 ? '+' : ''}${other.trust - before} · ${npc.name} 소식`, step);
+  }
+}
+
 const GUEST_MOST = { people: 5, factions: 2, skills: 5 };
 const KIND_OF = { 무공: 'martial', 무기: 'martial', 마법: 'magic', 이능력: 'psychic', 영물: 'summon', '신조·교리': 'exorcism', 도구: 'magic' };
 const YOUNG = /(어린이|어린 |소년|소녀|아이|아기|꼬마|초등|중학|고등학|여고|남고|미성년)|(^|[^0-9])([0-9]|1[0-8]) ?(세|살)|(열|열한|열두|열세|열네|열다섯|열여섯|열일곱|열여덟|일곱|여덟|아홉|여섯|다섯) ?살/;
 
 /** How many more of each this game can take in. */
+/** The vault keys of those already here. */
+export function guestKeys(state) {
+  const guests = openOf(state)?.guests;
+  return guests ? [...guests.people, ...guests.factions, ...guests.skills].map(g => g.key) : [];
+}
+
 export function guestRoom(state) {
   const guests = openOf(state)?.guests;
   return Object.fromEntries(Object.entries(GUEST_MOST).map(([group, most]) => [group, most - (guests?.[group].length || 0)]));
 }
 
 /** Somewhere to live: the first one near, the next ones in other cities of the story, the rest anywhere on earth. */
-function homeFor(open, number) {
+function homeFor(open, number, nearTo = null) {
   const here = cityOf(open);
   const near = [here, ...[...HAND_CITIES.keys()].map(getCity).filter(c => c.id !== here.id && c.country === here.country).sort((a, b) => distanceKm(here, a) - distanceKm(here, b))];
-  const city = near[number] || pick(CITIES, chance(open, `guest-city-${number}`));
+  const city = nearTo || near[number] || pick(CITIES, chance(open, `guest-city-${number}`));
   const free = spotsIn(open, city.id).filter(s => s.id !== 'tomb' && !s.isNest && !s.made && s.id !== open.spot && !['home', 'exwife'].includes(s.id));
   const calm = free.filter(s => !s.gate && !s.faction);
   const busy = free.filter(s => s.shop || s.gate); // rather the market than somebody else's house
@@ -817,7 +854,7 @@ export function bringGuests(state, party) {
     const id = `g${guests.factions.length + 1}`;
     const { city } = homeFor(open, guests.factions.length ? 9 : 2);
     const spot = { id: `${city}:${id}`, city, name: `${f.name} 본거지`, faction: id, danger: 1, made: true, guest: true, desc: f.about };
-    guests.factions.push({ id, key: f.key, name: f.name, kind: f.kind, about: f.about, spot: spot.id });
+    guests.factions.push({ id, key: f.key, name: f.name, kind: f.kind, about: f.about, spot: spot.id, ties: f.ties || [] });
     open.made.push(spot);
     state.factions.push({ id, name: f.name, rep: 0 });
     came.factions.push(f.name);
@@ -827,12 +864,14 @@ export function bringGuests(state, party) {
     const number = guests.people.length;
     const id = `g-${number + 1}`;
     const house = guests.factions.find(f => p.faction && (p.faction.includes(f.name) || f.name.includes(p.faction)));
-    const at = house ? house.spot : homeFor(open, number).id;
+    // Those who are close live in the same city
+    const friend = (p.ties || []).filter(t => isFriend(t.type)).map(t => personOf(state, guests.people.find(g => g.key === t.key)?.id)).find(n => n?.at);
+    const at = house ? house.spot : homeFor(open, number, friend ? getCity(spotOf(open, friend.at).city) : null).id;
     const read = inferStatFromText(`${p.skill} ${p.role}`);
     const stats = statsFor(open, id, read.tag === 'custom' ? pick(STAT_KEYS, chance(open, `${id}-key`)) : read.stat);
     if (['주연', '적'].includes(p.kind)) for (const key of STAT_KEYS) stats[key] = Math.min(17, stats[key] + 2);
     state.npcs.push(newPerson({
-      id, guest: true, at, name: p.name, role: p.role, faction: p.faction || '무소속', voice: p.voice, goal: p.goal, about: p.about, skill: p.skill, trust: { 주연: 35, 적: 12 }[p.kind] ?? 25, stats,
+      id, guest: true, at, name: p.name, role: p.role, faction: p.faction || '무소속', voice: p.voice, goal: p.goal, about: p.about, skill: p.skill, ties: p.ties || [], trust: { 주연: 35, 적: 12 }[p.kind] ?? 25, stats,
       ...(YOUNG.test(`${p.role} ${p.about}`) ? { young: true } : {})
     }));
     guests.people.push({ id, key: p.key });
@@ -883,7 +922,7 @@ export function guestList(state) {
   if (!open?.guests) return null;
   const where = id => { const spot = spotOf(open, id); return `${getCity(spot.city).name} · ${spot.name}`; };
   return {
-    people: open.guests.people.map(g => personOf(state, g.id)).filter(Boolean).map(n => ({ name: n.name, role: n.role, trust: n.trust, isAlive: n.isAlive, at: open.companions.includes(n.id) ? '함께 있음' : where(n.at) })),
+    people: open.guests.people.map(g => personOf(state, g.id)).filter(Boolean).map(n => ({ name: n.name, role: n.role, trust: n.trust, isAlive: n.isAlive, at: open.companions.includes(n.id) ? '함께 있음' : where(n.at), ties: tiesHere(state, n).map(t => `${t.npc.name}(${t.label})`) })),
     factions: open.guests.factions.map(f => ({ name: f.name, at: where(f.spot), rep: state.factions.find(x => x.id === f.id)?.rep || 0 })),
     skills: open.guests.skills.map(({ name, kind, owner, got }) => ({ name, kind, got, owner: state.npcs.some(n => n.guest && n.isAlive && n.name === owner) ? owner : '' }))
   };
@@ -943,7 +982,7 @@ function choicesNow(state) {
   if (job && open.jobs[job.id] === undefined) add(`‘${job.title}’, 도움이 필요하다는 말을 들어 본다.`, { type: 'take' }, { roll: false, note: `부탁 · 보수 ${job.reward}만 원` });
   else if (job) add(`‘${job.title}’ — ${withoutDa(job.steps[open.jobs[job.id]])}.`, { type: 'case', id: job.id }, { path: 'angel', stat: job.stat || ['SNS', 'AGI', 'INF'][open.jobs[job.id]], dc: 13, note: '부탁' });
   const people = hereIn(state).filter(n => n.id !== DAUGHTER);
-  const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && joinable(n));
+  const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && joinable(n) && !rivalOf(state, n));
   if (friend) add(`${friend.name}에게 함께 가자고 한다.`, { type: 'join', who: friend.id }, joinsGladly(state, friend) ? { roll: false, note: '동료' } : { path: 'human', stat: 'INF', dc: 11, foe: friend.id, note: '동료' });
   for (const idea of open.ideas) {
     if (list.length >= 5) break;

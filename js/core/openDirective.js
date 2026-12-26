@@ -1,8 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.19.0';
+import { STORY_PATHS } from './storyArc.js?v=1.21.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.4.0';
+import { DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.6.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -12,7 +12,7 @@ const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '�
 
 function personLine(state, npc) {
   const memory = state.story.open.mem[npc.id] || [];
-  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}.${npc.about ? ` 어떤 사람: ${npc.about}` : ''}${npc.skill ? ` 할 수 있는 것: ${npc.skill}` : ''}${npc.young ? ' 미성년자다. 성적으로 그리거나 다치게 그리지 않는다.' : ''} 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
+  return `- ${npc.name}: ${npc.role}. 말투: ${npc.voice}. 바라는 것: ${npc.goal}.${npc.about ? ` 어떤 사람: ${npc.about}` : ''}${npc.skill ? ` 할 수 있는 것: ${npc.skill}` : ''}${npc.guest && tiesHere(state, npc).length ? ` 아는 사람: ${tiesHere(state, npc).map(t => `${t.npc.name}(${t.label}${t.npc.isAlive ? '' : ', 죽었다'})`).join(', ')}. 이 관계에 맞게 말하고 움직인다.` : ''}${npc.young ? ' 미성년자다. 성적으로 그리거나 다치게 그리지 않는다.' : ''} 주인공을 ${trustWords(npc.trust)}.${memory.length ? ` 기억하는 일: ${memory.slice(-3).join(' / ')}` : ' 처음 만났거나 아직 나눈 일이 없다.'}`;
 }
 
 /** Whether this turn takes the player to a place that has not been told yet. */

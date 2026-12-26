@@ -1,7 +1,8 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
 import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.3.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.0.0';
+import { readingCost } from './core/personaVault.js?v=1.2.0';
+import { buildFillPrompt, readFill } from './core/personaEngine.js?v=1.0.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
@@ -225,6 +226,46 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     return total;
   }
 
+  /** Writes only the empty fields of the picked entries, in one's own novel or in one's own version. */
+  async function fillPicks(picks, say = () => {}) {
+    const total = { done: 0, bad: 0, reason: '' };
+    if (busy) return { ...total, reason: '다른 작업이 끝난 뒤에 눌러 주세요.' };
+    await refresh();
+    busy = 'fill';
+    stopping = false;
+    try {
+      for (const target of works) for (const where of GROUP_IDS) {
+        const list = target[where].filter(e => (target.own || e.mine) && picks.some(p => p.workId === target.id && p.group === where && p.id === e.id));
+        const shown = e => (e.mine ? { id: e.id, name: e.mine.name, kind: e.kind, text: e.mine.text } : { id: e.id, name: e.name, kind: e.kind, text: Object.fromEntries(GROUPS[where].fields.map(([key]) => [key, said(e, key)])) });
+        const original = target.own || !list.length ? '' : await loadText(target.id);
+        // What else belongs to the story, never with an original name of somebody else's novel
+        const around = target.people.filter(e => target.own || e.mine).slice(0, 14).map(e => `- ${e.mine?.name || e.name}: ${(e.mine ? e.mine.text.title : said(e, 'title')) || e.kind}`);
+        for (let i = 0; i < list.length && !stopping; i += 4) {
+          const batch = list.slice(i, i + 4);
+          say(total.done);
+          const answer = await ask(buildFillPrompt(where, batch.map(shown), GROUPS[where].fields, { around }), 'plan').catch(err => { total.reason = err.message; return null; });
+          if (!answer && isRefused(total.reason)) stopping = true;
+          for (const { id, text } of readFill(answer, where, batch.map(shown))) {
+            const entry = batch.find(e => e.id === id);
+            if (entry.mine) {
+              Object.assign(entry.mine.text, text);
+              entry.mine.problems = target.own ? [] : remakeProblems(entry.mine, entry, target, original);
+              if (entry.mine.problems.length) total.bad++;
+            } else { Object.assign(entry.text, text); entry.edited = [...new Set([...(entry.edited || []), ...Object.keys(text)])]; }
+            delete drafts[id];
+            total.done++;
+          }
+          target.updatedAt = Date.now();
+          await saveWork(target);
+        }
+      }
+    } catch (err) { total.reason = err.message; }
+    busy = '';
+    await refresh();
+    visible();
+    return total;
+  }
+
   /** The book of a novel that was filed before, or null. */
   async function find(text) {
     await refresh();
@@ -424,7 +465,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (!Object.keys(drafts).length) visible();
   }
 
-  return { file, find, remakePicks, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  return { file, find, remakePicks, fillPicks, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */

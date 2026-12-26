@@ -5936,4 +5936,137 @@ body:not(.library-open):not(.library-admin) .library-only {
   .vault-list {
     max-height: 38vh;
   }
+
+  .vault-list.mapped {
+    flex: none;
+    max-height: none;
+  }
+}
+
+.vault-measure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-measure .pill-btn {
+  margin-left: auto;
+}
+
+.vault-meter {
+  flex: 0 0 64px;
+  height: 5px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.vault-meter i {
+  display: block;
+  height: 100%;
+  background: var(--gold-bright);
+}
+
+.vault-score {
+  color: var(--text-soft);
+  font-size: 0.78rem;
+}
+
+.vault-meanings {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.vault-meanings .pill-btn {
+  flex: none;
+}
+
+.vault-map {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.vault-map line {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.vault-map rect {
+  fill: var(--vault-node, #1d1b26);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.vault-map .main rect,
+.vault-map .on rect {
+  stroke: var(--gold-bright);
+}
+
+.vault-map .map-node[data-map] {
+  cursor: pointer;
+}
+
+.vault-map text {
+  fill: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.vault-map .map-kind {
+  fill: var(--text-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tie-foe { color: #ff8a80; }
+.tie-ally { color: #7fd8b0; }
+.tie-teacher { color: #8fb8ff; }
+.tie-family { color: #f2c879; }
+.tie-love { color: #f3a6cf; }
+.tie-member,
+.tie-other { color: #a5a1b5; }
+
+.tie-mark {
+  flex: none;
+  min-width: 4.6em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.vault-ties,
+.vault-inside {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault-ties li,
+.vault-inside li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.88rem;
+}
+
+.vault-ties li .pill-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.vault-name {
+  flex: none;
+  padding: 6px 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
