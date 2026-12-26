@@ -3,8 +3,8 @@
 import { getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.4.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.5.0';
-import { depthBonus } from './forms.js?v=1.0.0';
-import { costOf } from './heartRules.js?v=1.1.0';
+import { strengthOf } from './forms.js?v=1.1.0';
+import { costOf } from './heartRules.js?v=1.2.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places; the others sleep in it
@@ -212,7 +212,7 @@ function weighFight(state) {
   const { soul } = bindingStatus(state);
   const gift = giftSkill(state);
   const dc = 12 + stepOf(soul);
-  if (gift && state.mp >= costOf(state, gift.mpCost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1 + depthBonus(state), mp: costOf(state, gift.mpCost), gift };
+  if (gift && state.mp >= costOf(state, gift.mpCost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1 + strengthOf(state), mp: costOf(state, gift.mpCost), gift };
   return { stat: state.stats.PWR >= state.stats.AGI ? 'PWR' : 'AGI', dc, bonus: 0, mp: 0, gift: null };
 }
 const weighTalk = state => ({ stat: 'INF', dc: 10 + stepOf(bindingStatus(state).soul), bonus: 0, mp: 0 });

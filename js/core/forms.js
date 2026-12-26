@@ -1,6 +1,6 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf } from './heartRules.js?v=1.1.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.2.0';
 import { ART_GRADES } from './heartArts.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.5.0';
 
@@ -77,6 +77,9 @@ export function depthBonus(state) {
   return Math.floor(((n - 1) / (most - 1)) * Math.min(3, 1 + level * 0.6) + 1e-9);
 }
 
+/** All that the art and going beyond its limit add, whatever form is used. */
+export const strengthOf = state => depthBonus(state) + (vesselOf(state)?.by || 0);
+
 const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
 
 /** What the art and the form add to a roll with an ability: [{ label, by }]. */
@@ -86,6 +89,7 @@ export function pressOf(state, meta) {
   const depth = depthBonus(state);
   return [
     { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
+    { label: '한계를 넘은 힘', by: vesselOf(state)?.by || 0 },
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
     { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 }
   ].filter(r => r.by);

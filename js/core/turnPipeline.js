@@ -19,12 +19,12 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.20.0';
-import { guarded, openForms } from './forms.js?v=1.0.0';
+import { settlePrice } from './closeCall.js?v=1.21.0';
+import { guarded, openForms } from './forms.js?v=1.1.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.4.0';
-import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.4.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.5.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.5.0';
-import { marginOf } from './contest.js?v=1.22.0';
+import { marginOf } from './contest.js?v=1.23.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -33,9 +33,9 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.23.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.14.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.1.0';
+} from './questBrain.js?v=2.24.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.15.0';
+import { isAtWall, settleHearts } from './heartRules.js?v=1.2.0';
 import {
   createStoryState,
   placeInScene,
@@ -47,7 +47,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.29.0';
+} from './storyArc.js?v=1.30.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -313,7 +313,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
 /** What a turn of the open world costs and brings. Money, trust and everything else follow from the verdict itself. */
 function openOutcome(world, state, actionText, choiceMeta, roll) {
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
-  const isDangerous = verdict.kind === 'open' && (['event', 'fight', 'gate'].includes(verdict.act.type) || Boolean(choiceMeta?.skillId) || (verdict.act.type === 'train' && isAtWall(state)));
+  const isDangerous = verdict.kind === 'open' && (['event', 'fight', 'gate'].includes(verdict.act.type) || Boolean(choiceMeta?.skillId) || (verdict.act.type === 'train' && !verdict.act.body && isAtWall(state)));
   const lost = roll && !roll.outcome.includes('success');
   return {
     narrative: describeStoryTurn(verdict, actionText),

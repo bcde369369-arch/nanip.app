@@ -1,7 +1,7 @@
 // Prologue screen: the author's prologue scene by scene, then the bottle and the first die, then the game.
 import { PROLOGUE_SCENES } from './core/sevenSoulsPrologue.js?v=1.2.0';
 import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.0.0';
-import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.8.0';
+import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.9.0';
 import { showSpin } from './reelFx.js?v=1.1.0';
 import { playD20RollAnimation } from './diceFx.js?v=1.4.0';
 

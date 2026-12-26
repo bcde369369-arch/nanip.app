@@ -6287,3 +6287,5 @@ body:not(.library-open):not(.library-admin) .library-only {
 .ha-train .pill-btn { justify-self: start; }
 .skill-note { flex-basis: 100%; margin: 0; color: var(--text-soft); font-size: 0.82rem; }
 .skill-btn { flex-wrap: wrap; text-align: left; }
+.bar-fill.ha-over { background: var(--ha-over, #d9704f); }
+.ha-train p { margin: 0; }

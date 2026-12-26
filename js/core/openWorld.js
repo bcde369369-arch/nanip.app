@@ -4,13 +4,13 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.4.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.5.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
-import { formLine } from './forms.js?v=1.0.0';
-import { TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.1.0';
+import { formLine } from './forms.js?v=1.1.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.2.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
 
 export const DAUGHTER = 'sujeong';
@@ -233,6 +233,7 @@ export function tripTo(state, cityId) {
 const SAYS = {
   refuse: /(성관계|섹스|야한|벗기|벗긴다|애무|키스|강간|추행)/,
   rest: /(잔다|잠을 |잠든|쉰다|쉬자|휴식|눈을 붙|묵는다|묵고)/,
+  harden: /(몸을|몸이|체력을|체질을|근육을).{0,8}(단련|기르|기른|키우|키운|만든)|단련(한|을 한)/,
   train: /(수련|\d성의? 벽을|운기조식|운공|내공을 쌓|공력을 (쌓|모|돌)|심법을 (익히|연마|돌|닦)|좌선|명상)/,
   part: /(헤어진|헤어지|두고 간다|돌려보낸|따로 가)/,
   join: /(같이 가|함께 가|같이 다니|동료가|동료로|따라와|합류|힘을 합치)/,
@@ -301,6 +302,7 @@ function actOf(state, text) {
   if (SAYS.kill.test(text) && who) return { type: 'fight', who, kill: true };
   if (SAYS.fight.test(text) && who) return { type: 'fight', who };
   if (SAYS.steal.test(text)) return { type: 'steal', who };
+  if (SAYS.harden.test(text)) return { type: 'train', body: true };
   if (SAYS.train.test(text)) return { type: 'train' };
   if (SAYS.band.test(text)) return { type: 'band', name: /[‘'“"]([^’'”"]{2,16})[’'”"]/.exec(text)?.[1] };
   if (SAYS.base.test(text)) return { type: 'base' };
@@ -333,7 +335,7 @@ export function readAct(state, text, meta = null) {
     return { ...meta, tag: 'open', act, roll: true, foe: event?.foe?.id || null, duel: null };
   }
   const act = actOf(state, text);
-  if (act.type === 'train') { const train = trainChoice(state); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
+  if (act.type === 'train') { const train = act.body ? hardenChoice(state) : trainChoice(state); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
   const spot = spotOf(open, open.spot);
   const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
   const npc = act.who && personOf(state, act.who);
@@ -452,7 +454,7 @@ export function judgeOpen(world, state, text, meta, roll) {
       tell = '벽에 기대어 잠깐씩 존다. 소리가 날 때마다 눈을 뜬다. 쉰 것 같지 않지만 다리는 조금 가벼워졌다.';
     }
   } else if (act.type === 'train') {
-    tell = trainResult(state, roll).tell;
+    tell = trainResult(state, roll, act.body).tell;
     if (!roll) fx.hours = 1;
   } else if (act.type === 'work') {
     fx.gold = 8 + Math.floor(number * 9) + (situationOf(open, getCity(spot.city).country).id === 'boom' ? 8 : 0);
