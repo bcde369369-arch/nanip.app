@@ -56,9 +56,10 @@ export function comfort(open, npc, day) {
   return was;
 }
 
-function note(open, npc, day, kind) {
+/** Writes down a moment of somebody's life. `where` is the place or the side it was about. */
+export function note(open, npc, day, kind, where = '') {
   const lives = livesOf(open);
-  lives.log = [...lives.log, { id: npc.id, name: npc.name, day, kind }].slice(-80);
+  lives.log = [...lives.log, { id: npc.id, name: npc.name, day, kind, ...(where ? { where } : {}) }].slice(-300);
 }
 
 /** The sign that a mood shows, the strongest first. */
@@ -107,7 +108,7 @@ export function livePeople(open, people, day, { stability, where, world }) {
   const lives = livesOf(open);
   const out = [];
   const tell = (npc, kind, at, more = {}) => {
-    note(open, npc, day, kind);
+    note(open, npc, day, kind, more.place || more.side);
     const words = pick(NEWS_OF[kind], chanceOf(open, `${npc.id}-${kind}-${day}`));
     out.push({ npc, kind, met: at.met, text: words.replaceAll('{p}', more.place || '').replaceAll('{s}', more.side || ''), ...more });
   };

@@ -6330,3 +6330,12 @@ body:not(.library-open):not(.library-admin) .library-only {
 .earth-notes meter::-webkit-meter-bar { background: #2a2733; border: 0; }
 .earth-notes meter::-webkit-meter-optimum-value { background: var(--gold); }
 .earth-notes meter::-moz-meter-bar { background: var(--gold); }
+
+/* Records of lives, in the notebook and at the end */
+.life summary, .ending-record summary { cursor: pointer; }
+.ending-record details { margin-top: 12px; }
+.ending-record summary { color: var(--gold); font-weight: 700; }
+.ending-record h5 { margin: 14px 0 0; font-size: 0.95rem; }
+.life-record { max-height: 320px; overflow-y: auto; margin: 8px 0; padding: 0 0 0 12px; border-left: 2px solid var(--border); list-style: none; font-size: 0.86rem; }
+.life-record li { margin: 5px 0; }
+.life-record .mine { color: var(--gold-bright); }

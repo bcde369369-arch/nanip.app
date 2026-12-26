@@ -9,8 +9,9 @@ import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, get
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
-import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, troubleOf } from './livingPeople.js?v=1.1.0';
+import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.3.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.0.0';
+import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.0.0';
 import { formLine } from './forms.js?v=1.3.0';
 import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.3.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
@@ -841,10 +842,12 @@ export function applyOpen(state, world, verdict, told, paths) {
     badge(`${npc.name} 신뢰 ${by > 0 ? '+' : ''}${by}`, by);
   }
   for (const { id, words } of fx.mem || []) open.mem[id] = [...(open.mem[id] || []), `${clockOf(open.hours).day}일째 ${spotBefore.name}: ${words}`].slice(-6);
-  if (fx.dies) { personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); if (personOf(state, fx.dies).ties) wordSpreads(state, personOf(state, fx.dies), -75, badge); }
+  const today = clockOf(open.hours).day;
+  if (fx.dies) { note(open, personOf(state, fx.dies), today, 'killed'); personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); if (personOf(state, fx.dies).ties) wordSpreads(state, personOf(state, fx.dies), -75, badge); }
   if (fx.violent) for (const id of open.companions) if (id !== fx.violent) personOf(state, id).trust = clamp(personOf(state, id).trust - (fx.dies ? 25 : 8), 0, 100);
   if (fx.comfort) { const npc = personOf(state, fx.comfort); if (comfort(open, npc, clockOf(open.hours).day)) badge(`${npc.name}의 마음을 붙잡았다`, 1); }
-  if (fx.join) { delete personOf(state, fx.join).away; open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
+  if (fx.join) { note(open, personOf(state, fx.join), today, 'joined'); delete personOf(state, fx.join).away; open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
+  if (fx.part) note(open, personOf(state, fx.part), today, 'parted');
   if (fx.part) open.companions = open.companions.filter(id => id !== fx.part);
   for (const id of [...open.companions]) {
     const npc = personOf(state, id);
@@ -870,7 +873,7 @@ export function applyOpen(state, world, verdict, told, paths) {
     badge(fx.step.to === 'done' ? '부탁을 끝냈다' : '부탁이 한 걸음 나아갔다', 1);
     if (fx.stat) { state.stats[fx.stat] = Math.min(20, state.stats[fx.stat] + 1); badge('무력 +1', 1); }
   }
-  if (fx.deed) { open.deeds = [...open.deeds, { day: clockOf(open.hours).day, ...fx.deed }].slice(-8); open.fame += fx.deed.good; }
+  if (fx.deed) { open.deeds = [...open.deeds, { day: clockOf(open.hours).day, ...fx.deed }].slice(-40); open.fame += fx.deed.good; }
   if (fx.base) { open.base = fx.base; badge('돌아올 곳이 생겼다', 1); }
   if (fx.band) { open.band = { name: fx.band, day: clockOf(open.hours).day }; state.factions.push({ id: 'mine', name: fx.band, rep: 50 }); badge(`‘${fx.band}’ 세움`, 1); }
   if (fx.rest) {
@@ -893,6 +896,8 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.left && turnedAway(open.war, fx.left)) called('watcher', 4);
 
   if (fx.done && open.cast) open.cast.done = [...open.cast.done, fx.done].slice(-60);
+  const let_go = fx.beaten && personOf(state, (open.wraiths || []).find(w => w.id === fx.beaten)?.of);
+  if (let_go) note(open, let_go, today, 'released');
   if (fx.beaten) open.wraiths = (open.wraiths || []).filter(w => w.id !== fx.beaten);
   if (fx.beaten && open.cast) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
@@ -1078,6 +1083,7 @@ function factionDay(state, day, texts, gauge) {
     }
     if (e.kind === 'fall') for (const npc of state.npcs.filter(n => n.isAlive && n.faction === words.b)) {
       npc.faction = '무소속';
+      if (lives(open, npc)) note(open, npc, day, 'orphaned', words.b);
       if (lives(open, npc)) feel(open, npc, 0, { fear: 12, hope: -15, grudge: 15 });
     }
   }
@@ -1088,7 +1094,8 @@ function powerAfter(open) {
   if (!list.length) return '';
   const gone = list.filter(f => f.gone).map(f => factionName(open, f.id));
   const top = factionName(open, list[0].id);
-  return `\n\n${gone.length ? `${withParticle(gone.join(', '), '은')} 이제 이름만 남았다. ` : ''}거리에서 가장 자주 보이는 표식은 ${top}의 것이다.`;
+  const wars = open.powers.wars.map(w => `${withParticle(factionName(open, w.a), '과')} ${factionName(open, w.b)}`);
+  return `\n\n${gone.length ? `${withParticle(gone.join(', '), '은')} 이제 이름만 남았다. ` : ''}${wars.length ? `${wars[0]}의 싸움은 아직 끝나지 않았다. ` : ''}거리에서 가장 자주 보이는 표식은 ${top}의 것이다.`;
 }
 
 function newDay(state, day, badge, gauge, texts, called) {
@@ -1611,7 +1618,7 @@ function powersNow(state) {
 /** How those the player knows are doing, for the notebook: the worst off first. */
 function livesNow(state) {
   const open = openOf(state);
-  return state.npcs.filter(n => n.id !== DAUGHTER && open.met.includes(n.id)).map(n => ({ name: n.name, role: n.role, ...lifeWords(open, n) })).filter(l => l.mood || l.now)
+  return state.npcs.filter(n => n.id !== DAUGHTER && open.met.includes(n.id)).map(n => ({ name: n.name, role: n.role, record: recordOf(open, n), ...lifeWords(open, n) })).filter(l => l.mood || l.now)
     .sort((a, b) => Number(b.isWorry) - Number(a.isWorry) || Number(Boolean(b.now)) - Number(Boolean(a.now))).slice(0, 14);
 }
 
@@ -1654,16 +1661,22 @@ export function openEpilogue(state, cityState, soulText) {
   const endings = openEndings();
   const truth = truthOf(open);
   const met = PEOPLE.filter(p => open.met.includes(p.id));
+  /** The written ending, unless their life went another way. */
+  const endOf = (npc, written) => {
+    const last = lastOf(open, npc, npc.trust >= TRUST.good);
+    return !last ? written : last.instead ? fill(last.text, { n: npc.name }) : `${written} ${last.text}`;
+  };
   const cast = met.map(({ id, name, after }) => {
     const npc = personOf(state, id);
     const to = !npc.isAlive || npc.trust <= TRUST.foe || troubleOf(open, npc) === 'missing' ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
     const last = open.mem[id]?.at(-1);
-    return { id, name, to, text: after[FATE_ORDER.indexOf(to)], cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
+    return { id, name, to, text: endOf(npc, after[FATE_ORDER.indexOf(to)]), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
   });
-  for (const npc of state.npcs.filter(n => n.guest && open.met.includes(n.id))) {
+  const others = state.npcs.filter(n => !n.guest && n.id !== DAUGHTER && !PEOPLE.some(p => p.id === n.id) && open.met.includes(n.id) && isEventful(open, n)).slice(0, 5);
+  for (const npc of [...state.npcs.filter(n => n.guest && open.met.includes(n.id)), ...others]) {
     const to = !npc.isAlive || npc.trust <= TRUST.foe ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
     const last = open.mem[npc.id]?.at(-1);
-    cast.push({ id: npc.id, name: npc.name, guest: true, to, text: fill(GUEST_AFTER[to], { n: npc.name }), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null });
+    cast.push({ id: npc.id, name: npc.name, guest: true, to, text: endOf(npc, fill(GUEST_AFTER[to], { n: npc.name })), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null });
   }
   if (isBoundFoe(state, 'boss')) cast.push({ id: 'boss', name: truth.boss.name, to: 'bad', bound: true, text: `${truth.boss.name}의 그림자는 경전 안에서 문을 연다. 이제는 당신이 열라고 한 문만 연다.`, cause: null });
   const place = cityState(state.story.stability);
@@ -1673,6 +1686,7 @@ export function openEpilogue(state, cityState, soulText) {
   for (const { id } of PEOPLE) index = index * 4 + (cast.find(c => c.id === id) ? FATE_ORDER.indexOf(cast.find(c => c.id === id).to) : 3);
   index = index * 3 + FATE_ORDER.indexOf(place);
   return {
+    chronicle: chronicleOf(open, { nameOf: id => factionName(open, id), met: open.met }),
     key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}` },
     souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
   };
