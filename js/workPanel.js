@@ -1,6 +1,6 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
 import { GROUPS, GROUP_IDS, addRead, applyTidy, buildReadPrompt, buildRemakePrompt, buildTidyPrompt, checkRead, createWork, findBorrowed, forWriting, isRead, ownNames, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, textMark, untidy, usable } from './core/workBook.js?v=1.0.0';
-import { listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.0.0';
+import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
 const AT_ONCE = 3;
@@ -14,6 +14,7 @@ const loadPassed = () => { try { return JSON.parse(localStorage.getItem(PASSED_K
  */
 export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = () => {}, moreSources = () => [] }) {
   let works = [];
+  let texts = []; // ids of the works whose novel is in this browser
   let work = null;
   let group = 'people';
   let openId = null;
@@ -29,7 +30,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     if (line) line.textContent = text;
   };
 
-  const refresh = async () => { works = await listWorks(); };
+  const refresh = async () => { [works, texts] = await Promise.all([listWorks(), listTexts()]); };
   const isOpen = () => !modal.classList.contains('hidden');
   const visible = () => { if (isOpen()) render(); };
 
@@ -41,8 +42,8 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     let found = works.find(w => w.mark === textMark(text));
     if (!found) {
       found = createWork({ title, text, own });
-      await saveText(found.id, text);
     }
+    if (!texts.includes(found.id)) await saveText(found.id, text); // the book may have come from another device
     found.own = own;
     if (quick) addRead(found, checkRead(quick, text), -1);
     rankWork(found, text);
@@ -62,6 +63,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     visible();
     try {
       const text = await loadText(target.id);
+      if (!text) throw new Error('원고가 이 기기에 없습니다. 같은 소설을 다시 넣고 추출하면 이어서 읽습니다.');
       const parts = splitNovel(text);
       const left = parts.map((_, i) => i).filter(i => !target.done.includes(i));
       let failed = 0;
@@ -185,7 +187,10 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     const sources = [...moreSources()];
     for (const w of works.filter(w => !w.own)) sources.push({ title: w.title, names: ownNames(w), text: await loadText(w.id) });
     const found = findBorrowed(publicText(value), sources, loadPassed());
-    if (!found.names.length && !found.runs.length) return true;
+    if (!found.names.length && !found.runs.length) {
+      const missing = works.filter(w => !w.own && !texts.includes(w.id)).map(w => `《${w.title}》`);
+      return !missing.length || confirm(`${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` 외 ${missing.length - 5}편` : ''}은 원고가 이 기기에 없어 이름만 비교했고, 똑같은 문장이 있는지는 보지 못했습니다. 그래도 올릴까요?`);
+    }
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'modal-backdrop wb-guard';
@@ -261,9 +266,9 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
         <label><input type="checkbox" data-own ${work.own ? 'checked' : ''} ${busy ? 'disabled' : ''}> 내가 쓴 소설입니다</label>
         <button type="button" class="pill-btn" data-remove ${busy ? 'disabled' : ''}>작품 지우기</button>
       </div>
-      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 이 브라우저에서 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.done.length}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
+      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.done.length}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
       <div class="wb-tools">
-        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left ? `<button type="button" class="btn btn-secondary" data-read>${work.done.length ? '이어서 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
+        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${work.done.length ? '이어서 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
         ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
       </div>
@@ -320,7 +325,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       const ready = forWriting(work);
       await onUse(ready, work);
     } else if ('remove' in d) {
-      if (!confirm(`《${work.title}》의 도감과 저장된 원고를 지울까요? 되돌릴 수 없습니다. 지우면 올리기 전 검사에서도 이 소설과 비교할 수 없습니다.`)) return;
+      if (!confirm(`《${work.title}》의 도감과 저장된 원고를 지울까요? 같은 Google 계정을 쓰는 다른 기기에서도 사라지며, 되돌릴 수 없습니다. 지우면 올리기 전 검사에서도 이 소설과 비교할 수 없습니다.`)) return;
       await removeWork(work.id);
       work = null; openId = null; status = '';
       await refresh();
@@ -335,14 +340,22 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     render();
   }
 
-  return { file, read, open, guard, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+  /** Shows what came from another device, unless something is being typed. */
+  async function reload() {
+    if (busy) return;
+    await refresh();
+    if (work) work = works.find(w => w.id === work.id) || null;
+    if (!Object.keys(drafts).length) visible();
+  }
+
+  return { file, read, open, guard, reload, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
 }
 
 /** The powers found in novels, for the ability book. They are never drawn in the game. */
 export async function workSkillsHtml() {
   const works = (await listWorks().catch(() => [])).filter(w => w.skills.length);
   if (!works.length) return '';
-  return `<h4>작품 속 능력</h4><p class="field-help">내가 읽힌 소설에서 찾은 무공, 무기, 신조입니다. 이 브라우저에서 나만 보며, 게임에서 뽑히지 않습니다.</p>
+  return `<h4>작품 속 능력</h4><p class="field-help">내가 읽힌 소설에서 찾은 무공, 무기, 신조입니다. 나만 보며, 게임에서 뽑히지 않습니다.</p>
     ${works.map(w => `<details class="sb-kind"><summary><strong>${esc(w.title)}</strong> ${w.skills.length}가지${w.own ? '' : ' · 참고용'}</summary>
       ${GROUPS.skills.kinds.map(kind => [kind, w.skills.filter(s => s.kind === kind)]).filter(([, l]) => l.length).map(([kind, list]) => `<p class="field-help">${kind} ${list.length}</p><div class="sb-grid">${list.map(s => `<details class="sb-entry"><summary>${esc(s.name)}</summary><p>${GROUPS.skills.fields.map(([key, label]) => [label, said(s, key)]).filter(([, v]) => v).map(([label, v]) => `<b>${label}</b> ${esc(v)}`).join('<br>') || '설명 없음'}${s.mine ? `<br><b>내 것</b> ${esc(s.mine.name)}` : ''}</p><button type="button" class="pill-btn" data-work-skill="${s.id}" data-work-id="${w.id}">작품 도감에서 보기</button></details>`).join('')}</div>`).join('')}</details>`).join('')}`;
 }

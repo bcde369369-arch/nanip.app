@@ -754,6 +754,7 @@
               <button id="toggleFusionPanelBtn" type="button" class="pill-btn hidden" title="저장된 여러 책의 페르소나를 역할·비중대로 맞춤 조합">🎛️ 맞춤 조합 믹서</button>
               <button id="deleteSavedPersonaBtn" type="button" class="pill-btn hidden" title="선택한 기억 삭제">삭제</button>
             </div>
+            <p class="field-help" style="margin:6px 0 0;"><span id="personaCloudStatus" role="status">이 기기에 보관 중입니다.</span> <button id="personaCloudSignIn" type="button" class="pill-btn hidden">Google 로그인</button></p>
             <div id="personaVaultCards" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:8px; margin-top:8px;"></div>
             <div id="personaFusionPanel" class="fusion-panel hidden">
               <div class="fusion-panel-title">🎛️ 맞춤 페르소나 조합 믹서 (2~4권 체크 → 역할·비중 조절 → 완전체 융합)</div>
@@ -1466,6 +1467,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.31.0"></script>
+  <script type="module" src="./js/app.js?v=7.32.0"></script>
 </body>
 </html>

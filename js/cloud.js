@@ -193,6 +193,66 @@ export async function deleteScenarioVersion(worldId, version) {
   await fsMod.deleteDoc(fsMod.doc(dbInstance, 'worlds', worldId, 'versions', String(version)));
 }
 
+// ----- Library: personas and work books of one account, on all its devices -----
+// The documents sit beside the campaigns, so the same Firestore rules let only the owner in. turn is not used.
+
+const LIBRARY_MAX = 900000;
+const libraryRef = (uid, id) => campaignRef(uid, id ? `~library~${encodeURIComponent(id)}` : '~library');
+
+async function squeeze(text) {
+  const size = value => new TextEncoder().encode(value).length;
+  if (size(text) < LIBRARY_MAX) return text;
+  if (typeof CompressionStream === 'function') {
+    const bytes = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const packed = `gz:${btoa(binary)}`;
+    if (packed.length < LIBRARY_MAX) return packed;
+  }
+  throw new CloudSaveError('item', '너무 커서 계정에 보관하지 못한 작품이 있습니다.');
+}
+
+async function unsqueeze(text) {
+  if (!text.startsWith('gz:')) return text;
+  const bytes = Uint8Array.from(atob(text.slice(3)), c => c.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+function libraryUid() {
+  if (!fsMod || !currentUser) throw new Error('Google 로그인이 필요합니다.');
+  return currentUser.uid;
+}
+
+/** { id: { kind, at, title } }, or null when nothing was ever kept. */
+export async function readLibraryIndex() {
+  const snap = await fsMod.getDocFromServer(libraryRef(libraryUid()));
+  return snap.exists() ? JSON.parse(snap.data().stateJson).items : null;
+}
+
+export async function readLibraryItem(id) {
+  const snap = await fsMod.getDocFromServer(libraryRef(libraryUid(), id));
+  return snap.exists() ? JSON.parse(await unsqueeze(snap.data().stateJson)) : null;
+}
+
+/** The item and its line in the index change together, and only if no other device changed the item meanwhile. */
+async function changeLibrary(id, expected, entry, itemJson) {
+  const uid = libraryUid();
+  const ref = libraryRef(uid, id);
+  await fsMod.runTransaction(dbInstance, async tx => {
+    const index = (await tx.get(libraryRef(uid))).data();
+    const old = (await tx.get(ref)).data();
+    const items = index ? JSON.parse(index.stateJson).items : {};
+    if (items[id]?.at !== expected) throw new CloudSaveError('conflict', '다른 기기에서 먼저 바꿨습니다.');
+    if (entry) items[id] = entry; else delete items[id];
+    const save = (to, before, stateJson) => tx.set(to, { revision: (before?.revision || 0) + 1, turn: 0, updatedAt: fsMod.serverTimestamp(), stateJson });
+    save(libraryRef(uid), index, JSON.stringify({ items }));
+    if (entry) save(ref, old, itemJson); else tx.delete(ref);
+  });
+}
+
+export const writeLibraryItem = async (id, entry, data, expected) => changeLibrary(id, expected, entry, await squeeze(JSON.stringify({ kind: entry.kind, data })));
+export const dropLibraryItem = (id, expected) => changeLibrary(id, expected, null);
+
 export async function publishWorldToCloud(worldObj) {
   if (!dbInstance || !fsMod || !currentUser || !worldObj?.id) return false;
   const { opening, ...serializable } = worldObj;

@@ -1,6 +1,7 @@
 // Studio Persistence: LocalStorage + Optional Firestore Published Worlds
 
 import { hydrateWorld } from './core/storyDna.js';
+import { libraryChanged, noteGone } from './libraryStore.js?v=1.0.0';
 
 const STUDIO_STORAGE_KEY = 'nanip_published_worlds_v1';
 
@@ -33,6 +34,33 @@ export function deletePublishedWorld(worldId) {
 
 // Persona Memory Vault (remembers extracted Story DNA across sessions)
 const PERSONA_MEMORY_KEY = 'nanip_persona_memory_v1';
+export const MAX_PERSONAS = 30;
+
+/** Writes the newest personas. When the browser has no room, the oldest go first. */
+function keepPersonas(list) {
+  let next = list.slice(0, MAX_PERSONAS);
+  for (;;) {
+    try {
+      localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(next));
+      return next;
+    } catch (err) {
+      if (next.length < 2) throw err;
+      next = next.slice(0, -1);
+    }
+  }
+}
+
+export const personaStamp = persona => persona.savedAt || 1;
+
+/** Keeps a persona as it came from the account, without marking it as edited here. */
+export function putPersona(persona) {
+  const next = [persona, ...loadSavedPersonas().filter(p => p.memoryId !== persona.memoryId)].sort((a, b) => personaStamp(b) - personaStamp(a));
+  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(next.slice(0, MAX_PERSONAS)));
+}
+
+export function dropPersona(memoryId) {
+  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(loadSavedPersonas().filter(p => p.memoryId !== memoryId)));
+}
 
 export function loadSavedPersonas() {
   try {
@@ -55,16 +83,19 @@ export function savePersonaToMemory(persona, titleHint = '') {
     sourceTitle: cleanTitle,
     savedAt: Date.now()
   };
-  const existing = loadSavedPersonas().filter(p => p.memoryId !== id && p.sourceTitle !== cleanTitle);
-  const next = [entry, ...existing].slice(0, 12);
-  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(next));
+  const before = loadSavedPersonas();
+  const replaced = p => p.memoryId !== id && p.sourceTitle === cleanTitle;
+  keepPersonas([entry, ...before.filter(p => p.memoryId !== id && !replaced(p))]);
+  noteGone(before.filter(replaced).map(p => p.memoryId));
+  libraryChanged();
   return entry;
 }
 
 export function deleteSavedPersona(memoryId) {
-  const next = loadSavedPersonas().filter(p => p.memoryId !== memoryId);
-  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(next));
-  return next;
+  dropPersona(memoryId);
+  noteGone([memoryId]);
+  libraryChanged();
+  return loadSavedPersonas();
 }
 
 export function exportPersonaVaultJson() {
@@ -95,12 +126,15 @@ export function importPersonaVaultJson(jsonText) {
     const id = item.memoryId || `pm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const title = (item.sourceTitle || item.label || '가져온 페르소나').trim();
     const existsIdx = merged.findIndex(p => p.memoryId === id || p.sourceTitle === title);
-    const normalized = { ...item, memoryId: id, sourceTitle: title };
-    if (existsIdx >= 0) merged[existsIdx] = normalized;
+    const normalized = { ...item, memoryId: id, sourceTitle: title, savedAt: Date.now() };
+    if (existsIdx >= 0) {
+      if (merged[existsIdx].memoryId !== id) noteGone([merged[existsIdx].memoryId]);
+      merged[existsIdx] = normalized;
+    }
     else merged.unshift(normalized);
     added += 1;
   }
-  const final = merged.slice(0, 12);
-  localStorage.setItem(PERSONA_MEMORY_KEY, JSON.stringify(final));
+  const final = keepPersonas(merged);
+  libraryChanged();
   return { added, total: final.length, personas: final };
 }

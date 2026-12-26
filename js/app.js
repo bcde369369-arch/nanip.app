@@ -188,8 +188,12 @@ import {
   publishScenario,
   deleteScenarioVersion,
   listScenarioVersions,
+  readLibraryIndex,
+  readLibraryItem,
+  writeLibraryItem,
+  dropLibraryItem,
   getCloudUser
-} from './cloud.js?v=1.8.0';
+} from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
 import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.14.0';
 import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.5.0';
@@ -238,15 +242,22 @@ import {
   savePersonaToMemory,
   deleteSavedPersona,
   exportPersonaVaultJson,
-  importPersonaVaultJson
-} from './studio.js?v=3.9.0';
+  importPersonaVaultJson,
+  putPersona,
+  dropPersona,
+  personaStamp,
+  MAX_PERSONAS
+} from './studio.js?v=3.10.0';
 import {
   isSfxEnabled,
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
 import { createPlanNote } from './planNote.js?v=1.1.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.0.0';
+import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
+import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
+import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.1.0';
 import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.0.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
@@ -695,6 +706,79 @@ const workPanel = createWorkPanel({
   }))
 });
 
+// ----- Personas and work books follow the Google account. The novels themselves stay on this device. -----
+
+const LIBRARY_STATUS = {
+  signedOut: '이 기기에만 보관 중입니다. Google로 로그인하면 다른 기기에서도 보입니다.',
+  working: 'Google 계정과 맞추는 중입니다.',
+  done: 'Google 계정에 보관했습니다. 같은 계정으로 로그인한 기기에서 모두 보입니다.',
+  failed: 'Google 계정과 맞추지 못했습니다. 이 기기에는 그대로 있습니다. 잠시 뒤 다시 시도합니다.',
+  refused: 'Google 계정에 보관할 권한이 없다고 나옵니다. 로그아웃했다가 다시 로그인해 주세요.',
+  partly: '일부는 맞추지 못했습니다.'
+};
+
+const personaItem = p => ({ kind: 'persona', at: personaStamp(p), title: p.sourceTitle || p.label || '' });
+const workItem = w => ({ kind: 'work', at: workStamp(w), title: w.title });
+const isWorkId = id => id.startsWith('work-');
+
+const librarySync = createLibrarySync({
+  getUser: getCloudUser,
+  maxPersonas: MAX_PERSONAS,
+  hold: id => isWorkId(id) && workPanel.isBusy(), // a book that is being read is kept when the reading ends
+  link: { load: loadLink, save: saveLink },
+  cloud: { index: readLibraryIndex, read: readLibraryItem, put: writeLibraryItem, drop: dropLibraryItem },
+  local: {
+    list: async () => Object.fromEntries([
+      ...loadSavedPersonas().filter(p => p.memoryId).map(p => [p.memoryId, personaItem(p)]),
+      ...(await listWorks().catch(() => [])).map(w => [w.id, workItem(w)])
+    ]),
+    async read(id) {
+      const data = isWorkId(id) ? (await listWorks()).find(w => w.id === id) : loadSavedPersonas().find(p => p.memoryId === id);
+      return data && { ...(isWorkId(id) ? workItem : personaItem)(data), data };
+    },
+    async put(kind, data) {
+      try {
+        if (kind === 'work') await putWork(data); else putPersona(data);
+      } catch { throw Object.assign(new Error('이 기기에 저장할 공간이 모자랍니다.'), { kind: 'item' }); }
+      return (kind === 'work' ? workItem : personaItem)(data).at;
+    },
+    drop: async id => (isWorkId(id) ? dropWork(id) : dropPersona(id)),
+    async split(id) {
+      const mine = (await listWorks()).find(w => w.id === id);
+      const copy = { ...mine, id: `work-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, title: `${mine.title} (이 기기에서 고친 것)` };
+      await putWork(copy);
+      const text = await loadText(id);
+      if (text) await saveText(copy.id, text);
+    }
+  },
+  onStatus: ({ kind, message }) => {
+    $('personaCloudStatus').textContent = [LIBRARY_STATUS[kind], message].filter(Boolean).join(' ');
+    $('personaCloudSignIn').classList.toggle('hidden', kind !== 'signedOut');
+  },
+  onChanged: () => {
+    // The persona in use may have been changed on another device
+    const newer = loadSavedPersonas().find(p => p.memoryId && p.memoryId === studioExtractedPersona?.memoryId);
+    if (newer) studioExtractedPersona = newer;
+    if (!$('studioModal').classList.contains('hidden')) {
+      renderSavedPersonaVaultSelect();
+      if (newer) renderExtractedPersonaCard();
+    }
+    workPanel.reload();
+  }
+});
+
+let libraryTimer = 0;
+function syncLibrarySoon(delay = 3000) {
+  clearTimeout(libraryTimer);
+  libraryTimer = setTimeout(() => {
+    librarySync.run();
+    if (workPanel.isBusy()) syncLibrarySoon(15000);
+  }, delay);
+}
+onLibraryChange(() => syncLibrarySoon());
+window.addEventListener('online', () => syncLibrarySoon(500));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && getCloudUser()) syncLibrarySoon(500); });
+
 /** Puts entries of the work book into the writing tools, the plan and the character book. */
 async function useWorkEntries(ready, work) {
   if (studioIsBusy()) return;
@@ -739,6 +823,14 @@ async function useWorkEntries(ready, work) {
   showToast(`인물 ${ready.npcs.length} · 세력 ${ready.factions.length} · 능력 ${ready.glossary.length}개를 글쓰기와 NPC 도감에 넣었습니다.`);
 }
 
+/** A title of its own: a persona saved under a title that is taken replaces the older one. */
+function newPersonaTitle() {
+  const taken = loadSavedPersonas().map(p => p.sourceTitle);
+  let n = taken.length + 1;
+  while (taken.includes(`소설 페르소나 ${n}`)) n++;
+  return `소설 페르소나 ${n}`;
+}
+
 /** Whether this may go out: nothing in it may come from somebody else's novel. */
 async function mayPublish(value, privateOnly = false) {
   if (privateOnly) {
@@ -759,7 +851,7 @@ function renderSourceHint() {
   $('sourceHint').textContent = [
     $('sourceOwner').value === 'own'
       ? '뽑은 내용을 그대로 글쓰기에 쓸 수 있습니다.'
-      : '뽑은 내용은 이 브라우저에서 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
+      : '뽑은 내용은 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
     $('sourceDepth').value === 'full'
       ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 1}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
       : '여덟 곳만 골라 읽습니다. AI를 한 번 씁니다. 나중에 작품 도감에서 끝까지 읽을 수 있습니다.'
@@ -1075,6 +1167,8 @@ function updateFusionMixSummaryUI() {
   sumEl.textContent = `🎛️ 현재 조합 레시피: ${parts.join(' + ')}`;
 }
 
+const DELETE_PERSONA = '이 페르소나를 지울까요? 같은 Google 계정을 쓰는 다른 기기에서도 사라집니다.';
+
 function renderSavedPersonaVaultSelect() {
   const select = $('savedPersonaSelect');
   const delBtn = $('deleteSavedPersonaBtn');
@@ -1160,6 +1254,7 @@ function renderSavedPersonaVaultSelect() {
     cardsEl.querySelectorAll('[data-vault-del]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.vaultDel;
+        if (!confirm(DELETE_PERSONA)) return;
         deleteSavedPersona(id);
         studioFusionMixState.delete(id);
         const remain = loadSavedPersonas();
@@ -5233,6 +5328,7 @@ function initEvents() {
   $('sourceOwner').addEventListener('change', renderSourceHint);
   $('sourceDepth').addEventListener('change', renderSourceHint);
   $('stopReadingBtn').addEventListener('click', () => workPanel.stop());
+  $('personaCloudSignIn').addEventListener('click', () => $('cloudBtn').click());
   $('openWorkBookBtn').addEventListener('click', () => workPanel.open());
   $('codexToWorkBook').addEventListener('click', () => { $('npcCodexModal').classList.add('hidden'); workPanel.open(); });
   $('closeWorkBook').addEventListener('click', () => $('workBookModal').classList.add('hidden'));
@@ -5315,7 +5411,7 @@ function initEvents() {
       inferredPasteTitle ||
       everything.protagonist?.name ||
       $('studioTitle').value.trim() ||
-      `소설 페르소나 ${loadSavedPersonas().length + 1}`;
+      newPersonaTitle();
     freshPersona.sourceTitle = titleHint;
 
     const work = await workPanel.file({ title: titleHint, text: raw, own, quick: fromQuickLook({ ...everything, skills: aiDna?.skills }) })
@@ -5453,7 +5549,7 @@ function initEvents() {
 
   $('deleteSavedPersonaBtn').addEventListener('click', () => {
     const id = $('savedPersonaSelect').value;
-    if (!id) return;
+    if (!id || !confirm(DELETE_PERSONA)) return;
     deleteSavedPersona(id);
     const remain = loadSavedPersonas();
     studioExtractedPersona = remain[0] || extractPersonaFromNovel('');
@@ -7297,7 +7393,7 @@ function initPWA() {
 
 initEvents();
 initPWA();
-initFirebaseCloud(() => { updateCloudUI(); cloudSync.resume(); scenarioEditor?.refreshAccount(); }).catch(() => {});
+initFirebaseCloud(() => { syncLibrarySoon(0); updateCloudUI(); cloudSync.resume(); scenarioEditor?.refreshAccount(); }).catch(() => {});
 window.addEventListener('online', () => cloudSync.resume());
 onLocalSaveError(() => showToast('이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.'));
 updateAIBadge();
