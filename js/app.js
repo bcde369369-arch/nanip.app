@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.30.0';
+} from './engine.js?v=1.31.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.28.0';
+} from './ai.js?v=5.29.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -195,22 +195,24 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.23.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.14.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.14.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.24.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.15.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.15.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.8.0';
-import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct } from './core/openWorld.js?v=1.8.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.12.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.9.0';
+import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.9.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.13.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.16.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.20.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.17.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.21.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.28.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.0.0';
+import { createCastEditor } from './castEditor.js?v=1.0.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.29.0';
 import {
   chapterBrief,
   chapterLength,
@@ -220,7 +222,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.13.0';
+} from './core/scenarioChapters.js?v=1.14.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -293,6 +295,31 @@ const scenarioReady = loadLiveScenario(WORLDS[0], fetchScenarioDocument).then(li
 });
 
 /** A saved game continues with the scenario it was started with. */
+// ----- What the author sends into every running game -----
+
+const CAST_EVERY_MS = 90000;
+let liveCast = null; // null until it was read once
+let castReadAt = 0;
+
+async function readLiveCast() {
+  castReadAt = Date.now();
+  liveCast = (await loadLiveCast(WORLDS[0].id, fetchScenarioDocument)) || liveCast;
+  return liveCast;
+}
+const castReady = readLiveCast();
+
+/** Between two turns: looks for news now and then, and lets it into the game that is running. */
+async function followCast() {
+  if (Date.now() - castReadAt > CAST_EVERY_MS) await readLiveCast();
+  if (!liveCast || isBusy || !currentState || currentState.isEnding || !isOpen(currentState) || currentWorld?.isPreview || $('gameView').classList.contains('hidden')) return;
+  if ((currentState.story.open.cast?.v || 0) === liveCast.version || currentState.story.open.event) return; // never in the middle of something
+  const next = structuredClone(currentState);
+  const { came } = syncCast(next, liveCast.cast, liveCast.version);
+  keepState(next);
+  renderGame();
+  if (came.length) showToast(`세상에 새 소문이 돕니다: ${came.slice(0, 3).join(', ')}${came.length > 3 ? ` 외 ${came.length - 3}` : ''}`);
+}
+
 function worldForState(world, state) {
   if (!world.story) return world;
   if (state.scenario) return applyScenario(world, state.scenario);
@@ -302,7 +329,7 @@ function worldForState(world, state) {
 
 /** The official game: the prologue, the first die, and then this player's own story. A published scenario is played as it was written. */
 async function startOfficialGame() {
-  await scenarioReady;
+  await Promise.all([scenarioReady, castReady]);
   const party = await vaultPanel.party().catch(() => null);
   const [base] = officialWorlds();
   let world = base;
@@ -318,6 +345,7 @@ async function startOfficialGame() {
       currentWorld = world;
       const state = createInitialState(world, '', cls, { ...cls.stats });
       if (party && isOpen(state)) bringGuests(state, party);
+      if (liveCast?.version && isOpen(state)) syncCast(state, liveCast.cast, liveCast.version);
       keepState(hasBottle ? drink(state, how) : drawSoul(state));
       return hasBottle ? bindingStatus(currentState) : soulStatus(currentState);
     },
@@ -2425,6 +2453,7 @@ function enterGame(world, state) {
   renderLivingWorld10kUI();
   startLivingWorld10kLoop();
   cloudSync.resume();
+  castReady.then(followCast);
 }
 
 function openViewer() {
@@ -2468,6 +2497,39 @@ function leaveAdminScreens() {
 }
 
 let scenarioEditor = null;
+let castEditor = null;
+
+async function mountCastEditor() {
+  await Promise.all([scenarioReady, castReady]);
+  await readLiveCast();
+  castEditor ||= createCastEditor({
+    root: $('castEditor'),
+    getLive: () => liveCast,
+    reload: readLiveCast,
+    listWorks: () => workPanel.list(),
+    getUser: getCloudUser,
+    signIn: signInWithGoogleCloud,
+    guard: cast => mayPublish(cast),
+    publish: edit => publishScenario(castDocId(WORLDS[0].id), edit),
+    toast: showToast,
+    onSent: live => { liveCast = live; },
+    onTry: startCastTrial,
+    isOff: () => Boolean(liveScenario.scenario)
+  });
+  castEditor.show();
+}
+
+/** A game of its own to look at what was made, above the ground from the start. */
+function startCastTrial(cast, cityId) {
+  const base = WORLDS[0];
+  const world = { ...newOpenGame({ ...base, id: `${base.id}-preview` }), isPreview: true };
+  const cls = world.origins[0].classes[0];
+  const state = settleGift(drink(createInitialState(world, '', cls, { ...cls.stats }), 'sip'), world);
+  trialAt(state, cityId);
+  syncCast(state, cast, 'trial');
+  enterGame(world, state);
+  showToast('시험 게임입니다. 내 저장은 그대로 있습니다. ‘세계관 로비’를 누르면 편집실로 돌아갑니다.');
+}
 
 async function mountScenarioEditor() {
   await scenarioReady;
@@ -2516,6 +2578,7 @@ function startScenarioPreview(scenario, sceneIndex, setup = {}) {
 function renderAdminDashboard() {
   renderLibraryAccess();
   mountScenarioEditor();
+  mountCastEditor();
   const frame = $('roadmapFrame');
   const roadmap = getAdminRoadmap();
   if (frame && frame.srcdoc !== roadmap) frame.srcdoc = roadmap;
@@ -3789,6 +3852,7 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
     $('freeInput').value = '';
     renderGame();
   }
+  followCast();
 }
 
 function escapeHtml(str) {
@@ -7552,7 +7616,7 @@ function initPWA() {
 
 initEvents();
 initPWA();
-initFirebaseCloud(() => { syncLibrarySoon(0); updateCloudUI(); cloudSync.resume(); scenarioEditor?.refreshAccount(); }).catch(() => {});
+initFirebaseCloud(() => { syncLibrarySoon(0); updateCloudUI(); cloudSync.resume(); scenarioEditor?.refreshAccount(); castEditor?.refreshAccount(); }).catch(() => {});
 window.addEventListener('online', () => cloudSync.resume());
 onLocalSaveError(() => showToast('이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.'));
 updateAIBadge();

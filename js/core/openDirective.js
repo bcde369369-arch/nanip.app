@@ -1,8 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.23.0';
+import { STORY_PATHS } from './storyArc.js?v=1.24.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { named, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.8.0';
+import { beastsIn, named, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.9.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -22,6 +22,18 @@ export function placeToTell(state, verdict) {
   if (!id || open.descs[id] || open.seen.includes(id)) return null;
   const spot = verdict.fx.made || spotOf(open, id);
   return { name: spot.name, isMade: Boolean(verdict.fx.made) };
+}
+
+/** What the author sent to this city. */
+function castLine(state) {
+  const { open } = state.story;
+  const { city } = openStatus(state);
+  const beasts = beastsIn(open, city.id);
+  const near = (open.cast?.factions || []).filter(f => f.spot.startsWith(`${city.id}:`));
+  return [
+    beasts.length && !open.event ? `이 도시에 괴수가 나타났다는 소문이 돈다: ${beasts.map(b => `${b.name}(${b.look.slice(0, 80)})`).join(' / ')}. 소문과 흔적까지만 쓰고 직접 마주치게 하지는 마라.` : '',
+    near.length ? `이 도시에 자리 잡은 세력: ${near.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : ''
+  ].filter(Boolean).join('\n');
 }
 
 /** The invasion as far as this scene needs it, and what people call the player. */
@@ -78,6 +90,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     open.settled ? `수정이를 데려간 일은 끝났다. 진실: ${truthOf(open).truth}` : '아직 밝혀지지 않은 진실이 더 있다. 짐작해서 쓰거나 암시하거나 새 단서를 지어내지 마라. 누가 데려갔는지도 위에 적힌 것까지만 쓴다.',
     `쫓기는 정도: ${HEAT_WORDS[open.heat]}. 주머니 사정: ${state.gold < 10 ? '거의 빈손이다' : state.gold < 80 ? '넉넉하지 않다' : '당분간 버틸 만하다'}.`,
     open.deeds.length ? `세상에 알려진 주인공의 일: ${open.deeds.slice(-3).map(d => d.text).join(' / ')}` : '',
+    castLine(after),
     open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',

@@ -1,6 +1,6 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.8.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.9.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -52,6 +52,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     ${list(s.clues.map(c => `${escapeHtml(c.text)} <small>${c.day}일째 · ${escapeHtml(c.by)}</small>`), '아직 아무것도 모릅니다.')}
     <p class="earth-next"><b>다음</b> ${escapeHtml(s.lead.text)}</p>
     ${warHtml(s, escapeHtml)}
+    ${s.rumours.length ? `<h4>떠도는 소문</h4>${list(s.rumours.slice(0, 12).map(r => `<b>${escapeHtml(r.name)}</b> ${escapeHtml(r.what)} <small>${escapeHtml(r.at)}</small>`), '')}` : ''}
     <h4>맡은 부탁</h4>
     ${list(s.jobs.map(j => `<b>${escapeHtml(j.title)}</b> ${escapeHtml(j.step)} <small>${escapeHtml(j.at)} · ${j.done}/${j.of}</small>`), '맡은 부탁이 없습니다.')}
     <h4>함께 가는 사람</h4>

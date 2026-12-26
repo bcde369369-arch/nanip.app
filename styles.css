@@ -6181,3 +6181,28 @@ body:not(.library-open):not(.library-admin) .library-only {
 .party-line:empty {
   display: none;
 }
+
+/* The author's room for the running world */
+.cast-editor { margin: 10px 0 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.cast-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.cast-buttons .pill-btn.active { border-color: var(--gold); color: var(--gold-bright); }
+.cast-buttons .btn { flex: none; }
+.cast-list { display: grid; gap: 8px; }
+.cast-card { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; margin: 8px 0; }
+.cast-list .cast-card { margin: 0; }
+.cast-card > div:first-child { min-width: 0; }
+.cast-card small { display: block; margin-top: 3px; color: var(--muted); }
+.cast-card p { margin: 6px 0 0; color: var(--text-soft); font-size: 0.86rem; overflow-wrap: anywhere; }
+.cast-card .cast-buttons { flex: none; margin: 0; }
+.cast-state { font-size: 0.76rem; font-weight: 400; color: var(--muted); }
+.cast-state.same { color: #6ee7b7; }
+.cast-state.new, .cast-state.changed { color: var(--gold); }
+.cast-form { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.cast-form h4 { margin: 0; }
+.cast-form label { display: grid; gap: 5px; color: var(--text-soft); font-size: 0.84rem; }
+.cast-form textarea, .cast-form select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--text); font: inherit; }
+.cast-form .free-input { width: 100%; }
+.cast-form .cast-buttons { margin: 0; }
+.cast-send { padding-top: 12px; border-top: 1px solid var(--border); }
+.cast-fixed > summary { padding: 10px 0; color: var(--text-soft); cursor: pointer; }
+@media (max-width: 640px) { .cast-card { flex-direction: column; } }
