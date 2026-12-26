@@ -20,12 +20,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-- 도구: 없음
-- 목표: 없음 (진행 중인 작업 없음)
+- 도구: Claude
+- 목표: 칠혼기록경은 모두의 공통 경전. 물병을 마시는 선택 + 주사위 + 슬롯으로 자기 이능력 하나를 얻고, 영혼은 모험에서 크기에 따른 구속 판정으로 종이 된다(수는 제한 없음, 데리고 다니는 종은 일곱). 새로 시작하는 모험(plan.v 2)에만 적용하고 옛 저장은 옛 규칙 그대로.
 - 끝낸 단계:
-- 다음 한 단계:
-- 고치는 파일:
-- 테스트 상태: 216 / 216 통과
+- 다음 한 단계: 1) 노인의 이야기 6장면과 물병(프롤로그) 2) 구속 엔진 js/core/soulBinding.js 3) 중요한 순간의 슬롯(fateReels.js) 4) 화면 5) 삽화 6) 검사와 배포
+- 고치는 파일: js/core/sevenSoulsPrologue.js, adventure.js, adventureVoices.js, soulEngine.js, fateReels.js, turnPipeline.js, js/prologue.js, soulPanel.js, app.js
+- 테스트 상태: 216 / 216 통과 (시작할 때)
 
 ## 인계 기록
 
