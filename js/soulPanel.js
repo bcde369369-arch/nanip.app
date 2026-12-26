@@ -1,10 +1,10 @@
 // Soul Panel: what the player sees when a soul comes near, and the ability book (이능력 도감).
-import { STAT_DEFS } from './worlds.js?v=5.15.0';
-import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.0.0';
-import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.4.0';
+import { STAT_DEFS } from './worlds.js?v=5.16.0';
+import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
+import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.5.0';
 
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.1.0';
-import { reelIcon } from './reelFx.js?v=1.0.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.2.0';
+import { reelIcon } from './reelFx.js?v=1.1.0';
 
 const KEY = 'nanip_ability_book_v1';
 
@@ -55,7 +55,7 @@ export function renderSoulMeeting(box, { offer, number, mayRefuse }, { busy, esc
     <p>${escapeHtml(offer.desc)}</p>
     <dl class="soul-facts">
       <div><dt>보정</dt><dd>${STAT_DEFS.find(d => d.key === offer.stat).name} +${offer.bonus}</dd></div>
-      <div><dt>귀력</dt><dd>-${offer.mpCost}</dd></div>
+      <div><dt>공력</dt><dd>-${offer.mpCost}</dd></div>
       <div><dt>대가</dt><dd>${escapeHtml(offer.priceText)}</dd></div>
       <div><dt>더 강할 때</dt><dd>${escapeHtml(offer.whenText)} +${MOMENT_BONUS}</dd></div>
     </dl>
@@ -65,7 +65,7 @@ export function renderSoulMeeting(box, { offer, number, mayRefuse }, { busy, esc
 
 const abilityFacts = (offer, escapeHtml) => `<dl class="soul-facts">
       <div><dt>보정</dt><dd>${STAT_DEFS.find(d => d.key === offer.stat).name} +${offer.bonus}</dd></div>
-      <div><dt>귀력</dt><dd>-${offer.mpCost}</dd></div>
+      <div><dt>공력</dt><dd>-${offer.mpCost}</dd></div>
       <div><dt>대가</dt><dd>${escapeHtml(offer.priceText)}</dd></div>
       <div><dt>더 강할 때</dt><dd>${escapeHtml(offer.whenText)} +${MOMENT_BONUS + (offer.momentMore || 0)}</dd></div>
     </dl>`;
@@ -89,7 +89,7 @@ export function renderGift(box, { offer }, { busy, escapeHtml, onDrink, onTake }
   if (!offer) {
     card.innerHTML = `<strong>물이 담긴 작은 병</strong>
       <p>주사위가 이능력의 등급을, 세 문양이 덤으로 붙을 특징을 정합니다. ${countAbilities().toLocaleString('ko-KR')}가지 가운데 하나가 깨어납니다.</p>
-      <details class="fate-odds"><summary>확률</summary>${oddsList()}<ul><li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 귀력 +5</li></ul></details>`;
+      <details class="fate-odds"><summary>확률</summary>${oddsList()}<ul><li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 공력 +5</li></ul></details>`;
     for (const [id, drink] of Object.entries(DRINKS)) choiceButton(box, drink, busy, () => onDrink(id));
     return;
   }
@@ -116,7 +116,7 @@ export function renderBinding(box, state, { busy, escapeHtml, onAct }) {
     <p>${escapeHtml(soul.look)}</p>
     ${heard ? `<p class="duel-line">${escapeHtml(soul.story)}</p>` : ''}
     <p>종이 되면: <b>${escapeHtml(soul.skill.name)}</b> (${escapeHtml(soul.skill.kindName)}) ${escapeHtml(soul.skill.desc)}</p>
-    <p class="duel-line">${reasons.length ? `구속에 더해지는 것: ${reasons.map(r => `${r.label} ${r.by > 0 ? '+' : ''}${r.by}`).join(', ')}` : '아직 당신에게 유리한 것이 없습니다. 귀력을 키우거나, 기세를 꺾거나, 사연을 들어 보세요.'}</p>
+    <p class="duel-line">${reasons.length ? `구속에 더해지는 것: ${reasons.map(r => `${r.label} ${r.by > 0 ? '+' : ''}${r.by}`).join(', ')}` : '아직 당신에게 유리한 것이 없습니다. 공력을 키우거나, 기세를 꺾거나, 사연을 들어 보세요.'}</p>
     ${soul.foe ? `<p class="duel-line">당신이 넘어선 큰 적입니다. ${heard ? '이미 마음이 열렸습니다. ' : weak ? '이미 힘이 빠졌습니다. ' : ''}종이 되어 곁에 서면 마지막 선택의 성공 확률이 10% 오르고, 그의 뒷이야기가 달라집니다.</p>` : ''}
     ${size.big ? '<p class="duel-line">큰 영혼입니다. 주사위 뒤에 세 문양이 돌아 결과를 더 좋게 만들 수 있습니다. 나빠지지는 않습니다.</p>' : ''}`}`;
   box.appendChild(card);

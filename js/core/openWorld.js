@@ -2,14 +2,14 @@
 // The engine decides where everybody is, what an act brings and how time passes. The AI only tells it.
 // Every function that changes a state changes the one it is given; the caller hands over a copy.
 import { clamp, inferStatFromText } from './gameBrain.js';
-import { makeAbility, seeded } from './soulEngine.js?v=1.4.0';
-import { SOUL_KINDS } from './soulBook.js?v=1.0.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
+import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
+import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.2.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
-import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.0.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.2.0';
+import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.1.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.3.0';
 
 export const DAUGHTER = 'sujeong';
 export const MAX_HEAT = 5;

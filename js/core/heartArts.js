@@ -1,6 +1,6 @@
 // Heart Arts (심법 도감): 1,000 ways of raising and steering 공력. Pure data and the rules that put it together.
 // 100 are written by hand, 900 are made of a picture and its colour. They use only common martial-arts vocabulary; names and texts are our own.
-import { seeded } from './soulEngine.js?v=1.4.0';
+import { seeded } from './soulEngine.js?v=1.5.0';
 
 export const ART_LINES = {
   jeong: { name: '정파', about: '바르게 오래 쌓는다. 늦지만 무너지지 않는다.' },

@@ -1,8 +1,9 @@
 // Soul Binding: the bottle that wakes the hero's own ability, and the souls that may be bound as servants.
 // How big a soul is decides how hard it is to hold. Everything is decided here and saved before it is shown.
 import { getStatMod } from './gameBrain.js';
-import { spinSymbols } from './fateReels.js?v=1.3.0';
-import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.4.0';
+import { spinSymbols } from './fateReels.js?v=1.4.0';
+import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.5.0';
+import { costOf } from './heartRules.js?v=1.0.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places; the others sleep in it
@@ -28,14 +29,14 @@ const STRAY_CHANCE = 0.4;
 export const DRINKS = {
   sip: { label: '한 모금만 마신다', hint: '안정적인 이능력 · 쓸 때 대가가 절반', told: '당신은 한 모금만 삼켰다. 차가운 것이 목을 지나 가슴에서 멈춘다. 불이 가라앉고, 그 자리에서 무언가 천천히 눈을 뜬다.' },
   all: { label: '모두 마신다', hint: '강한 이능력 보정 +2 · 쓸 때 대가가 두 배', told: '당신은 병을 거꾸로 들고 끝까지 비웠다. 물은 배 속에서 다시 불이 되었다. 뼈가 비명을 지른다. 그 비명 속에서 무언가 벌떡 일어선다.' },
-  endure: { label: '마시지 않고 버틴다', hint: '이능력 보정 -1 · 최대 귀력 +15, 영혼을 묶기 쉬워짐', told: '당신은 병을 내려놓고 이를 악물었다. 불이 온몸을 지나간다. 다 지나가고 나니 길이 나 있다. 물이 아니라 당신이 낸 길이다. 그 끝에서 무언가 고개를 든다.' }
+  endure: { label: '마시지 않고 버틴다', hint: '이능력 보정 -1 · 최대 공력 +15, 영혼을 묶기 쉬워짐', told: '당신은 병을 내려놓고 이를 악물었다. 불이 온몸을 지나간다. 다 지나가고 나니 길이 나 있다. 물이 아니라 당신이 낸 길이다. 그 끝에서 무언가 고개를 든다.' }
 };
 
 /** What the three symbols add to the ability. Two alike give it once, three alike twice. */
 export const TRAITS = {
   angel: { name: '맑은 숨', text: n => `최대 체력 +${10 * n}`, apply: (state, gift, n) => { state.maxHp += 10 * n; state.hp += 10 * n; } },
   demon: { name: '날 선 힘', text: n => `이능력 보정 +${n}`, apply: (state, gift, n) => { gift.bonus += n; } },
-  human: { name: '아끼는 손', text: n => `이능력의 귀력 소모 -${3 * n}`, apply: (state, gift, n) => { gift.mpCost = Math.max(2, gift.mpCost - 3 * n); } },
+  human: { name: '아끼는 손', text: n => `이능력의 공력 소모 -${3 * n}`, apply: (state, gift, n) => { gift.mpCost = Math.max(2, gift.mpCost - 3 * n); } },
   watcher: { name: '때를 아는 눈', text: n => `알맞은 때 보정 +${2 * n}`, apply: (state, gift, n) => { gift.momentMore = 2 * n; } }
 };
 const SMALL_TRAIT = { name: '남은 물기', mp: 5 };
@@ -80,7 +81,7 @@ export function drink(state, how, rng = Math.random) {
   } else {
     next.maxMp += SMALL_TRAIT.mp;
     next.mp += SMALL_TRAIT.mp;
-    offer.trait = { ...spin, name: SMALL_TRAIT.name, text: `최대 귀력 +${SMALL_TRAIT.mp}` };
+    offer.trait = { ...spin, name: SMALL_TRAIT.name, text: `최대 공력 +${SMALL_TRAIT.mp}` };
   }
   next.story.souls.now = { bottle: true, how, offer };
   return next;
@@ -195,12 +196,12 @@ export function weighBinding(state) {
   const { soul, weak, heard } = bindingStatus(state);
   const size = SOUL_SIZES[soul.size];
   const reasons = [
-    { label: '귀력의 크기', by: Math.max(0, Math.min(8, Math.floor((state.maxMp - 60) / 10))) },
+    { label: '공력의 크기', by: Math.max(0, Math.min(8, Math.floor((state.maxMp - 60) / 10))) },
     { label: '힘이 빠짐', by: weak ? 3 : 0 },
     { label: '마음을 엶', by: heard ? 3 : 0 },
     { label: '알아낸 것', by: soul.known ? 2 : 0 },
     { label: '다시 만남', by: soul.again ? 1 : 0 },
-    { label: '귀력 부족', by: state.mp < size.mp ? -4 : 0 }
+    { label: '공력 부족', by: state.mp < size.mp ? -4 : 0 }
   ].filter(r => r.by);
   const bonus = reasons.reduce((sum, r) => sum + r.by, 0);
   return { dc: size.dc, bonus, chance: chanceOf(bonus, size.dc), reasons, cost: size.mp, loss: size.hp };
@@ -210,7 +211,7 @@ function weighFight(state) {
   const { soul } = bindingStatus(state);
   const gift = giftSkill(state);
   const dc = 12 + stepOf(soul);
-  if (gift && state.mp >= gift.mpCost) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1, mp: gift.mpCost, gift };
+  if (gift && state.mp >= costOf(state, gift.mpCost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1, mp: costOf(state, gift.mpCost), gift };
   return { stat: state.stats.PWR >= state.stats.AGI ? 'PWR' : 'AGI', dc, bonus: 0, mp: 0, gift: null };
 }
 const weighTalk = state => ({ stat: 'INF', dc: 10 + stepOf(bindingStatus(state).soul), bonus: 0, mp: 0 });
@@ -226,15 +227,15 @@ export function bindingActions(state) {
   const size = SOUL_SIZES[soul.size];
   if (seized) return [
     { id: 'callName', label: '수정이의 이름을 부르며 버틴다', hint: `성공 ${percent(chanceFor(state, weighEscape(state)))} · 실패하면 체력 -${size.hp}, 유대 -4` },
-    { id: 'spill', label: '귀력을 모두 토해 낸다', hint: '반드시 벗어남 · 귀력이 0이 됨' }
+    { id: 'spill', label: '공력을 모두 토해 낸다', hint: '반드시 벗어남 · 공력이 0이 됨' }
   ];
   const fight = weighFight(state);
   const bind = weighBinding(state);
   return [
-    ...(weak === null ? [{ id: 'fight', label: fight.gift ? `${fight.gift.name}, 그 힘으로 기세를 꺾는다` : '맨몸으로 맞서 기세를 꺾는다', hint: `성공 ${percent(chanceFor(state, fight))} · 구속 +15%${fight.mp ? ` · 귀력 -${fight.mp}` : ''} · 실패하면 체력 -${Math.ceil(size.hp / 2)}` }] : []),
+    ...(weak === null ? [{ id: 'fight', label: fight.gift ? `${fight.gift.name}, 그 힘으로 기세를 꺾는다` : '맨몸으로 맞서 기세를 꺾는다', hint: `성공 ${percent(chanceFor(state, fight))} · 구속 +15%${fight.mp ? ` · 공력 -${fight.mp}` : ''} · 실패하면 체력 -${Math.ceil(size.hp / 2)}` }] : []),
     ...(heard === null ? [{ id: 'talk', label: '무엇이 맺혔는지 묻는다', hint: `성공 ${percent(chanceFor(state, weighTalk(state)))} · 구속 +15%` }] : []),
-    { id: 'bind', label: '묶는다 · 혼박금제', hint: `성공 ${percent(bind.chance)} · 귀력 -${bind.cost} · 실패하면 체력을 잃거나 몸을 빼앗길 수 있음` },
-    ...(size.absorb ? [{ id: 'absorb', label: '들이켠다 · 혼흡귀납', hint: `귀력을 가득 채우고 최대 귀력 +${size.absorb}` }] : []),
+    { id: 'bind', label: '묶는다 · 혼박금제', hint: `성공 ${percent(bind.chance)} · 공력 -${bind.cost} · 실패하면 체력을 잃거나 몸을 빼앗길 수 있음` },
+    ...(size.absorb ? [{ id: 'absorb', label: '들이켠다 · 혼흡귀납', hint: `공력을 가득 채우고 최대 공력 +${size.absorb}` }] : []),
     { id: 'release', label: '보내 준다', hint: `세계 안정 +${size.release}` }
   ];
 }
@@ -244,7 +245,7 @@ function rollFor(state, { stat, dc, bonus }, statName, rng) {
   const d20 = Math.floor(rng() * 20) + 1;
   const total = d20 + mod;
   const won = d20 === 20 || (d20 > 1 && total >= dc);
-  return { statKey: stat || '귀력', statName, mod, d20, total, dc, won, outcome: d20 === 20 ? 'crit_success' : d20 === 1 ? 'crit_fail' : won ? 'success' : 'fail' };
+  return { statKey: stat || '공력', statName, mod, d20, total, dc, won, outcome: d20 === 20 ? 'crit_success' : d20 === 1 ? 'crit_fail' : won ? 'success' : 'fail' };
 }
 
 const hasFinal = word => (word.charCodeAt(word.length - 1) - 0xAC00) % 28 > 0;
@@ -312,7 +313,7 @@ export function actOnSoul(state, action, rng = Math.random) {
   if (action === 'fight') {
     const plan = weighFight(state);
     const roll = rollFor(state, plan, plan.gift ? plan.gift.name : '맨몸', rng);
-    if (plan.mp) lose('mp', '귀력', plan.mp);
+    if (plan.mp) lose('mp', '공력', plan.mp);
     now.weak = roll.won;
     if (!roll.won) lose('hp', '체력', Math.ceil(size.hp / 2), 1);
     show(roll, '기세 꺾기', roll.won ? '기세를 꺾었다' : '밀려났다');
@@ -329,24 +330,24 @@ export function actOnSoul(state, action, rng = Math.random) {
     const luck = event.spin?.kind || 'mixed';
     const margin = roll.total - dc;
     if (roll.won) {
-      lose('mp', '귀력', cost);
+      lose('mp', '공력', cost);
       const skill = { ...soul.skill };
       if (luck === 'triple') Object.assign(skill, { bonus: skill.bonus + 2, price: {}, priceText: '대가 없음' });
-      if (luck === 'pair') { next.mp = Math.min(next.maxMp, next.mp + 10); deltas.push({ label: '귀력 +10', kind: 'pos' }); }
+      if (luck === 'pair') { next.mp = Math.min(next.maxMp, next.mp + 10); deltas.push({ label: '공력 +10', kind: 'pos' }); }
       const servant = { id: soul.id, name: soul.name, size: soul.size, loyal: luck === 'triple', story: now.heard ? soul.story : '', awake: false, skill, ...(soul.foe ? { foe: soul.foe } : {}) };
       book.servants.push(servant);
       if (awakeServants(next).length < AWAKE_MOST) wake(next, servant);
       book.given.bind += 1;
       deltas.push({ label: `새로운 종: ${soul.name}`, kind: 'div' });
       if (!servant.awake) deltas.push({ label: '일곱 자리가 모두 차서 경전 안에 잠들었다', kind: 'pos' });
-      event.spinText = { triple: '진심으로 따른다 · 보정 +2, 쓸 때 대가 없음', pair: '귀력 +10', mixed: '덤 없음' }[luck];
+      event.spinText = { triple: '진심으로 따른다 · 보정 +2, 쓸 때 대가 없음', pair: '공력 +10', mixed: '덤 없음' }[luck];
       show(roll, `${size.name} 구속`, '구속 성공');
       say(`손바닥의 문양이 검게 타오른다. 사슬 같은 글자가 ${eul(soul.name)} 감는다. ${luck === 'triple' ? '사슬이 다 감기기도 전에 그 혼이 먼저 무릎을 꿇는다.' : '한참을 버티던 혼이 이윽고 당신의 등 뒤에 무릎을 꿇는다.'}\n\n✦ ${size.name} ${skill.kindName} ‘${skill.name}’\n${skill.desc}`);
       leave('혼박금제로 묶었다', true, `${iga(soul.name)} 종이 되었다.`);
     } else {
       const part = { triple: 0, pair: 0.5, mixed: 1 }[luck];
       event.spinText = { triple: '아무것도 잃지 않음', pair: '잃는 것이 절반', mixed: '그대로' }[luck];
-      lose('mp', '귀력', cost * part);
+      lose('mp', '공력', cost * part);
       const isSeized = (roll.d20 === 1 || margin <= SEIZED) && luck !== 'triple';
       if (isSeized) {
         now.seized = true;
@@ -375,16 +376,16 @@ export function actOnSoul(state, action, rng = Math.random) {
     say(roll.won ? '수정아. 그 이름이 목을 지나자 차가운 것이 놀란 듯 물러난다. 이 몸에는 이미 자리가 없다. 한 사람으로 가득 차 있다.' : '수정아. 부르려는데 이름이 잠시 떠오르지 않는다. 그 짧은 틈에 혼이 무언가를 뜯어 가지고 달아난다. 이름은 돌아왔다. 다만 조금 닳아 있다.');
     leave('몸을 빼앗길 뻔했다', roll.won, roll.won ? '딸의 이름을 부르며 이겨 냈다.' : '떼어 냈지만 다치고 기억 하나가 흐려졌다.');
   } else if (action === 'spill') {
-    lose('mp', '귀력', next.mp);
+    lose('mp', '공력', next.mp);
     say('당신은 가슴에 모아 둔 것을 모두 토해 낸다. 검은 연기가 쏟아지고, 혼도 그 연기에 쓸려 나간다. 빈 몸이 바닥에 주저앉는다.');
-    leave('몸을 빼앗길 뻔했다', true, '귀력을 모두 쏟아 내고 벗어났다.');
+    leave('몸을 빼앗길 뻔했다', true, '공력을 모두 쏟아 내고 벗어났다.');
   } else if (action === 'absorb') {
     next.maxMp += size.absorb;
     next.mp = next.maxMp;
     book.given.absorb += 1;
-    deltas.push({ label: `최대 귀력 +${size.absorb}`, kind: 'pos' });
+    deltas.push({ label: `최대 공력 +${size.absorb}`, kind: 'pos' });
     say(`당신은 숨을 들이켠다. ${iga(soul.name)} 연기처럼 손바닥으로 빨려 든다. 가슴 한가운데가 무거워진다. 마지막 순간 혼이 무언가 말하려 했지만 듣지 못했다.`);
-    leave('혼흡귀납으로 들이켰다', true, '혼은 사라지고 귀력이 커졌다.');
+    leave('혼흡귀납으로 들이켰다', true, '혼은 사라지고 공력이 커졌다.');
   } else {
     const before = next.story.stability;
     next.story.stability = Math.min(100, before + size.release);

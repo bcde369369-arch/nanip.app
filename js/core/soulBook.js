@@ -22,7 +22,7 @@ export const SOUL_ELEMENTS = [
   ...'안개 거울 서리 모래 재 유리 이끼 메아리 별 밤'.split(' ').map(name => [name, 'watcher'])
 ];
 
-/** The 25 ways of use: [text, kinds it suits, change to the bonus, change to the cost in 귀력]. */
+/** The 25 ways of use: [text, kinds it suits, change to the bonus, change to the cost in 공력]. */
 export const SOUL_WAYS = [
   ['한 점에 모아', 'MPGE', 1, 3], ['넓게 퍼뜨려', 'MPGES', 0, 2], ['소리 없이 흘려', 'MPGBES', 0, 1], ['단숨에 터뜨려', 'MPGBS', 1, 3],
   ['천천히 쌓아', 'MPGBE', 0, -2], ['실처럼 가늘게 뽑아', 'PGE', -1, -3], ['겹겹이 둘러', 'MGBES', 0, 1], ['상대의 힘을 빌려', 'MPE', 0, -1],
@@ -41,12 +41,12 @@ export const SOUL_PRICES = [
   ['사진 속 내 얼굴이 흐려진다', { bond: 2 }], ['내 그림자가 옅어진다', { bond: 1, hp: 2 }], ['그날 밤 꿈을 모두 잃는다', { bond: 1 }],
   ['가까운 불빛이 모두 꺼진다', { stability: 1 }], ['근처의 우물이 마른다', { stability: 2 }], ['잠든 귀신 하나가 돌아눕는다', { stability: 2 }],
   ['어디선가 까마귀가 떨어진다', { stability: 1 }], ['땅이 한 뼘 내려앉는다', { stability: 2 }],
-  ['귀력이 한 모금 더 새어 나간다', { mp: 4 }], ['영혼이 값을 더 달라고 한다', { mp: 5 }]
+  ['공력이 한 모금 더 새어 나간다', { mp: 4 }], ['영혼이 값을 더 달라고 한다', { mp: 5 }]
 ];
 
 /** The 12 moments an ability is stronger: [id, text]. The engine knows how to check each id. */
 export const SOUL_MOMENTS = [
-  ['hurt', '크게 다쳤을 때'], ['unhurt', '몸이 성할 때'], ['drained', '귀력이 절반도 남지 않았을 때'], ['brimming', '귀력이 가득할 때'],
+  ['hurt', '크게 다쳤을 때'], ['unhurt', '몸이 성할 때'], ['drained', '공력이 절반도 남지 않았을 때'], ['brimming', '공력이 가득할 때'],
   ['again', '한 번 실패한 뒤'], ['against', '누군가와 맞설 때'], ['alone', '맞서는 상대가 없을 때'], ['beloved', '딸과의 유대가 깊을 때'],
   ['forgotten', '딸과의 유대가 옅을 때'], ['calm', '세계가 안정되어 있을 때'], ['breaking', '세계가 흔들릴 때'], ['known', '상대를 미리 알아보았을 때']
 ];

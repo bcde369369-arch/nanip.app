@@ -55,7 +55,7 @@ export function spinSymbols(paths, rng = Math.random) {
 // ----- Fortune: at the great moments the die says whether, and the symbols say how well. They never make anything worse. -----
 const FORTUNE = { triple: { hp: 15, mp: 20, bond: 3 }, pair: { mp: 10 }, mixed: {} };
 export const FORTUNE_TEXT = {
-  win: { triple: '체력 +15, 귀력 +20, 유대 +3', pair: '귀력 +10', mixed: '덤 없음' },
+  win: { triple: '체력 +15, 공력 +20, 유대 +3', pair: '공력 +10', mixed: '덤 없음' },
   lose: { triple: '다치지 않음', pair: '상처가 절반', mixed: '그대로' }
 };
 

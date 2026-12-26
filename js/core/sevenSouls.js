@@ -324,7 +324,7 @@ export const SEVEN_SOULS = {
   originalFate: '정해진 운명: 경전을 연 사람은 존재 자체가 지워진다.',
   author: '윤지우',
   cover: { paletteId: 'crimson-blood', emblemId: 'd20', subtitle: 'Urban Strange Tales' },
-  mpLabel: '귀력',
+  mpLabel: '공력',
   tags: ['프롤로그부터 시작', '이능력 4,990만 가지', '판마다 다른 모험'],
   enterLabel: '윤대성으로 난입하기',
   defaultPlayerName: '윤대성',

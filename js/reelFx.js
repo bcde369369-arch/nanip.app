@@ -1,5 +1,5 @@
 // The three turning symbols, drawn. What they stop on is decided and saved before anything turns.
-import { REEL_PATHS, ULTIMATES } from './core/fateReels.js?v=1.3.0';
+import { REEL_PATHS, ULTIMATES } from './core/fateReels.js?v=1.4.0';
 import { playOutcomeChime } from './diceFx.js?v=1.4.0';
 
 const REEL_ICONS = {

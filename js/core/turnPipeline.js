@@ -19,11 +19,11 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.17.0';
-import { settleFortune, settleReels } from './fateReels.js?v=1.3.0';
-import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.1.0';
-import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.4.0';
-import { marginOf } from './contest.js?v=1.19.0';
+import { settlePrice } from './closeCall.js?v=1.18.0';
+import { settleFortune, settleReels } from './fateReels.js?v=1.4.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.2.0';
+import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.5.0';
+import { marginOf } from './contest.js?v=1.20.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -32,8 +32,9 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.20.0';
-import { beginOpen, isOpen } from './openWorld.js?v=1.11.0';
+} from './questBrain.js?v=2.21.0';
+import { beginOpen, isOpen, spotOf } from './openWorld.js?v=1.12.0';
+import { settleHearts } from './heartRules.js?v=1.0.0';
 import {
   createStoryState,
   placeInScene,
@@ -45,7 +46,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.26.0';
+} from './storyArc.js?v=1.27.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -484,6 +485,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     }].slice(-24);
   }
   if (storyResult) deltas.push(...storyResult.deltas);
+  const hearts = isOpen(next) && !storyResult?.ending
+    ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: choiceMeta?.skillId ? -outcome.mpDelta : 0 }) : { deltas: [], text: '' };
+  deltas.push(...hearts.deltas);
 
   if (deltas.length > 0) {
     next.log.push({ type: 'system', deltas });
@@ -498,6 +502,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     text: `${outcome.narrative}${worldPulse}`
   });
   if (storyResult?.sceneText) next.log.push({ type: 'narrator', turn: next.turn, text: storyResult.sceneText });
+  if (hearts.text) next.log.push({ type: 'narrator', turn: next.turn, text: hearts.text });
 
   // Cap visible log length safely for 100+ turn performance while preserving full memories[]
   if (next.log.length > 160) {

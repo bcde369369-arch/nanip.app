@@ -1,10 +1,10 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.0.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.2.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.3.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.1.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.0.0';
-import { TRIALS } from './core/styleTrial.js?v=1.0.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.0.0';
+import { TRIALS } from './core/styleTrial.js?v=1.1.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.1.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';

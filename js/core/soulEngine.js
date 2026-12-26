@@ -1,7 +1,7 @@
 // Soul Engine: meeting a soul, the die that decides its rank, and what becomes of it.
 // The result comes from a seed kept in the save, so reloading the page never gives another draw.
 import { clamp } from './gameBrain.js';
-import { SOUL_ABILITIES, SOUL_ELEMENTS, SOUL_KINDS, SOUL_MOMENTS, SOUL_PRICES, SOUL_WAYS } from './soulBook.js?v=1.0.0';
+import { SOUL_ABILITIES, SOUL_ELEMENTS, SOUL_KINDS, SOUL_MOMENTS, SOUL_PRICES, SOUL_WAYS } from './soulBook.js?v=1.1.0';
 
 export const SOUL_SLOTS = 7;
 const REST_AT_MEETING = 20; // The inner core melts a little more each time
@@ -59,7 +59,7 @@ export function soulStatus(state) {
 }
 
 export function priceText({ hp, bond, stability, mp }) {
-  return [hp && `체력 -${hp}`, bond && `딸과의 유대 -${bond}`, stability && `세계 안정 -${stability}`, mp && `귀력 -${mp}`].filter(Boolean).join(', ');
+  return [hp && `체력 -${hp}`, bond && `딸과의 유대 -${bond}`, stability && `세계 안정 -${stability}`, mp && `공력 -${mp}`].filter(Boolean).join(', ');
 }
 
 /** Puts one ability together. `next` gives numbers from 0 to 1; `ofOneKind` keeps it to one kind. */
@@ -109,7 +109,7 @@ const ABSORBED = { wild: 8, low: 4, middle: 6, high: 8, highest: 10, legend: 12 
 export function soulAnswers(offer) {
   return {
     bind: { label: '묶는다 · 혼박금제', gain: `새 능력 ‘${offer.name}’` },
-    absorb: { label: '들이켠다 · 혼흡귀납', gain: `귀력을 가득 채우고 최대 귀력 +${ABSORBED[offer.rank]}` },
+    absorb: { label: '들이켠다 · 혼흡귀납', gain: `공력을 가득 채우고 최대 공력 +${ABSORBED[offer.rank]}` },
     release: { label: '보내 준다 · 천도', gain: `세계 안정 +${RELEASED[offer.rank]}` }
   };
 }
@@ -138,7 +138,7 @@ export function answerSoul(state, answer) {
   } else if (answer === 'absorb') {
     next.maxMp += ABSORBED[offer.rank];
     next.mp = next.maxMp;
-    deltas.push({ label: `최대 귀력 +${ABSORBED[offer.rank]}`, kind: 'pos' });
+    deltas.push({ label: `최대 공력 +${ABSORBED[offer.rank]}`, kind: 'pos' });
   } else {
     const before = next.story.stability;
     next.story.stability = clamp(before + RELEASED[offer.rank], 0, 100);
@@ -201,7 +201,7 @@ export function soulDirective(state, skillId) {
   if (!soulsOf(state)) return '';
   const skill = boundSkill(state, skillId);
   return [
-    `주인공의 능력은 모두 ${state.story.adventure ? '경전' : '칠혼기록경'}으로 묶은 영혼에게서 빌린 것이다. 귀력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.`,
+    `주인공의 능력은 모두 ${state.story.adventure ? '경전' : '칠혼기록경'}으로 묶은 영혼에게서 빌린 것이다. 공력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.`,
     skill ? `이번 행동은 묶어 둔 영혼(${skill.owner})을 불러 ‘${skill.name}’을 쓰는 것이다. ${skill.desc} 쓰고 나면 대가로 ${skill.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '새 영혼을 만나거나 묶는 장면은 시스템이 따로 보여 준다. 미리 쓰지 마라.'
   ].join('\n');
 }

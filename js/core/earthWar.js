@@ -2,7 +2,7 @@
 // It goes on whether the player looks or not. What the player does about it decides what the world calls them.
 // Pure rules on `open.war`: nothing here reads the clock, the screen or an AI.
 import { CITIES, distanceKm, getCity, getCountry } from './earthAtlas.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.4.0';
+import { seeded } from './soulEngine.js?v=1.5.0';
 
 export const WAR_DAY = 2; // The day the gates widen
 export const SIEGE_DAYS = 3; // Days a city holds out before its fate is settled

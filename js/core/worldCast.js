@@ -2,7 +2,7 @@
 // The same check stands at both ends: before it is sent, and again when a player's game reads it.
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.0.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.0.0';
-import { RACES } from './earthWar.js?v=1.0.0';
+import { RACES } from './earthWar.js?v=1.1.0';
 import { SCENE_KINDS } from './styleEngine.js?v=1.1.0';
 
 export const CAST_MOST = { people: 30, beasts: 20, factions: 10, events: 20 }; // events last: they name the others

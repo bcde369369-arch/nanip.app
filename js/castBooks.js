@@ -1,7 +1,7 @@
 // The extracted novels inside the author's room: a shelf, then everything one novel holds, and what is put from it into the game.
 import { SCENE_KINDS, hasCraft, kindLabel } from './core/styleEngine.js?v=1.1.0';
 import { bySection, partyOf, remakeCalls, remakeCost, searchVault, vaultItems, vaultShelf } from './core/personaVault.js?v=1.9.0';
-import { CAST_GROUPS, fromVault } from './core/worldCast.js?v=1.2.0';
+import { CAST_GROUPS, fromVault } from './core/worldCast.js?v=1.3.0';
 
 const FROM_KEY = 'nanip_cast_from_v1'; // which entry of the vault became which entry of the game; it stays on this device
 const A_PAGE = 60;
