@@ -2,10 +2,11 @@
 // The die gives the first ability; the seed in the save decides everything else, so reloading never changes it.
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
+import { FOE_SOULS } from './foeSouls.js?v=1.0.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.4.0';
-import { giftOf } from './soulBinding.js?v=1.0.0';
+import { giftOf } from './soulBinding.js?v=1.1.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.0.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
@@ -127,6 +128,7 @@ export function composeAdventure(base, plan) {
   ];
   for (const i of SOUL_SCENES) scenes[i].soul = true;
   scenes.at(-1).isLastBeforeEnd = true;
+  if (hasBottle) scenes.at(-1).foeSoul = { npc: ids.foe, ...FOE_SOULS[foe.id] };
   const act = (title, goal, from, to) => ({ title, goal, scenes: scenes.slice(from, to) });
   const foeFrom = FIRST_MIDDLE + plan.order.indexOf('foe');
   const both = `${withParticle(friends[0].npc.name, '과')} ${withParticle(friends[1].npc.name, '이')}`;
@@ -189,6 +191,7 @@ export function composeAdventure(base, plan) {
         title, text: fill(text.replace('{마무리}', () => secret.settled[GOOD_ENDS.includes(key) ? 0 : 1]).replace('{집}', () => HOMES[daughter.id]))
       }])),
       extraEndings: [],
+      boundFates: hasBottle ? { [ids.foe]: FOE_SOULS[foe.id].bound } : {},
       fates: Object.fromEntries([[ids.voice, voice.fates], [ids.friends[0], friends[0].fates], [ids.friends[1], friends[1].fates], [ids.foe, foe.fates]]
         .map(([id, fates]) => [id, Object.fromEntries(Object.entries(fates).map(([to, text]) => [to, fill(text)]))])),
       city: outside.city,
@@ -220,7 +223,7 @@ export function adventureBook() {
   const cast = [
     ...Object.entries(VOICES).map(([kind, v]) => ({ id: `v-${kind}`, name: v.name || '경전에 묶인 요괴', fates: v.fates })),
     ...COMPANIONS.map(c => ({ id: `c-${c.id}`, name: c.npc.name, fates: c.fates })),
-    ...ADVERSARIES.map(a => ({ id: `a-${a.id}`, name: a.npc.name, fates: a.fates }))
+    ...ADVERSARIES.map(a => ({ id: `a-${a.id}`, name: a.npc.name, fates: a.fates, bound: FOE_SOULS[a.id].bound }))
   ];
   return { endings: ENDS, cast, cities: OUTSIDES.map(({ id, name, city }) => ({ id, name, city })) };
 }

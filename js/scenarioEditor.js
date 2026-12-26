@@ -1,10 +1,10 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
 import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.13.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.12.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.14.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.13.0';
 import { STAT_DEFS } from './worlds.js?v=5.15.0';
-import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.6.0';
+import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.7.0';
 import { getStatMod } from './core/gameBrain.js';
 import { STORY_SKILLS } from './core/skillBrain.js?v=1.3.0';
 
@@ -499,7 +499,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.14.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.15.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);

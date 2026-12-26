@@ -1,10 +1,13 @@
 // Story Collection: which endings, fates and city states this browser's player has seen.
-import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.13.0';
+import { CITY_STATES, ENDING_PATHS, FATES, STORY_PATHS, allEndings, supportingCast } from './core/storyArc.js?v=1.14.0';
 
 const KEY = 'nanip_story_endings_v1';
-const FATE_LABELS = { good: '밝은 앞날', middle: '그대로의 날들', bad: '어두운 앞날' };
+const FATE_LABELS = { good: '밝은 앞날', middle: '그대로의 날들', bad: '어두운 앞날', bound: '당신의 종' };
 
 export const formatEndingNumber = number => `결말 No. ${number.toLocaleString('ko-KR')}`;
+
+const fateId = c => `${c.id}:${c.bound ? 'bound' : c.to}`;
+const statesOf = npc => (npc.bound ? [...FATES, 'bound'] : FATES);
 
 function readAll() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
@@ -22,10 +25,10 @@ export function collectEpilogue(worldId, epilogue) {
   const city = epilogue.city.id ? `${epilogue.city.id}:${epilogue.city.to}` : epilogue.city.to;
   const next = {
     endings: add(seen.endings, epilogue.key),
-    fates: add(seen.fates, ...epilogue.cast.map(c => `${c.id}:${c.to}`)),
+    fates: add(seen.fates, ...epilogue.cast.map(fateId)),
     cities: add(seen.cities, city),
     numbers: add(seen.numbers, epilogue.number),
-    texts: { ...seen.texts, [epilogue.key]: epilogue.text, ...Object.fromEntries(epilogue.cast.map(c => [`${c.id}:${c.to}`, c.text])) }
+    texts: { ...seen.texts, [epilogue.key]: epilogue.text, ...Object.fromEntries(epilogue.cast.map(c => [fateId(c), c.text])) }
   };
   try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [worldId]: next })); } catch {}
   return next;
@@ -39,7 +42,7 @@ export function renderCollection(world, escapeHtml, book = null) {
   const seenEndings = Object.keys(endings).filter(key => seen.endings.includes(key)); // The writer may have removed some
   const hint = (key, e) => (e.when ? '아직 보지 못한 결말 · 숨은 조건' : `아직 보지 못한 결말 · ${STORY_PATHS[ENDING_PATHS[key]].label}의 길`);
   const cast = book ? book.cast : supportingCast(world).map(npc => ({ id: npc.id, name: npc.name, fates: fates[npc.id] }));
-  const seenFates = cast.flatMap(npc => FATES.map(to => `${npc.id}:${to}`)).filter(id => seen.fates.includes(id));
+  const seenFates = cast.flatMap(npc => statesOf(npc).map(to => `${npc.id}:${to}`)).filter(id => seen.fates.includes(id));
   const places = book ? book.cities.map(c => ({ ...c, prefix: `${c.id}:` })) : [{ name: '', city, prefix: '' }];
   const seenCities = places.flatMap(p => CITY_STATES.map(to => p.prefix + to)).filter(id => seen.cities.includes(id));
   const entry = (found, title, text, hint) => (found
@@ -54,8 +57,8 @@ export function renderCollection(world, escapeHtml, book = null) {
     <h4>큰 결말 ${seenEndings.length} / ${Object.keys(endings).length}</h4>
     <div class="sb-grid">${Object.entries(endings).map(([key, e]) =>
       entry(seenEndings.includes(key), e.title, seen.texts[key] || e.text, hint(key, e))).join('')}</div>
-    <h4>인물들의 뒷이야기 ${seenFates.length} / ${cast.length * FATES.length}</h4>
-    ${known(cast, npc => seenFates.some(id => id.startsWith(`${npc.id}:`))).map(npc => `<div class="sb-person"><strong>${escapeHtml(npc.name)}</strong><div class="sb-grid">${three(FATES, Object.fromEntries(FATES.map(to => [to, seen.texts[`${npc.id}:${to}`] || npc.fates[to]])), to => seenFates.includes(`${npc.id}:${to}`))}</div></div>`).join('')}${unmet(cast, npc => seenFates.some(id => id.startsWith(`${npc.id}:`)), '아직 만나지 못한 인물')}
+    <h4>인물들의 뒷이야기 ${seenFates.length} / ${cast.reduce((sum, npc) => sum + statesOf(npc).length, 0)}</h4>
+    ${known(cast, npc => seenFates.some(id => id.startsWith(`${npc.id}:`))).map(npc => `<div class="sb-person"><strong>${escapeHtml(npc.name)}</strong><div class="sb-grid">${three(statesOf(npc), Object.fromEntries(statesOf(npc).map(to => [to, seen.texts[`${npc.id}:${to}`] || npc.fates[to] || npc.bound])), to => seenFates.includes(`${npc.id}:${to}`))}</div></div>`).join('')}${unmet(cast, npc => seenFates.some(id => id.startsWith(`${npc.id}:`)), '아직 만나지 못한 인물')}
     <h4>세상의 모습 ${seenCities.length} / ${places.length * CITY_STATES.length}</h4>
     ${known(places, p => seenCities.some(id => id.startsWith(p.prefix))).map(p => `<div class="sb-person">${p.name ? `<strong>${escapeHtml(p.name)}</strong>` : ''}<div class="sb-grid">${three(CITY_STATES, p.city, to => seenCities.includes(p.prefix + to))}</div></div>`).join('')}${unmet(places, p => seenCities.some(id => id.startsWith(p.prefix)), '아직 보지 못한 세상')}`;
 }

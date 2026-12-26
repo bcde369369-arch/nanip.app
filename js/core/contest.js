@@ -3,8 +3,9 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.4.0';
+import { helpAtLast } from './soulBinding.js?v=1.1.0';
 import { spinSymbols } from './fateReels.js?v=1.3.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.13.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.14.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -53,8 +54,9 @@ export function weighAction(world, state, actionText, meta) {
   const moment = momentBonus(state, meta?.skillId, foe?.npc?.id);
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
-    const bonus = skillBonus + moment + (charge?.by || 0);
-    return { stat, dc, bonus, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), contest: null, charge };
+    const help = meta?.path && !meta.skillId && world.story && getScene(world, state.story).isFinale ? helpAtLast(state) : null;
+    const bonus = skillBonus + moment + (charge?.by || 0) + (help?.by || 0);
+    return { stat, dc, bonus, help, chance: charge?.sure ? 1 : successChance(getStatMod(mine) + bonus, dc), contest: null, charge };
   }
 
   const reasons = [];
@@ -102,9 +104,9 @@ export function marginOf(roll) {
 
 /** One line for a button: who it is against and how likely it is to work. */
 export function oddsLabel(world, state, actionText, meta) {
-  const { stat, dc, chance, contest } = weighAction(world, state, actionText, meta);
+  const { stat, dc, chance, contest, help } = weighAction(world, state, actionText, meta);
   const percent = `성공 ${Math.round(chance * 100)}%`;
-  if (!contest) return `${statName(stat)}(${stat}) DC ${dc} · ${percent}`;
+  if (!contest) return [`${statName(stat)}(${stat}) DC ${dc}`, help && `곁에 선 ${help.name} +${help.by}`, percent].filter(Boolean).join(' · ');
   const both = contest.stat === stat ? `${statName(stat)} 대결` : `${statName(stat)} 대 ${statName(contest.stat)}`;
   const known = contest.reasons.find(r => ['약점', '경계'].includes(r.label));
   return [contest.name, both, known && `${known.label} ${known.by > 0 ? '+' : ''}${known.by}`, percent].filter(Boolean).join(' · ');

@@ -3,7 +3,7 @@
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
 import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.4.0';
-import { bindingDirective, meetInScene, meetStray } from './soulBinding.js?v=1.0.0';
+import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {
@@ -154,6 +154,9 @@ export function getStoryEpilogue(world, state) {
   if (!ending) return null;
   const cast = supportingCast(world).map(npc => {
     const { to, scene, choice } = fates[npc.id] || { to: 'middle' };
+    // A servant's life goes on in the book, whatever was decided before
+    const bound = isBoundFoe(state, npc.id) && world.story.boundFates?.[npc.id];
+    if (bound) return { id: npc.id, name: npc.name, to, bound: true, text: bound, cause: { scene: '칠혼기록경', choice: '혼박금제로 묶는다' } };
     return { id: npc.id, name: npc.name, to, text: world.story.fates[npc.id][to], cause: choice ? { scene, choice } : null };
   });
   const city = cityState(stability);
@@ -324,7 +327,7 @@ export function applyStoryTurn(state, world, verdict, told = null) {
       const scene = getScene(world, story);
       story.told = told;
       enterScene(state, scene, world);
-      const met = meetSoul(state, scene) || meetInScene(state, scene);
+      const met = meetSoul(state, scene) || meetInScene(state, scene) || (verdict.success && meetFoeSoul(state, verdict.scene, verdict.path));
       if (met) deltas.push(met);
       sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(told?.scene ? { ...scene, text: told.scene } : scene);
     } else {

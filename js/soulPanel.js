@@ -3,7 +3,7 @@ import { STAT_DEFS } from './worlds.js?v=5.15.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.0.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.4.0';
 
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.0.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon } from './reelFx.js?v=1.0.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -104,7 +104,7 @@ export function renderGift(box, { offer }, { busy, escapeHtml, onDrink, onTake }
 
 /** A soul that is near: how big it is, what holds it, and what can be done. */
 export function renderBinding(box, state, { busy, escapeHtml, onAct }) {
-  const { soul, heard, seized } = bindingStatus(state);
+  const { soul, heard, weak, seized } = bindingStatus(state);
   const size = SOUL_SIZES[soul.size];
   const sizes = Object.keys(SOUL_SIZES);
   const card = document.createElement('div');
@@ -117,6 +117,7 @@ export function renderBinding(box, state, { busy, escapeHtml, onAct }) {
     ${heard ? `<p class="duel-line">${escapeHtml(soul.story)}</p>` : ''}
     <p>종이 되면: <b>${escapeHtml(soul.skill.name)}</b> (${escapeHtml(soul.skill.kindName)}) ${escapeHtml(soul.skill.desc)}</p>
     <p class="duel-line">${reasons.length ? `구속에 더해지는 것: ${reasons.map(r => `${r.label} ${r.by > 0 ? '+' : ''}${r.by}`).join(', ')}` : '아직 당신에게 유리한 것이 없습니다. 귀력을 키우거나, 기세를 꺾거나, 사연을 들어 보세요.'}</p>
+    ${soul.foe ? `<p class="duel-line">당신이 넘어선 큰 적입니다. ${heard ? '이미 마음이 열렸습니다. ' : weak ? '이미 힘이 빠졌습니다. ' : ''}종이 되어 곁에 서면 마지막 선택의 성공 확률이 10% 오르고, 그의 뒷이야기가 달라집니다.</p>` : ''}
     ${size.big ? '<p class="duel-line">큰 영혼입니다. 주사위 뒤에 세 문양이 돌아 결과를 더 좋게 만들 수 있습니다. 나빠지지는 않습니다.</p>' : ''}`}`;
   box.appendChild(card);
   for (const action of bindingActions(state)) choiceButton(box, action, busy, () => onAct(action.id));
@@ -132,7 +133,7 @@ export function renderServants(panel, state, { busy, escapeHtml, onToggle }) {
     <ul>${servants.map(s => {
       const skill = s.skill && !s.awake ? s.skill : state.skills.find(k => k.servant === s.id);
       const full = !s.awake && awake >= AWAKE_MOST;
-      return `<li><div><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name}${s.loyal ? ' · 진심으로 따름' : ''}</small><br><span>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}</span></div>
+      return `<li><div><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name}${s.loyal ? ' · 진심으로 따름' : ''}</small><br><span>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}${s.awake ? '' : ' (깨웠을 때)'}` : ''}</span></div>
         <button type="button" class="pill-btn" data-servant="${s.id}" ${busy || full ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? '재우기' : '깨우기'}">${s.awake ? '재우기' : '깨우기'}</button></li>`;
     }).join('')}</ul>
     <p>종은 얼마든지 모을 수 있고, 한 번에 일곱까지 데리고 다닙니다.</p>`;

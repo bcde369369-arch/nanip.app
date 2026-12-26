@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORLDS } from '../js/worlds.js';
 import { SOUL_KINDS } from '../js/core/soulBook.js';
-import { newAdventure } from '../js/core/adventure.js';
+import { adventureBook, newAdventure } from '../js/core/adventure.js';
+import { ADVERSARIES } from '../js/core/adventurePeople.js';
+import { FOE_SOULS } from '../js/core/foeSouls.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from '../js/core/turnPipeline.js';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, actOnSoul, awakeServants, bindingActions, bindingDirective, bindingStatus, drink, giftOf, meetInScene, meetStray, setAwake, weighBinding } from '../js/core/soulBinding.js';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, actOnSoul, awakeServants, bindingActions, bindingDirective, bindingStatus, drink, giftOf, helpAtLast, isBoundFoe, meetFoeSoul, meetInScene, meetStray, setAwake, weighBinding } from '../js/core/soulBinding.js';
 import { WILD_SOULS } from '../js/core/wildSouls.js';
-import { addFortune, rollAction } from '../js/core/contest.js';
+import { addFortune, oddsLabel, rollAction, weighAction } from '../js/core/contest.js';
 import { settleFortune, spinSymbols } from '../js/core/fateReels.js';
-import { judgeStoryTurn, isTurningPoint } from '../js/core/storyArc.js';
+import { getScene, getStoryEpilogue, judgeStoryTurn, isTurningPoint } from '../js/core/storyArc.js';
 
 const world = newAdventure(WORLDS[0], () => 0.37);
 const cls = world.origins[0].classes[0];
@@ -209,4 +211,61 @@ test('At the end of an act the symbols turn too, and never make it worse', () =>
   assert.ok(addFortune(world, s, choice, { outcome: 'success' }).fortune);
   assert.deepEqual(spinSymbols(s.story.paths, dice(1, 'pair')).symbols.length, 3);
   assert.ok(!labels(s).some(l => l.startsWith('세 문양')));
+});
+
+/** Plays the last scene before the end on this path. */
+const overcome = (path, outcome = 'success', change = {}) => {
+  const s = Object.assign(begin(), change);
+  s.story.scene = 10;
+  s.story.tries = 1;
+  const choice = getScene(world, s.story).choices.find(c => c.path === path);
+  const meta = { ...choice, tag: 'story' };
+  const roll = { ...rollAction(world, s, choice.text, meta, () => 0.5), outcome };
+  return executeTurnCommit(s, world, { turnId: path + outcome, actionText: choice.text, roll, outcome: generateOfflineOutcome(world, s, choice.text, meta, roll), choiceMeta: meta }).state;
+};
+const foeId = world.npcs.at(-1).id;
+const lastPaths = getScene(world, { ...begin().story, scene: 10 }).choices.map(c => c.path);
+
+test('Every great adversary leaves a soul with a story, a power and a life as a servant', () => {
+  assert.deepEqual(Object.keys(FOE_SOULS).sort(), ADVERSARIES.map(a => a.id).sort());
+  for (const [id, f] of Object.entries(FOE_SOULS)) {
+    assert.ok(SOUL_SIZES[f.size].big && SOUL_KINDS[f.kind], id);
+    for (const text of [f.look, f.story, f.power.desc, f.bound]) assert.ok(text.length > 12, id);
+    assert.ok(adventureBook().cast.find(c => c.id === `a-${id}`).bound);
+  }
+});
+
+test('The soul of the adversary stays only after a victory, and how it was won helps', () => {
+  for (const path of lastPaths) {
+    const s = overcome(path);
+    const now = bindingStatus(s);
+    assert.equal(s.story.scene, 11);
+    assert.equal(now.soul.foe, foeId);
+    assert.equal(now.weak, path === 'demon' ? true : null);
+    assert.equal(now.heard, path === 'demon' ? null : true);
+    assert.equal(bindingStatus(overcome(path, 'fail')), null);
+  }
+  const s = begin();
+  s.story.marks = [{ npc: foeId, by: 2, label: 'x' }];
+  meetFoeSoul(s, getScene(world, { ...s.story, scene: 10 }), 'demon');
+  assert.ok(weighBinding(s).reasons.some(r => r.label === '알아낸 것' && r.by === 2));
+});
+
+test('A bound adversary stands by at the last choice and lives on in the book', () => {
+  const near = overcome('demon');
+  const free = actOnSoul(near, 'release').state;
+  const mine = actOnSoul(near, 'bind', dice(20)).state;
+  assert.ok(isBoundFoe(mine, foeId) && !isBoundFoe(free, foeId));
+  const last = mine.choices[0];
+  assert.equal(helpAtLast(mine).by, 2);
+  assert.equal(helpAtLast(actOnSoul(near, 'bind', dice(20, 'triple')).state).by, 3);
+  assert.equal(weighAction(world, mine, last.text, last).bonus, weighAction(world, free, last.text, last).bonus + 2);
+  assert.ok(oddsLabel(world, mine, last.text, last).includes('+2'));
+  const asleep = setAwake(mine, mine.story.souls.servants[0].id, false);
+  assert.equal(helpAtLast(asleep), null);
+  const ended = s => getStoryEpilogue(world, { ...s, story: { ...s.story, ending: 'wayHome' } });
+  assert.equal(ended(asleep).cast.at(-1).text, world.story.boundFates[foeId]);
+  assert.notEqual(ended(free).cast.at(-1).text, world.story.boundFates[foeId]);
+  assert.equal(ended(mine).number, ended(free).number, 'known numbers never change');
+  assert.match(bindingDirective(mine), /한때 적이던/);
 });

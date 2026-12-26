@@ -153,6 +153,39 @@ export function meetStray(state) {
   return comeNear(state, COMING.stray);
 }
 
+const HELP_AT_LAST = 2; // What the adversary's soul adds to the last choice when it walks along; one more if it follows gladly
+
+/**
+ * The soul the great adversary leaves behind once it is overcome. Force has already weakened it, kind words have already opened it.
+ * Changes the given state; returns a badge or null.
+ */
+export function meetFoeSoul(state, { foeSoul }, path) {
+  const book = bookOf(state);
+  if (!book || !foeSoul || book.now) return null;
+  const { npc, power, bound, ...soul } = foeSoul;
+  book.met += 1;
+  let n = book.met * 1000 + 50000;
+  const skill = { ...makeAbility(SOUL_SIZES[soul.size].die, () => seeded(book.seed, n++), soul.kind), ...power, baseId: `foe-${npc}`, owner: soul.name };
+  const known = (state.story.marks || []).some(m => m.npc === npc && m.by > 0);
+  book.now = {
+    soul: { id: `s${book.met}`, ...soul, foe: npc, known, skill },
+    weak: path === 'demon' ? true : null, heard: path === 'human' || path === 'angel' ? true : null, seized: false
+  };
+  state.mp = Math.min(state.maxMp, state.mp + REST_AT_MEETING);
+  return { label: `${soul.name}, 그 혼이 남았다`, kind: 'div' };
+}
+
+const foeServant = state => bookOf(state)?.servants.find(s => s.foe) || null;
+
+/** Whether this character became a servant. */
+export const isBoundFoe = (state, npcId) => foeServant(state)?.foe === npcId;
+
+/** Who stands beside the hero at the last choice: { name, by }, or null. */
+export function helpAtLast(state) {
+  const servant = foeServant(state);
+  return servant?.awake ? { name: servant.name, by: HELP_AT_LAST + (servant.loyal ? 1 : 0) } : null;
+}
+
 const giftSkill = state => state.skills.find(s => s.gift);
 const chanceOf = (bonus, dc) => Math.min(19, Math.max(1, 21 - dc + bonus)) / 20;
 const stepOf = soul => SIZE_IDS.indexOf(soul.size) * 2;
@@ -165,6 +198,7 @@ export function weighBinding(state) {
     { label: '귀력의 크기', by: Math.max(0, Math.min(8, Math.floor((state.maxMp - 60) / 10))) },
     { label: '힘이 빠짐', by: weak ? 3 : 0 },
     { label: '마음을 엶', by: heard ? 3 : 0 },
+    { label: '알아낸 것', by: soul.known ? 2 : 0 },
     { label: '다시 만남', by: soul.again ? 1 : 0 },
     { label: '귀력 부족', by: state.mp < size.mp ? -4 : 0 }
   ].filter(r => r.by);
@@ -299,7 +333,7 @@ export function actOnSoul(state, action, rng = Math.random) {
       const skill = { ...soul.skill };
       if (luck === 'triple') Object.assign(skill, { bonus: skill.bonus + 2, price: {}, priceText: '대가 없음' });
       if (luck === 'pair') { next.mp = Math.min(next.maxMp, next.mp + 10); deltas.push({ label: '귀력 +10', kind: 'pos' }); }
-      const servant = { id: soul.id, name: soul.name, size: soul.size, loyal: luck === 'triple', story: now.heard ? soul.story : '', awake: false, skill };
+      const servant = { id: soul.id, name: soul.name, size: soul.size, loyal: luck === 'triple', story: now.heard ? soul.story : '', awake: false, skill, ...(soul.foe ? { foe: soul.foe } : {}) };
       book.servants.push(servant);
       if (awakeServants(next).length < AWAKE_MOST) wake(next, servant);
       book.given.bind += 1;
@@ -323,7 +357,7 @@ export function actOnSoul(state, action, rng = Math.random) {
         book.fled.push({ ...soul, again: undefined });
         show(roll, `${size.name} 구속`, '아깝게 놓쳤다');
         say(`사슬이 마지막 한 고리에서 풀린다. ${iga(soul.name)} 어둠 속으로 달아난다. 돌아보는 눈빛이 당신을 기억해 두는 것 같다.`);
-        leave('혼박금제로 묶으려 했다', false, '아깝게 달아났다. 다시 만날지도 모른다.');
+        leave('혼박금제로 묶으려 했다', false, soul.foe ? '아깝게 달아났다.' : '아깝게 달아났다. 다시 만날지도 모른다.');
       } else {
         lose('hp', '체력', size.hp * part, 1);
         show(roll, `${size.name} 구속`, '구속 실패');
@@ -384,6 +418,7 @@ export function bindingDirective(state, skillId) {
   return [
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
     mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name})`).join(', ')}. 부르지 않으면 나서지 않는다.` : '주인공이 묶은 종은 아직 없다.',
+    helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
     used && used.priceText !== '대가 없음' ? `쓰고 나면 대가로 ${used.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '',
     '새 영혼을 만나거나 묶는 장면은 시스템이 따로 보여 준다. 미리 쓰지 마라.'
