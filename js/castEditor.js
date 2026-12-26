@@ -264,7 +264,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     const user = getUser();
     root.innerHTML = `
       <p class="field-help">${live.version && hasAny(live.cast) ? `지금 모두의 게임에 나가 있는 것: ${count(live.cast)} (${when(live.publishedAt)})` : '아직 게임에 보낸 것이 없습니다.'}${changed ? ' <b class="cast-state changed">보내지 않은 변경이 있습니다.</b>' : ''}</p>
-      ${isOff() ? '<p class="field-help">지금은 고정된 시나리오가 올라가 있어 게임에 나오지 않습니다. 아래 ‘고정 시나리오’에서 내리면 나옵니다.</p>' : ''}
+      ${isOff() ? '<p class="field-help">지금은 고정 시나리오를 쓰고 있어 여기서 보낸 것이 게임에 나오지 않습니다. 맨 위에서 자유 모험으로 돌아가면 나옵니다.</p>' : ''}
       <div class="cast-buttons" role="tablist"><button type="button" role="tab" class="pill-btn ${group === 'books' ? 'active' : ''}" aria-selected="${group === 'books'}" data-group="books">추출한 작품 ${books.count()}</button>${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}<button type="button" role="tab" class="pill-btn ${group === 'style' ? 'active' : ''}" aria-selected="${group === 'style'}" data-group="style">문체 ${kindsOf(cast.style).length}</button></div>
       <datalist id="castCities">${editing ? CITIES.map(c => `<option value="${esc(cityLabel(c.id))}">`).join('') : ''}</datalist>
       ${editing ? formHtml() : picking ? pickHtml() : `${group === 'books' ? books.html() : group === 'style' ? styleHtml() : `

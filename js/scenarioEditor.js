@@ -32,6 +32,8 @@ const formatDate = ms => new Date(ms).toLocaleString('ko-KR', { dateStyle: 'medi
  * root: element to fill. world: the built-in world. live: result of loadLiveScenario.
  * cloud: { getUser, signIn, publish, listVersions }. onPreview(scenario, sceneIndex, setup) starts a trial game. onWrite(bridge, key) opens the studio's writing tools. onPublished(live) is called with what visitors now get.
  */
+const TO_FIXED = '고정 시나리오로 바꿀까요?\n새로 시작하는 모든 사람이 자유 모험 대신 이 줄거리를 합니다. 자유 모험 편집에서 보낸 것은 나오지 않습니다.\n하던 사람은 그대로 이어지고, 언제든 자유 모험으로 돌아갈 수 있습니다.';
+
 export function createScenarioEditor({ root, world, live, cloud, onPreview, onPublished, onWrite, toast }) {
   const liveScenario = () => live.scenario || extractScenario(world);
   const load = scenario => structuredClone({ extraEndings: [], endingSerial: 0, npcStats: Object.fromEntries(world.npcs.filter(n => n.stats).map(n => [n.id, n.stats])), ...addMissingFates(scenario, world) });
@@ -56,7 +58,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   const takeDownBtn = button('사이트에서 내리기', takeDown, 'pill-btn sc-danger');
 
   root.replaceChildren(
-    el('p', { className: 'field-help' }, '올린 시나리오가 없으면 손님은 프롤로그 뒤에 판마다 다른 모험을 합니다. 여기서 시나리오를 올리면 프롤로그 뒤에 모두가 이 고정된 이야기를 합니다. ‘사이트에서 내리기’를 누르면 다시 판마다 다른 모험으로 돌아갑니다.'),
+    el('p', { className: 'field-help' }, '여기서 쓴 시나리오를 올리면 자유 모험 대신 모두가 이 줄거리를 합니다. ‘사이트에서 내리기’를 누르면 자유 모험으로 돌아갑니다.'),
     status,
     el('div', { className: 'sc-tools' },
       button('✍️ 집필 도구 열기', () => write(chapterFor(selected)), 'pill-btn active-ai'),
@@ -99,7 +101,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
   }
 
   function renderStatus() {
-    const published = live.scenario ? `사이트에는 버전 ${live.version} 시나리오가 올라가 있습니다. (${formatDate(live.publishedAt)})` : '사이트에는 기본 이야기가 나오고 있습니다.';
+    const published = live.scenario ? `사이트에는 버전 ${live.version} 시나리오가 올라가 있습니다. (${formatDate(live.publishedAt)})` : '지금은 자유 모험입니다. 올린 시나리오가 없습니다.';
     status.textContent = `${published} ${dirty ? '올리지 않은 수정본이 이 브라우저에 있습니다.' : ''}`;
     takeDownBtn.classList.toggle('hidden', !live.scenario);
     const { errors } = check();
@@ -772,7 +774,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     const { scenario, errors } = check();
     if (errors.length) return stopForErrors(errors);
     if (!cloud.getUser()) return toast('먼저 Google 계정으로 로그인해 주세요.');
-    if (!confirm('이 시나리오를 모든 방문자에게 올릴까요?')) return;
+    if (!confirm(live.scenario ? '이 시나리오를 모든 방문자에게 올릴까요?' : TO_FIXED)) return;
     publishBtn.disabled = true;
     try {
       const info = await cloud.publish({ baseVersion, note: note.value.trim(), scenario });
@@ -800,9 +802,43 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
     }
   }
 
+  /** Puts an earlier version up as it was. What is being written in the editor stays. */
+  async function publishVersion(v) {
+    const { scenario, errors } = checkScenario(v.scenario, world);
+    if (errors.length) return toast(`버전 ${v.version}은 지금 게임과 맞지 않는 곳이 ${errors.length}개 있습니다. 편집기로 불러와 고친 뒤 올려 주세요.`);
+    if (!confirm(`버전 ${v.version}${v.note ? ` (${v.note})` : ''}\n${TO_FIXED}`)) return;
+    try {
+      const info = await cloud.publish({ baseVersion: live.version, note: v.note || '', scenario });
+      follow({ ...info, scenario });
+      history.replaceChildren();
+      onPublished(live);
+      toast(`버전 ${live.version} 시나리오를 올렸습니다. 새로 시작하는 사람부터 적용됩니다.`);
+    } catch (err) {
+      if (err.kind === 'conflict') toast('다른 기기에서 먼저 바꿨습니다. 맨 위의 ‘지금 게임 방식’을 다시 확인해 주세요.');
+      else explain(err);
+    }
+  }
+
+  /** The site has another version now, sent from here or from another device. A draft keeps what it was made from. */
+  function follow(next) {
+    if (next.version === live.version) return;
+    live = next;
+    if (!dirty) {
+      doc = load(liveScenario());
+      baseVersion = live.version;
+      selected = 'intro';
+    }
+    render();
+  }
+
+  function current() {
+    const { scenario, errors } = check();
+    return { scenario, errors: errors.length, isBuiltIn: !dirty && !live.scenario };
+  }
+
   async function takeDown() {
     if (!cloud.getUser()) return toast('먼저 Google 계정으로 로그인해 주세요.');
-    if (!confirm(`버전 ${live.version} 시나리오를 사이트에서 내릴까요? 새로 난입하는 사람은 기본 이야기를 보게 됩니다. 내린 시나리오는 ‘이전 버전’에 남아 다시 올릴 수 있습니다.`)) return;
+    if (!confirm(`버전 ${live.version} 시나리오를 내리고 자유 모험으로 돌아갈까요?\n새로 시작하는 모든 사람의 게임이 바뀝니다. 하던 사람은 그대로 이어집니다.\n내린 시나리오는 ‘이전 버전’에 남아 다시 올릴 수 있습니다.`)) return;
     takeDownBtn.disabled = true;
     try {
       const info = await cloud.publish({ baseVersion: live.version, note: '', scenario: null });
@@ -817,9 +853,9 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
       history.replaceChildren();
       render();
       onPublished(live);
-      toast('시나리오를 내렸습니다. 지금부터 새로 난입하는 사람은 기본 이야기를 봅니다.');
+      toast('자유 모험으로 돌아갔습니다. 새로 시작하는 사람부터 적용됩니다.');
     } catch (err) {
-      if (err.kind === 'conflict') toast('다른 곳에서 먼저 바꿨습니다. 페이지를 새로고침한 뒤 다시 확인해 주세요.');
+      if (err.kind === 'conflict') toast('다른 기기에서 먼저 바꿨습니다. 맨 위의 ‘지금 게임 방식’을 다시 확인해 주세요.');
       else explain(err);
     } finally {
       takeDownBtn.disabled = false;
@@ -865,7 +901,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   render();
   refreshAccount();
-  return { refreshAccount };
+  return { refreshAccount, current, follow, publish, publishVersion, takeDown, versions: () => readVersions().catch(explain) };
 }
 
 // The same line stands in firestore.rules. The version visitors are getting cannot be deleted.

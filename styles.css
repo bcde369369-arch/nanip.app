@@ -6262,3 +6262,12 @@ body:not(.library-open):not(.library-admin) .library-only {
 .book-bar .cast-buttons { margin: 0; }
 @media (max-width: 560px) { .book-item dl div { grid-template-columns: 1fr; gap: 2px; } }
 .cast-card.book-item { flex-direction: row; }
+.game-mode { margin: 6px 0 16px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.game-mode h4 { margin: 0 0 10px; }
+.mode-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.mode-card { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; color: var(--text-soft); }
+.mode-card.is-on { border-color: var(--gold); color: var(--text); }
+.mode-card p { margin: 6px 0 0; font-size: 0.88rem; line-height: 1.6; }
+.mode-mark { flex: none; width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; display: grid; place-items: center; font-weight: 700; }
+.mode-card.is-on .mode-mark { background: var(--gold); border-color: var(--gold); color: #17120a; }
+.mode-choice { margin-top: 12px; }

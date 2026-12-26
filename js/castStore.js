@@ -1,6 +1,6 @@
 // What the author has sent into every game: read by all, sent by accounts in the admins list.
 // It lies beside the official scenario (worlds/{id}-live), so the same Firestore rules keep it.
-import { parseScenarioDocument } from './scenarioStore.js?v=1.11.0';
+import { parseScenarioDocument } from './scenarioStore.js?v=1.12.0';
 import { checkCast, emptyCast } from './core/worldCast.js?v=1.2.0';
 
 const CACHE_KEY = 'nanip_live_cast_v1';

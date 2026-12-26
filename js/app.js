@@ -210,12 +210,13 @@ import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook,
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
 import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.19.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.23.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { castDocId, loadLiveCast } from './castStore.js?v=1.2.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.3.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
 import { trialScene } from './core/styleTrial.js?v=1.0.0';
-import { createCastEditor } from './castEditor.js?v=1.9.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.31.0';
+import { createCastEditor } from './castEditor.js?v=1.10.0';
+import { createGameMode } from './gameMode.js?v=1.0.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.32.0';
 import {
   chapterBrief,
   chapterLength,
@@ -2589,6 +2590,7 @@ function leaveAdminScreens() {
 
 let scenarioEditor = null;
 let castEditor = null;
+let gameMode = null;
 
 async function mountCastEditor() {
   await Promise.all([scenarioReady, castReady, refreshLibraryWorks()]);
@@ -2672,8 +2674,17 @@ function startCastTrial(cast, cityId) {
   showToast('시험 게임입니다. 내 저장은 그대로 있습니다. ‘세계관 로비’를 누르면 편집실로 돌아갑니다.');
 }
 
+/** What the site has now; another device may have changed it since this page was opened. */
+async function reloadLiveScenario() {
+  const next = await loadLiveScenario(WORLDS[0], fetchScenarioDocument);
+  if (next.isUnsure) { liveScenario = { ...liveScenario, isUnsure: true }; return; }
+  liveScenario = next;
+  scenarioEditor?.follow(next);
+}
+
 async function mountScenarioEditor() {
   await scenarioReady;
+  await reloadLiveScenario();
   scenarioEditor ||= createScenarioEditor({
     root: $('scenarioEditor'),
     world: WORLDS[0],
@@ -2689,10 +2700,26 @@ async function mountScenarioEditor() {
       deleteVersion: version => deleteScenarioVersion(WORLDS[0].id, version)
     },
     toast: showToast,
-    onPublished: live => { liveScenario = live; },
+    onPublished: live => { liveScenario = live; gameMode?.render(); },
     onPreview: startScenarioPreview,
     onWrite: openScenarioStudio
   });
+  gameMode ||= createGameMode({
+    root: $('gameMode'),
+    getLive: () => liveScenario,
+    reload: reloadLiveScenario,
+    getEditor: () => scenarioEditor,
+    getUser: getCloudUser,
+    signIn: signInWithGoogleCloud,
+    toast: showToast,
+    onMode: mode => {
+      $('castRoom').open = mode !== 'fixed';
+      $('fixedRoom').open = mode === 'fixed';
+      castEditor?.show();
+    },
+    onEdit: () => { $('fixedRoom').open = true; $('fixedRoom').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  gameMode.render();
 }
 
 function openScenarioEditor() {

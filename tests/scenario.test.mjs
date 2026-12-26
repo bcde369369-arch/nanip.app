@@ -83,7 +83,7 @@ test('Visitors get the published scenario, then the last one seen when offline, 
   globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
   t.after(() => { delete globalThis.localStorage; });
   const offline = async () => { throw new Error('offline'); };
-  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null, isUnsure: true });
 
   const live = await loadLiveScenario(world, async () => documentOf(3, edit(s => { s.title = '셋째'; })));
   assert.deepEqual([live.version, live.note, live.scenario.title, live.publishedAt], [3, '메모', '셋째', Date.UTC(2026, 11, 25, 6)]);
@@ -92,10 +92,10 @@ test('Visitors get the published scenario, then the last one seen when offline, 
 
   // Taken down: the built-in story comes back, also for someone who saw the published one and is now offline
   assert.deepEqual(await loadLiveScenario(world, async () => documentOf(5, null)), { version: 5, scenario: null });
-  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null, isUnsure: true });
 
   assert.deepEqual(await loadLiveScenario(world, async () => null), { version: 0, scenario: null });
-  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null });
+  assert.deepEqual(await loadLiveScenario(world, offline), { version: 0, scenario: null, isUnsure: true });
 });
 
 test('The delete rule shown in the editor is the one in the rules file and the guide', async () => {
