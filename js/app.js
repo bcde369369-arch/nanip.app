@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.16.0';
+} from './ai.js?v=5.17.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -229,7 +229,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.7.0';
+} from './core/storyDna.js?v=1.8.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -246,6 +246,8 @@ import {
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
 import { createPlanNote } from './planNote.js?v=1.1.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.0.0';
+import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.0.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -627,6 +629,7 @@ function renderPublishedWorldsSection() {
     btn.addEventListener('click', async () => {
       const world = loadPublishedWorlds().find(w => w.id === btn.dataset.pubShare);
       if (!world) return;
+      if (!(await mayPublish({ ...world, extractedPersona: publicPersona(world.extractedPersona) }, world.privateOnly))) return;
       try {
         const code = encodeWorldShareCode(world);
         await navigator.clipboard.writeText(code);
@@ -672,6 +675,96 @@ const planNote = createPlanNote({
   toast: showToast,
   onFilled: () => { if (studioScenario) saveSerialDraftToStorage(); }
 });
+
+// What was read out of novels, and the check that keeps other people's work out of anything published
+const workPanel = createWorkPanel({
+  modal: $('workBookModal'),
+  body: $('workBookBody'),
+  ask: (prompts, task) => requestAIJson(prompts, aiSettings, task),
+  toast: showToast,
+  onUse: useWorkEntries,
+  onProgress: (text, reading) => {
+    $('workProgress').textContent = text;
+    $('stopReadingBtn').classList.toggle('hidden', !reading);
+  },
+  // Personas from before the work book do not say whose novel they came from
+  moreSources: () => loadSavedPersonas().filter(p => !p.source).map(p => ({
+    title: `${p.sourceTitle || '예전에 뽑은 페르소나'} (예전에 뽑은 페르소나)`,
+    names: [p.protagonist, ...(p.npcs || [])].map(n => n?.name || '').filter(name => name.length > 2),
+    text: (p.samplePassages || []).join('\n')
+  }))
+});
+
+/** Puts entries of the work book into the writing tools, the plan and the character book. */
+async function useWorkEntries(ready, work) {
+  if (studioIsBusy()) return;
+  const isEmpty = !studioExtractedPersona || studioExtractedPersona.label.startsWith('미추출');
+  // An old persona may hold somebody else's people, so only its style goes on
+  const base = isEmpty || studioExtractedPersona.source ? studioExtractedPersona : { ...styleOnly(studioExtractedPersona), memoryId: undefined };
+  const add = (old = [], next) => [...next, ...old.filter(o => !next.some(n => n.name === (o.name || o) || (n.id && n.id === o.id)))];
+  const words = ready.glossary.map(g => g.split(':')[0]);
+  const persona = {
+    ...base,
+    source: base?.source || 'safe',
+    label: isEmpty ? `${work.title} 설정` : base.label,
+    npcs: add(base?.npcs, ready.npcs),
+    factions: add(base?.factions, ready.factions),
+    glossary: [...ready.glossary, ...(base?.glossary || []).filter(g => !words.includes(String(g).split(':')[0]))].slice(0, 24)
+  };
+  studioExtractedPersona = savePersonaToMemory(persona, persona.sourceTitle || `${work.title} 설정`) || persona;
+  if (!$('studioModal').classList.contains('hidden')) {
+    planNote.change(() => {
+      const names = $('studioFactions').value.split(',').map(s => s.trim()).filter(Boolean);
+      $('studioFactions').value = [...new Set([...names, ...ready.factions.map(f => f.name)])].join(', ');
+      const people = $('studioNpcs').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+      const have = people.map(p => p.split(':')[0].trim());
+      $('studioNpcs').value = [...people, ...ready.npcs.filter(n => !have.includes(n.name)).map(n => `${n.name}:${n.role}:${n.faction.split(/[,:]/)[0].slice(0, 30)}`)].join(', ');
+    });
+    renderSavedPersonaVaultSelect();
+    renderExtractedPersonaCard();
+    renderMemoryInjectPicker();
+    if (studioScenario) saveSerialDraftToStorage();
+  }
+  let codex = await loadCodex();
+  const from = work.own ? work.title : '내 것으로 바꾼 설정';
+  for (const [list, items, upsert] of [['characters', ready.npcs, upsertCodexCharacter], ['factions', ready.factions, upsertCodexFaction]]) {
+    for (const item of items) {
+      // The latest wording replaces the earlier one; the picture stays
+      const old = codex[list].find(x => x.id === item.id);
+      codex[list] = codex[list].filter(x => x.id !== item.id);
+      codex = upsert(codex, { ...item, sourceTitle: from, portraitDataUrl: old?.portraitDataUrl, favorite: old?.favorite });
+    }
+  }
+  await saveCodex(codex);
+  showToast(`인물 ${ready.npcs.length} · 세력 ${ready.factions.length} · 능력 ${ready.glossary.length}개를 글쓰기와 NPC 도감에 넣었습니다.`);
+}
+
+/** Whether this may go out: nothing in it may come from somebody else's novel. */
+async function mayPublish(value, privateOnly = false) {
+  if (privateOnly) {
+    showToast('읽던 책의 장면으로 만든 세계관이라 나만 볼 수 있습니다. 공유하거나 올릴 수 없습니다.');
+    return false;
+  }
+  try {
+    return await workPanel.guard(value);
+  } catch (err) {
+    showToast(`원작과 겹치는지 검사하지 못해 올리지 않았습니다. (${err?.message || '저장소 오류'})`);
+    return false;
+  }
+}
+
+function renderSourceHint() {
+  const size = (studioFullNovelText || $('studioSourceNovel').value || '').trim();
+  const calls = size ? splitNovel(size).length : 0;
+  $('sourceHint').textContent = [
+    $('sourceOwner').value === 'own'
+      ? '뽑은 내용을 그대로 글쓰기에 쓸 수 있습니다.'
+      : '뽑은 내용은 이 브라우저에서 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
+    $('sourceDepth').value === 'full'
+      ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 1}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
+      : '여덟 곳만 골라 읽습니다. AI를 한 번 씁니다. 나중에 작품 도감에서 끝까지 읽을 수 있습니다.'
+  ].join(' ');
+}
 
 function getStudioDraftData() {
   const [theme, genreLabel] = ($('studioGenre').value || 'fantasy|OMNIVERSE').split('|');
@@ -774,6 +867,10 @@ function renderExtractedPersonaCard() {
     ? `<span class="dna-badge-ai">✨ AI 정밀 분석 완료${p.aiModelUsed ? ` · ${escapeHtml(p.aiModelUsed)}` : ''}</span>`
     : `<span class="dna-badge-local">⚠️ 로컬 분석 (AI 미연결)</span>`;
 
+  const sourceNote = p.source === 'safe'
+    ? '<div class="dna-section field-help">참고용 소설이라 문체의 특징만 남겼습니다. 인물, 세력, 능력은 작품 도감에 있습니다.</div>'
+    : p.source ? '' : '<div class="dna-section field-help">예전에 뽑은 페르소나라 누가 쓴 소설인지 모릅니다. 그래서 원작 문단을 AI에 보내지 않습니다. <button id="personaIsMineBtn" type="button" class="rewrite-btn">내가 쓴 소설입니다</button></div>';
+
   const errNote = !p.isAiExtracted && p.aiErrorReason
     ? `<div class="dna-error-note">AI 전환 사유: ${escapeHtml(p.aiErrorReason)}</div>`
     : '';
@@ -871,6 +968,7 @@ function renderExtractedPersonaCard() {
       </div>
       ${p.coverageLabel ? `<div class="dna-coverage">📊 ${escapeHtml(p.coverageLabel)}</div>` : ''}
       ${errNote}
+      ${sourceNote}
       <div class="dna-meta-grid">
         <div class="dna-meta-cell"><span>서술 시점</span><b>${escapeHtml(p.pov)}</b></div>
         <div class="dna-meta-cell"><span>문장 호흡</span><b>${escapeHtml(p.pacing)}</b></div>
@@ -886,6 +984,12 @@ function renderExtractedPersonaCard() {
     </div>
   `;
 
+  $('personaIsMineBtn')?.addEventListener('click', () => {
+    if (!confirm('본인이 직접 쓴 소설에서 뽑은 페르소나가 맞습니까? 맞으면 원문 문단을 AI 글쓰기에 함께 씁니다.')) return;
+    studioExtractedPersona = { ...studioExtractedPersona, source: 'own' };
+    studioExtractedPersona = savePersonaToMemory(studioExtractedPersona, studioExtractedPersona.sourceTitle) || studioExtractedPersona;
+    renderExtractedPersonaCard();
+  });
   const copyBtn = $('copyDnaReportBtn');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
@@ -1752,7 +1856,7 @@ function scenarioPersona(chapters, world) {
   const scenes = chapters.filter(ch => ch.kind === 'scene').slice(0, 6).map(ch => ch.content).join('\n\n');
   const { label, styleGuide, ...persona } = extractPersonaFromNovel(scenes);
   const told = text => text.replace(/[13]인칭/g, '2인칭');
-  return { ...persona, label: told(label), styleGuide: told(styleGuide), pov: '2인칭', ...scenarioCast(world) };
+  return { ...persona, source: 'own', label: told(label), styleGuide: told(styleGuide), pov: '2인칭', ...scenarioCast(world) };
 }
 
 /**
@@ -1882,6 +1986,7 @@ function openStudioModal(editingWorld = null) {
   renderExtractedPersonaCard();
   renderMemoryInjectPicker();
   renderCoverControlsAndPreview();
+  renderSourceHint();
   updateStudioStepUI(1);
   $('studioModal').classList.remove('hidden');
 }
@@ -2233,7 +2338,10 @@ async function mountScenarioEditor() {
     cloud: {
       getUser: getCloudUser,
       signIn: signInWithGoogleCloud,
-      publish: edit => publishScenario(WORLDS[0].id, edit),
+      publish: async edit => {
+        if (edit.scenario && !(await mayPublish(edit.scenario))) throw new Error('올리지 않았습니다. 표시된 곳을 고친 뒤 다시 올려 주세요.');
+        return publishScenario(WORLDS[0].id, edit);
+      },
       listVersions: () => listScenarioVersions(WORLDS[0].id),
       deleteVersion: version => deleteScenarioVersion(WORLDS[0].id, version)
     },
@@ -2774,6 +2882,7 @@ function nanipFromCurrentViewerScene() {
       cover: { paletteId: 'obsidian-gold', emblemId: 'd20', subtitle: ch.title.slice(0, 24) }
     })
   );
+  world.privateOnly = true; // holds pages of the book being read
   savePublishedWorld(world);
   openEntryModal(world);
   showToast(`⚡ 현재 펼친 "${ch.title}" 장면이 TRPG 세계관으로 변환되었습니다!`);
@@ -2820,6 +2929,7 @@ function openStoryCollection(world) {
 function openSoulBook() {
   $('soulBookBody').innerHTML = renderSoulBook(escapeHtml);
   $('soulBookModal').classList.remove('hidden');
+  workSkillsHtml().then(html => $('soulBookBody').insertAdjacentHTML('beforeend', html));
 }
 
 function renderGame() {
@@ -5104,10 +5214,9 @@ function initEvents() {
       if (!$('studioTitle').value.trim()) {
         $('studioTitle').value = imported.titleSuggestion;
       }
-      // Immediately extract persona DNA using the FULL uncompressed novel
-      $('extractPersonaBtn').click();
-      const extra = imported.format === 'TEXT' ? '' : ` (${imported.format} · ${imported.fileCount}화 전체 로드)`;
-      showToast(`📂 "${file.name}" 불러오기 완료!${extra}`);
+      renderSourceHint();
+      $('workProgress').textContent = `“${studioLastSourceTitle}” ${imported.text.length.toLocaleString()}자를 불러왔습니다. 누가 쓴 소설인지 고르고 추출 버튼을 눌러 주세요.`;
+      showToast('소설을 불러왔습니다. 누가 쓴 소설인지 고르고 추출 버튼을 눌러 주세요.');
     } catch (err) {
       showToast(err.message || '소설 파일을 읽는 중 오류가 발생했습니다.');
     }
@@ -5119,7 +5228,14 @@ function initEvents() {
     studioFullNovelText = $('studioSourceNovel').value;
     studioFullNovelMeta = '';
     studioLastSourceTitle = '';
+    renderSourceHint();
   });
+  $('sourceOwner').addEventListener('change', renderSourceHint);
+  $('sourceDepth').addEventListener('change', renderSourceHint);
+  $('stopReadingBtn').addEventListener('click', () => workPanel.stop());
+  $('openWorkBookBtn').addEventListener('click', () => workPanel.open());
+  $('codexToWorkBook').addEventListener('click', () => { $('npcCodexModal').classList.add('hidden'); workPanel.open(); });
+  $('closeWorkBook').addEventListener('click', () => $('workBookModal').classList.add('hidden'));
 
   $('extractPersonaBtn').addEventListener('click', async () => {
     const raw = (studioFullNovelText || $('studioSourceNovel').value || '').trim();
@@ -5127,6 +5243,8 @@ function initEvents() {
       showToast('먼저 외부 소설 파일을 불러오거나 본문을 붙여넣어 주세요.');
       return;
     }
+    if (workPanel.isBusy()) return showToast('다른 소설을 읽고 있습니다. 끝난 뒤에 눌러 주세요.');
+    const own = $('sourceOwner').value === 'own';
 
     const btn = $('extractPersonaBtn');
     const localPersona = extractPersonaFromNovel(raw);
@@ -5167,8 +5285,9 @@ function initEvents() {
       prevPersona &&
       !prevPersona.label.startsWith('미추출');
 
-    const freshPersona = {
+    const everything = {
       ...localPersona,
+      source: 'own',
       isAiExtracted: Boolean(aiDna),
       aiModelUsed: aiDna?._modelUsed || '',
       aiErrorReason,
@@ -5186,15 +5305,25 @@ function initEvents() {
       npcs: mergedNpcs
     };
 
+    // Of somebody else's novel only the style goes on; the rest stays in the work book
+    const freshPersona = own ? everything : styleOnly(everything);
+
     const firstLineTitle = (raw.split(/\n/)[0] || '').replace(/^제?\s*\d+\s*[화장권편부]\s*/, '').trim();
     const inferredPasteTitle = firstLineTitle.length >= 2 && firstLineTitle.length <= 24 ? firstLineTitle : '';
     const titleHint =
       studioLastSourceTitle ||
       inferredPasteTitle ||
-      freshPersona.protagonist?.name ||
+      everything.protagonist?.name ||
       $('studioTitle').value.trim() ||
       `소설 페르소나 ${loadSavedPersonas().length + 1}`;
     freshPersona.sourceTitle = titleHint;
+
+    const work = await workPanel.file({ title: titleHint, text: raw, own, quick: fromQuickLook({ ...everything, skills: aiDna?.skills }) })
+      .catch(() => { showToast('이 브라우저에 작품 도감을 저장하지 못했습니다.'); return null; });
+    if (work) {
+      $('workProgress').textContent = `작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length} · 능력 ${work.skills.length}개를 담았습니다.`;
+      if ($('sourceDepth').value === 'full' && aiDna) workPanel.read(work);
+    }
 
     if (isCumulative) {
       let fused = mergePersonasLocal([prevPersona, freshPersona]);
@@ -5236,7 +5365,7 @@ function initEvents() {
     renderMemoryInjectPicker();
 
     // Auto-register extracted protagonist, detailed NPCs & factions into Permanent Codex (v4.2.0)
-    loadCodex().then(async (curCodex) => {
+    if (own) loadCodex().then(async (curCodex) => {
       const merged = mergePersonaIntoCodex(curCodex, studioExtractedPersona, titleHint);
       if (merged.addedChars > 0 || merged.addedFactions > 0) {
         await saveCodex(merged.codex);
@@ -5244,7 +5373,7 @@ function initEvents() {
       }
     }).catch(() => {});
 
-    if ($('autoFillFromNovel').checked) {
+    if (own && $('autoFillFromNovel').checked) {
       const dna = aiDna ? { ...localDna, ...aiDna, factions: mergedFactionNames, npcs: mergedNpcs } : localDna;
       planNote.change(() => {
         if (!$('studioRules').value.trim()) $('studioRules').value = studioExtractedPersona.worldRules || '';
@@ -6845,6 +6974,8 @@ function initEvents() {
       updateStudioStepUI(!d.title ? 2 : 3);
       return;
     }
+    const shown = { ...d, chapters: null, storyBible: null, extractedPersona: publicPersona(d.extractedPersona) };
+    if (!(await mayPublish(shown, loadPublishedWorlds().some(w => w.id === d.id && w.privateOnly)))) return;
     const dna = analyzeNovelText(d.prologue);
     const worldObj = hydrateWorld(
       buildPublishedWorld({
@@ -6896,6 +7027,12 @@ function initEvents() {
   });
   $('endingLobbyBtn').addEventListener('click', renderLobby);
   $('endingCollectionBtn').addEventListener('click', () => openStoryCollection(currentWorld));
+  $('soulBookBody').addEventListener('click', e => {
+    const { workId, workSkill } = e.target.closest('[data-work-skill]')?.dataset || {};
+    if (!workId) return;
+    $('soulBookModal').classList.add('hidden');
+    workPanel.open({ show: { work: workId, group: 'skills', id: workSkill } });
+  });
   $('closeSoulBook').addEventListener('click', () => $('soulBookModal').classList.add('hidden'));
   $('closeStoryCollection').addEventListener('click', () => $('storyCollectionModal').classList.add('hidden'));
 

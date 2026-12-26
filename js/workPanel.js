@@ -1,0 +1,348 @@
+// The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
+import { GROUPS, GROUP_IDS, addRead, applyTidy, buildReadPrompt, buildRemakePrompt, buildTidyPrompt, checkRead, createWork, findBorrowed, forWriting, isRead, ownNames, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, textMark, untidy, usable } from './core/workBook.js?v=1.0.0';
+import { listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.0.0';
+
+const PASSED_KEY = 'nanip_common_words_v1';
+const AT_ONCE = 3;
+
+const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const loadPassed = () => { try { return JSON.parse(localStorage.getItem(PASSED_KEY)) || []; } catch { return []; } };
+
+/**
+ * ask(prompts, task) returns the AI's JSON, or null when AI is off. onUse(ready, work) puts entries into the writing tools.
+ * moreSources() gives other material that is not the writer's own: [{ title, names, text }].
+ */
+export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = () => {}, moreSources = () => [] }) {
+  let works = [];
+  let work = null;
+  let group = 'people';
+  let openId = null;
+  let stopping = false;
+  let busy = ''; // what is running: '', 'read' or 'remake'
+  let status = '';
+  const drafts = {}; // typed but not saved yet
+
+  const tell = text => {
+    status = text;
+    onProgress(text, busy === 'read');
+    const line = body.querySelector('[data-status]');
+    if (line) line.textContent = text;
+  };
+
+  const refresh = async () => { works = await listWorks(); };
+  const isOpen = () => !modal.classList.contains('hidden');
+  const visible = () => { if (isOpen()) render(); };
+
+  // ----- reading a novel -----
+
+  /** Files a novel in the work book. The same text again opens the same book. quick: the quick look's answer. */
+  async function file({ title, text, own, quick }) {
+    await refresh();
+    let found = works.find(w => w.mark === textMark(text));
+    if (!found) {
+      found = createWork({ title, text, own });
+      await saveText(found.id, text);
+    }
+    found.own = own;
+    if (quick) addRead(found, checkRead(quick, text), -1);
+    rankWork(found, text);
+    await saveWork(found);
+    work = found;
+    openId = null;
+    await refresh();
+    return found;
+  }
+
+  /** Reads every part that is not read yet, then makes one description out of what was gathered. Can be stopped and goes on later. */
+  async function read(target) {
+    if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
+    busy = 'read';
+    stopping = false;
+    work = target;
+    visible();
+    try {
+      const text = await loadText(target.id);
+      const parts = splitNovel(text);
+      const left = parts.map((_, i) => i).filter(i => !target.done.includes(i));
+      let failed = 0;
+      let reason = '';
+      const say = () => tell(`소설을 읽는 중 ${target.done.length} / ${parts.length}조각 · 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
+      say();
+      const reader = async () => {
+        while (left.length && !stopping) {
+          const index = left.shift();
+          try {
+            const known = GROUP_IDS.flatMap(g => target[g].slice(0, 25).map(e => e.name));
+            const prompt = buildReadPrompt(parts[index], { index, total: parts.length, known });
+            const answer = await ask(prompt, 'book').catch(() => ask(prompt, 'book'));
+            if (!answer) throw new Error('AI 설정이 꺼져 있습니다.');
+            addRead(target, checkRead(answer, parts[index]), index);
+            await saveWork(target);
+            say();
+          } catch (err) {
+            failed++;
+            reason = err.message;
+            if (failed >= 3) stopping = true; // the server is refusing, so asking on only costs time
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: AT_ONCE }, reader));
+      rankWork(target, text);
+      await saveWork(target);
+      if (isRead(target)) {
+        const batches = untidy(target);
+        for (const [i, batch] of batches.entries()) {
+          if (stopping) break;
+          tell(`설명을 정리하는 중 ${i + 1} / ${batches.length}`);
+          await ask(buildTidyPrompt(batch), 'book').then(answer => applyTidy(answer, batch), () => {});
+          await saveWork(target);
+        }
+      }
+      const missing = target.total - target.done.length;
+      busy = '';
+      tell(missing
+        ? `${target.total}조각 가운데 ${target.done.length}조각을 읽고 멈췄습니다.${reason ? ` (${reason})` : ''} ‘이어서 읽기’를 누르면 나머지를 읽습니다.`
+        : `끝까지 읽었습니다. 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
+    } catch (err) {
+      busy = '';
+      tell(`읽지 못했습니다. (${err.message})`);
+    }
+    await refresh();
+    visible();
+  }
+
+  // ----- making entries one's own -----
+
+  const canRemake = entry => entry.kind !== '단역' && !entry.mine;
+
+  async function remake(entries, idea = '') {
+    if (busy) return toast('다른 작업이 끝난 뒤에 눌러 주세요.');
+    const target = work;
+    const where = group;
+    busy = 'remake';
+    stopping = false;
+    let done = 0;
+    let bad = 0;
+    let reason = '';
+    const finished = new Set();
+    render();
+    try {
+      const text = await loadText(target.id);
+      for (let i = 0; i < entries.length && !stopping; i += 4) {
+        let batch = entries.slice(i, i + 4);
+        tell(`새로 바꾸는 중 ${done} / ${entries.length}`);
+        // A version that still shows the original gets one more try
+        for (let round = 0; round < 2 && batch.length; round++) {
+          const answer = await ask(buildRemakePrompt(target, where, batch, { idea }), 'plan').catch(err => { reason = err.message; return null; });
+          for (const { entry, mine } of readRemake(answer, where, batch)) {
+            const problems = remakeProblems(mine, entry, target, text);
+            if (problems.length && !round) continue;
+            entry.mine = { ...mine, problems };
+            delete drafts[entry.id];
+            finished.add(entry);
+            done++;
+            if (problems.length) bad++;
+          }
+          batch = round ? [] : batch.filter(e => !finished.has(e));
+        }
+        target.updatedAt = Date.now();
+        await saveWork(target);
+      }
+    } catch (err) { reason = err.message; }
+    busy = '';
+    status = done ? `${done}개를 새로 바꿨습니다.${bad ? ` ${bad}개는 원작과 겹치는 곳이 있어 직접 고쳐야 합니다.` : ''}` : `바꾸지 못했습니다. ${reason || 'AI 설정을 확인해 주세요.'}`;
+    await refresh();
+    visible();
+  }
+
+  async function saveTyped(entry) {
+    const draft = drafts[entry.id];
+    if (!draft) return toast('바뀐 내용이 없습니다.');
+    if (work.own) {
+      for (const [key, value] of Object.entries(draft)) if (key !== 'name') entry.text[key] = value.trim();
+      if (draft.name?.trim() && draft.name.trim() !== entry.name) {
+        entry.aliases = [...new Set([...entry.aliases, entry.name])];
+        entry.name = draft.name.trim();
+      }
+    } else {
+      const { name, ...text } = draft;
+      const mine = { name: (name ?? entry.mine?.name ?? '').replace(/[,:]/g, ' ').trim(), text: { ...entry.mine?.text, ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()])) } };
+      if (!mine.name) return toast('새 이름을 먼저 적어 주세요.');
+      entry.mine = { ...mine, problems: remakeProblems(mine, entry, work, await loadText(work.id)) };
+    }
+    delete drafts[entry.id];
+    work.updatedAt = Date.now();
+    await saveWork(work);
+    render();
+    toast(!work.own && entry.mine.problems.length ? '저장했습니다. 아직 원작과 겹치는 곳이 있습니다.' : '저장했습니다.');
+  }
+
+  // ----- the check before publishing -----
+
+  /** True when nothing of somebody else's novel is in it. Otherwise shows what was found. */
+  async function guard(value) {
+    await refresh();
+    const sources = [...moreSources()];
+    for (const w of works.filter(w => !w.own)) sources.push({ title: w.title, names: ownNames(w), text: await loadText(w.id) });
+    const found = findBorrowed(publicText(value), sources, loadPassed());
+    if (!found.names.length && !found.runs.length) return true;
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.className = 'modal-backdrop wb-guard';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', '올리기 전에 고칠 곳');
+      box.innerHTML = `<div class="modal"><h3>올리기 전에 고칠 곳이 있습니다</h3>
+        <p class="field-help">참고용으로 읽은 소설과 겹치는 곳입니다. 아직 올리지 않았습니다.</p>
+        ${found.runs.length ? `<h4>똑같은 문장 ${found.runs.length}곳</h4><p class="field-help">글에서 이 부분을 새로 써 주세요.</p><ul>${found.runs.slice(0, 12).map(r => `<li>“${esc(r.text.slice(0, 120))}”<small>${esc(r.title)}</small></li>`).join('')}</ul>` : ''}
+        ${found.names.length ? `<h4>원작에 나온 이름 ${found.names.length}개</h4><p class="field-help">다른 이름으로 바꿔 주세요. 우연히 같은 흔한 말이면 표시해 주세요.</p><ul>${found.names.slice(0, 40).map(n => `<li><label><input type="checkbox" value="${esc(n.name)}"> 흔한 말</label> <b>${esc(n.name)}</b> <span>…${esc(n.sample)}…</span><small>${esc(n.title)}</small></li>`).join('')}</ul>` : ''}
+        <p class="field-help">이 검사는 같은 이름과 같은 문장만 찾습니다. 줄거리나 인물이 원작과 비슷한지는 직접 살펴봐 주세요.</p>
+        <div class="wb-tools"><button type="button" class="btn btn-primary" data-back>돌아가서 고치기</button>${found.runs.length || found.names.length > 40 ? '' : '<button type="button" class="btn btn-secondary" data-go disabled>표시했으니 올리기</button>'}</div></div>`;
+      const boxes = [...box.querySelectorAll('input')];
+      const go = box.querySelector('[data-go]');
+      const close = answer => {
+        const words = boxes.filter(b => b.checked).map(b => b.value);
+        if (words.length) localStorage.setItem(PASSED_KEY, JSON.stringify([...new Set([...loadPassed(), ...words])].slice(-300)));
+        box.remove();
+        resolve(answer);
+      };
+      box.addEventListener('change', () => { if (go) go.disabled = !boxes.every(b => b.checked); });
+      box.querySelector('[data-back]').addEventListener('click', () => close(false));
+      go?.addEventListener('click', () => close(true));
+      box.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
+      document.body.append(box);
+      box.querySelector('[data-back]').focus();
+    });
+  }
+
+  // ----- screen -----
+
+  const byKind = list => GROUPS[group].kinds.map(kind => [kind, list.filter(e => e.kind === kind)]).filter(([, l]) => l.length);
+
+  function entryHtml(entry) {
+    const { fields } = GROUPS[group];
+    const draft = drafts[entry.id] || {};
+    const links = related(work, entry);
+    const area = (key, label, value) => `<textarea data-field="${key}" rows="3" aria-label="${esc(label)}">${esc(draft[key] ?? value)}</textarea>`;
+    const nameBox = value => `<input type="text" data-field="name" aria-label="이름" value="${esc(draft.name ?? value)}">`;
+    const rows = work.own
+      ? fields.map(([key, label]) => `<div class="wb-row"><b>${label}</b>${area(key, label, said(entry, key))}</div>`)
+      : fields.filter(([key]) => said(entry, key) || entry.mine || drafts[entry.id]).map(([key, label]) => `<div class="wb-row ${entry.mine || drafts[entry.id] ? 'wb-two' : ''}"><b>${label}</b><p>${esc(said(entry, key)) || '<i>원고에 없음</i>'}</p>${entry.mine || drafts[entry.id] ? area(key, `새 ${label}`, entry.mine?.text[key] || '') : ''}</div>`);
+    const both = !work.own && (entry.mine || drafts[entry.id]);
+    return `<button type="button" class="pill-btn wb-back" data-list>목록으로</button>
+      <h4>${esc(entry.name)} <small>${entry.kind}</small></h4>
+      <p class="field-help">${entry.aliases.length ? `다른 이름: ${esc(entry.aliases.join(', '))} · ` : ''}${entry.count.toLocaleString('ko-KR')}번 나옴 · 처음 나온 곳: 앞에서 ${entry.first}%</p>
+      ${links.length ? `<p class="wb-links">이어진 항목 ${links.slice(0, 14).map(l => `<button type="button" class="pill-btn" data-go-group="${l.group}" data-go-entry="${l.entry.id}">${esc(l.entry.name)}</button>`).join('')}</p>` : ''}
+      ${entry.mine?.problems?.length ? `<p class="omen-box wb-warn">${entry.mine.problems.map(esc).join('<br>')}<br>고치기 전에는 글쓰기에 넣지 않습니다.</p>` : ''}
+      ${both ? '<div class="wb-row wb-two wb-heads"><span></span><strong>원래 (나만 봄)</strong><strong>내 것</strong></div>' : ''}
+      ${both ? `<div class="wb-row wb-two"><b>이름</b><p>${esc(entry.name)}</p>${nameBox(entry.mine?.name || '')}</div>` : work.own ? `<div class="wb-row"><b>이름</b>${nameBox(entry.name)}</div>` : ''}
+      ${rows.join('') || '<p class="field-help">설명이 아직 없습니다. 끝까지 읽으면 채워집니다.</p>'}
+      <div class="wb-tools">
+        ${work.own ? '' : `<input type="text" data-idea aria-label="바꿀 때 넣을 내 생각" placeholder="바꿀 때 넣을 내 생각 (안 써도 됩니다)"><button type="button" class="btn ${entry.mine ? 'btn-secondary' : 'btn-primary'}" data-remake ${busy ? 'disabled' : ''}>${entry.mine ? '다시 바꾸기' : '내 것으로 바꾸기'}</button>`}
+        ${work.own || both ? `<button type="button" class="btn btn-primary" data-save>저장</button>` : '<button type="button" class="btn btn-secondary" data-write>직접 쓰기</button>'}
+      </div>`;
+  }
+
+  function render() {
+    if (!work || !works.some(w => w.id === work.id)) work = works[0] || null;
+    else work = busy ? work : works.find(w => w.id === work.id);
+    if (!work) {
+      body.innerHTML = '<p class="omen-box">아직 읽은 소설이 없습니다. 서재의 ‘1. 페르소나’에서 소설을 넣고 추출하면 여기에 인물, 세력, 능력이 정리됩니다.</p>';
+      return;
+    }
+    const entry = work[group].find(e => e.id === openId);
+    const left = work.total - work.done.length;
+    const ready = GROUP_IDS.reduce((sum, g) => sum + usable(work, g).length, 0);
+    const toRemake = work.own ? [] : work[group].filter(canRemake);
+    const scroll = body.querySelector('.wb-list')?.scrollTop || 0;
+    body.innerHTML = `
+      <div class="wb-top">
+        <select data-work aria-label="작품 고르기" ${busy ? 'disabled' : ''}>${works.map(w => `<option value="${w.id}" ${w.id === work.id ? 'selected' : ''}>${esc(w.title)}${w.own ? '' : ' (참고용)'}</option>`).join('')}</select>
+        <label><input type="checkbox" data-own ${work.own ? 'checked' : ''} ${busy ? 'disabled' : ''}> 내가 쓴 소설입니다</label>
+        <button type="button" class="pill-btn" data-remove ${busy ? 'disabled' : ''}>작품 지우기</button>
+      </div>
+      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 이 브라우저에서 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.done.length}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
+      <div class="wb-tools">
+        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left ? `<button type="button" class="btn btn-secondary" data-read>${work.done.length ? '이어서 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
+        ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
+        <button type="button" class="btn btn-primary" data-use ${ready ? '' : 'disabled'}>글쓰기에 넣기 (${ready}개)</button>
+      </div>
+      <p class="field-help" data-status role="status">${esc(status)}</p>
+      <div class="wb-tabs" role="group" aria-label="볼 것">${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
+      <div class="wb-desk ${entry ? 'wb-has-entry' : ''}">
+        <div class="wb-list">${byKind(work[group]).map(([kind, list]) => `<h4>${kind} ${list.length}</h4>${list.map(e => `<button type="button" data-entry="${e.id}" class="${e === entry ? 'on' : ''}"><b>${esc(e.name)}</b>${e.mine ? `<span class="wb-mine">${e.mine.problems?.length ? '고칠 곳 있음' : `내 것: ${esc(e.mine.name)}`}</span>` : ''}<span>${esc((said(e, GROUPS[group].fields[0][0]) || said(e, GROUPS[group].fields[1][0])).slice(0, 48))}</span></button>`).join('')}`).join('') || '<p class="field-help">아직 찾은 것이 없습니다.</p>'}</div>
+        <div class="wb-entry">${entry ? entryHtml(entry) : '<p class="field-help">왼쪽에서 하나를 고르면 자세한 설명이 나옵니다.</p>'}</div>
+      </div>`;
+    body.querySelector('.wb-list').scrollTop = scroll;
+  }
+
+  body.addEventListener('input', e => {
+    const key = e.target.dataset.field;
+    if (key) (drafts[openId] ||= {})[key] = e.target.value;
+  });
+  body.addEventListener('change', async e => {
+    if (e.target.matches('[data-work]')) { work = works.find(w => w.id === e.target.value); openId = null; status = ''; clearDrafts(); render(); }
+    if (e.target.matches('[data-own]')) {
+      if (e.target.checked && !confirm('본인이 직접 쓴 소설이 맞습니까? 맞으면 원래 내용이 글쓰기에 그대로 들어가고, 올리기 전 검사에서도 빠집니다.')) { e.target.checked = false; return; }
+      work.own = e.target.checked;
+      clearDrafts();
+      await saveWork(work);
+      render();
+    }
+  });
+  const clearDrafts = () => { for (const key of Object.keys(drafts)) delete drafts[key]; };
+
+  body.addEventListener('click', async e => {
+    const btn = e.target.closest('button');
+    if (!btn || !work) return;
+    const d = btn.dataset;
+    const entry = work[group].find(x => x.id === openId);
+    if (d.group) { group = d.group; openId = null; render(); }
+    else if (d.entry || d.goEntry) {
+      group = d.goGroup || group;
+      openId = d.entry || d.goEntry;
+      render();
+      body.querySelector('.wb-entry').scrollTop = 0;
+      if (matchMedia('(max-width: 760px)').matches) body.querySelector('.wb-entry').scrollIntoView({ block: 'start' });
+    } else if ('list' in d) { openId = null; render(); }
+    else if ('stop' in d) { stopping = true; btn.disabled = true; tell('지금 하던 것까지만 하고 멈춥니다.'); }
+    else if ('read' in d) read(work);
+    else if ('write' in d) { drafts[entry.id] = {}; render(); }
+    else if ('save' in d) saveTyped(entry);
+    else if ('remake' in d) {
+      if (drafts[entry.id] && Object.keys(drafts[entry.id]).length && !confirm('저장하지 않은 글이 있습니다. 새로 바꿀까요?')) return;
+      const idea = body.querySelector('[data-idea]').value.trim();
+      remake([entry], idea);
+    } else if ('remakeAll' in d) {
+      const list = work[group].filter(canRemake).slice(0, 20);
+      if (confirm(`${list.length}개를 새로 바꿀까요? AI를 약 ${Math.ceil(list.length / 4)}번 씁니다. 바꾼 뒤에 하나씩 고칠 수 있습니다.`)) remake(list);
+    } else if ('use' in d) {
+      const ready = forWriting(work);
+      await onUse(ready, work);
+    } else if ('remove' in d) {
+      if (!confirm(`《${work.title}》의 도감과 저장된 원고를 지울까요? 되돌릴 수 없습니다. 지우면 올리기 전 검사에서도 이 소설과 비교할 수 없습니다.`)) return;
+      await removeWork(work.id);
+      work = null; openId = null; status = '';
+      await refresh();
+      render();
+    }
+  });
+
+  async function open({ show } = {}) {
+    try { await refresh(); } catch { return toast('이 브라우저에서는 작품 도감을 저장할 수 없습니다.'); }
+    if (show) { group = show.group; openId = show.id || null; work = works.find(w => w.id === show.work) || work; }
+    modal.classList.remove('hidden');
+    render();
+  }
+
+  return { file, read, open, guard, stop: () => { stopping = true; }, isBusy: () => Boolean(busy), list: async () => { await refresh(); return works; } };
+}
+
+/** The powers found in novels, for the ability book. They are never drawn in the game. */
+export async function workSkillsHtml() {
+  const works = (await listWorks().catch(() => [])).filter(w => w.skills.length);
+  if (!works.length) return '';
+  return `<h4>작품 속 능력</h4><p class="field-help">내가 읽힌 소설에서 찾은 무공, 무기, 신조입니다. 이 브라우저에서 나만 보며, 게임에서 뽑히지 않습니다.</p>
+    ${works.map(w => `<details class="sb-kind"><summary><strong>${esc(w.title)}</strong> ${w.skills.length}가지${w.own ? '' : ' · 참고용'}</summary>
+      ${GROUPS.skills.kinds.map(kind => [kind, w.skills.filter(s => s.kind === kind)]).filter(([, l]) => l.length).map(([kind, list]) => `<p class="field-help">${kind} ${list.length}</p><div class="sb-grid">${list.map(s => `<details class="sb-entry"><summary>${esc(s.name)}</summary><p>${GROUPS.skills.fields.map(([key, label]) => [label, said(s, key)]).filter(([, v]) => v).map(([label, v]) => `<b>${label}</b> ${esc(v)}`).join('<br>') || '설명 없음'}${s.mine ? `<br><b>내 것</b> ${esc(s.mine.name)}` : ''}</p><button type="button" class="pill-btn" data-work-skill="${s.id}" data-work-id="${w.id}">작품 도감에서 보기</button></details>`).join('')}</div>`).join('')}</details>`).join('')}`;
+}

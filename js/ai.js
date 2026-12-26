@@ -10,6 +10,7 @@ import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
+import { withoutSource } from './core/workBook.js?v=1.0.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -232,7 +233,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
   const diceText = authored ? resultInWords(roll) : roll
     ? `판정 능력치: ${roll.statName}(${roll.statKey}), D20=${roll.d20}, 보정=${roll.mod >= 0 ? '+' + roll.mod : roll.mod}, 합계=${roll.total} vs 목표 DC ${roll.dc} => 결과: ${roll.outcomeLabel}`
     : '판정 없음';
-  const ep = world.extractedPersona || {};
+  const ep = withoutSource(world.extractedPersona) || {};
   const styleText = ep.styleGuide
     ? `\n원작 문체 페르소나 DNA: ${ep.styleGuide}` +
       (Array.isArray(ep.styleRules) && ep.styleRules.length ? `\n작가 문체 복제 규칙: ${ep.styleRules.join(' / ')}` : '') +
@@ -373,6 +374,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   "npcs": [
     {
       "name": "실제 인물 이름",
+      "rank": "주연 / 조연 / 적 / 단역 중 하나",
       "role": "직위/직업/역할",
       "faction": "소속 세력",
       "appearance": "외형·인상·복장·특징 구체적 묘사 1~2문장",
@@ -383,6 +385,9 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
       "goal": "핵심 욕망 또는 목표 1줄",
       "secret": "숨긴 비밀·약점·서브텍스트 1줄"
     }
+  ],
+  "skills": [
+    {"name": "이름이 있는 무공·무기·마법·이능력·영물·신조", "kind": "무공 / 무기 / 마법 / 이능력 / 영물 / 신조·교리 / 도구 중 하나", "effect": "효과 1문장", "owner": "쓰는 인물", "faction": "이어 온 세력"}
   ],
   "initialChoices": [
     {"text": "원작 상황에 맞는 구체적 난입 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},
@@ -432,7 +437,7 @@ export const ACT_BLUEPRINTS_10K = [
 ];
 
 export async function requestAIDraftPrologue(draftInput, settings, options = {}) {
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const styleStrength = options.styleStrength || 'strong';
   const passages = Array.isArray(persona.samplePassages) && persona.samplePassages.length
     ? `\n\n[원작 문체 Few-shot 레퍼런스 문단 — 사건/내용은 절대 베끼지 말고, 문장 길이·줄바꿈 빈도·어미(~했다/~였다)·비유·대사 호흡만 이 문단들과 똑같이 복제하세요]\n${persona.samplePassages.map((p, i) => `--- 샘플 ${i + 1} ---\n${p}`).join('\n')}`
@@ -456,7 +461,7 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     : '';
 
   const strongStyleDirective = styleStrength === 'strong'
-    ? `\n[고강도 문체 복제 지침]\n- 원작 레퍼런스 문단의 문장 길이, 줄바꿈 리듬, 대사 비중, 어미를 최대한 동일하게 재현하세요.\n- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼", "알 수 없는 기운", "심장이 두근거렸다", 설명적 요약 문장) 사용을 엄격히 금지합니다.\n- 감정을 설명하지 말고 행동·시선·소리·질감 등 감각 묘사와 짧은 대사로 보여주세요.`
+    ? `\n[고강도 문체 복제 지침]\n- ${passages ? '레퍼런스 문단' : '위에 적은 문체 특징'}의 문장 길이, 줄바꿈 리듬, 대사 비중, 어미를 따르되 문장은 새로 쓰세요.\n- 뻔한 AI 상투어("순간 정적이 흘렀다", "~인 듯했다", "마치 ~처럼", "알 수 없는 기운", "심장이 두근거렸다", 설명적 요약 문장) 사용을 엄격히 금지합니다.\n- 감정을 설명하지 말고 행동·시선·소리·질감 등 감각 묘사와 짧은 대사로 보여주세요.`
     : `\n[자연스러운 문체 참고 지침]\n- 원작의 분위기와 시점을 자연스럽게 살리면서 가독성 좋게 집필하세요.`;
 
   // Opt-in memory injection (only included when user explicitly selected them)
@@ -487,7 +492,7 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
     injectLines.push(`- [장면 연출 지시] ${options.sceneDirective}`);
   }
   if (options.originalAdapt && injectLines.length) {
-    injectLines.push('- [각색 규칙] 투입된 인물·세력의 성격, 말투, 구도는 그대로 살리되 고유명사 이름만 자연스러운 오리지널 이름으로 각색하여 작성하세요.');
+    injectLines.push('- [각색 규칙] 투입된 인물·세력에서는 흔한 역할만 가져오세요. 이름, 성격, 말투, 사연, 관계, 능력은 모두 새로 만들어 원작이 떠오르지 않게 쓰세요.');
   }
 
   const injectBlock = injectLines.length
@@ -564,8 +569,8 @@ export async function requestAIDraftPrologue(draftInput, settings, options = {})
 }
 
 /** One JSON answer for prompts made elsewhere. Null when AI is turned off. */
-export async function requestAIJson({ systemPrompt, userPrompt }, settings) {
-  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'plan', settings });
+export async function requestAIJson({ systemPrompt, userPrompt }, settings, task = 'plan') {
+  const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task, settings });
   return res?.text ? parseAIJson(res.text) : null;
 }
 
@@ -589,7 +594,7 @@ export function mergeStoryMemory(prev = { summaries: [], foreshadowing: [] }, up
 }
 
 export async function requestAIPlotSuggestions(draftInput, settings, options = {}) {
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const currentText = (draftInput.prologue || '').trim().slice(-2000);
   const selectedNames = [
     options.includeProtagonist && persona.protagonist?.name ? `주인공:${persona.protagonist.name}` : '',
@@ -635,7 +640,7 @@ const REWRITE_MODE_PROMPTS = {
 export async function requestAIRewriteText(targetText, rewriteMode, draftInput, settings, extra = {}) {
   const text = (targetText || '').trim();
   if (!text) return null;
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const modeRule = REWRITE_MODE_PROMPTS[rewriteMode] || REWRITE_MODE_PROMPTS.style;
   const refPassage = persona.samplePassages?.[0]
     ? `\n[원작 문체 레퍼런스 문단]\n${persona.samplePassages[0].slice(0, 420)}`
@@ -674,6 +679,7 @@ const FUSION_ROLE_LABELS = {
 
 export async function requestAIPersonaFusion(personas = [], settings, mixPlan = []) {
   if (!Array.isArray(personas) || personas.length < 2) return null;
+  personas = personas.map(withoutSource);
   const planById = new Map((mixPlan || []).map(m => [m.memoryId, m]));
   const totalW = personas.reduce((acc, p) => acc + (Number(planById.get(p.memoryId)?.weight) || 50), 0) || 100;
   const profilesText = personas
@@ -748,7 +754,7 @@ ${text.slice(0, 6000)}`;
 export async function requestAISelfReflectionPolish(draftText, draftInput, settings) {
   const text = (draftText || '').trim();
   if (!text) return null;
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const styleRules = Array.isArray(persona.styleRules) && persona.styleRules.length
     ? `\n작가 고유 문체 규칙: ${persona.styleRules.join(' / ')}`
     : '';
@@ -802,7 +808,7 @@ ${text.slice(0, 6500)}`;
 export async function requestAIAutoFixFromAudit(chapterText, issues = [], draftInput, settings) {
   const text = (chapterText || '').trim();
   if (!text) return null;
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const issueLines = (issues || [])
     .map((it, idx) => `${idx + 1}. [${it.title}] ${it.detail}${it.fix ? ` -> 수정 지침: ${it.fix}` : ''}`)
     .join('\n');
@@ -826,7 +832,7 @@ ${text.slice(0, 7500)}`;
 
 export async function requestAINextSentenceHints(chapterText, draftInput, settings) {
   const tail = (chapterText || '').trim().slice(-1200);
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
 
   const systemPrompt = `당신은 웹소설 작가의 옆에서 막힌 문장을 뚫어주는 문체 코치입니다. 현재 글의 마지막 문장 바로 뒤에 자연스럽게 이어질 수 있는 매력적인 다음 문장/대사 후보 3가지를 JSON으로 제안하세요.
 반드시 아래 JSON 형식으로만 응답하세요:
@@ -848,7 +854,7 @@ ${tail || '(새 화의 첫 문장 3가지를 제안하세요)'}`;
 }
 
 export async function requestAIBeatSheetPlan(draftInput, settings, options = {}) {
-  const persona = draftInput.extractedPersona || {};
+  const persona = withoutSource(draftInput.extractedPersona) || {};
   const tensionSpec = TENSION_CURVES[options.tensionCurve] || TENSION_CURVES.wave;
 
   const systemPrompt = `당신은 베스트셀러 웹소설 수석 플롯 설계자입니다. 이번 화를 집필하기 전, 작가가 검토하고 수정할 수 있도록 [1막 도입 → 2막 전개·대치 → 3막 본격 격전·위기 → 4막 결착·절단신공] 4막 설계도(Beat Sheet)를 구체적으로 설계하세요.

@@ -1,4 +1,5 @@
 // Story DNA, Author Persona, Draft Writer & Book Cover Engine (NANIP 서재)
+import { publicPersona } from './workBook.js?v=1.0.0';
 
 export const PERSONA_PRESETS = [
   { id: 'dark-fantasy', name: '다크 판타지 서사', tone: '웅장하고 서늘한 비극미, 치밀한 세계관 묘사' },
@@ -444,6 +445,8 @@ export function mergePersonasLocal(personas = [], customName = '') {
 
   return {
     ...valid[0],
+    // Own only when every book is; unknown as soon as one is
+    source: valid.every(p => p.source === 'own') ? 'own' : valid.every(p => p.source) ? 'safe' : undefined,
     memoryId: undefined,
     sourceTitle: titleName,
     sourceBooks,
@@ -543,7 +546,7 @@ export function buildPublishedWorld(input) {
   const id = input.id || `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const title = (input.title || '이름 없는 세계관').trim();
   const author = (input.author || '익명 작가').trim();
-  const extractedPersona = input.extractedPersona || extractPersonaFromNovel(input.prologue || input.premise || '');
+  const extractedPersona = publicPersona(input.extractedPersona) || { ...extractPersonaFromNovel(input.prologue || input.premise || ''), source: 'own' };
   const pov = input.pov || extractedPersona.pov || '3인칭';
   const theme = input.theme || 'fantasy';
   const genreLabel = (input.genreLabel || 'ORIGINAL').toUpperCase();
@@ -653,7 +656,7 @@ export function encodeWorldShareCode(worldObj) {
     id: worldObj.id,
     title: worldObj.title,
     author: worldObj.author,
-    extractedPersona: worldObj.extractedPersona,
+    extractedPersona: publicPersona(worldObj.extractedPersona),
     pov: worldObj.pov,
     cover: worldObj.cover,
     theme: worldObj.theme,

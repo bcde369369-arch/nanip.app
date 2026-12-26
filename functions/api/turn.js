@@ -31,10 +31,12 @@ const FICTION_SAFETY_SETTINGS = [
   { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
 ];
 
-async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }) {
+async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, task }) {
+  // Reading a novel part by part gives long answers, and copying facts out needs no pondering
+  const reading = task === 'book';
   const generationConfig = {
     temperature: jsonMode ? 0.65 : 0.9,
-    maxOutputTokens: 8192
+    maxOutputTokens: reading ? 16384 : 8192
   };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let lastStatus = 502;
@@ -42,7 +44,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const timeoutMs = i === 0 ? 18000 : 12000;
+    const timeoutMs = reading ? 45000 : i === 0 ? 18000 : 12000;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -55,7 +57,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode }
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
           safetySettings: FICTION_SAFETY_SETTINGS,
-          generationConfig
+          generationConfig: reading && model.includes('2.5-flash') ? { ...generationConfig, thinkingConfig: { thinkingBudget: 0 } } : generationConfig
         })
       });
       clearTimeout(timer);
@@ -169,7 +171,7 @@ export async function onRequestPost(context) {
       out = await callClaude({ apiKey: userApiKey, model, systemPrompt, userPrompt });
     } else {
       const models = resolveGeminiModelChain(tier, task, model, '');
-      out = await callGemini({ apiKey: userApiKey, models, systemPrompt, userPrompt, jsonMode });
+      out = await callGemini({ apiKey: userApiKey, models, systemPrompt, userPrompt, jsonMode, task });
     }
     if (!out.ok) return jsonRes({ error: out.error }, 502);
     return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
@@ -186,7 +188,7 @@ export async function onRequestPost(context) {
   }
   if (env.GEMINI_API_KEY) {
     const models = resolveGeminiModelChain(tier, task, model, env.GEMINI_MODEL || '');
-    const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode });
+    const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode, task });
     if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
     if (!env.OPENAI_API_KEY && !env.ANTHROPIC_API_KEY) {
       return jsonRes({ error: out.error }, 502);

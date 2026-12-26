@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.21.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.22.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -699,11 +699,28 @@
               style="width:100%; resize:vertical; line-height:1.65;"
               placeholder="외부 소설책(.txt, .md, .zip 압축파일, .epub 전자책)을 불러오거나 본문을 붙여넣으세요. ZIP/EPUB 압축과 한글 인코딩(EUC-KR/UTF-8)을 자동으로 해제·복구합니다."
             ></textarea>
+            <div class="wb-source">
+              <div class="field">
+                <label for="sourceOwner">누가 쓴 소설인가요?</label>
+                <select id="sourceOwner">
+                  <option value="other">다른 사람의 소설 (참고용)</option>
+                  <option value="own">내가 쓴 소설</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sourceDepth">얼마나 읽을까요?</label>
+                <select id="sourceDepth">
+                  <option value="full">끝까지 정밀하게</option>
+                  <option value="quick">빠르게 훑기</option>
+                </select>
+              </div>
+            </div>
+            <p id="sourceHint" class="field-help"></p>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
               <div style="display:flex; flex-direction:column; gap:5px;">
                 <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-soft); margin:0; cursor:pointer;">
                   <input id="autoFillFromNovel" type="checkbox" checked style="width:auto;" />
-                  이 소설로 2단계 기획 & 3단계 프롤로그까지 자동 채우기
+                  내가 쓴 소설이면 2단계 기획 & 3단계 프롤로그까지 자동 채우기
                 </label>
                 <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--gold-bright); margin:0; cursor:pointer;">
                   <input id="cumulativeLearnCheck" type="checkbox" style="width:auto;" />
@@ -712,7 +729,11 @@
               </div>
               <button id="extractPersonaBtn" class="btn btn-primary" type="button" style="flex:0 0 auto; padding:8px 16px; font-size:0.84rem;">🔍 소설에서 페르소나 추출</button>
             </div>
-            <p class="field-help">직접 창작했거나 이용 권한을 보유한 원고를 업로드해 주세요.</p>
+            <div class="wb-tools">
+              <span id="workProgress" class="field-help" role="status" style="margin:0; flex:1 1 240px;"></span>
+              <button id="stopReadingBtn" type="button" class="pill-btn hidden">읽기 멈추기</button>
+              <button id="openWorkBookBtn" type="button" class="pill-btn">📚 작품 도감 열기</button>
+            </div>
           </div>
 
           <div class="persona-vault-bar">
@@ -1093,7 +1114,7 @@
                 </div>
                 <label style="display:flex; align-items:center; gap:6px; font-size:0.77rem; color:var(--text-soft); margin:0; cursor:pointer;">
                   <input id="injectOriginalAdapt" type="checkbox" style="width:auto;" />
-                  🎭 성격·말투·구도는 유지하고 이름만 오리지널로 각색해서 투입
+                  🎭 흔한 역할만 남기고 이름·성격·사연·능력을 새로 바꿔서 투입
                 </label>
               </div>
             </div>
@@ -1364,6 +1385,17 @@
     </div>
   </div>
 
+  <!-- People, factions and powers of the novels read here, and the writer's own versions -->
+  <div id="workBookModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workBookTitle">
+    <div class="modal wb-modal">
+      <div class="modal-head">
+        <h3 id="workBookTitle">작품 도감</h3>
+        <button id="closeWorkBook" class="icon-close" type="button" aria-label="닫기">&times;</button>
+      </div>
+      <div id="workBookBody"></div>
+    </div>
+  </div>
+
   <!-- Permanent NPC & Faction Codex Modal (v4.2.0) -->
   <div id="npcCodexModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:760px;">
@@ -1383,6 +1415,7 @@
         </div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px;">
+        <button id="codexToWorkBook" type="button" class="pill-btn">📚 작품 도감</button>
         <button type="button" class="pill-btn active-ai codex-tab-btn" data-ctab="characters">👤 인물 도감</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="bestiary">🐉 괴물 백과</button>
         <button type="button" class="pill-btn codex-tab-btn" data-ctab="factions">🏛️ 세력 도감</button>
@@ -1433,6 +1466,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.30.0"></script>
+  <script type="module" src="./js/app.js?v=7.31.0"></script>
 </body>
 </html>
