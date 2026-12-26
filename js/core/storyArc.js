@@ -2,7 +2,7 @@
 // path costs, and which ending is reached. The AI only writes how the current scene plays out.
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
-import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.2.0';
+import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.4.0';
 import { bindingDirective, meetInScene, meetStray } from './soulBinding.js?v=1.0.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 

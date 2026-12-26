@@ -1,12 +1,12 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.12.0';
-import { contestDirective } from './core/contest.js?v=1.5.0';
-import { duelDirective } from './core/duel.js?v=1.3.0';
-import { priceDirective } from './core/closeCall.js?v=1.3.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.13.0';
+import { contestDirective } from './core/contest.js?v=1.6.0';
+import { duelDirective } from './core/duel.js?v=1.4.0';
+import { priceDirective } from './core/closeCall.js?v=1.4.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
-import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.1.0';
+import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';

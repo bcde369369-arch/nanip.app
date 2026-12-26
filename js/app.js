@@ -8,6 +8,7 @@ import {
   saveCloudLink,
   getStoryStatus,
   openStoryScene,
+  settleGift,
   settleSoulAnswer,
   onLocalSaveError,
   clearWorldSave,
@@ -28,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.19.0';
+} from './engine.js?v=1.20.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -54,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.14.0';
+} from './ai.js?v=5.15.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -190,18 +191,20 @@ import {
   getCloudUser
 } from './cloud.js?v=1.8.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.12.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.3.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.3.0';
-import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.2.0';
-import { adventureBook, adventureWorld, newAdventure } from './core/adventure.js?v=1.1.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.1.0';
-import { collectSoul, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.3.0';
-import { REEL_PATHS, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.1.0';
-import { contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.5.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.9.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.13.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.4.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.4.0';
+import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
+import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.0.0';
+import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
+import { adventureBook, adventureWorld, newAdventure } from './core/adventure.js?v=1.2.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.2.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.4.0';
+import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.6.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.10.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.17.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.18.0';
 import {
   chapterBrief,
   chapterLength,
@@ -211,7 +214,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.2.0';
+} from './core/scenarioChapters.js?v=1.3.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -284,18 +287,21 @@ async function startOfficialGame() {
   await scenarioReady;
   const [base] = officialWorlds();
   let world = base;
+  const hasBottle = !liveScenario.scenario;
   openPrologue({
+    hasBottle,
     replacesSave: Boolean(loadWorldSave(base.id)),
     escapeHtml,
-    onRoll: () => {
-      world = liveScenario.scenario ? base : newAdventure(base);
+    onRoll: how => {
+      world = hasBottle ? newAdventure(base) : base;
       const cls = world.origins[0].classes[0];
       clearWorldSave(world.id);
       currentWorld = world;
-      keepState(drawSoul(createInitialState(world, '', cls, { ...cls.stats })));
-      return soulStatus(currentState);
+      const state = createInitialState(world, '', cls, { ...cls.stats });
+      keepState(hasBottle ? drink(state, how) : drawSoul(state));
+      return hasBottle ? bindingStatus(currentState) : soulStatus(currentState);
     },
-    onAnswer: answerSoulMeeting,
+    onAnswer: answer => (hasBottle ? acceptGift() : answerSoulMeeting(answer)),
     onDone: () => enterGame(world, currentState),
     onLeave: renderLobby
   });
@@ -3102,6 +3108,7 @@ function renderGame() {
             <span>주사위 ${r.d20} ${formatMod(r.mod)} = <b>${r.total}</b> (${r.contest ? `${escapeHtml(r.contest.name)} ${r.dc}` : `목표 DC ${r.dc}`})</span>
             ${r.charge ? `<span class="dice-contest">${r.charge.sure ? `필살기 ‘${ULTIMATES[r.charge.path].name}’` : r.contest ? '' : `세 문양 +${r.charge.by}`}</span>` : ''}
             ${r.contest ? `<span class="dice-contest">${escapeHtml(contestSummary(r))}</span>` : ''}
+            ${r.fortune ? `<span class="dice-contest">세 문양 · ${FORTUNE_TEXT[r.outcome.includes('success') ? 'win' : 'lose'][r.fortune.kind]}</span>` : ''}
             ${duelLines(r).map(line => `<span class="dice-contest">${escapeHtml(line)}</span>`).join('')}
           </div>
         </div>
@@ -3135,6 +3142,7 @@ function renderGame() {
 
     renderFatePanel(w, s);
 
+    renderServants($('servantPanel'), s, { busy: isBusy || inEncounter(s), escapeHtml, onToggle: (id, awake) => { keepState(setAwake(currentState, id, awake)); renderGame(); } });
     const skillBar = $('skillBar');
     skillBar.innerHTML = '';
     for (const sk of s.skills || []) {
@@ -3144,7 +3152,7 @@ function renderGame() {
       btn.type = 'button';
       btn.className = 'skill-btn';
       btn.disabled = isBusy || !canAfford;
-      btn.title = `${sk.desc} (${sk.stat} 보정 +${bonus})${sk.soul ? ` 대가: ${sk.priceText}. ${sk.whenText} +2.` : ''}`;
+      btn.title = `${sk.desc} (${sk.stat} 보정 +${bonus})${sk.soul ? ` 대가: ${sk.priceText}. ${sk.whenText} +${2 + (sk.momentMore || 0)}.` : ''}`;
       const action = `[스킬 발동: ${sk.name}] ${sk.desc}`;
       const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: sk.mpCost };
       const odds = s.story ? ` · ${oddsLabel(w, s, action, meta).split(' · ').at(-1)}` : '';
@@ -3182,13 +3190,6 @@ function renderGame() {
   }
 }
 
-const REEL_ICONS = {
-  angel: '<path d="M12 19V9"/><path d="M12 10C10 5 6 3 2 3c0 3 1 5 3 6-1 0-1 0-2 0 1 3 3 4 5 4-1 1-1 1-2 1 1 2 4 3 6 2"/><path d="M12 10c2-5 6-7 10-7 0 3-1 5-3 6 1 0 1 0 2 0-1 3-3 4-5 4 1 1 1 1 2 1-1 2-4 3-6 2"/>',
-  demon: '<path d="M8 11C4 10 3 7 4 3c1 3 3 4 6 5M16 11c4-1 5-4 4-8-1 3-3 4-6 5"/><path d="M7 13a5 5 0 0 0 10 0c0-3-2-5-5-5s-5 2-5 5z"/>',
-  human: '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7s-5-2-7-6l-1-3c1-1 2-1 3 0z"/>',
-  watcher: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>'
-};
-const reelIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${ULTIMATES[path].symbol}">${REEL_ICONS[path]}</svg>`;
 let reelsSpinning = false;
 
 function renderFatePanel(w, s) {
@@ -3196,7 +3197,7 @@ function renderFatePanel(w, s) {
   if (!panel) return; // An older page can meet newer code for a moment after a release
   const actIndex = s.story ? getScene(w, s.story).actIndex : 0;
   const status = reelStatus(s, actIndex);
-  panel.classList.toggle('hidden', !status?.open || Boolean(soulStatus(s)));
+  panel.classList.toggle('hidden', !status?.open || nearSoul(s));
   if (!status?.open || reelsSpinning) return;
   const odds = reelOdds(s.story.paths);
   const percent = value => `${(value * 100).toFixed(1)}%`;
@@ -3237,17 +3238,7 @@ async function pullLever() {
     isBusy = true;
     renderGame();
     $('fateLever').disabled = true;
-    const reels = [...document.querySelectorAll('#fatePanel .fate-reel')];
-    reels.forEach(r => r.classList.add('turning'));
-    for (const [i, reel] of reels.entries()) {
-      const end = Date.now() + (i ? 450 : 750);
-      while (Date.now() < end) {
-        for (const r of reels.slice(i)) r.innerHTML = reelIcon(REEL_PATHS[Math.floor(Math.random() * REEL_PATHS.length)]);
-        await new Promise(done => setTimeout(done, 80));
-      }
-      reel.classList.remove('turning');
-      reel.innerHTML = reelIcon(next.story.charge.symbols[i]);
-    }
+    await turnReels($('fatePanel'), next.story.charge.symbols);
     reelsSpinning = false;
     isBusy = false;
   }
@@ -3255,7 +3246,8 @@ async function pullLever() {
 }
 
 // ----- A duel in progress, or a price to decide on. Both are saved, so reloading the page cannot undo a roll -----
-const inEncounter = state => Boolean(state?.story?.duel || state?.story?.pending || (state && !state.isEnding && soulStatus(state)));
+const nearSoul = state => Boolean(soulStatus(state) || bindingStatus(state));
+const inEncounter = state => Boolean(state?.story?.duel || state?.story?.pending || (state && !state.isEnding && nearSoul(state)));
 
 function keepState(state) {
   currentState = state;
@@ -3281,6 +3273,12 @@ function renderEncounter(w, s, box) {
     box.appendChild(btn);
   };
   const { duel, pending } = s.story;
+  const now = bindingStatus(s);
+  if (!duel && !pending && now) {
+    if (now.bottle) renderGift(box, now, { busy: isBusy, escapeHtml, onDrink: how => { keepState(drink(currentState, how)); renderGame(); }, onTake: () => { acceptGift(); renderGame(); } });
+    else renderBinding(box, s, { busy: isBusy, escapeHtml, onAct: dealWithSoul });
+    return;
+  }
   if (!duel && !pending) {
     renderSoulMeeting(box, soulStatus(s), { busy: isBusy, escapeHtml, onDraw: rollForSoul, onAnswer: settleSoul });
     return;
@@ -3342,10 +3340,40 @@ function settleSoul(answer) {
   renderGame();
 }
 
+function acceptGift() {
+  const { offer } = bindingStatus(currentState);
+  keepState(settleGift(currentState, currentWorld));
+  collectSoul(offer);
+}
+
+/** One step with the soul that is near. It is saved first; the die and the symbols only show it. */
+async function dealWithSoul(action) {
+  if (isBusy) return;
+  const { state, event } = actOnSoul(currentState, action);
+  if (!event) return;
+  const before = currentState.story.souls.servants.length;
+  keepState(state);
+  if (state.story.souls.servants.length > before) collectSoul(state.story.souls.servants.at(-1).skill || state.skills.at(-1));
+  isBusy = true;
+  document.querySelectorAll('#actionDeck button').forEach(b => { b.disabled = true; });
+  try {
+    if (event.roll) await playD20RollAnimation(event.roll, { title: event.title });
+    if (event.spin) await showSpin(event.spin, { title: event.roll.won ? '얼마나 깊이 묶였는가' : '얼마나 잃는가', text: event.spinText });
+  } finally {
+    isBusy = false;
+  }
+  renderGame();
+}
+
+const showFortune = roll => (roll.fortune
+  ? showSpin(roll.fortune, { title: roll.outcome.includes('success') ? '얼마나 크게 이루었는가' : '얼마나 다쳤는가', text: FORTUNE_TEXT[roll.outcome.includes('success') ? 'win' : 'lose'][roll.fortune.kind] })
+  : Promise.resolve());
+
 async function takeExchange(stance) {
   if (isBusy || !currentState.story?.duel) return;
   const { actionText, meta } = currentState.story.duel;
-  const { state, rolled, round, roll } = playExchange(currentWorld, currentState, stance);
+  const { state, rolled, round, roll: decided } = playExchange(currentWorld, currentState, stance);
+  const roll = decided && addFortune(currentWorld, currentState, meta, decided);
   if (roll) state.story.pending = { actionText, meta, roll };
   keepState(state);
   isBusy = true;
@@ -3362,7 +3390,7 @@ async function takeExchange(stance) {
 async function handleAction(actionText, choiceMeta = null) {
   if (isBusy || !actionText.trim()) return;
   if (inEncounter(currentState)) {
-    showToast(soulStatus(currentState) ? '먼저 다가온 영혼을 맞이해 주세요.' : '먼저 지금의 대결을 마쳐 주세요.');
+    showToast(nearSoul(currentState) ? '먼저 다가온 영혼을 맞이해 주세요.' : '먼저 지금의 대결을 마쳐 주세요.');
     return;
   }
 
@@ -3378,7 +3406,7 @@ async function handleAction(actionText, choiceMeta = null) {
     renderGame();
     return;
   }
-  const roll = rollAction(currentWorld, currentState, actionText, choiceMeta);
+  const roll = addFortune(currentWorld, currentState, choiceMeta, rollAction(currentWorld, currentState, actionText, choiceMeta));
   if (openPrices(currentWorld, currentState, choiceMeta, roll).length) {
     const next = structuredClone(currentState);
     next.story.pending = { actionText, meta: choiceMeta, roll };
@@ -3403,7 +3431,7 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
   trackToolActivity(choiceMeta?.skillId ? 'skill' : 'dice', `${currentWorld.title} (${roll.outcomeLabel})`, currentWorld.title);
 
   // Run animated 3D/SVG D20 throw in parallel with AI/Engine processing
-  const animPromise = shown ? Promise.resolve() : playD20RollAnimation(roll);
+  const animPromise = (shown ? Promise.resolve() : playD20RollAnimation(roll)).then(() => showFortune(roll));
 
   try {
     let result = null;

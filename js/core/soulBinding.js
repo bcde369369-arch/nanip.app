@@ -1,8 +1,8 @@
 // Soul Binding: the bottle that wakes the hero's own ability, and the souls that may be bound as servants.
 // How big a soul is decides how hard it is to hold. Everything is decided here and saved before it is shown.
 import { getStatMod } from './gameBrain.js';
-import { spinSymbols } from './fateReels.js?v=1.2.0';
-import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.3.0';
+import { spinSymbols } from './fateReels.js?v=1.3.0';
+import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.4.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places; the others sleep in it

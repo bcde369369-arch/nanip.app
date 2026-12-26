@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { PROLOGUE_ART } from '../js/prologue.js';
 import { WORLDS } from '../js/worlds.js';
-import { LAST_LINES, adventureBook, adventureWorld, countStorylines, newAdventure } from '../js/core/adventure.js';
+import { LAST_LINES, adventureBook, adventureWorld, composeAdventure, countStorylines, newAdventure } from '../js/core/adventure.js';
 import { VOICES } from '../js/core/adventureVoices.js';
 import { PROLOGUE, PROLOGUE_BEFORE_DIE, PROLOGUE_SCENES } from '../js/core/sevenSoulsPrologue.js';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleSoulAnswer } from '../js/core/turnPipeline.js';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift, settleSoulAnswer } from '../js/core/turnPipeline.js';
 import { drawSoul, soulStatus } from '../js/core/soulEngine.js';
+import { bindingStatus, drink } from '../js/core/soulBinding.js';
+import { BOTTLE_LAST_LINES, BOTTLE_LINE, BOTTLE_PROLOGUE, OLD_MAN_SCENES } from '../js/core/oldManScenes.js';
 import { buildStoryDirective, canReachTrueEnding, getStoryEpilogue, supportingCast } from '../js/core/storyArc.js';
 import { validateAIOutcome } from '../js/core/outcomeValidator.js';
 import { cutForetold, tidyProse } from '../js/core/plainProse.js';
@@ -21,7 +23,7 @@ const start = world => {
   const cls = world.origins[0].classes[0];
   return createCampaignState(world, '', cls, { ...cls.stats });
 };
-const begin = world => settleSoulAnswer(drawSoul(start(world)), world, 'bind');
+const begin = world => settleGift(drink(start(world), 'sip', () => 0.3), world);
 const win = { d20: 18, total: 22, dc: 10, mod: 4, outcome: 'success', outcomeLabel: '판정 성공', statKey: 'SNS', statName: '감각' };
 const lose = { ...win, d20: 2, total: 3, outcome: 'fail', outcomeLabel: '판정 실패' };
 
@@ -33,18 +35,39 @@ test('The prologue is shown whole and unchanged, up to the sentence where the di
   assert.ok(PROLOGUE_SCENES[0].includes('오후 두 시 십칠 분'));
 });
 
+test('The old man tells his whole story before the bottle, and only one sentence was added to the first ten scenes', () => {
+  assert.equal(BOTTLE_PROLOGUE.length, 16);
+  assert.equal(BOTTLE_PROLOGUE.slice(0, 10).join('\n\n').replace(`\n${BOTTLE_LINE}`, ''), PROLOGUE_BEFORE_DIE);
+  assert.ok(BOTTLE_PROLOGUE[9].includes(BOTTLE_LINE));
+  assert.ok(BOTTLE_PROLOGUE.at(-1).endsWith(BOTTLE_LAST_LINES));
+  const told = OLD_MAN_SCENES.join('\n');
+  for (const words of ['살아라.', '두 다리는 가져갔어', '세상에 대한 내 마지막 대답', '혼흡귀납(魂吸鬼納)', '혼박금제(魂魄禁制)', '선택은 네가 해']) assert.ok(told.includes(words), words);
+  assert.ok(told.length > PROLOGUE.slice(PROLOGUE.indexOf('『칠혼기록경'), PROLOGUE.indexOf('이번엔 진짜로 끊어졌다')).length * 0.95);
+});
+
+test('An adventure begun before the bottle goes on by its old rules', () => {
+  const plan = { ...adventure(5).story.plan, v: 1 };
+  const world = composeAdventure(base, plan);
+  const state = JSON.parse(JSON.stringify(settleSoulAnswer(drawSoul(start(world)), world, 'bind')));
+  assert.equal(state.log[0].text, LAST_LINES);
+  assert.equal(state.skills[0].name, plan.ability);
+  assert.equal(state.skills[0].owner, plan.voice);
+  assert.equal(bindingStatus(state), null);
+  assert.equal(soulStatus(state), null);
+  assert.deepEqual(adventureWorld(base, state).story.acts, world.story.acts);
+});
+
 test('There are far more than a hundred thousand storylines', () => {
   assert.equal(countStorylines(), 748431360);
 });
 
-test('The first die gives the ability the adventure was built around, and its owner is the voice', () => {
+test('The bottle wakes the ability the adventure was built around, however it is drunk', () => {
   for (let n = 0; n < 60; n++) {
     const world = adventure(n);
     const { plan } = world.story;
-    const { offer } = soulStatus(drawSoul(start(world)));
+    const { offer } = bindingStatus(drink(start(world), ['sip', 'all', 'endure'][n % 3]));
     assert.equal(offer.name, plan.ability);
     assert.equal(offer.kind, plan.kind);
-    assert.equal(offer.owner, plan.voice);
     assert.ok(VOICES[plan.kind]);
   }
 });
@@ -85,7 +108,7 @@ test('The first scene waits for the first ability', () => {
   const world = adventure(9);
   const before = start(world);
   assert.equal(before.log.length, 1);
-  assert.equal(before.log[0].text, LAST_LINES);
+  assert.equal(before.log[0].text, BOTTLE_LAST_LINES);
   assert.ok(begin(world).log.at(-1).text.includes(scenesOf(world)[0].title));
 });
 
@@ -180,9 +203,9 @@ test('Endings of different storylines have different numbers, and the collection
 });
 
 test('Every prologue scene has its picture, set beside one line of that scene', () => {
-  assert.equal(PROLOGUE_ART.length, PROLOGUE_SCENES.length);
+  assert.equal(PROLOGUE_ART.length, BOTTLE_PROLOGUE.length);
   PROLOGUE_ART.forEach(({ after, alt }, i) => {
-    assert.equal(PROLOGUE_SCENES[i].split('\n').filter(line => line.includes(after)).length, 1, after);
+    assert.equal(BOTTLE_PROLOGUE[i].split('\n').filter(line => line.includes(after)).length, 1, after);
     assert.ok(alt);
     assert.ok(existsSync(new URL(`../assets/prologue/${i + 1}.webp`, import.meta.url)));
   });

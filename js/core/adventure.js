@@ -3,8 +3,8 @@
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
-import { VOICES } from './adventureVoices.js?v=1.0.0';
-import { createSouls, seeded } from './soulEngine.js?v=1.2.0';
+import { VOICES } from './adventureVoices.js?v=1.1.0';
+import { createSouls, seeded } from './soulEngine.js?v=1.4.0';
 import { giftOf } from './soulBinding.js?v=1.0.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.0.0';
 

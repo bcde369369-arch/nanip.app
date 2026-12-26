@@ -877,7 +877,7 @@ button, input, select, textarea {
 
 .choices-list {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
   margin-bottom: 14px;
 }
@@ -4824,6 +4824,11 @@ body:not(.library-open):not(.library-admin) .library-only {
     align-items: flex-start;
     gap: 6px;
   }
+
+  .choice-hint {
+    white-space: normal;
+    word-break: keep-all;
+  }
 }
 
 .fate-panel {
@@ -5036,6 +5041,124 @@ body:not(.library-open):not(.library-admin) .library-only {
 
 #worldGrid .world-actions .btn-primary {
   flex-basis: 100%;
+}
+
+.spin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.96);
+}
+
+.spin-card {
+  text-align: center;
+  word-break: keep-all;
+}
+
+.spin-card strong {
+  color: var(--gold);
+}
+
+.spin-card .fate-reels {
+  justify-content: center;
+  margin: 18px 0;
+}
+
+.spin-card .fate-reel {
+  width: 78px;
+  height: 86px;
+}
+
+.spin-card .fate-reel svg {
+  width: 46px;
+  height: 46px;
+}
+
+.gift-trait {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.gift-trait p {
+  margin: 0;
+}
+
+.soul-size {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 10px;
+}
+
+.soul-size i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+}
+
+.soul-size i.on {
+  background: var(--gold);
+}
+
+.servant-panel {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+
+.servant-panel summary {
+  cursor: pointer;
+}
+
+.servant-panel summary strong {
+  color: var(--gold);
+}
+
+.servant-panel ul {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servant-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  line-height: 1.5;
+}
+
+.servant-panel li span,
+.servant-panel p {
+  color: var(--text-soft);
+}
+
+.servant-panel p {
+  margin: 0;
+}
+
+.servant-panel .pill-btn {
+  flex: 0 0 auto;
+}
+
+.servant-panel .pill-btn:disabled {
+  opacity: 0.4;
+}
+
+.prologue-bottle {
+  display: block;
+  width: min(680px, 100%);
+  height: auto;
+  margin: 0 auto;
 }
 
 /* The prologue, read before the first die */
