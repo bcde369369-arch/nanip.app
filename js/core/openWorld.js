@@ -9,7 +9,7 @@ import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, get
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.0.0';
-import { beastGold, beastStats } from './worldCast.js?v=1.0.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.1.0';
 
 export const DAUGHTER = 'sujeong';
 export const MAX_HEAT = 5;
@@ -21,7 +21,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -288,6 +288,8 @@ function actOf(state, text) {
   if (SAYS.front.test(text) && isBesieged(open.war, cityOf(open).id)) return { type: 'front' };
   const beast = beastsIn(open, cityOf(open).id).find(b => text.includes(b.name));
   if (beast) return { type: 'hunt', beast: beast.id };
+  const sent = sentIn(open, cityOf(open).id).find(e => text.includes(e.name));
+  if (sent) return { type: 'scene', event: sent.id };
   const who = namedIn(state, text)?.id;
   const place = placeWanted(state, text);
   if (place && !SAYS.join.test(text)) return place;
@@ -414,6 +416,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const beast = beastsIn(open, spot.city).find(b => b.id === act.beast);
     if (beast) { fx.event = beastEvent(beast); tell = `사람들이 가리키는 쪽으로 간다. 가까워질수록 거리가 빈다. 문마다 안에서 빗장을 거는 소리가 난다. ${withParticle(beast.name, '이')} 저 앞에 있다.`; }
     else tell = '그런 것은 이제 여기에 없다. 부서진 담장만 남아 있다.';
+  } else if (act.type === 'scene') {
+    const sent = sentIn(open, spot.city).find(e => e.id === act.event);
+    if (sent) { fx.event = sentEvent(state, sent); tell = '사람들이 모여 웅성거리는 쪽으로 간다. 누군가 손가락으로 앞을 가리킨다.'; }
+    else tell = '이미 끝난 일이다. 테이프를 걷는 사람들만 남아 있다.';
   } else if (act.type === 'front') {
     const race = raceIn(open, spot.city);
     if (race) {
@@ -563,6 +569,31 @@ const withFoe = (foe, extra) => newPerson({ ...foe, id: 'event-foe', faction: ex
 /** The beasts the author sent to a city, less those this player has put down. */
 export const beastsIn = (open, cityId) => (open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id));
 const beastEvent = b => ({ type: 'creature', beast: b.id, level: b.level, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(CREATURE_WAYS, { n: b.name }) });
+/** The author's events that can be met in a city: those of the city itself, and those that may happen anywhere. */
+export const sentIn = (open, cityId) => (open.cast?.events || []).filter(e => (!e.city || e.city === cityId) && !open.cast.done.includes(e.id));
+/** Who stands in the way of an event: a beast, somebody of the people, or the hand of a faction. */
+function foeOfSent(state, { foe, level }) {
+  const open = openOf(state);
+  const beast = foe && open.cast.beasts.find(b => b.id === foe && !open.cast.beaten.includes(b.id));
+  if (beast) return beastEvent(beast).foe;
+  const npc = foe && personOf(state, `w-${foe}`);
+  if (npc?.isAlive) return withFoe({ name: npc.name, role: npc.role, voice: npc.voice, goal: npc.goal, stats: npc.stats }, npc.faction);
+  const house = foe && open.cast.factions.find(f => f.id === `w-${foe}`);
+  return house ? withFoe({ name: `${house.name}의 사람`, role: `${house.name}에서 보낸 사람`, voice: '낮고 짧은 존댓말', goal: `${house.name}의 일을 끝낸다`, stats: beastStats({ level, habit: 'press' }) }, house.name) : null;
+}
+function sentEvent(state, e) {
+  const foe = foeOfSent(state, e);
+  return { type: 'sent', sent: e.id, level: e.level, title: e.name, text: e.text, foe, habit: 'press',
+    ways: e.ways.map(w => ({ path: w.path, stat: EVENT_WAYS[w.path].stat, dc: 10 + e.level, text: w.text, win: w.win, lose: w.lose, ...(foe && w.path === 'demon' ? { duel: true } : {}) })) };
+}
+function judgeSent(open, event, success, violent, end, words) {
+  const e = open.cast?.events.find(x => x.id === event.sent);
+  if (!success) return { ...end, thrown: true, stability: -1, tell: `${words}\n\n아직 끝난 일이 아니다. 숨을 고르고 다시 올 수 있다.` };
+  const reward = e?.reward;
+  return { ...end, done: event.sent, beaten: open.cast?.beasts.some(b => b.id === e?.foe) ? e.foe : null, gold: reward === 'gold' ? beastGold(event.level) : 0, stability: reward === 'calm' ? 3 + event.level : 1, soul: Boolean(event.foe && violent),
+    ...(open.cast?.factions.some(f => f.id === `w-${e?.foe}`) ? { rep: { [`w-${e.foe}`]: violent ? -10 : 5 } } : {}),
+    deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 일을 끝냈다`, good: violent ? 0 : reward === 'fame' ? 2 + Math.ceil(event.level / 2) : 1 } };
+}
 function creatureEvent(open, number) {
   const roaming = beastsIn(open, '');
   if (roaming.length && (number * 1000) % 1 < 0.6) return beastEvent(roaming[Math.floor(number * roaming.length)]);
@@ -616,6 +647,8 @@ function troubleAt(state, spot, act, fx) {
   if (isHeld(open.war, spot.city) && calledNow(open.war)?.way !== 'watcher' && other < 0.25) return patrolEvent(open, spot.city);
   const beast = beastsIn(open, spot.city)[0];
   if (beast && other > 0.75) return beastEvent(beast);
+  const sent = sentIn(open, spot.city);
+  if (sent.length && number > 0.75) return sentEvent(state, pick(sent, chance(open, `sent-${state.turn}`)));
   const { faction } = truthOf(open);
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
   const hater = [...FACTION_IDS, ...houses(open).map(f => f.id)].find(f => (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
@@ -654,6 +687,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'creature') return success
     ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.level >= 4 ? 2 : 1 } }
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
+  if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
   if (event.type === 'siege') return judgeSiege(open, state, way, plan, success, end, words);
   if (event.type === 'patrol') return success
     ? { ...end, gold: violent ? 25 : 0, war: { way: violent ? 'conqueror' : plan.path === 'watcher' ? null : 'savior', by: 2 }, deed: plan.path === 'angel' ? { text: `${cityOf(open).name}에서 끌려가던 사람들을 풀어 주었다`, good: 1 } : null }
@@ -794,6 +828,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   }
   if (fx.left && turnedAway(open.war, fx.left)) called('watcher', 4);
 
+  if (fx.done && open.cast) open.cast.done = [...open.cast.done, fx.done].slice(-60);
   if (fx.beaten && open.cast) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
   // Events
@@ -903,6 +938,7 @@ function newDay(state, day, badge, gauge, texts, called) {
   }
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
   warNews(state, day, gauge, texts, called);
+  endSent(open, day, gauge);
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
   if (open.band) { const by = alliesOf(state).length * 3; state.gold += by; if (by) badge(`‘${open.band.name}’에서 온 돈 +${by}만 원`, 1); }
@@ -1055,6 +1091,19 @@ function keepDoor(state, f) {
 
 const SIDE = { friend: { trust: 40, rep: 15 }, neutral: { trust: 25, rep: 0 }, foe: { trust: 10, rep: -35 } };
 
+/** Days an event still waits for the player, or null when it waits for good. */
+const daysLeft = (open, e) => (e.days ? Math.max(0, (open.cast.since[e.id] ?? 1) + e.days - clockOf(open.hours).day) : null);
+
+/** What nobody came for ends without the player. */
+function endSent(open, day, gauge) {
+  for (const e of (open.cast?.events || []).filter(x => x.days && !open.cast.done.includes(x.id) && day >= (open.cast.since[x.id] ?? day) + x.days)) {
+    if (open.event?.sent === e.id) continue;
+    open.cast.done = [...open.cast.done, e.id].slice(-60);
+    addNews(open, `‘${e.name}’ 일은 끝났다. ${e.city ? `${getCity(e.city).name} 사람들은` : '사람들은'} 아무도 오지 않았다고 말한다.`);
+    gauge('stability', '세계 안정', -1);
+  }
+}
+
 /**
  * Brings the running game up to date with what the author has sent. `cast` has been through checkCast.
  * Whoever the player has met, and whatever they have been to, stays even when the author takes it back.
@@ -1064,7 +1113,7 @@ export function syncCast(state, cast, version) {
   const open = openOf(state);
   const told = { came: [], gone: [] };
   if (!open || open.finale || state.isEnding || open.cast?.v === version) return told;
-  const had = open.cast || { people: [], beasts: [], factions: [], beaten: [] };
+  const had = { people: [], beasts: [], factions: [], events: [], beaten: [], done: [], since: {}, ...open.cast };
   const names = [state.playerName, ...PEOPLE.map(p => p.name)];
   const isFree = name => !names.includes(name) && !state.npcs.some(n => n.name === name) && !state.factions.some(f => f.name === name) && !houses(open).some(f => f.name === name);
   const news = [];
@@ -1080,7 +1129,7 @@ export function syncCast(state, cast, version) {
     told.gone.push(f.name);
     return false;
   });
-  open.cast = { v: version, people: had.people, beasts: cast.beasts, factions, beaten: had.beaten };
+  open.cast = { v: version, people: had.people, beasts: cast.beasts, factions, events: cast.events || [], beaten: had.beaten, done: had.done, since: had.since };
   for (const f of cast.factions) {
     const id = `w-${f.id}`;
     const old = factions.find(x => x.id === id);
@@ -1132,6 +1181,14 @@ export function syncCast(state, cast, version) {
     told.came.push(b.name);
     news.push([b.city ? `${getCity(b.city).name}에 ${withParticle(b.name, '이')} 나타났다. ${b.level >= 4 ? '군대가 물러났다.' : '거리가 비었다.'}` : `여러 나라의 게이트에서 ${withParticle(b.name, '을')} 보았다는 사람이 늘고 있다.`, Boolean(b.city)]);
   }
+  // Events. The days are counted from the hour the player hears of them
+  const { day } = clockOf(open.hours);
+  open.cast.since = Object.fromEntries(open.cast.events.map(e => [e.id, had.since[e.id] ?? day]));
+  told.gone.push(...had.events.filter(e => !open.cast.events.some(x => x.id === e.id)).map(e => e.name));
+  for (const e of open.cast.events.filter(x => !had.events.some(h => h.id === x.id))) {
+    told.came.push(e.name);
+    news.push([`${e.city ? `[${getCity(e.city).name}] ` : ''}${e.news || `‘${e.name}’ 소식이 들려온다.`}`, true]);
+  }
   // The news holds twelve lines; the rest is found on the road
   for (const [text, big] of news.sort((a, b) => a[1] - b[1]).slice(-5)) addNews(open, text, big);
   if (!open.event) showNow(state);
@@ -1150,6 +1207,7 @@ function rumoursOf(state) {
   if (!open.cast) return [];
   const at = id => { const spot = spotOf(open, id); return { city: spot.city, text: `${getCity(spot.city).name} ${spot.name}` }; };
   return [
+    ...(open.cast.events || []).filter(e => e.city && !open.cast.done.includes(e.id)).map(e => ({ name: e.name, what: `사건 ${'★'.repeat(e.level)}${daysLeft(open, e) === null ? '' : ` · ${daysLeft(open, e)}일 남음`}`, city: e.city, at: getCity(e.city).name })),
     ...open.cast.beasts.filter(b => b.city && !open.cast.beaten.includes(b.id)).map(b => ({ name: b.name, what: `괴수 ${'★'.repeat(b.level)}`, city: b.city, at: getCity(b.city).name })),
     ...open.cast.people.map(id => personOf(state, id)).filter(n => n?.isAlive && !open.met.includes(n.id)).map(n => ({ name: n.name, what: n.role, city: at(n.at).city, at: at(n.at).text })),
     ...open.cast.factions.filter(f => !open.seen.includes(f.spot)).map(f => ({ name: f.name, what: '세력', city: at(f.spot).city, at: at(f.spot).text }))
@@ -1250,6 +1308,7 @@ function choicesNow(state) {
     }
   }
   if (isBesieged(open.war, spot.city)) add('사이렌이 울리는 방어선으로 간다.', { type: 'front' }, { roll: false, note: `침략 · ${raceIn(open, spot.city).name}` });
+  for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: `괴수 · 위험 ${'★'.repeat(beast.level)}` });
   const job = jobHere(open);
   if (job && open.jobs[job.id] === undefined) add(`‘${job.title}’, 도움이 필요하다는 말을 들어 본다.`, { type: 'take' }, { roll: false, note: `부탁 · 보수 ${job.reward}만 원` });

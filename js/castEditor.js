@@ -1,25 +1,29 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.0.0';
-import { CAST_GROUPS, CAST_MOST, HABITS, LABELS, MAX_LEVEL, SIDES, beastGold, castSize, checkCast, cityFrom, cityLabel, emptyCast, fromVault, newCastId, sameCast, standing } from './core/worldCast.js?v=1.0.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, fromVault, newCastId, readEventDraft, sameCast, standing } from './core/worldCast.js?v=1.1.0';
 import { partyOf, searchVault, vaultItems } from './core/personaVault.js?v=1.4.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
-const NAMES = { people: '인물', beasts: '괴수', factions: '세력' };
+const NAMES = { people: '인물', beasts: '괴수', factions: '세력', events: '사건' };
 const STANDING = { new: '아직 안 보냄', changed: '고침, 아직 안 보냄', same: '게임에 나가 있음' };
 const FORMS = {
   people: [['name'], ['role', '예: 떠돌이 검객'], ['faction', '세력 칸에 있는 이름을 적으면 그 본거지에 삽니다'], ['voice', '예: 짧은 반말. 질문에 질문으로 답한다'], ['goal', '예: 사라진 스승을 찾는다'], ['about', '성격, 겉모습, 사연', true], ['skill', '예: 바람을 베는 검술']],
   beasts: [['name'], ['look', '처음 마주쳤을 때 보이는 모습을 두세 문장으로', true]],
-  factions: [['name'], ['kind', '예: 문파, 조직, 종족'], ['about', '무엇을 믿고 무엇을 바라는 곳인지', true]]
+  factions: [['name'], ['kind', '예: 문파, 조직, 종족'], ['about', '무엇을 믿고 무엇을 바라는 곳인지', true]],
+  events: [['name'], ['news', '게임 속 뉴스에 나올 한 문장'], ['text', '현장에 닿은 순간 보이는 모습. 어떻게 끝나는지는 적지 않습니다', true]]
 };
+const daysText = days => (days ? `${days}일 동안` : '끝낼 때까지');
+const newWay = path => ({ path, text: '', win: '', lose: '' });
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = time => new Date(time).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 /**
  * root: element to fill. getLive(): { version, publishedAt, cast }. listWorks(): the work book, for the vault.
+ * ask(prompts): the AI's answer as JSON, for the draft of an event.
  * guard(cast): whether nothing of other people's novels is in it. publish({ baseVersion, note, scenario }) sends it.
  * onSent(live) after sending. onTry(cast, cityId) starts a trial game. isOff(): the open world is replaced by a fixed scenario.
  */
-export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, guard, publish, toast, onSent, onTry, isOff }) {
+export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, guard, publish, toast, onSent, onTry, isOff }) {
   let live = { version: 0, publishedAt: 0, cast: emptyCast() };
   let cast = emptyCast();
   let base = 0; // the version the draft was made from
@@ -27,32 +31,56 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   let editing = null; // a copy of the entry that is being written
   let picking = null; // { items, works, query } while choosing from the vault
   let sending = false;
+  let idea = ''; // the line an event is drafted from
+  let drafting = false;
 
   const same = () => sameCast(cast, live.cast);
   function keep() {
     try { if (same()) localStorage.removeItem(DRAFT_KEY); else localStorage.setItem(DRAFT_KEY, JSON.stringify({ base, cast })); } catch { toast('이 브라우저에 임시 저장하지 못했습니다. 창을 닫기 전에 보내 주세요.'); }
   }
   function readDraft() {
-    try { const draft = JSON.parse(localStorage.getItem(DRAFT_KEY)); return draft?.cast && CAST_GROUPS.every(g => Array.isArray(draft.cast[g])) ? draft : null; } catch { return null; }
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      return draft?.cast ? { ...draft, cast: { v: 1, ...Object.fromEntries(CAST_GROUPS.map(g => [g, Array.isArray(draft.cast[g]) ? draft.cast[g] : []])) } } : null;
+    } catch { return null; }
   }
 
   const count = c => CAST_GROUPS.map(g => `${NAMES[g]} ${c[g].length}`).join(' · ');
-  const meta = item => [group === 'beasts' ? `위험 ${'★'.repeat(item.level)}` : SIDES[item.side], item.role || item.kind, item.city ? cityLabel(item.city) : group === 'beasts' ? '여러 나라의 게이트' : '사는 곳은 게임마다 다름'].filter(Boolean).join(' · ');
+  const hasLevel = () => ['beasts', 'events'].includes(group);
+  const anywhere = () => ({ beasts: '여러 나라의 게이트', events: '어느 도시에서나' }[group] || '사는 곳은 게임마다 다름');
+  const meta = item => [hasLevel() ? `위험 ${'★'.repeat(item.level)}` : SIDES[item.side], item.role || item.kind, item.city ? cityLabel(item.city) : anywhere(), group === 'events' ? `${daysText(item.days)} · 보상 ${REWARDS[item.reward]} · 선택지 ${item.ways.length}개` : ''].filter(Boolean).join(' · ');
 
   function cardHtml(item) {
     const state = standing(live.cast, group, item);
     return `<article class="cast-card"><div><strong>${esc(item.name || '이름 없음')}</strong> <span class="cast-state ${state}">${STANDING[state]}</span>
-      <small>${esc(meta(item))}</small><p>${esc(item.about || item.look)}</p></div>
+      <small>${esc(meta(item))}</small><p>${esc(item.about || item.look || item.text)}</p></div>
       <div class="cast-buttons"><button type="button" class="pill-btn" data-edit="${esc(item.id)}">고치기</button><button type="button" class="pill-btn" data-drop="${esc(item.id)}">빼기</button></div></article>`;
+  }
+
+  /** Who may stand in the way of an event: anybody of the list. */
+  const foes = () => ['beasts', 'people', 'factions'].flatMap(g => cast[g].map(x => [x.id, `${NAMES[g]} · ${x.name}`]));
+
+  function waysHtml() {
+    return `<fieldset class="cast-ways"><legend>선택지 (둘에서 넷)</legend>${editing.ways.map((w, i) => `<div class="cast-way" data-way="${i}">
+        <select data-way-field="path" aria-label="방법">${Object.entries(EVENT_WAYS).map(([id, { label }]) => `<option value="${id}" ${w.path === id ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <input class="free-input" data-way-field="text" value="${esc(w.text)}" placeholder="할 일. 예: 밧줄을 던져 배를 끌어당긴다.">
+        <label>해냈을 때<textarea rows="2" data-way-field="win" placeholder="눈에 보이는 장면">${esc(w.win)}</textarea></label>
+        <label>실패했을 때<textarea rows="2" data-way-field="lose" placeholder="눈에 보이는 장면">${esc(w.lose)}</textarea></label>
+        ${editing.ways.length > 2 ? `<button type="button" class="pill-btn" data-way-drop="${i}">이 선택지 빼기</button>` : ''}</div>`).join('')}
+      ${editing.ways.length < 4 ? '<button type="button" class="pill-btn" data-way-add>선택지 더하기</button>' : ''}</fieldset>`;
   }
 
   function formHtml() {
     const field = ([key, hint = '', long]) => `<label>${LABELS[key]}${long ? `<textarea data-field="${key}" rows="4" placeholder="${esc(hint)}">${esc(editing[key])}</textarea>` : `<input data-field="${key}" class="free-input" value="${esc(editing[key])}" placeholder="${esc(hint)}">`}</label>`;
     const select = (key, options, label) => `<label>${label}<select data-field="${key}">${options.map(([value, text]) => `<option value="${value}" ${String(editing[key]) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
     return `<form class="cast-form"><h4>${NAMES[group]} ${cast[group].some(x => x.id === editing.id) ? '고치기' : '새로 만들기'}</h4>
+      ${group === 'events' ? `<div class="cast-idea"><label>한 줄로 적으면 AI가 초안을 씁니다<textarea rows="2" data-idea placeholder="예: 부산항의 배가 모두 멈추고, 물 밑에서 노랫소리가 난다">${esc(idea)}</textarea></label>
+        <button type="button" class="btn btn-secondary" data-draft ${drafting ? 'disabled' : ''}>${drafting ? 'AI가 쓰는 중' : 'AI로 초안 쓰기'}</button><p class="field-help">AI를 한 번 씁니다. 도시와 상대를 먼저 고르면 거기에 맞춰 씁니다. 나온 글은 마음대로 고칠 수 있습니다.</p></div>` : ''}
       ${FORMS[group].map(field).join('')}
-      <label>나올 도시<input data-city class="free-input" list="castCities" value="${esc(cityLabel(editing.city))}" placeholder="${group === 'beasts' ? '비워 두면 여러 나라의 게이트에서 나옵니다' : '비워 두면 게임마다 다른 곳에 삽니다'}"></label>
-      ${group === 'beasts' ? select('level', Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, `${'★'.repeat(i + 1)} 물리치면 ${beastGold(i + 1)}만 원`]), '세기') + select('habit', Object.entries(HABITS), '싸우는 버릇')
+      <label>나올 도시<input data-city class="free-input" list="castCities" value="${esc(cityLabel(editing.city))}" placeholder="${{ beasts: '비워 두면 여러 나라의 게이트에서 나옵니다', events: '비워 두면 어느 도시에서나 마주칠 수 있습니다' }[group] || '비워 두면 게임마다 다른 곳에 삽니다'}"></label>
+      ${hasLevel() ? select('level', Array.from({ length: MAX_LEVEL }, (_, i) => [i + 1, `${'★'.repeat(i + 1)}${group === 'beasts' ? ` 물리치면 ${beastGold(i + 1)}만 원` : ''}`]), group === 'beasts' ? '세기' : '어려움') : ''}
+      ${group === 'beasts' ? select('habit', Object.entries(HABITS), '싸우는 버릇')
+        : group === 'events' ? select('foe', [['', '없음'], ...foes()], '앞을 막는 상대') + select('days', EVENT_DAYS.map(d => [d, d ? `게임 속 ${d}일 동안` : '누군가 끝낼 때까지']), '기간') + select('reward', Object.entries(REWARDS), '보상') + waysHtml()
         : select('side', Object.entries(SIDES), group === 'people' ? '주인공을 대하는 마음' : '주인공과의 사이')}
       <p class="field-help">능력치와 보상은 게임이 정합니다. 실제로 있는 사람, 회사, 단체의 이름은 쓰지 마세요.</p>
       <div class="cast-buttons"><button type="submit" class="btn btn-primary">목록에 넣기</button><button type="button" class="btn btn-secondary" data-cancel>그만두기</button></div></form>`;
@@ -82,12 +110,43 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
       <div class="cast-buttons" role="tablist">${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}</div>
       <datalist id="castCities">${editing ? CITIES.map(c => `<option value="${esc(cityLabel(c.id))}">`).join('') : ''}</datalist>
       ${editing ? formHtml() : picking ? pickHtml() : `
-        <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-pick>창고에서 고르기</button><button type="button" class="btn btn-secondary" data-make>새로 만들기</button></div>
-        <div class="cast-list">${cast[group].map(cardHtml).join('') || `<p class="field-help">${NAMES[group]}${group === 'beasts' ? '가' : group === 'people' ? '이' : '이'} 아직 없습니다. ${CAST_MOST[group]}개까지 넣을 수 있습니다.</p>`}</div>
+        <div class="cast-buttons">${group === 'events' ? '' : '<button type="button" class="btn btn-secondary" data-pick>창고에서 고르기</button>'}<button type="button" class="btn btn-secondary" data-make>새로 만들기</button></div>
+        <div class="cast-list">${cast[group].map(cardHtml).join('') || `<p class="field-help">${NAMES[group]}${group === 'beasts' ? '가' : '이'} 아직 없습니다. ${CAST_MOST[group]}개까지 넣을 수 있습니다.</p>`}</div>
         ${problems.length ? `<div class="sc-problems"><strong>보내기 전에 고칠 곳 ${problems.length}개</strong>${problems.map(p => `<p>${NAMES[p.group]} ‘${esc(p.name || '이름 없음')}’: ${esc(p.message)}</p>`).join('')}</div>` : ''}
         <div class="cast-buttons cast-send"><button type="button" class="btn btn-secondary" data-try ${castSize(cast) && !problems.length ? '' : 'disabled'}>내 게임에서 시험</button>
           ${user ? `<button type="button" class="btn btn-primary" data-send ${changed && !problems.length && !sending ? '' : 'disabled'}>${sending ? '보내는 중' : '모두의 게임에 보내기'}</button>` : '<button type="button" class="btn btn-primary" data-login>Google 로그인하고 보내기</button>'}
           ${changed ? '<button type="button" class="pill-btn" data-undo>보낸 상태로 되돌리기</button>' : ''}</div>`}`;
+  }
+
+  /** What stands in the form now, laid over the entry. */
+  function collect() {
+    root.querySelectorAll('[data-field]').forEach(f => { editing[f.dataset.field] = ['level', 'days'].includes(f.dataset.field) ? Number(f.value) : f.value.trim(); });
+    root.querySelectorAll('[data-way]').forEach(box => box.querySelectorAll('[data-way-field]').forEach(f => { editing.ways[box.dataset.way][f.dataset.wayField] = f.value.trim(); }));
+    const city = root.querySelector('[data-city]').value.trim();
+    const found = city ? cityFrom(city) : null;
+    editing.city = found?.id || '';
+    idea = root.querySelector('[data-idea]')?.value || '';
+    return !city || Boolean(found);
+  }
+
+  async function draft() {
+    const known = collect();
+    if (!known) return toast('그런 도시를 찾지 못했습니다. 목록에서 골라 주세요.');
+    if (idea.trim().length < 5) return toast('무슨 일이 벌어지는지 한 줄로 적어 주세요.');
+    if ((editing.text || editing.ways.some(w => w.win)) && !confirm('지금 적힌 사건 내용을 AI가 쓴 초안으로 바꿀까요?')) return;
+    const { id } = editing;
+    drafting = true;
+    render();
+    let next = null;
+    let failure = 'AI가 쓸 수 있는 초안을 주지 않았습니다. 한 번 더 눌러 주세요.';
+    try {
+      const foe = ['beasts', 'people', 'factions'].flatMap(g => cast[g]).find(x => x.id === editing.foe) || null;
+      next = readEventDraft(await ask(buildEventPrompt(idea, { city: cityLabel(editing.city), foe, factions: cast.factions })), editing);
+    } catch (err) { failure = `초안을 받지 못했습니다. (${err.message})`; }
+    drafting = false;
+    if (editing?.id !== id) return; // closed in the meantime
+    if (next) editing = next; else toast(failure);
+    render();
   }
 
   async function pick() {
@@ -108,15 +167,11 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   }
 
   function store() {
-    const city = root.querySelector('[data-city]').value.trim();
-    const found = city ? cityFrom(city) : null;
-    if (city && !found) return toast('그런 도시를 찾지 못했습니다. 목록에서 골라 주세요.');
-    const next = { ...editing, city: found?.id || '' };
-    root.querySelectorAll('[data-field]').forEach(f => { next[f.dataset.field] = f.dataset.field === 'level' ? Number(f.value) : f.value.trim(); });
+    if (!collect()) return toast('그런 도시를 찾지 못했습니다. 목록에서 골라 주세요.');
+    const next = structuredClone(editing);
     const at = cast[group].findIndex(x => x.id === next.id);
     const list = at < 0 ? [...cast[group], next] : cast[group].map((x, i) => (i === at ? next : x));
     const problem = checkCast({ ...cast, [group]: list }).problems.find(p => p.group === group && (p.id === next.id || !p.id));
-    editing = next;
     if (problem) return toast(problem.message);
     cast = { ...cast, [group]: list };
     editing = null;
@@ -169,12 +224,16 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { dataset: d } = button;
+    if (drafting) return;
     if (d.group) { group = d.group; editing = null; picking = null; render(); }
     else if ('cancel' in d) { editing = null; picking = null; render(); }
     else if ('pick' in d) await pick();
     else if (d.take) take(d.take);
-    else if ('make' in d) { editing = { id: newCastId(), city: '', level: 2, habit: 'press', side: 'neutral' }; render(); }
-    else if (d.edit) { editing = { ...cast[group].find(x => x.id === d.edit) }; render(); }
+    else if ('make' in d) { idea = ''; editing = { id: newCastId(), city: '', level: 2, ...({ beasts: { habit: 'press' }, events: { days: 7, reward: 'gold', foe: '', ways: ['angel', 'demon', 'human'].map(newWay) } }[group] || { side: 'neutral' }) }; render(); }
+    else if (d.edit) { idea = ''; editing = structuredClone(cast[group].find(x => x.id === d.edit)); render(); }
+    else if ('draft' in d) await draft();
+    else if ('wayAdd' in d) { collect(); editing.ways.push(newWay(Object.keys(EVENT_WAYS).find(path => !editing.ways.some(w => w.path === path)) || 'human')); render(); }
+    else if (d.wayDrop) { collect(); editing.ways.splice(Number(d.wayDrop), 1); render(); }
     else if (d.drop) {
       const item = cast[group].find(x => x.id === d.drop);
       if (!confirm(`‘${item.name}’을(를) 목록에서 뺄까요?`)) return;

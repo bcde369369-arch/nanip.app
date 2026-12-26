@@ -14,6 +14,7 @@ const base = WORLDS[0];
 const BUSAN = CITIES.find(c => c.name === '부산').id;
 const rngOf = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const WIN = { outcome: 'success', outcomeLabel: '판정 성공', statKey: 'PWR', d20: 15, modifier: 0, total: 15, dc: 10 };
+const LOSS = { ...WIN, outcome: 'failure', outcomeLabel: '판정 실패', d20: 3, total: 4 };
 const CAST = C.checkCast({
   people: [{ id: 'p1', name: '강이준', role: '떠돌이 검객', faction: '청명루', goal: '스승을 찾는다', side: 'friend' }, { id: 'p2', name: '류소하', role: '찻집 주인', city: BUSAN, side: 'foe' }],
   beasts: [{ id: 'b1', name: '파도를 삼킨 것', look: '항구 위로 검은 파도가 멈춰 서 있다.', level: 5, habit: 'hold', city: BUSAN }, { id: 'b2', name: '거울 이빨', look: '유리 조각이 걸어온다.', level: 1 }],
@@ -27,10 +28,10 @@ function game(seed = 5) {
   O.trialAt(state, BUSAN);
   return state;
 }
-function turn(state, text, meta = null) {
+function turn(state, text, meta = null, won = true) {
   const world = adventureWorld(base, state);
   meta = O.readAct(state, text, meta);
-  const roll = meta.roll === false ? null : WIN;
+  const roll = meta.roll === false ? null : won ? WIN : LOSS;
   return executeTurnCommit(state, world, { turnId: `t${state.turn}`, actionText: text, roll, outcome: generateOfflineOutcome(world, state, text, meta, roll), choiceMeta: meta }).state;
 }
 
@@ -128,4 +129,72 @@ test('the editor knows what is new, what changed, and reads cities by name', () 
   assert.equal(getCity(BUSAN).name, '부산');
   const beast = C.fromVault('beasts', { name: '달그림자', about: '검다' }, { look: '달을 등지고 선다' });
   assert.equal(C.checkCast({ beasts: [beast] }).problems.length, 0);
+});
+
+const EVENT = { id: 'e1', name: '멈춘 부두', news: '부산항의 배가 모두 멈췄다.', text: '배들이 물 위에서 꼼짝하지 않는다.', city: BUSAN, level: 3, days: 5, reward: 'gold', foe: 'b1',
+  ways: ['angel', 'demon', 'watcher'].map(path => ({ path, text: `${path} 한다.`, win: '해낸다.', lose: '밀린다.' })) };
+const withEvents = (...events) => C.checkCast({ ...CAST, events }).cast;
+
+test('an event needs ways that are whole, never shows the daughter, and forgets a foe that is gone', () => {
+  assert.deepEqual(C.checkCast({ ...CAST, events: [EVENT] }).problems, []);
+  assert.equal(withEvents(EVENT).events[0].foe, 'b1');
+  assert.equal(C.checkCast({ events: [EVENT] }).cast.events[0].foe, '');
+  for (const wrong of [{ ways: EVENT.ways.slice(0, 1) }, { ways: [...EVENT.ways.slice(0, 2), { path: 'human', text: '말한다.', win: '', lose: 'x' }] }, { text: '수정이가 서 있다.' }, { text: '' }]) assert.equal(C.checkCast({ events: [{ ...EVENT, ...wrong }] }).problems.length, 1);
+  assert.equal(C.checkCast({ events: [{ ...EVENT, level: 'x', days: 99, reward: 'soul', ways: EVENT.ways.map(w => ({ ...w, path: 'god', dc: 1 })) }] }).cast.events[0].days, 7);
+});
+
+test('an event is found in its city, is done once, pays by its level and takes the beast with it', () => {
+  let state = game();
+  O.syncCast(state, withEvents(EVENT), 1);
+  assert.ok(O.openStatus(state).news.some(n => n.big && n.text.includes('배가 모두 멈췄다')));
+  assert.match(O.openStatus(state).rumours[0].what, /5일 남음/);
+  const go = state.story.open.scene.choices.find(c => c.act.type === 'scene');
+  state = turn(state, go.text, go);
+  assert.equal(state.story.open.event.sent, 'e1');
+  assert.equal(state.story.open.event.foe.name, '파도를 삼킨 것');
+  const gold = state.gold;
+  state = turn(state, 'x', state.story.open.scene.choices[0]);
+  assert.equal(state.gold - gold, C.beastGold(3));
+  assert.deepEqual([O.sentIn(state.story.open, BUSAN), O.beastsIn(state.story.open, BUSAN)], [[], []]);
+  O.syncCast(state, withEvents({ ...EVENT, text: '고쳤다.' }), 2);
+  assert.deepEqual(O.sentIn(state.story.open, BUSAN), []);
+});
+
+test('what nobody comes for ends by itself, and an event for everywhere waits in every city', () => {
+  let state = game();
+  O.syncCast(state, withEvents({ ...EVENT, city: '', foe: '', days: 3 }), 1);
+  assert.equal(O.sentIn(state.story.open, 'anywhere').length, 1);
+  state.story.open.quiet = 99;
+  for (let i = 0; i < 60 && O.sentIn(state.story.open, BUSAN).length; i++) state = turn(state, '기다린다');
+  assert.deepEqual(O.sentIn(state.story.open, BUSAN), []);
+  assert.ok(O.clockOf(state.story.open.hours).day >= 4);
+});
+
+test('a game that got its cast before there were events takes them, and a draft keeps what the author chose', () => {
+  const state = game();
+  O.syncCast(state, CAST, 1);
+  for (const key of ['events', 'done', 'since']) delete state.story.open.cast[key];
+  O.refresh(state);
+  assert.ok(O.openStatus(state).rumours.length >= 2);
+  O.syncCast(state, withEvents(EVENT), 2);
+  assert.equal(O.sentIn(state.story.open, BUSAN).length, 1);
+  const item = { id: 'n1', city: BUSAN, level: 4, days: 3, reward: 'calm', foe: 'b1', name: '' };
+  const draft = C.readEventDraft({ name: '새벽의 배', news: 'n', text: 't', ways: [...EVENT.ways, EVENT.ways[0], { path: 'human' }], level: 1, city: 'x' }, item);
+  assert.deepEqual([draft.name, draft.level, draft.city, draft.ways.length], ['새벽의 배', 4, BUSAN, 3]);
+  assert.equal(C.readEventDraft({ name: 'x' }, item), null);
+  assert.equal(C.readEventDraft(null, item), null);
+  assert.match(C.buildEventPrompt('배가 멈춘다', { city: '부산', foe: CAST.beasts[0], factions: CAST.factions }).userPrompt, /파도를 삼킨 것/);
+});
+
+test('a failed try keeps the event open and never ends the game by itself', () => {
+  const state = game();
+  O.syncCast(state, withEvents({ ...EVENT, foe: '' }), 1);
+  const go = state.story.open.scene.choices.find(c => c.act.type === 'scene');
+  const at = turn(state, go.text, go);
+  const choice = at.story.open.scene.choices[0];
+  const event = structuredClone(at.story.open.event);
+  const lost = turn(at, choice.text, choice, false);
+  assert.equal(event.foe, null);
+  assert.equal(O.sentIn(lost.story.open, BUSAN).length, 1);
+  assert.ok(lost.hp > 0);
 });

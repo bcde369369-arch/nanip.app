@@ -1,8 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.24.0';
+import { STORY_PATHS } from './storyArc.js?v=1.25.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { beastsIn, named, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.9.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.10.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -29,9 +29,11 @@ function castLine(state) {
   const { open } = state.story;
   const { city } = openStatus(state);
   const beasts = beastsIn(open, city.id);
+  const sent = open.event ? [] : sentIn(open, city.id).filter(e => e.city);
   const near = (open.cast?.factions || []).filter(f => f.spot.startsWith(`${city.id}:`));
   return [
     beasts.length && !open.event ? `이 도시에 괴수가 나타났다는 소문이 돈다: ${beasts.map(b => `${b.name}(${b.look.slice(0, 80)})`).join(' / ')}. 소문과 흔적까지만 쓰고 직접 마주치게 하지는 마라.` : '',
+    sent.length ? `이 도시에서 벌어지는 일(소문으로만 들린다. 현장에 가거나 해결되게 하지는 마라): ${sent.slice(0, 2).map(e => `${e.name} — ${e.news || e.text.slice(0, 80)}`).join(' / ')}` : '',
     near.length ? `이 도시에 자리 잡은 세력: ${near.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : ''
   ].filter(Boolean).join('\n');
 }
@@ -98,7 +100,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     `\n[이번에 일어난 일] 주인공의 행동: ${verdict.did}\n결과(뜻을 바꾸지 말고 장면으로 펼친다): ${verdict.tell}`,
     verdict.rolled ? '' : '이번 행동은 막는 것이 없는 보통의 일이다. 싸움이나 새 위기를 만들지 말고, 사람과 장소가 살아 있게 자연스럽게 흘러가게 쓴다.',
     verdict.reveal ? '위 결과에 적힌 사실은 이번에 밝혀진다. 하나도 빠뜨리지 말고, 어떻게 알게 되었는지 장면으로 보여 준다. 그보다 더 밝히지는 마라.' : act.type === 'talk' ? '이 대화로 수정이의 일에 대한 새 사실이 나오지는 않는다. 그 사람의 사연과 요즘 세상 이야기를 나눈다.' : '',
-    fx.event ? `장면 끝에 새 일이 벌어진다. 시스템이 바로 이어서 보여 주므로 ${fx.event.type === 'reunion' ? '수정이를 만나는 순간은 쓰지 말고, 문 앞에 닿는 데서 멈춘다' : '그 일은 쓰지 말고 바로 앞에서 멈춘다'}.` : '',
+    fx.event ? `장면 끝에 새 일이 벌어진다. 시스템이 바로 이어서 보여 주므로 ${fx.event.type === 'reunion' ? '수정이를 만나는 순간은 쓰지 말고, 문 앞에 닿는 데서 멈춘다' : '그 일은 쓰지 말고 바로 앞에서 멈춘다'}.${fx.event.type === 'sent' ? ` 바로 이어질 모습: “${fx.event.text.slice(0, 260)}” 가는 길만 짧게 쓰고, 이 모습을 미리 쓰거나 이와 다른 모습을 지어내지 마라.` : ''}` : '',
     place ? `처음 와 보는 곳이다(${place.name}). "place"에 이곳이 어떤 곳인지 두 문장으로 적는다. 다시 왔을 때도 그대로일 것만 적는다. 이 도시와 나라에 어울리는 실제 같은 모습에 달라진 세상의 흔적을 하나 넣는다.` : '',
     fx.event || open.event ? '"people"과 "ideas"는 빈 배열로 둔다.' : [
       '장면에 새 사람이 나와 말하거나 주인공을 상대하면(가게 주인, 직원, 손님) 이름표, 간판, 소개, 남이 부르는 소리로 이름이 드러나게 쓰고 "people"에 한 명 적는다. 그 사람은 다음에 와도 이곳에 있다. 이미 이야기할 사람이 있으면 새로 만들지 않는다. 실제 인물의 이름은 쓰지 않는다. 이름은 이 나라 사람답게 짓는다.',

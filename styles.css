@@ -6203,6 +6203,12 @@ body:not(.library-open):not(.library-admin) .library-only {
 .cast-form textarea, .cast-form select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--text); font: inherit; }
 .cast-form .free-input { width: 100%; }
 .cast-form .cast-buttons { margin: 0; }
+.cast-idea { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 10px; background: rgba(223, 192, 138, 0.07); }
+.cast-idea label { width: 100%; }
+.cast-ways { display: grid; gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.cast-ways legend { padding: 0 6px; color: var(--gold); font-size: 0.84rem; }
+.cast-way { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.cast-ways .pill-btn { justify-self: start; }
 .cast-send { padding-top: 12px; border-top: 1px solid var(--border); }
 .cast-fixed > summary { padding: 10px 0; color: var(--text-soft); cursor: pointer; }
 @media (max-width: 640px) { .cast-card { flex-direction: column; } }

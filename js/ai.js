@@ -1,13 +1,13 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.24.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.25.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { isOpen } from './core/openWorld.js?v=1.9.0';
-import { placeToTell } from './core/openDirective.js?v=1.9.0';
-import { contestDirective } from './core/contest.js?v=1.17.0';
-import { duelDirective } from './core/duel.js?v=1.15.0';
-import { priceDirective } from './core/closeCall.js?v=1.15.0';
+import { isOpen } from './core/openWorld.js?v=1.10.0';
+import { placeToTell } from './core/openDirective.js?v=1.10.0';
+import { contestDirective } from './core/contest.js?v=1.18.0';
+import { duelDirective } from './core/duel.js?v=1.16.0';
+import { priceDirective } from './core/closeCall.js?v=1.16.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
@@ -63,11 +63,27 @@ export function saveAISettings(settings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 
-function parseAIJson(text) {
+/** The same JSON with quotation marks and line breaks inside its texts escaped, as models forget to do in dialogue. */
+function mendJson(json) {
+  let out = '';
+  let inside = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (!inside) { inside = c === '"'; out += c; }
+    else if (c === '\\') { out += c + (json[i + 1] ?? ''); i++; }
+    else if (c === '\n' || c === '\r' || c === '\t') out += { '\n': '\\n', '\r': '', '\t': ' ' }[c];
+    else if (c !== '"') out += c;
+    else if (/^\s*(?:[}\]:]|,\s*["{[\dtfn-]|$)/.test(json.slice(i + 1, i + 60))) { inside = false; out += c; }
+    else out += '\\"';
+  }
+  return out;
+}
+
+export function parseAIJson(text) {
   const cleaned = String(text || '').replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
   const match = cleaned.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('JSON 파싱 실패');
-  return JSON.parse(match[0]);
+  try { return JSON.parse(match[0]); } catch { return JSON.parse(mendJson(match[0])); }
 }
 
 async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task = 'turn', settings }) {
