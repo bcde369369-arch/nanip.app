@@ -5,7 +5,8 @@ import { STAT_DEFS } from '../worlds.js';
 import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
-import { stripGameNotes } from './plainProse.js?v=1.1.0';
+import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.1.0';
+import { judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.11.0';
 import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.12.0';
 
 export const AI_OUTCOME_LIMITS = {
@@ -67,6 +68,25 @@ function validateChoices(proposed) {
   return choices;
 }
 
+const TOLD_SCENE = [150, 4000];
+const TOLD_CHOICE = [6, 100];
+const within = (text, [min, max]) => text.length >= min && text.length <= max;
+
+/** The AI's wording of the coming scene. Whatever is missing or leaves out a person of the scene is told in the author's words. */
+function validateTold(world, state, actionText, choiceMeta, roll, raw) {
+  const coming = world.story?.plan ? sceneToWrite(world, state, judgeStoryTurn(world, state, actionText, choiceMeta, roll)) : null;
+  if (!coming) return null;
+  const text = tidyProse(stripGameNotes(cleanText(raw.nextScene)));
+  const people = world.npcs.filter(npc => coming.scene.text.includes(npc.name));
+  const scene = coming.isNew && within(text, TOLD_SCENE) && people.every(npc => text.includes(npc.name)) ? text : '';
+  const choices = {};
+  for (const { path } of coming.choices) {
+    const words = cleanText(raw.nextChoices?.[path]).replace(/\s+/g, ' ');
+    if (within(words, TOLD_CHOICE) && !/DC|D20|주사위/i.test(words) && !Object.values(choices).includes(words)) choices[path] = words;
+  }
+  return { scene, choices, skeleton: coming.isNew ? coming.scene.text : '' };
+}
+
 /** Returns an outcome safe to commit, or null when the AI gave no usable narrative. */
 export function validateAIOutcome(world, state, actionText, choiceMeta, roll, raw) {
   const text = cleanText(raw?.narrative);
@@ -92,6 +112,10 @@ export function validateAIOutcome(world, state, actionText, choiceMeta, roll, ra
   outcome.isEnding = raw.isEnding === true && !world.story;
   outcome.endingTitle = outcome.isEnding ? cleanText(raw.endingTitle) : '';
 
+  const told = validateTold(world, state, actionText, choiceMeta, roll, raw);
+  if (world.story?.plan) outcome.narrative = tidyProse(narrative);
+  if (told?.skeleton) outcome.narrative = cutForetold(outcome.narrative, told.skeleton);
+  outcome.told = told && { scene: told.scene, choices: told.choices };
   outcome.choices = outcome.isEnding ? [] : validateChoices(raw.choices);
   if (!outcome.isEnding && !outcome.choices.length) {
     outcome.choices = engine.choices.length

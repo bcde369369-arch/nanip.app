@@ -21,7 +21,7 @@ import {
 } from './gameBrain.js';
 import { settlePrice } from './closeCall.js?v=1.2.0';
 import { settleReels } from './fateReels.js?v=1.1.0';
-import { createSouls, meetSoul, settleSoulPrice } from './soulEngine.js?v=1.0.0';
+import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.0.0';
 import { marginOf } from './contest.js?v=1.4.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
@@ -115,15 +115,29 @@ export function openStoryScene(state, world, sceneIndex) {
   learnSkillsBefore(state, world, sceneIndex);
   const scene = getScene(world, state.story);
   if (world.story.hasSouls) {
-    state.story.souls = createSouls();
+    // An adventure is built around the ability its own seed gives, so both must use the same one
+    const { plan } = world.story;
+    state.story.souls = createSouls(plan ? () => plan.seed / 2 ** 31 : undefined);
+    if (plan) state.story.adventure = plan;
     meetSoul(state, scene);
   }
   // The angel and demon choices of the finale are normally earned on the way
   if (scene.isFinale) state.story.awakened = ['angel', 'demon'];
   placeInScene(state, world);
-  state.log.push({ type: 'narrator', turn: 1, text: formatScene(scene) });
+  // An adventure's first scene follows once the player has the first ability
+  if (!awaitsFirstSoul(state)) state.log.push({ type: 'narrator', turn: 1, text: formatScene(scene) });
   state.choices = buildStoryChoices(world, state);
   state.currentOmen = storyOmen(world, state);
+}
+
+const awaitsFirstSoul = state => Boolean(state.story.adventure && state.story.scene === 0 && soulStatus(state));
+
+/** Answers the soul that is near. The first one of an adventure opens its first scene. */
+export function settleSoulAnswer(state, world, answer) {
+  const isFirst = awaitsFirstSoul(state);
+  const next = answerSoul(state, answer);
+  if (next !== state && isFirst) next.log.push({ type: 'narrator', turn: next.turn, text: formatScene(getScene(world, next.story)) });
+  return next;
 }
 
 function storyOmen(world, state) {
@@ -429,7 +443,13 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   }
   deltas.push(...settleSoulPrice(next, choiceMeta?.skillId));
   if (verdict) deltas.push(...settleReels(next, { roll, hpDelta: outcome.hpDelta, used: Boolean(roll?.charge) }));
-  const storyResult = verdict ? applyStoryTurn(next, world, verdict) : null;
+  const storyResult = verdict ? applyStoryTurn(next, world, verdict, outcome.told || null) : null;
+  if (next.story?.adventure && verdict?.kind === 'scene') {
+    const result = describeStoryTurn(verdict, actionText).replace(/\s+/g, ' ');
+    next.story.history = [...(next.story.history || []), {
+      scene: verdict.scene.title, did: actionText.slice(0, 80), ok: verdict.success, result: result.length > 110 ? `${result.slice(0, 110)}…` : result
+    }].slice(-24);
+  }
   if (storyResult) deltas.push(...storyResult.deltas);
 
   if (deltas.length > 0) {

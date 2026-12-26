@@ -9,6 +9,37 @@ const STEP_MARK = /[ \t]*[(\[（]\s*\d+\s*단계\s*[)\]）]/g;
 
 export const stripGameNotes = text => text.replace(BRACKETED, '').replace(STEP_MARK, '');
 
+const LONG_BLOCK = 320;
+const SENTENCES_PER_BLOCK = 3;
+
+/** Same quotation marks everywhere, and a break every few sentences where the AI wrote one long block. */
+export function tidyProse(text) {
+  return text.replace(/"([^"\n]+)"/g, '“$1”').split(/\n+/).map(block => block.trim()).filter(Boolean).map(block => {
+    if (block.length < LONG_BLOCK) return block;
+    const sentences = block.match(/[^.!?…]+[.!?…]+[”』’"]*\s*/g) || [block];
+    if (sentences.join('').length < block.length) sentences.push(block.slice(sentences.join('').length));
+    const blocks = [];
+    let open = '';
+    let count = 0;
+    for (const sentence of sentences) {
+      open += sentence;
+      count += 1;
+      const isQuoted = /[“『]/.test(open) && (open.match(/[“『]/g).length > (open.match(/[”』]/g) || []).length);
+      if (count >= SENTENCES_PER_BLOCK && !isQuoted) { blocks.push(open.trim()); open = ''; count = 0; }
+    }
+    return [...blocks, open.trim()].filter(Boolean).join('\n\n');
+  }).join('\n\n');
+}
+
+/** Takes off the end of a narrative that already tells the scene to come, which is shown on its own. */
+export function cutForetold(narrative, sceneText) {
+  const lines = sceneText.split(/(?<=[.!?…”』])\s+/).filter(line => line.length >= 14);
+  const blocks = narrative.split('\n\n');
+  const at = blocks.findIndex(block => lines.some(line => block.includes(line)));
+  const kept = at > 0 ? blocks.slice(0, at).join('\n\n') : '';
+  return kept.length >= 200 ? kept : narrative;
+}
+
 const RESULT_WORDS = { crit_success: '기대를 넘는 큰 성공', success: '성공', fail: '실패', crit_fail: '최악의 실패' };
 export const resultInWords = roll => (roll ? RESULT_WORDS[roll.outcome] : '정해진 결과 없음');
 

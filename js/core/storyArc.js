@@ -86,9 +86,10 @@ export function buildStoryChoices(world, state) {
   const scene = getScene(world, state.story);
   const statName = key => STAT_DEFS.find(s => s.key === key).name;
   const list = scene.isFinale ? finaleChoices(world, state.story) : scene.choices;
+  const wordsOf = c => state.story.told?.choices?.[c.path] || c.text; // The AI's wording for this game, when there is one
   const teaches = c => c.skill && learnsSkills(state) && !state.skills.some(s => s.id === c.skill);
   const choices = list.map(c => ({
-    text: c.text,
+    text: wordsOf(c),
     hint: `${statName(c.stat)}(${c.stat}) DC ${c.dc} · ${STORY_PATHS[c.path].label}${teaches(c) ? ' · 새 기술' : ''}`,
     tag: scene.isFinale ? 'story_final' : c.isFight ? 'fight' : 'story',
     stat: c.stat,
@@ -159,9 +160,11 @@ export function getStoryEpilogue(world, state) {
   let index = ending.no ? Object.keys(world.story.endings).length + ending.no - 1 : Object.keys(world.story.endings).indexOf(key);
   for (const { to } of cast) index = index * FATES.length + FATES.indexOf(to);
   index = index * CITY_STATES.length + CITY_STATES.indexOf(city);
+  // Adventures number their endings one storyline after the other
+  if (world.story.plan) index += world.story.number * Object.keys(world.story.endings).length * FATES.length ** cast.length * CITY_STATES.length;
   const links = (world.story.links || []).flatMap(({ who, text }, i) =>
     (who.every(({ npc, to }) => cast.find(c => c.id === npc).to === to) ? [{ index: i, who: who.map(w => w.npc), text }] : []));
-  return { key, title: ending.title, number: index + 1, cast, links, city: { to: city, text: world.story.city[city] }, souls: world.story.soulEndings?.[soulEnding(state)] || '' };
+  return { key, title: ending.title, number: index + 1, cast, links, city: { id: world.story.cityId || '', to: city, text: world.story.city[city] }, souls: world.story.soulEndings?.[soulEnding(state)] || '' };
 }
 
 /** A text about two characters follows the later of their own texts. */
@@ -244,8 +247,19 @@ export function learnSkillsBefore(state, world, sceneIndex) {
   for (const scene of allScenes(world.story).slice(0, sceneIndex)) learnFromScene(state, { scene, path: 'human', choice: null, success: true });
 }
 
-/** Applies a verdict to the (already cloned) state. Returns badges, the next scene's text and any ending. */
-export function applyStoryTurn(state, world, verdict) {
+/**
+ * In an adventure the AI words the coming scene and its choices. This says which: the next scene when the story moves on,
+ * only the choices when the player stays. Null in other stories, at the end, and after looking around or talking.
+ */
+export function sceneToWrite(world, state, verdict) {
+  if (!world.story.plan || verdict.kind !== 'scene') return null;
+  const story = { ...state.story, scene: state.story.scene + (verdict.advances ? 1 : 0) };
+  const scene = getScene(world, story);
+  return { scene, isNew: verdict.advances, choices: scene.choices };
+}
+
+/** Applies a verdict to the (already cloned) state. Returns badges, the next scene's text and any ending. `told` is the AI's wording from sceneToWrite. */
+export function applyStoryTurn(state, world, verdict, told = null) {
   const story = state.story;
   const deltas = [];
   const change = (key, label, amount) => {
@@ -281,7 +295,7 @@ export function applyStoryTurn(state, world, verdict) {
   // Only a choice that worked decides someone's fate, and a later one replaces an earlier one
   const fate = verdict.success ? verdict.choice?.fate : null;
   if (fate) {
-    story.fates = { ...story.fates, [fate.npc]: { to: fate.to, scene: verdict.scene.title, choice: verdict.choice.text } };
+    story.fates = { ...story.fates, [fate.npc]: { to: fate.to, scene: verdict.scene.title, choice: story.told?.choices?.[verdict.path] || verdict.choice.text } };
     deltas.push({ label: `${world.npcs.find(n => n.id === fate.npc).name}의 앞날이 달라졌다`, kind: 'div' });
   }
 
@@ -300,12 +314,14 @@ export function applyStoryTurn(state, world, verdict) {
       story.scene += 1;
       story.tries = 0;
       const scene = getScene(world, story);
+      story.told = told;
       enterScene(state, scene, world);
       const met = meetSoul(state, scene);
       if (met) deltas.push(met);
-      sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(scene);
+      sceneText = (learned?.isNew ? `✦ 새 기술 ‘${learned.skill.name}’\n${learned.skill.desc}\n\n` : '') + formatScene(told?.scene ? { ...scene, text: told.scene } : scene);
     } else {
       story.tries += 1;
+      if (told) story.told = { ...story.told, choices: { ...story.told?.choices, ...told.choices } };
     }
   }
   const daughter = state.npcs.find(n => n.id === world.story.bondNpcId);
@@ -345,6 +361,33 @@ export function canReachTrueEnding(world) {
 // The AI gets the start and the end of a very long scene
 const shorten = text => (text.length > 3000 ? `${text.slice(0, 1200)}\n(…)\n${text.slice(-1700)}` : text);
 
+const STYLE_SAMPLE = '상자를 묶었던 끈이 주머니에서 나온다. 매듭이 눈에 익다. 두 번 돌리고 끝을 안으로 넣은 매듭. 당신의 신발 끈이 지금도 그렇게 묶여 있다. 할머니에게 배운 것이다.';
+
+/** What is true in this game so far, and what the player has done. */
+function adventureLines(world, state) {
+  const known = world.story.facts.filter(f => f.from <= state.story.scene).map(f => f.text);
+  const past = (state.story.history || []).map((h, i) => `${i + 1}. ${h.scene}: ${h.did} → ${h.ok ? '해냈다' : '실패했다'}. ${h.result}`);
+  return [
+    `이번 모험의 설정(어기지 마라):\n${known.map(text => `- ${text}`).join('\n')}`,
+    past.length ? `지금까지 겪은 일(이어서 써라. 여기에 어긋나는 말을 쓰지 마라):\n${past.join('\n')}` : '',
+    '주인공이 아직 모르는 비밀이 더 있다. 짐작해서 쓰거나 암시하지 마라.',
+    `머릿속 음성(${world.story.voiceName})은 몸이 없다. 주인공에게만 들리고, 그 말은 『 』 안에 쓴다. 말투: ${world.npcs[1].voice}. 실제로 눈앞에 있는 이의 말은 “ ” 안에 쓰고, 누가 한 말인지 바꾸지 마라.`,
+    `문체: 짧고 담백한 문장으로 쓴다. 모든 문장은 ‘~다’로 끝낸다(대사 제외). 꾸미는 말과 비유를 아끼고, 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘아스라이’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 마라. 본보기:\n${STYLE_SAMPLE}`
+  ].filter(Boolean);
+}
+
+/** The skeleton of what comes next, for the AI to tell in its own words. */
+function comingSceneLines(world, { scene, isNew, choices }) {
+  const people = world.npcs.filter(npc => scene.npcs.includes(npc.id) || scene.text.includes(npc.name));
+  const place = world.locations.find(l => l.id === scene.loc);
+  return [
+    isNew
+      ? `\n[다음 장면 — "nextScene"에 쓸 것]\n장소: ${place.name}. 나오는 인물: ${people.map(p => `${p.name}(${p.role}, 말투: ${p.voice})`).join(' / ') || '주인공 혼자'}\n뼈대:\n${scene.text}\n뼈대의 장소, 인물, 사건, 대사를 하는 사람, 드러나는 사실은 모두 지키고 다른 사실을 보태지 않는다. 문장은 베끼지 말고, 지금까지 겪은 일과 주인공의 능력이 묻어나게 새로 쓴다. 앞 장면에서 이곳까지 어떻게 왔는지 한두 문장으로 잇고, 선택하기 직전에 멈춘다. 공백 포함 500~900자, 문단 사이 줄바꿈. 선택지를 본문에 늘어놓지 마라.`
+      : '\n[다음 선택지] 장면은 그대로다. 방금 실패한 뒤에 다시 해 볼 만한 말로 선택지를 고쳐 쓴다.',
+    `"nextChoices"에는 아래 길마다 선택지 한 문장을 쓴다. 하려는 일은 그대로 두되 아래 문장을 그대로 베끼면 안 된다. 당신이 쓴 장면의 물건, 손짓, 상대의 말을 넣어 이 판에만 있는 문장으로 바꾼다. (예: ‘석상에게 고개를 숙인다.’ → ‘떨어진 돌가루를 손으로 쓸어 치우고, 여덟 손 앞에 고개를 숙인다.’) 한 문장 20~60자, ‘~한다.’로 끝낸다. 결과를 미리 말하지 마라.\n${choices.map(c => `- ${c.path}: ${c.text}`).join('\n')}`
+  ];
+}
+
 /** Tells the AI which scene to write and where to stop. */
 export function buildStoryDirective(world, state, actionText, choiceMeta, roll) {
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
@@ -353,7 +396,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
     '\n[📖 이야기 진행 규칙 — 반드시 지킬 것]',
     `플레이어의 이름은 ${state.playerName}이다. ${world.story.about || '딸을 찾는 아버지다.'} 서술에서는 이름 대신 '당신'이라고 부른다. 이름은 다른 인물의 대사에서만 쓴다.`,
     `주인공이 지금 바라는 것: ${status.goal}`,
-    `장면 상황: ${shorten(verdict.scene.text)}`,
+    `장면 상황: ${shorten(state.story.told?.scene || verdict.scene.text)}`,
     `세상: ${status.stability >= 50 ? '흔들리지만 버티고 있다' : status.stability >= 25 ? '곳곳이 무너지고 있다' : '거의 무너졌다'}. 딸을 향한 마음과 기억: ${status.bond >= 60 ? '또렷하고 단단하다' : status.bond >= 30 ? '흔들리고 있다' : '많이 흐려졌다'}.`
   ];
   if (learnsSkills(state)) {
@@ -361,6 +404,7 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
       ? `주인공이 익힌 기술: ${state.skills.map(s => `${s.name}(${s.desc})`).join(' / ')}. 여기에 없는 기술은 쓰지 못한다.`
       : '주인공은 아직 아무 기술도 모르는 평범한 아버지다. 무공, 마법, 특수 능력을 쓰게 하지 마라.');
   }
+  if (world.story.plan) lines.push(...adventureLines(world, state));
   const souls = soulDirective(state, choiceMeta?.skillId);
   if (souls) lines.push(souls);
   if (verdict.kind === 'final') {
@@ -369,17 +413,23 @@ export function buildStoryDirective(world, state, actionText, choiceMeta, roll) 
   } else {
     lines.push(`이번 턴의 결과(뼈대, 뜻을 바꾸지 말고 풍부하게 펼칠 것): ${describeStoryTurn(verdict, actionText)}`);
     lines.push(verdict.kind === 'scene' && verdict.advances
-      ? '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
+      ? world.story.plan ? '"narrative"는 이 장면을 마무리하는 데서 멈춰라. 다음 장면은 "nextScene"에만 쓴다. 다음 장면의 장소, 인물, 사건을 "narrative"에 미리 쓰면 같은 일이 두 번 일어난다.'
+        : '이 장면을 마무리하는 데서 멈춰라. 다음 장면은 시스템이 이어서 보여 주므로 미리 쓰지 마라.'
       : '장면은 아직 끝나지 않았다. 새로운 장소로 옮기거나 사건을 해결하지 마라.');
     // People also come up in the authored text of a scene, not only in its cast
     const told = [verdict.scene.text, describeStoryTurn(verdict, actionText)].join(' ');
     const here = world.npcs.filter(npc => verdict.scene.npcs.includes(npc.id) || told.includes(npc.name));
     lines.push(`이 자리에 있는 인물: ${['주인공', ...here.map(npc => npc.name)].join(', ')}. 앞에서 함께 있던 다른 인물은 이 자리에 없다. 등장시키지 말고 말도 시키지 마라.`);
     const waiting = notYetMet(world, state.story).filter(npc => npc.id !== world.story.bondNpcId);
-    if (waiting.length) lines.push(`아직 등장하지 않은 인물: ${waiting.map(npc => npc.name).join(', ')}. 이름도, 모습도, 목소리도 쓰지 마라.`);
+    if (world.story.plan) lines.push('위에 적히지 않은 새 인물에게 이름을 붙이지 마라.'); // Naming the others would give the story away
+    else if (waiting.length) lines.push(`아직 등장하지 않은 인물: ${waiting.map(npc => npc.name).join(', ')}. 이름도, 모습도, 목소리도 쓰지 마라.`);
     lines.push('인물의 숨은 사연이나 비밀을 새로 밝히지 마라. 위에 적힌 장면과 결과에 나온 것만 쓴다.');
     if (state.story.marks?.length) lines.push(`주인공이 이미 겪거나 알아낸 것: ${state.story.marks.map(m => m.label).join(' / ')}`);
-    if (!hasMetBond(world, state.story)) lines.push('딸을 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
+    if (!hasMetBond(world, state.story)) lines.push(world.story.plan
+      ? '수정이는 아직 어디에도 나오지 않는다. 멀리서 보이거나, 눈이 마주치거나, 목소리가 들리게 하지 마라. 뼈대에 적힌 흔적만 쓴다.'
+      : '딸을 아직 만나게 하지 마라. 목소리와 흔적만 허용한다.');
+    const coming = sceneToWrite(world, state, verdict);
+    if (coming) lines.push(...comingSceneLines(world, coming));
     lines.push('"isEnding"은 false로 둔다. "choices"는 시스템이 정하므로 빈 배열로 둔다.');
   }
   return lines.join('\n');

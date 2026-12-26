@@ -27,7 +27,7 @@ export function countAbilities() {
 }
 
 /** The nth number from 0 to 1 of a seed. */
-function seeded(seed, n) {
+export function seeded(seed, n) {
   let t = (seed + Math.imul(n + 1, 0x9E3779B9)) | 0;
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -95,6 +95,8 @@ export function drawSoul(state) {
   let offer = makeAbility(die, number);
   // Never the same basic ability twice in one story
   for (let i = 0; i < 8 && souls.kept.some(k => k.baseId === offer.baseId); i++) offer = makeAbility(die, number);
+  // In an adventure the first ability belongs to the voice out of the scripture
+  if (souls.met === 1 && next.story.adventure) offer = { ...offer, owner: next.story.adventure.voice, isFirst: true };
   souls.offer = offer;
   return next;
 }
@@ -112,7 +114,7 @@ export function soulAnswers(offer) {
 }
 
 const TOLD = {
-  bind: o => `손바닥의 태극이 검게 타오른다. 사슬 같은 글자가 혼을 감는다. ${o.owner}, 그 혼이 당신의 등 뒤에 무릎을 꿇는다.\n\n✦ ${o.rankName} ${o.kindName} ‘${o.name}’\n${o.desc}`,
+  bind: o => (o.isFirst ? `경전의 글자가 손바닥을 태우며 파고든다. 배운 적 없는 힘이 뼈를 타고 오른다. 머릿속 음성의 주인은 ${o.owner}, 그 혼이었다.` : `손바닥의 태극이 검게 타오른다. 사슬 같은 글자가 혼을 감는다. ${o.owner}, 그 혼이 당신의 등 뒤에 무릎을 꿇는다.`) + `\n\n✦ ${o.rankName} ${o.kindName} ‘${o.name}’\n${o.desc}`,
   absorb: o => `당신은 숨을 들이켠다. ${o.owner}, 그 혼이 연기처럼 손바닥으로 빨려 든다. 가슴의 내단이 무거워진다. 마지막 순간 혼이 무언가 말하려 했지만 듣지 못했다.`,
   release: o => `당신은 손을 거둔다. ${o.owner}, 그 혼이 한참 당신을 바라본다. 이윽고 고개를 숙이고 어둠 위로 떠오른다. 어디선가 막혔던 숨이 트이는 소리가 난다.`
 };
@@ -199,7 +201,7 @@ export function soulDirective(state, skillId) {
   if (!soulsOf(state)) return '';
   const skill = boundSkill(state, skillId);
   return [
-    '주인공의 능력은 모두 칠혼기록경으로 묶은 영혼에게서 빌린 것이다. 귀력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.',
+    `주인공의 능력은 모두 ${state.story.adventure ? '경전' : '칠혼기록경'}으로 묶은 영혼에게서 빌린 것이다. 귀력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.`,
     skill ? `이번 행동은 묶어 둔 영혼(${skill.owner})을 불러 ‘${skill.name}’을 쓰는 것이다. ${skill.desc} 쓰고 나면 대가로 ${skill.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '새 영혼을 만나거나 묶는 장면은 시스템이 따로 보여 준다. 미리 쓰지 마라.'
   ].join('\n');
 }

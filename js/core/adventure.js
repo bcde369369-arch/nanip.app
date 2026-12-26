@@ -1,0 +1,217 @@
+// Adventure: puts together a different story for every game after the prologue.
+// The die gives the first ability; the seed in the save decides everything else, so reloading never changes it.
+import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
+import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
+import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
+import { VOICES } from './adventureVoices.js?v=1.0.0';
+import { createSouls, drawSoul, seeded } from './soulEngine.js?v=1.1.0';
+
+const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
+const MIDDLE = ['friend1', 'trace', 'foe', 'price', 'friend2']; // These may come in any order
+const FIRST_MIDDLE = 3; // After the voice, the way out and the world outside
+const REUNION = FIRST_MIDDLE + MIDDLE.length;
+const GOOD_ENDS = ['gatekeeper', 'abyssFather', 'wayHome', 'twoOfUs'];
+
+/** The last lines of the prologue. The game's record starts with them. */
+export const LAST_LINES = '그리고 그 고통 속에서, 목소리가 들려왔다.\n말이 아니었다. 소리도 아니었다. 머릿속 가장 깊은 곳에서 직접 울리는, 늙고 메마른 음성이었다.';
+
+const ABOUT = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤대성이다. 이혼하고 대구에서 혼자 사는 마흔다섯 살 회사원이다. 체험학습을 간 딸이 의성 운봉사 산불에서 사라졌다. 딸을 찾아 산에 들어간 그는 땅 밑으로 떨어졌고, 시체 더미 위에서 연 상자 속 경전이 몸에 새겨졌다. 그때부터 머릿속에서 늙고 메마른 음성이 들린다. 귀력은 경전의 힘을 부르는 기운이다. 주인공과 수정은 가족이다. 가족애만 그린다.';
+
+const byId = (list, id) => list.find(x => x.id === id);
+
+const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
+const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 이다: ['이다', '다'] };
+const withParticle = (word, particle) => word + PARTICLES[particle][hasFinal(word) ? 0 : 1];
+
+const fits = (outside, { kind, daughter, foe }) => !(outside.not.voices || []).includes(kind)
+  && !(daughter && outside.not.daughters.includes(daughter.id)) && !(foe && outside.not.adversaries.includes(foe.id));
+
+/** Chooses the pieces of one adventure. `offer` is the first ability the die gave. */
+export function planAdventure(seed, offer) {
+  let n = 7000; // Far away from the numbers the abilities use
+  const pick = list => list[Math.floor(seeded(seed, n++) * list.length)];
+  const kind = offer.kind;
+  const outside = pick(OUTSIDES.filter(o => fits(o, { kind })));
+  const daughter = pick(DAUGHTERS.filter(d => fits(outside, { kind, daughter: d })));
+  const foe = pick(ADVERSARIES.filter(a => fits(outside, { kind, foe: a }) && !(a.not?.daughters || []).includes(daughter.id)));
+  const friends = COMPANIONS.filter(c => !outside.not.companions.includes(c.id));
+  const friend1 = pick(friends);
+  const friend2 = pick(friends.filter(f => f !== friend1));
+  const left = [...MIDDLE];
+  const order = MIDDLE.map(() => { const part = pick(left); left.splice(left.indexOf(part), 1); return part; });
+  return {
+    v: 1, seed, kind, ability: offer.name, voice: VOICES[kind].name || offer.name.split(' ').slice(1).join(' '),
+    obstacle: pick(OBSTACLES).id, outside: outside.id, daughter: daughter.id, friends: [friend1.id, friend2.id], foe: foe.id, secret: pick(SECRETS).id, order
+  };
+}
+
+/** How many different storylines there are, leaving abilities and choices aside. */
+export function countStorylines() {
+  const orders = MIDDLE.reduce((product, _, i) => product * (i + 1), 1);
+  let sum = 0;
+  for (const kind of Object.keys(VOICES)) for (const outside of OUTSIDES.filter(o => fits(o, { kind }))) {
+    const friends = COMPANIONS.length - outside.not.companions.length;
+    for (const daughter of DAUGHTERS.filter(d => fits(outside, { kind, daughter: d }))) {
+      sum += friends * (friends - 1) * ADVERSARIES.filter(a => fits(outside, { kind, foe: a }) && !(a.not?.daughters || []).includes(daughter.id)).length;
+    }
+  }
+  return sum * OBSTACLES.length * SECRETS.length * orders;
+}
+
+/** A number of its own for every plan, used to number the endings. */
+function storylineNumber(plan) {
+  const at = (list, id) => list.findIndex(x => (x.id || x) === id);
+  const digits = [
+    [Object.keys(VOICES).indexOf(plan.kind), 6], [at(OBSTACLES, plan.obstacle), OBSTACLES.length], [at(OUTSIDES, plan.outside), OUTSIDES.length],
+    [at(DAUGHTERS, plan.daughter), DAUGHTERS.length], [at(COMPANIONS, plan.friends[0]), COMPANIONS.length], [at(COMPANIONS, plan.friends[1]), COMPANIONS.length],
+    [at(ADVERSARIES, plan.foe), ADVERSARIES.length], [at(SECRETS, plan.secret), SECRETS.length]
+  ];
+  return digits.reduce((sum, [digit, base]) => sum * base + digit, 0);
+}
+
+/** The base world telling the adventure of this plan. */
+export function composeAdventure(base, plan) {
+  const voice = VOICES[plan.kind];
+  const obstacle = byId(OBSTACLES, plan.obstacle);
+  const outside = byId(OUTSIDES, plan.outside);
+  const daughter = byId(DAUGHTERS, plan.daughter);
+  const friends = plan.friends.map(id => byId(COMPANIONS, id));
+  const foe = byId(ADVERSARIES, plan.foe);
+  const secret = byId(SECRETS, plan.secret);
+
+  const words = { 음성: plan.voice, 능력: plan.ability };
+  const fill = text => text.replace(/\{(음성|능력)(?:\|(이다|이|은|을|과))?\}/g, (_, key, particle) => (particle ? withParticle(words[key], particle) : words[key]));
+
+  const ids = { voice: `v-${plan.kind}`, foe: `a-${foe.id}`, friends: friends.map(f => `c-${f.id}`) };
+  const makeScene = (piece, { loc, npcs, friend }) => {
+    const idOf = role => ({ 음성: ids.voice, 적: ids.foe, 동료: friend })[role];
+    return {
+      loc, npcs, title: piece.title, text: fill(piece.text),
+      choices: piece.choices.map(([path, stat, dc, text, win, lose, options = {}]) => {
+        const [role, to] = options.f?.split(':') || [];
+        return {
+          path, stat, dc, text: fill(text), win: fill(win), lose: fill(lose), isFight: Boolean(options.fight || options.duel),
+          fate: role ? { npc: idOf(role), to } : null, skill: null, foe: options.foe ? idOf(options.foe) : null,
+          mark: options.mark ? { npc: idOf(options.mark[0]), by: options.mark[1], label: options.mark[2] } : null, duel: options.duel || null
+        };
+      })
+    };
+  };
+
+  const middle = {
+    friend1: () => makeScene(friends[0], { loc: 'road', npcs: [ids.friends[0]], friend: ids.friends[0] }),
+    friend2: () => makeScene(friends[1], { loc: 'road', npcs: [ids.friends[1]], friend: ids.friends[1] }),
+    trace: () => makeScene(daughter.trace, { loc: 'road', npcs: [] }),
+    foe: () => makeScene(foe.first, { loc: 'road', npcs: [ids.foe] }),
+    price: () => makeScene(voice.price, { loc: 'refuge', npcs: [ids.voice] })
+  };
+  const secretScene = makeScene(secret, { loc: 'temple', npcs: ['sujeong', ids.voice] });
+  for (const choice of secretScene.choices) if (choice.path === 'human') choice.mark = { npc: ids.foe, by: 2, label: secret.mark };
+  const scenes = [
+    makeScene(voice.first, { loc: 'tomb', npcs: [ids.voice] }),
+    makeScene(obstacle, { loc: 'tomb', npcs: [ids.voice] }),
+    makeScene(outside, { loc: 'road', npcs: [ids.voice] }),
+    ...plan.order.map(part => middle[part]()),
+    makeScene(daughter.reunion, { loc: 'nest', npcs: ['sujeong'] }),
+    secretScene,
+    makeScene(foe.last, { loc: 'temple', npcs: ['sujeong', ids.foe] })
+  ];
+  for (const i of SOUL_SCENES) scenes[i].soul = true;
+  const act = (title, goal, from, to) => ({ title, goal, scenes: scenes.slice(from, to) });
+  const foeFrom = FIRST_MIDDLE + plan.order.indexOf('foe');
+  const both = `${withParticle(friends[0].npc.name, '과')} ${withParticle(friends[1].npc.name, '이')}`;
+
+  const locations = [
+    { id: 'tomb', name: '운봉사 지하', danger: 3, priceMultiplier: 1, safeRest: false, neighbors: ['temple'], desc: '천 년 된 절 아래 숨겨진 돌방과 통로. 시체와 뼈가 산을 이루고, 석상들이 벽을 등지고 서 있다.' },
+    { id: 'temple', name: outside.place[0], danger: 3, priceMultiplier: 1.2, safeRest: false, neighbors: ['tomb', 'road'], desc: outside.place[1] },
+    { id: 'road', name: '산 아래 길', danger: 2, priceMultiplier: 1, safeRest: false, neighbors: ['temple', 'refuge', 'nest', 'lair'], desc: outside.fact },
+    { id: 'refuge', name: outside.refuge[0], danger: 1, priceMultiplier: 1, safeRest: true, shop: true, neighbors: ['road'], desc: outside.refuge[1] },
+    // Not on the map until the story has been there
+    { id: 'nest', from: REUNION, name: daughter.place[0], danger: 3, priceMultiplier: 1, safeRest: false, neighbors: ['road'], desc: daughter.place[1] },
+    { id: 'lair', from: foeFrom + 1, name: foe.lair[0], danger: 4, priceMultiplier: 1.3, safeRest: false, neighbors: ['road'], desc: foe.lair[1] }
+  ];
+  const person = (id, npc, locationId, trust, secretText = '') => ({ id, faction: '경전', ...npc, locationId, trust, secret: secretText, knownFacts: [] });
+  const npcs = [
+    { ...base.npcs.find(n => n.id === 'sujeong'), locationId: 'nest', secret: '', knownFacts: [] },
+    person(ids.voice, { ...voice.npc, name: plan.voice }, 'tomb', 25),
+    person(ids.friends[0], friends[0].npc, 'road', 35),
+    person(ids.friends[1], friends[1].npc, 'road', 35),
+    person(ids.foe, foe.npc, 'lair', 5)
+  ];
+
+  return {
+    ...base,
+    scenario: undefined,
+    locations,
+    npcs,
+    factions: [...new Set(npcs.map(n => n.faction))],
+    quests: [
+      { id: 'q-tomb', title: '눈 감은 석상들', desc: '운봉사 지하에서 판정 2회 성공', targetLoc: 'tomb', goal: 2, progress: 0, completed: false, reward: { xp: 80, gold: 90, item: '' } },
+      { id: 'q-road', title: '낯선 길', desc: '산 아래 길에서 판정 3회 성공', targetLoc: 'road', goal: 3, progress: 0, completed: false, reward: { xp: 80, gold: 80, item: '전술 보급팩' } },
+      { id: 'q-temple', title: '다시 산으로', desc: '운봉사에서 판정 2회 성공', targetLoc: 'temple', goal: 2, progress: 0, completed: false, reward: { xp: 90, gold: 100, item: '금창약' } }
+    ],
+    openingText: LAST_LINES,
+    opening: () => LAST_LINES,
+    story: {
+      ...base.story,
+      about: ABOUT,
+      plan,
+      number: storylineNumber(plan),
+      voiceName: plan.voice,
+      // Each truth is given to the AI only from the scene that brings it up
+      facts: [
+        { from: 0, text: fill(voice.fact) }, { from: 2, text: outside.fact }, { from: foeFrom, text: foe.fact },
+        { from: REUNION, text: daughter.fact }, { from: REUNION + 1, text: fill(secret.fact) }
+      ],
+      acts: [
+        act('땅 밑의 음성', '산 채로 이곳을 나간다', 0, 2),
+        act('달라진 세상', '무엇이 달라졌는지 알아낸다', 2, 4),
+        act('흔적을 따라', '수정이의 흔적을 쫓는다', 4, 6),
+        act('딸이 있는 곳', '수정이에게 닿는다', 6, 9),
+        act('마지막 밤', '감추어진 일을 마주한다', 9, 11)
+      ],
+      finale: {
+        title: '마지막 선택', goal: '이 힘으로 무엇을 할지 정한다', loc: 'temple', npcs: ['sujeong', ids.voice, ...ids.friends],
+        text: fill(`${secret.finale}\n\n${both} 조금 떨어진 곳에서 당신을 기다린다.`),
+        choices: [['angel', 'ARC', 14], ['demon', 'PWR', 14], ['human', 'INF', 14], ['watcher', 'SNS', 13]].map(([path, stat, dc], i) => ({ path, stat, dc, text: fill(secret.last[i]) }))
+      },
+      endings: Object.fromEntries(Object.entries(ENDS).map(([key, { title, text }]) => [key, {
+        title, text: fill(text.replace('{마무리}', () => secret.settled[GOOD_ENDS.includes(key) ? 0 : 1]).replace('{집}', () => HOMES[daughter.id]))
+      }])),
+      extraEndings: [],
+      fates: Object.fromEntries([[ids.voice, voice.fates], [ids.friends[0], friends[0].fates], [ids.friends[1], friends[1].fates], [ids.foe, foe.fates]]
+        .map(([id, fates]) => [id, Object.fromEntries(Object.entries(fates).map(([to, text]) => [to, fill(text)]))])),
+      city: outside.city,
+      cityId: outside.id,
+      links: []
+    }
+  };
+}
+
+const composed = new Map();
+
+/** The world a saved adventure is played in, or null when the save belongs to another kind of story. */
+export function adventureWorld(base, state) {
+  const plan = state.story?.adventure;
+  if (!plan) return null;
+  const key = `${base.id}|${JSON.stringify(plan)}`;
+  if (!composed.has(key)) composed.set(key, composeAdventure(base, plan));
+  return composed.get(key);
+}
+
+/** A new adventure: which one it is follows from the ability the die will give. */
+export function newAdventure(base, rng = Math.random) {
+  const { seed } = createSouls(rng);
+  const near = { story: { souls: { ...createSouls(() => 0), seed, met: 1, waiting: true } } };
+  return composeAdventure(base, planAdventure(seed, drawSoul(near).story.souls.offer));
+}
+
+/** Everybody and every kind of world an adventure can bring, for the collection of endings. */
+export function adventureBook() {
+  const cast = [
+    ...Object.entries(VOICES).map(([kind, v]) => ({ id: `v-${kind}`, name: v.name || '경전에 묶인 요괴', fates: v.fates })),
+    ...COMPANIONS.map(c => ({ id: `c-${c.id}`, name: c.npc.name, fates: c.fates })),
+    ...ADVERSARIES.map(a => ({ id: `a-${a.id}`, name: a.npc.name, fates: a.fates }))
+  ];
+  return { endings: ENDS, cast, cities: OUTSIDES.map(({ id, name, city }) => ({ id, name, city })) };
+}

@@ -1,7 +1,7 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene } from './core/storyArc.js?v=1.10.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.10.0';
 import { contestDirective } from './core/contest.js?v=1.4.0';
 import { duelDirective } from './core/duel.js?v=1.2.0';
 import { priceDirective } from './core/closeCall.js?v=1.2.0';
@@ -242,6 +242,7 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
         ? `\n문체 레퍼런스 문장: "${ep.sampleLines.join('" / "')}"`
         : '')
     : '';
+  const coming = authored ? sceneToWrite(world, state, judgeStoryTurn(world, state, userAction, choiceMeta, roll)) : null;
   const lenSpec = (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}${styleText}${!authored && ep.worldRules ? `\n세계관 규칙(어기지 마세요): ${ep.worldRules}` : ''}
@@ -274,11 +275,11 @@ ${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
   "npcTrustDelta": [{"id": "${localNpcs[0]?.id || state.npcs[0]?.id || ''}", "delta": -10에서 15 사이 정수}],
   "newItem": "새로 얻은 아이템명 또는 빈 문자열",
   "omen": "다음 원작 타임라인 예고 한 줄",
-  "choices": [
+  ${authored && world.story.plan ? `${coming?.isNew ? '"nextScene": "다음 장면 본문",\n  ' : ''}${coming ? `"nextChoices": {${coming.choices.map(c => `"${c.path}": "새로 쓴 선택지 문장"`).join(', ')}},\n  ` : ''}"choices": [],` : `"choices": [
     {"text": "선택지 1", "hint": "무력(PWR) DC 14", "stat": "PWR", "dc": 14},
     {"text": "선택지 2", "hint": "이능(ARC) DC 14", "stat": "ARC", "dc": 14},
     {"text": "선택지 3", "hint": "영향력(INF) DC 13", "stat": "INF", "dc": 13}
-  ],
+  ],`}
   "isEnding": false,
   "endingTitle": ""
 }`;
