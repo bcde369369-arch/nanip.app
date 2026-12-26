@@ -212,8 +212,9 @@ import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from '
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.23.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.2.0';
+import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
 import { trialScene } from './core/styleTrial.js?v=1.0.0';
-import { createCastEditor } from './castEditor.js?v=1.7.0';
+import { createCastEditor } from './castEditor.js?v=1.8.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.31.0';
 import {
   chapterBrief,
@@ -1116,7 +1117,7 @@ function renderExtractedPersonaCard() {
     ? `<span class="dna-badge-ai">✨ AI 정밀 분석 완료${p.aiModelUsed ? ` · ${escapeHtml(p.aiModelUsed)}` : ''}</span>`
     : `<span class="dna-badge-local">⚠️ 로컬 분석 (AI 미연결)</span>`;
 
-  const sourceNote = p.source === 'safe'
+  const sourceNote = p.isMadeStyle ? '<div class="dna-section field-help">도시괴전기 편집에서 만든 내 문체입니다.</div>' : p.source === 'safe'
     ? '<div class="dna-section field-help">참고용 소설이라 문체의 특징만 남겼습니다. 인물, 세력, 능력은 작품 도감에 있습니다.</div>'
     : p.source ? '' : '<div class="dna-section field-help">예전에 뽑은 페르소나라 누가 쓴 소설인지 모릅니다. 그래서 원작 문단을 AI에 보내지 않습니다. <button id="personaIsMineBtn" type="button" class="rewrite-btn">내가 쓴 소설입니다</button></div>';
 
@@ -2600,8 +2601,11 @@ async function mountCastEditor() {
     getUser: getCloudUser,
     signIn: signInWithGoogleCloud,
     ask: prompts => requestAIJson(prompts, aiSettings),
-    getStyles: () => [...loadSavedPersonas().filter(hasCraft).map(p => ({ id: p.memoryId, title: p.sourceTitle || p.label, craft: p.craft })), ...libraryWorks.filter(w => hasCraft(w) && !loadSavedPersonas().some(p => hasCraft(p) && workOfPersona(p)?.id === w.id)).map(w => ({ id: `work:${w.id}`, title: w.title, craft: w.craft }))],
-    tryStyle: tellTwice,
+    getStyles: () => [...loadSavedPersonas().filter(hasCraft).map(p => ({ id: p.memoryId, title: p.sourceTitle || p.label, craft: p.craft, isMade: Boolean(p.isMadeStyle) })), ...libraryWorks.filter(w => hasCraft(w) && !loadSavedPersonas().some(p => hasCraft(p) && workOfPersona(p)?.id === w.id)).map(w => ({ id: `work:${w.id}`, title: w.title, craft: w.craft }))],
+    tryStyles: tellInStyles,
+    blendStyles,
+    adjustStyle,
+    saveStyle: saveMadeStyle,
     guard: cast => mayPublish(cast),
     publish: edit => publishScenario(castDocId(WORLDS[0].id), edit),
     toast: showToast,
@@ -2612,19 +2616,47 @@ async function mountCastEditor() {
   castEditor.show();
 }
 
-/** A game of its own to look at what was made, above the ground from the start. */
 let trialStyle = null;
 
-/** One scene told twice, in the style of now and in the new one. */
-async function tellTwice(style, kind, now) {
-  if (!['byok', 'server'].includes(aiSettings.mode)) throw new Error('실시간 AI를 켠 뒤에 눌러 주세요.');
+const needLiveAI = () => { if (!['byok', 'server'].includes(aiSettings.mode)) throw new Error('실시간 AI를 켠 뒤에 눌러 주세요.'); };
+
+/** One scene told in each of the styles, the last being the new one, and what a reader who knows no names likes best. */
+async function tellInStyles(styles, kind) {
+  needLiveAI();
   const { world, state, text, meta, roll } = trialScene(WORLDS[0], kind);
-  const tell = async wanted => (await requestAITurn(world, state, text, aiSettings, roll, { narrativeLength: 'novel', choiceMeta: meta, style: wanted }))?.narrative;
-  const [before, after] = await Promise.all([tell(now), tell(style)]);
-  if (!before || !after) throw new Error('AI가 글을 다 쓰지 못했습니다. 한 번 더 눌러 주세요.');
-  return { before, after };
+  const tell = style => requestAITurn(world, state, text, aiSettings, roll, { narrativeLength: 'novel', choiceMeta: meta, style }).then(r => r?.narrative || '', () => '');
+  const texts = await Promise.all(styles.map(tell));
+  if (!texts.at(-1) || texts.filter(Boolean).length < 2) throw new Error('AI가 글을 다 쓰지 못했습니다. 한 번 더 눌러 주세요.');
+  if (texts.some(t => !t)) return { texts };
+  const order = shuffled(texts.length);
+  const judged = await requestAIJson(buildJudgePrompt(order.map(i => texts[i])), aiSettings).catch(() => null);
+  return { texts, ...readJudge(judged, order) };
 }
 
+const askEach = prompts => Promise.all(prompts.map(async p => {
+  for (let i = 0; i < 2; i++) { try { const answer = await requestAIJson(p, aiSettings); if (answer?.scenes) return answer; } catch (err) { if (i) console.warn('style', err); } }
+  return null;
+}));
+async function blendStyles(crafts) {
+  needLiveAI();
+  return readBlend(await askEach(blendCalls(crafts).map(kinds => buildBlendPrompt(crafts, kinds))), crafts);
+}
+async function adjustStyle(craft, wish) {
+  needLiveAI();
+  const answers = await askEach(blendCalls([craft]).map(kinds => buildAdjustPrompt(craft, kinds, wish)));
+  if (!answers.some(Boolean)) throw new Error('AI가 답하지 못했습니다. 한 번 더 눌러 주세요.');
+  return readAdjusted(answers, craft);
+}
+
+/** A style made in the editor is kept among the personas, so that novels can be written in it too. */
+function saveMadeStyle(name, craft) {
+  if (loadSavedPersonas().some(p => p.sourceTitle === name) || libraryWorks.some(w => w.title === name)) return false;
+  const kept = savePersonaToMemory({ label: `${name} 문체`, pov: '3인칭', mood: '', source: 'safe', isFused: true, isMadeStyle: true, isAiExtracted: true, styleGuide: numbersInWords(craft.numbers || Object.values(craft.scenes)[0].numbers).slice(0, 2).join('. ') || '아래 쓰는 법을 따른다', factions: [], npcs: [], sampleLines: [], craft }, name);
+  renderSavedPersonaVaultSelect();
+  return Boolean(kept);
+}
+
+/** A game of its own to look at what was made, above the ground from the start. */
 function startCastTrial(cast, cityId) {
   trialStyle = cast.style;
   const base = WORLDS[0];

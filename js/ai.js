@@ -332,6 +332,8 @@ const gameStyleCheck = (least, sentence) => `
 - 시제: 본보기 글이 과거형이어도 서술은 모두 현재형 ‘~다’로 쓴다. ‘했다’가 아니라 ‘한다’.
 - 분량: 문장을 ${Math.ceil(least / Math.max(12, sentence))}개 넘게 써서 ${least}자를 꼭 넘긴다. 본보기 글보다 훨씬 길다. 움직임, 소리, 상대의 반응을 더 잘게 나누어 쓴다.
 - 문단: 한 덩어리로 쓰지 말고 문단 사이마다 \\n\\n을 넣는다.
+- 부르는 말: 문체가 1인칭이어도 서술에 ‘나’를 쓰지 않는다. 속말도 ‘당신’의 생각으로 전한다.
+- 본보기 글에 나온 비유와 표현은 다시 쓰지 않는다. 비유가 필요하면 이 장면의 물건으로 새로 만든다.
 - 대사: 그 자리에 있는 사람의 말은 풀어서 전하지 말고 큰따옴표 안에 그 사람의 말투로 직접 쓴다. 대사는 줄을 따로 쓴다.`;
 
 export async function requestAITurn(world, state, userAction, settings, roll = null, options = {}) {

@@ -2,12 +2,16 @@
 import { CITIES } from './core/earthAtlas.js?v=1.0.0';
 import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, fromVault, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.2.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.1.0';
+import { BLEND_MOST } from './core/styleBlend.js?v=1.0.0';
 import { TRIALS } from './core/styleTrial.js?v=1.0.0';
 import { partyOf, searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
 const PICKS_KEY = 'nanip_cast_style_picks_v1'; // which novel was picked for which scene; it stays on this device
+const STYLE_WAYS = [['one', '하나만 쓰기'], ['mix', '섞어서 새로 만들기'], ['parts', '직접 고르기']];
 const STYLE_PICKS = [['main', '기본 문체'], ['battle', '전투'], ['mood', '분위기'], ['talk', '대화'], ['feeling', '감정'], ['hook', '장면의 끝']];
+const BLEND_WON = 20;
+const ADJUST_WON = 17;
 const NAMES = { people: '인물', beasts: '괴수', factions: '세력', events: '사건' };
 const STANDING = { new: '아직 안 보냄', changed: '고침, 아직 안 보냄', same: '게임에 나가 있음' };
 const FORMS = {
@@ -24,11 +28,14 @@ const when = time => new Date(time).toLocaleString('ko-KR', { month: 'long', day
 /**
  * root: element to fill. getLive(): { version, publishedAt, cast }. listWorks(): the work book, for the vault.
  * ask(prompts): the AI's answer as JSON, for the draft of an event.
- * getStyles(): [{ id, title, craft }] read out of novels. tryStyle(style, kind): the same scene { before, after } in both styles.
+ * getStyles(): [{ id, title, craft, isMade }] read out of novels or made here.
+ * tryStyles([style or null], kind): the same scene in each of them, { texts, best, why, weak }.
+ * blendStyles([craft], the backbone first): { craft, why, missing }. adjustStyle(craft, wish): { craft, why, changed }.
+ * saveStyle(name, craft): keeps a style that was made; resolves to false when the name is taken.
  * guard(cast): whether nothing of other people's novels is in it. publish({ baseVersion, note, scenario }) sends it.
  * onSent(live) after sending. onTry(cast, cityId) starts a trial game. isOff(): the open world is replaced by a fixed scenario.
  */
-export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], tryStyle, guard, publish, toast, onSent, onTry, isOff }) {
+export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], tryStyles, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
   let live = { version: 0, publishedAt: 0, cast: emptyCast() };
   let cast = emptyCast();
   let base = 0; // the version the draft was made from
@@ -39,7 +46,12 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   let idea = ''; // the line an event is drafted from
   let drafting = false;
   let picks = {};
-  let trial = null; // { kind, busy, before, after, failure }
+  let trial = null; // { kind, busy, told: [{ title, text }], best, why, weak, failure }
+  let way = '';
+  let making = ''; // 'mix' or 'adjust' while the AI works on a style
+  let made = null; // { why, note } of the last one
+  let wish = '';
+  let styleName = '';
 
   try { picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {}; } catch { /* nothing picked */ }
 
@@ -111,32 +123,109 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
       <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-cancel>닫기</button></div></div>`;
   }
 
-  function styleHtml() {
-    const styles = getStyles();
+  /** The novels chosen for a mix that are still there, the backbone first. */
+  const mixOf = styles => (picks.mix || []).map(id => styles.find(s => s.id === id)).filter(Boolean);
+
+  function wayHtml(styles, exact) {
+    const kinds = s => kindsOf(s.craft).join(', ');
+    if (way === 'one') {
+      return `<div class="cast-list">${styles.map(s => `<article class="cast-card ${s === exact ? 'is-on' : ''}"><div><b>${s.isMade ? '★ ' : ''}${esc(s.title)}</b><p>${esc(kinds(s))}</p></div><div class="cast-buttons"><button type="button" class="pill-btn ${s === exact ? 'active' : ''}" data-style-one="${esc(s.id)}" aria-pressed="${s === exact}">${s === exact ? '고름' : '이 문체 쓰기'}</button></div></article>`).join('')}</div>`;
+    }
+    if (way === 'mix') {
+      const mix = mixOf(styles);
+      return `<p class="field-help">소설을 2~3개 고르세요. 평균을 내지 않고, 장면마다 가장 좋은 쓰는 법을 엮어 새 문체 하나를 만듭니다. 목소리는 뼈대로 고른 소설을 따릅니다.</p>
+        ${styles.length < 2 ? '<p class="omen-box">섞으려면 문체를 뽑은 소설이 2개 있어야 합니다. 서재에서 소설을 하나 더 읽혀 주세요.</p>' : `<div class="cast-list">${styles.map(s => { const at = mix.indexOf(s); return `<div class="cast-card ${at >= 0 ? 'is-on' : ''}"><label class="cast-check"><input type="checkbox" data-style-mix="${esc(s.id)}" ${at >= 0 ? 'checked' : ''} ${making ? 'disabled' : ''}><span><b>${s.isMade ? '★ ' : ''}${esc(s.title)}</b><small>${esc(kinds(s))}</small></span></label>${at < 0 ? '' : `<div class="cast-buttons"><button type="button" class="pill-btn ${at ? '' : 'active'}" data-style-spine="${esc(s.id)}" aria-pressed="${!at}" ${making ? 'disabled' : ''}>${at ? '뼈대로' : '뼈대'}</button></div>`}</div>`; }).join('')}</div>
+        <div class="cast-buttons"><button type="button" class="btn btn-primary" data-style-blend ${mix.length > 1 && !making ? '' : 'disabled'}>${making === 'mix' ? '새 문체를 만드는 중' : '새 문체 만들기'}</button></div>
+        <p class="field-help" role="status">${making === 'mix' ? '쓰는 법을 고르고 본보기 글을 새로 쓰고 있습니다. 30초쯤 걸립니다.' : `만드는 데 약 ${BLEND_WON}원입니다. 만든 뒤에도 말로 고칠 수 있습니다.`}</p>`}`;
+    }
     const option = (value, text, now) => `<option value="${esc(value)}" ${value === now ? 'selected' : ''}>${esc(text)}</option>`;
     // Picks made here explain the draft only while both say the same
-    const known = sameStyle(cast.style, composeCraft(picks, new Map(styles.map(s => [s.id, s.craft]))));
-    return `<div class="cast-form"><h4>이야기를 쓰는 문체</h4>
-      <p class="field-help">게임이 장면을 보고 알맞은 문체를 씁니다. 싸우면 전투, 낯선 곳에 가면 분위기, 이야기를 나누면 대화의 문체입니다. 쓰는 법과 새로 쓴 본보기 글만 보내고, 작품 제목과 원작의 글은 보내지 않습니다.</p>
-      ${styles.length ? '' : '<p class="omen-box">아직 뽑은 문체가 없습니다. 서재의 ‘1. 페르소나’나 작품 도감에서 소설의 문체를 먼저 뽑아 주세요. 다른 기기에서 뽑았다면 같은 Google 계정으로 로그인해 주세요.</p>'}
-      ${cast.style ? `<p><b>${sameStyle(cast.style, live.cast.style) ? '지금 게임에 나가 있는 문체' : '보낼 문체'}</b> ${kindsOf(cast.style).join(', ')}</p>` : `<p class="field-help">지금은 게임의 원래 문체입니다.${live.cast.style ? ' 보내면 모두의 게임이 원래 문체로 돌아갑니다.' : ''}</p>`}
-      ${cast.style && !known ? '<p class="field-help">다른 기기에서 골랐거나, 고른 뒤에 문체를 새로 뽑았습니다. 아래에서 다시 고르면 바뀝니다.</p>' : ''}
-      ${styles.length ? `<div class="cast-styles">${STYLE_PICKS.map(([key, label]) => { const now = known || !cast.style ? picks[key] || '' : ''; return `<label>${label}<select data-style-pick="${key}">${option('', key === 'main' ? '게임의 원래 문체' : '기본과 같게', now)}${styles.filter(s => key === 'main' || s.craft.scenes[key]).map(s => option(s.id, s.title, now)).join('')}</select></label>`; }).join('')}</div>` : ''}
-      ${cast.style ? `${SCENE_KINDS.filter(k => cast.style.scenes[k.id]).map(({ id }) => { const s = cast.style.scenes[id]; return `<details class="craft-kind"><summary><b>${kindLabel(id)}</b> <span>${esc(s.how[0])}</span></summary><ul>${s.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${s.sample ? `<blockquote>${esc(s.sample)}</blockquote>` : ''}</details>`; }).join('')}
-        <div><p><b>미리 써 보기</b></p><p class="field-help">같은 장면을 지금 문체와 새 문체로 나란히 씁니다. AI를 두 번 씁니다(약 7원).</p>
-        <div class="cast-buttons">${Object.entries(TRIALS).filter(([k]) => cast.style.scenes[k]).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-style-try="${k}" ${trial?.busy ? 'disabled' : ''}>${label} 장면</button>`).join('')}</div>
-        ${trial?.busy ? '<p role="status">두 가지로 쓰는 중입니다. 20초쯤 걸립니다.</p>' : trial?.failure ? `<p role="status">${esc(trial.failure)}</p>` : trial ? `<div class="cast-compare"><section><h4>${live.cast.style ? '지금 나가 있는 문체' : '게임의 원래 문체'}</h4><p>${esc(trial.before)}</p></section><section><h4>새 문체</h4><p>${esc(trial.after)}</p></section></div>` : ''}</div>
-        <div class="cast-buttons"><button type="button" class="pill-btn" data-style-off>게임의 원래 문체로 되돌리기</button></div>` : ''}</div>`;
+    const known = !cast.style || sameStyle(cast.style, composeCraft(picks, new Map(styles.map(s => [s.id, s.craft]))));
+    return `<p class="field-help">장면마다 어느 작품의 문체를 쓸지 고릅니다. 섞지 않고 그대로 씁니다.${known ? '' : ' 여기서 고르면 지금 문체를 바꿉니다.'}</p>
+      <div class="cast-styles">${STYLE_PICKS.map(([key, label]) => { const now = known ? picks[key] || '' : ''; return `<label>${label}<select data-style-pick="${key}">${option('', key === 'main' ? '게임의 원래 문체' : '기본과 같게', now)}${styles.filter(s => key === 'main' || s.craft.scenes[key]).map(s => option(s.id, s.title, now)).join('')}</select></label>`; }).join('')}</div>`;
   }
 
-  function setStyle(style) { cast = { ...cast, style: readStyle(style) }; trial = null; keep(); render(); }
+  /** What the style is laid beside: the novels it was mixed from, or what the games have now. */
+  function rivals() {
+    const mix = way === 'mix' ? mixOf(getStyles()) : [];
+    return mix.length > 1 ? mix.map(s => ({ title: s.title, style: readStyle(s.craft) })) : [{ title: live.cast.style ? '지금 나가 있는 문체' : '게임의 원래 문체', style: live.cast.style }];
+  }
+
+  function styleHtml() {
+    const styles = getStyles();
+    const exact = cast.style && styles.find(s => sameStyle(s.craft, cast.style));
+    way ||= (picks.mix?.length && !exact) ? 'mix' : cast.style && !exact ? 'parts' : 'one';
+    const isSent = sameStyle(cast.style, live.cast.style);
+    const title = exact ? `《${esc(exact.title)}》` : cast.style ? '새로 만든 문체 (아직 이름 없음)' : '게임의 원래 문체';
+    const others = rivals();
+    const off = making || trial?.busy ? 'disabled' : '';
+    return `<div class="cast-form"><h4>게임에 쓸 문체</h4>
+      <p><b>${isSent ? '지금 게임에 나가 있는 문체' : '보낼 문체'}</b> ${title}${cast.style ? '' : isSent ? '' : ' (보내면 모두의 게임이 원래 문체로 돌아갑니다)'}</p>
+      ${styles.length ? `<div class="cast-buttons" role="group" aria-label="문체를 정하는 방법">${STYLE_WAYS.map(([id, label]) => `<button type="button" class="pill-btn ${way === id ? 'active' : ''}" aria-pressed="${way === id}" data-style-way="${id}">${label}</button>`).join('')}</div>${wayHtml(styles, exact)}` : '<p class="omen-box">아직 뽑은 문체가 없습니다. 서재의 ‘1. 페르소나’나 작품 도감에서 소설의 문체를 먼저 뽑아 주세요. 다른 기기에서 뽑았다면 같은 Google 계정으로 로그인해 주세요.</p>'}
+      ${cast.style ? `<div class="cast-made"><p><b>이 문체의 쓰는 법</b></p>${made?.note ? `<p class="field-help" role="status">${esc(made.note)}</p>` : ''}
+        ${SCENE_KINDS.filter(k => cast.style.scenes[k.id]).map(({ id }) => { const s = cast.style.scenes[id]; return `<details class="craft-kind"><summary><b>${kindLabel(id)}</b> <span>${esc(made?.why?.[id] || s.how[0])}</span></summary><ul>${s.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${s.sample ? `<blockquote>${esc(s.sample)}</blockquote>` : ''}</details>`; }).join('')}</div>
+        <div><p><b>같은 장면으로 견주기</b></p><p class="field-help">견줄 글: ${others.map(o => esc(o.title)).join(', ')}, 새 문체. 약 ${Math.round((others.length + 1) * 4 + 1)}원입니다.</p>
+        <div class="cast-buttons">${Object.entries(TRIALS).filter(([k]) => cast.style.scenes[k]).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-style-try="${k}" ${off}>${label} 장면</button>`).join('')}</div>
+        ${trial?.busy ? '<p role="status">나란히 쓰는 중입니다. 30초쯤 걸립니다.</p>' : trial?.failure ? `<p role="status">${esc(trial.failure)}</p>` : trial ? `${trial.why ? `<p class="omen-box" role="status"><b>AI의 추천: ${esc(trial.told[trial.best].title)}</b><br>${esc(trial.why)}${trial.weak ? `<br>아쉬운 점: ${esc(trial.weak)}` : ''}<br><small>이름을 가리고 고르게 했습니다. 참고만 하고 직접 읽고 정해 주세요.</small></p>` : ''}<div class="cast-compare">${trial.told.map(t => `<section><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></section>`).join('')}</div>` : ''}</div>
+        <label>말로 고치기<input type="text" class="free-input" maxlength="200" data-style-wish value="${esc(wish)}" placeholder="예: 전투를 더 거칠고 빠르게" ${off}></label>
+        <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-style-adjust ${off}>${making === 'adjust' ? '고치는 중' : `이대로 고치기 (약 ${ADJUST_WON}원)`}</button></div>
+        ${exact ? '' : `<label>이름 붙여 저장<input type="text" class="free-input" maxlength="30" data-style-name value="${esc(styleName)}" placeholder="예: 도시괴전기 문체" ${off}></label>
+        <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-style-save ${off}>내 문체로 저장</button></div>
+        <p class="field-help">저장하면 ‘하나만 쓰기’에 ★로 나오고, 서재에서 소설을 쓸 때도 고를 수 있습니다.</p>`}
+        <div class="cast-buttons"><button type="button" class="pill-btn" data-style-off ${off}>게임의 원래 문체로 되돌리기</button></div>` : ''}
+      <p class="field-help">쓰는 법과 새로 쓴 본보기 글만 보냅니다. 작품 제목과 원작의 글은 보내지 않습니다.</p></div>`;
+  }
+
+  /** Runs work on a style; the screen shows it, and nothing else can be pressed meanwhile. */
+  async function work(name, job) {
+    making = name;
+    trial = null;
+    render();
+    let next = null;
+    let note = '';
+    try { next = await job(); } catch (err) { note = `문체를 만들지 못했습니다. ${err.message}`; }
+    making = '';
+    if (next?.craft) { setStyle(next.craft); made = { why: next.why, note: next.note }; render(); } else { render(); toast(note || '문체를 만들지 못했습니다. 한 번 더 눌러 주세요.'); }
+  }
+  const labels = kinds => kinds.map(kindLabel).join(', ');
+  const blend = () => work('mix', async () => {
+    styleName = '';
+    const next = await blendStyles(mixOf(getStyles()).map(s => s.craft));
+    return { ...next, note: next.missing.length ? `새로 만들지 못한 장면: ${labels(next.missing)}. 원래 소설의 것을 그대로 두었습니다. 다시 만들면 바뀔 수 있습니다.` : '새 문체를 만들었습니다. 아래에서 같은 장면으로 견주어 보세요.' };
+  });
+  async function adjust() {
+    if (wish.trim().length < 2) { toast('어떻게 고칠지 적어 주세요.'); return; }
+    const asked = wish.trim();
+    await work('adjust', async () => {
+      const next = await adjustStyle(cast.style, asked);
+      if (!next.changed.length) throw new Error('그 말로는 바꿀 곳을 찾지 못했습니다. 조금 더 자세히 적어 주세요.');
+      wish = '';
+      return { ...next, note: `“${asked}” — 고친 장면: ${labels(next.changed)}` };
+    });
+  }
+  async function saveMade() {
+    const name = styleName.trim();
+    if (!name) { toast('문체의 이름을 적어 주세요.'); return; }
+    if (!(await saveStyle(name, cast.style))) { toast('같은 이름의 작품이 있습니다. 다른 이름을 적어 주세요.'); return; }
+    styleName = '';
+    toast(`‘${name}’ 문체를 저장했습니다.`);
+    render();
+  }
+
+  function setStyle(style) { cast = { ...cast, style: readStyle(style) }; trial = null; made = null; keep(); render(); }
+
+  const keepPicks = next => { picks = next; try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); } catch { /* the choice then has to be made again */ } };
 
   async function compare(kind) {
     const style = cast.style;
+    const list = [...rivals(), { title: '새 문체', style }];
     trial = { kind, busy: true };
     render();
     let next;
-    try { next = { kind, ...(await tryStyle(style, kind, live.cast.style)) }; } catch (err) { next = { failure: `써 보지 못했습니다. ${err.message}` }; }
+    try {
+      const { texts, ...judged } = await tryStyles(list.map(l => l.style), kind);
+      next = { kind, told: list.map((l, i) => ({ title: l.title, text: texts[i] || '이 글은 AI가 다 쓰지 못했습니다.' })), ...judged };
+    } catch (err) { next = { failure: `써 보지 못했습니다. ${err.message}` }; }
     if (!trial?.busy || !sameStyle(style, cast.style)) return; // another style was picked in the meantime
     trial = next;
     render();
@@ -263,21 +352,38 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     box.setSelectionRange(at, at);
   });
   root.addEventListener('change', event => {
-    const { stylePick } = event.target.dataset;
+    const { stylePick, styleMix } = event.target.dataset;
+    if (styleMix) {
+      const mix = (picks.mix || []).filter(id => id !== styleMix && getStyles().some(s => s.id === id));
+      if (event.target.checked && mix.length >= BLEND_MOST) toast(`${BLEND_MOST}개까지 섞을 수 있습니다.`);
+      else keepPicks({ ...picks, mix: event.target.checked ? [...mix, styleMix] : mix });
+      render();
+      root.querySelector(`[data-style-mix="${CSS.escape(styleMix)}"]`)?.focus();
+      return;
+    }
     if (!stylePick) return;
     // Selects show what they stand for, so all of them are read
-    picks = Object.fromEntries([...root.querySelectorAll('[data-style-pick]')].map(s => [s.dataset.stylePick, s.value]).filter(([, value]) => value));
-    try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); } catch { /* the choice then has to be made again */ }
+    keepPicks(Object.fromEntries([...root.querySelectorAll('[data-style-pick]')].map(s => [s.dataset.stylePick, s.value]).filter(([, value]) => value)));
     setStyle(composeCraft(picks, new Map(getStyles().map(s => [s.id, s.craft]))));
     root.querySelector(`[data-style-pick="${stylePick}"]`)?.focus();
+  });
+  root.addEventListener('input', event => {
+    if ('styleWish' in event.target.dataset) wish = event.target.value;
+    if ('styleName' in event.target.dataset) styleName = event.target.value;
   });
   root.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { dataset: d } = button;
-    if (drafting) return;
+    if (drafting || making) return;
     if (d.group) { group = d.group; editing = null; picking = null; render(); }
     else if (d.styleTry) await compare(d.styleTry);
+    else if (d.styleWay) { way = d.styleWay; render(); }
+    else if (d.styleOne) { keepPicks({ main: d.styleOne }); setStyle(getStyles().find(s => s.id === d.styleOne)?.craft); }
+    else if (d.styleSpine) { keepPicks({ ...picks, mix: [d.styleSpine, ...picks.mix.filter(id => id !== d.styleSpine)] }); render(); }
+    else if ('styleBlend' in d) await blend();
+    else if ('styleAdjust' in d) await adjust();
+    else if ('styleSave' in d) await saveMade();
     else if ('styleOff' in d) { picks = {}; localStorage.removeItem(PICKS_KEY); setStyle(null); }
     else if ('cancel' in d) { editing = null; picking = null; render(); }
     else if ('pick' in d) await pick();

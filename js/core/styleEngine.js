@@ -278,7 +278,7 @@ export function craftPrompt(persona, about = '', { whole = false, samples = 2, k
   const kept = whole ? numbers : scenes[main[0]].numbers || numbers;
   const models = [...full, ...main].filter((id, i, all) => scenes[id].sample && all.indexOf(id) === i).slice(0, samples);
   return `\n\n[문체. 이 방식대로 쓰세요. 다른 연출 지침과 어긋나면 이것을 따르세요${given ? '. 단, 일어난 일과 결과, 금지된 것, 현재형으로 쓰는 것, 주인공을 ‘당신’이라고 부르는 것은 그대로 지키세요' : ''}]${kept ? `\n<지킬 비율. 문체를 과장하지 마세요>\n${measureToKeep(kept, Boolean(given)).map(l => `- ${l}`).join('\n')}` : ''}
-${main.map(id => { const s = scenes[id]; return `<${kindLabel(id)} 장면>\n${s.how.slice(0, full.includes(id) ? 9 : 3).map(h => `- ${h}`).join('\n')}${full.includes(id) ? `${s.pace ? `\n- 호흡: ${s.pace}` : ''}${s.senses ? `\n- 감각: ${s.senses}` : ''}${s.avoid.length ? `\n- 하지 않는 것: ${s.avoid.join(' / ')}` : ''}` : ''}`; }).join('\n')}${models.length ? `\n[본보기 글. 문장의 길이와 호흡, 연출만 따르고 내용과 문장은 가져오지 마세요]\n${models.map(id => `<${kindLabel(id)}>\n${scenes[id].sample}`).join('\n')}` : ''}`;
+${main.map(id => { const s = scenes[id]; return `<${kindLabel(id)} 장면>\n${s.how.slice(0, full.includes(id) ? 9 : 3).map(h => `- ${h}`).join('\n')}${full.includes(id) ? `${s.pace ? `\n- 호흡: ${s.pace}` : ''}${s.senses ? `\n- 감각: ${s.senses}` : ''}${s.avoid.length ? `\n- 하지 않는 것: ${s.avoid.join(' / ')}` : ''}` : ''}`; }).join('\n')}${models.length ? `\n[본보기 글. 문장의 길이와 호흡, 연출만 따르고 내용과 문장은 가져오지 마세요]\n${models.map(id => `<${kindLabel(id)}>\n${given ? withoutLikeness(scenes[id].sample) : scenes[id].sample}`).join('\n')}` : ''}`;
 }
 
 /** The numbers a text has to keep: those of its own kind of scene, or of the whole novel for a whole chapter. */
@@ -300,6 +300,12 @@ export function composeCraft(picks, crafts) {
     if (from) scenes[id] = from;
   }
   return Object.keys(scenes).length ? { numbers: main?.numbers || null, scenes } : null;
+}
+
+/** A sample read before every turn of a game would hand on the same comparison again and again, so those sentences go. */
+export function withoutLikeness(sample) {
+  const rest = lines(sample).map(l => l.split(/(?<=[.!?…]["”’」』]?)\s+/).filter(s => !/(마치|처럼|같이 |같은 |듯이|듯한)/.test(s)).join(' ')).filter(Boolean).join('\n');
+  return rest.length >= 150 ? rest : sample;
 }
 
 /** Several styles made into one: the numbers meet in the middle, and every kind of scene takes turns. */
