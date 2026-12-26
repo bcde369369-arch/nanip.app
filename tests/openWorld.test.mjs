@@ -244,3 +244,44 @@ test('games begun before go on in the old way', () => {
   assert.equal(O.isOpen(state), false);
   assert.equal(adventureWorld(base, state).story.open, undefined);
 });
+
+test('the invasion: the line can be held, conquered, emptied or left, and the world remembers which', () => {
+  const besieged = (seed, race = 'legion', city = '파리') => {
+    let game = travel(outside(seed), city);
+    game.state.story.open.event = null;
+    while (!game.state.story.open.war) game = say(game, '기다린다');
+    const id = O.cityOf(game.state.story.open).id;
+    const { state } = game;
+    state.story.open.event = null;
+    state.story.open.war.cities[id] = { by: race, state: 'siege', day: O.clockOf(state.story.open.hours).day };
+    O.refresh(state);
+    const front = state.choices.length && O.openStatus(state).warHere;
+    assert.equal(front.state, 'siege');
+    return { game: say(game, '방어선으로 간다'), id };
+  };
+  const meet = (seed, at, luck, race) => { const { game, id } = besieged(seed, race); assert.equal(game.state.story.open.event.type, 'siege'); return { ...pick(game, game.state.choices[at], luck), id }; };
+  const held = meet(3, 0, 'win');
+  assert.deepEqual(held.state.story.open.war.saved, [held.id]);
+  assert.equal(O.openStatus(held.state).war.called.way, 'savior');
+  assert.equal(O.openStatus(meet(3, 1, 'win').state).war.called.way, 'conqueror');
+  const talked = meet(3, 2, 'win', 'horn');
+  assert.equal(talked.state.story.open.war.cities[talked.id].state, 'saved');
+  const emptied = meet(3, 2, 'win');
+  assert.equal(emptied.state.story.open.war.cities[emptied.id].state, 'held');
+  assert.equal(O.openStatus(emptied.state).war.marks.savior > O.openStatus(emptied.state).war.marks.conqueror, true);
+  const left = meet(3, 3, 'win');
+  assert.ok(O.openStatus(left.state).war.marks.watcher >= 4);
+  assert.equal(left.state.story.open.war.cities[left.id].state, 'siege', 'its fate is settled later, without the player');
+  assert.match(buildStoryDirective(worldOf(held.state), held.state, '걷는다', O.readAct(held.state, '걷는다'), WIN), /지구의 도시를 빼앗고/);
+});
+
+test('a game saved before the invasion existed goes on, and the war begins with its next day', () => {
+  const game = outside(5);
+  game.state.story.open.hours = 200;
+  delete game.state.story.open.war;
+  O.refresh(game.state);
+  assert.equal(O.openStatus(game.state).war, null);
+  let next = game;
+  for (let i = 0; i < 12 && !next.state.story.open.war; i++) next = say(next, '기다린다');
+  assert.equal(next.state.story.open.war.v, 1);
+});

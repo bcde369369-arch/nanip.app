@@ -5638,6 +5638,22 @@ body:not(.library-open):not(.library-admin) .library-only {
   background: #f43f5e;
 }
 
+.earth-map .war,
+.earth-legend .war { fill: var(--race); background: var(--race); }
+
+.earth-map .siege { fill: none; stroke: var(--race); stroke-width: 0.9; }
+.earth-legend .siege { border: 2px solid var(--muted); background: none; }
+
+.legion { --race: #ff8a3d; }
+.horn { --race: #4ade80; }
+.winter { --race: #4f8dff; }
+.swarm { --race: #b98aff; }
+
+.earth-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.war-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--race); }
+.earth-alarm,
+.earth-lead .earth-alarm { color: #ff9b5e; }
+
 .earth-map .route {
   fill: none;
   stroke: var(--gold);

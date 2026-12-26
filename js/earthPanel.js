@@ -1,6 +1,6 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.7.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.8.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -12,6 +12,7 @@ export function renderEarthBar(box, state, { busy, escapeHtml, onMap, onNotes })
   box.classList.remove('hidden');
   box.innerHTML = `
     <div class="earth-where"><strong>${escapeHtml(s.city.name)} · ${escapeHtml(s.place)}</strong><span>${s.hour.day}일째 ${HOURS[s.hour.phaseIndex]} ${s.hour.hour}시 · ${s.gold}만 원${s.heat ? ` · <b class="earth-heat" title="쫓기는 정도">${stars(s.heat)}</b>` : ''}</span></div>
+    ${warLine(s, escapeHtml)}
     <p class="earth-lead"><b>지금 좇는 것</b> ${escapeHtml(s.lead.text)}</p>
     <div class="earth-buttons">
       <button type="button" class="pill-btn" data-earth="map" ${s.canLeave && !busy ? '' : 'disabled'}>세계 지도</button>
@@ -19,6 +20,25 @@ export function renderEarthBar(box, state, { busy, escapeHtml, onMap, onNotes })
     </div>`;
   box.querySelector('[data-earth="map"]').addEventListener('click', onMap);
   box.querySelector('[data-earth="notes"]').addEventListener('click', onNotes);
+}
+
+function warLine(s, escapeHtml) {
+  const here = s.warHere?.state === 'siege' ? `<b class="earth-alarm">공격받는 중</b> ${escapeHtml(s.warHere.race)}` : s.warHere?.state === 'held' ? `<b class="earth-alarm">점령당한 도시</b> ${escapeHtml(s.warHere.race)}` : '';
+  const called = s.war?.called ? `<b>세상이 부르는 이름</b> ${escapeHtml(s.war.called.name)}` : '';
+  return here || called ? `<p class="earth-lead">${[here, called].filter(Boolean).join('<br>')}</p>` : '';
+}
+
+/** The invasion in the notebook. */
+function warHtml({ war }, escapeHtml) {
+  if (!war) return '';
+  const names = ids => ids.map(id => escapeHtml(getCity(id).name)).join(', ');
+  const { called } = war;
+  return `
+    <h4>침략 전쟁</h4>
+    <p class="earth-next">도시 ${war.total}곳 가운데 <b>${war.held.length}곳</b>이 넘어갔고, <b>${war.besieged.length}곳</b>이 공격받고 있습니다.</p>
+    <ul>${war.races.map(r => `<li><i class="war-dot ${r.id}"></i>${escapeHtml(r.name)} ${r.held}곳 <small>${escapeHtml(r.about)}${r.talks ? ' 말이 통합니다.' : ''}</small></li>`).join('')}</ul>
+    ${war.saved.length ? `<p class="earth-next"><b>내가 지킨 도시</b> ${names(war.saved)}</p>` : ''}
+    <p class="earth-next"><b>세상이 부르는 이름</b> ${called ? `${escapeHtml(called.name)} · ${called.label} <small>${escapeHtml(called.gift)}</small>` : '아직 없습니다. 지킬지, 가질지, 지켜볼지는 행동으로 정해집니다.'}</p>`;
 }
 
 /** Everything the player has found out, done and heard. */
@@ -31,6 +51,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     <h4>수정이에 대해 알아낸 것 ${s.clues.length} / 5</h4>
     ${list(s.clues.map(c => `${escapeHtml(c.text)} <small>${c.day}일째 · ${escapeHtml(c.by)}</small>`), '아직 아무것도 모릅니다.')}
     <p class="earth-next"><b>다음</b> ${escapeHtml(s.lead.text)}</p>
+    ${warHtml(s, escapeHtml)}
     <h4>맡은 부탁</h4>
     ${list(s.jobs.map(j => `<b>${escapeHtml(j.title)}</b> ${escapeHtml(j.step)} <small>${escapeHtml(j.at)} · ${j.done}/${j.of}</small>`), '맡은 부탁이 없습니다.')}
     <h4>함께 가는 사람</h4>
@@ -60,7 +81,9 @@ const LABELS = [['아시아', 88, 55], ['유럽', 14, 66], ['중동', 47, 21], [
 export function openEarthMap(body, state, { escapeHtml, onGo }) {
   const { open } = state.story;
   const here = getCity(spotOf(open, open.spot).city);
-  const { lead } = openStatus(state);
+  const { lead, war } = openStatus(state);
+  const warOf = id => open.war?.cities[id];
+  const mark = c => (warOf(c.id)?.state === 'held' ? `war ${warOf(c.id).by}` : warOf(c.id)?.state === 'siege' ? `siege ${warOf(c.id).by}` : seen.has(c.id) ? 'seen' : '');
   const goal = lead.spot ? getCity(spotOf(open, lead.spot).city) : null;
   const near = () => [...(goal && goal.id !== here.id ? [goal] : []), ...CITIES.filter(c => c.id !== here.id && c.id !== goal?.id).sort((a, b) => distanceKm(here, a) - distanceKm(here, b)).slice(0, 9)];
   const seen = new Set(open.seen.map(id => spotOf(open, id).city));
@@ -69,15 +92,16 @@ export function openEarthMap(body, state, { escapeHtml, onGo }) {
 
   body.innerHTML = `
     <svg class="earth-map" viewBox="0 14 360 146" role="img" aria-label="세계 지도. 점을 누르면 그 도시를 고릅니다.">
-      ${CITIES.map(c => `<circle cx="${X(c.lon)}" cy="${Y(c.lat)}" r="${seen.has(c.id) ? 1.5 : 1}" class="${seen.has(c.id) ? 'seen' : ''}"/>`).join('')}
+      ${CITIES.map(c => `<circle cx="${X(c.lon)}" cy="${Y(c.lat)}" r="${{ held: 2.1, siege: 2.4 }[warOf(c.id)?.state] || (seen.has(c.id) ? 1.5 : 1)}" class="${mark(c)}"/>`).join('')}
       ${LABELS.map(([name, lon, lat]) => `<text x="${X(lon)}" y="${Y(lat)}">${name}</text>`).join('')}
       <path id="earthRoute" class="route" d=""/>
       ${goal && goal.id !== here.id ? `<circle cx="${X(goal.lon)}" cy="${Y(goal.lat)}" r="2.6" class="goal"/>` : ''}
       <circle cx="${X(here.lon)}" cy="${Y(here.lat)}" r="2.6" class="here"/>
     </svg>
     <p class="earth-legend"><i class="here"></i>지금 있는 곳 <i class="goal"></i>실마리가 있을 곳 <i class="seen"></i>가 본 곳</p>
+    ${war ? `<p class="earth-legend">${war.races.map(r => `<span><i class="war ${r.id}"></i>${escapeHtml(r.name)} ${r.held}곳</span>`).join('')}<span><i class="siege"></i>빈 고리는 공격받는 중</span></p>` : ''}
     <input id="earthSearch" class="free-input" type="search" placeholder="나라나 도시 이름 (예: 이집트, 파리, 부산)" aria-label="나라나 도시 찾기" autocomplete="off" />
-    <div class="earth-parts">${PARTS.map(p => `<button type="button" class="pill-btn" data-part="${p}">${p}</button>`).join('')}</div>
+    <div class="earth-parts">${PARTS.map(p => `<button type="button" class="pill-btn" data-part="${p}">${p}</button>`).join('')}${war?.besieged.length ? `<button type="button" class="pill-btn" data-part="war">공격받는 도시 ${war.besieged.length}</button>` : ''}</div>
     <div id="earthTrip" aria-live="polite"></div>
     <div id="earthCities" class="earth-cities"></div>`;
   const listBox = body.querySelector('#earthCities');
@@ -94,6 +118,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo }) {
     tripBox.innerHTML = `
       <div class="earth-trip"><div><strong>${escapeHtml(getCountry(city.country).name)} ${escapeHtml(city.name)}</strong>
         <span>${tripNote(trip)} · ${trip.km.toLocaleString('ko-KR')}km</span>
+        ${war && ['held', 'siege'].includes(warOf(city.id)?.state) ? `<p class="earth-alarm">${escapeHtml(war.races.find(r => r.id === warOf(city.id).by).name)} · ${warOf(city.id).state === 'held' ? '점령당한 도시입니다.' : '공격받고 있습니다. 가서 방어선에 설 수 있습니다.'}</p>` : ''}
         <p>${escapeHtml(situation.name)}. ${escapeHtml(situation.text)}</p>
         ${trip.short ? '<p class="earth-short">돈이 모자랍니다. 몰래 타고 갈 수 있지만 들키면 쫓기게 됩니다.</p>' : ''}</div>
         <button type="button" class="btn btn-primary">${trip.short ? '몰래 타고 간다' : '떠난다'}</button></div>`;
@@ -102,7 +127,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo }) {
   };
   const showList = () => {
     const query = search.value.trim();
-    const cities = (query ? searchPlaces(query, 24) : part ? COUNTRIES.filter(c => c.part === part).flatMap(c => c.cities) : near()).filter(c => c.id !== here.id);
+    const cities = (query ? searchPlaces(query, 24) : part === 'war' ? war.besieged.map(getCity).sort((a, b) => distanceKm(here, a) - distanceKm(here, b)) : part ? COUNTRIES.filter(c => c.part === part).flatMap(c => c.cities) : near()).filter(c => c.id !== here.id);
     listBox.innerHTML = cities.length ? cities.map(c => `<button type="button" data-city="${c.id}"><b>${escapeHtml(c.name)}</b><span>${escapeHtml(getCountry(c.country).name)} · ${tripNote(tripTo(state, c.id))}${c.id === goal?.id ? ' · 실마리' : ''}</span></button>`).join('')
       : '<p class="earth-none">그런 곳을 찾지 못했습니다. 다른 이름으로 찾아보세요.</p>';
     listBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { choose(getCity(b.dataset.city)); tripBox.scrollIntoView({ block: 'nearest' }); }));

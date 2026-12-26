@@ -1,8 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.22.0';
+import { STORY_PATHS } from './storyArc.js?v=1.23.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.7.0';
+import { named, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.8.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -22,6 +22,19 @@ export function placeToTell(state, verdict) {
   if (!id || open.descs[id] || open.seen.includes(id)) return null;
   const spot = verdict.fx.made || spotOf(open, id);
   return { name: spot.name, isMade: Boolean(verdict.fx.made) };
+}
+
+/** The invasion as far as this scene needs it, and what people call the player. */
+function warLine(state) {
+  const { war, warHere, city } = openStatus(state);
+  if (!war) return '';
+  const race = warHere && war.races.find(r => r.name === warHere.race);
+  return [
+    `게이트 너머의 네 무리가 지구의 도시를 빼앗고 있다. 지금까지 ${war.held.length}곳이 넘어갔다. 어느 도시가 공격받거나 넘어갔는지는 시스템이 정하니 새로 지어내지 마라.`,
+    race && warHere.state === 'siege' ? `${city.name}은(는) 지금 ${race.name}의 공격을 받고 있다. ${race.about} 사이렌, 짐을 싸는 사람, 모래주머니가 배경에 보인다. 아직 도시가 넘어가거나 지켜진 것은 아니다.` : '',
+    race && warHere.state === 'held' ? `${city.name}은(는) ${race.name}이(가) 차지한 도시다. ${race.about} 점령당한 도시의 일상을 그린다.` : '',
+    war.called ? `세상은 주인공을 ${named(war.called)} 부른다(${war.called.label}). 처음 보는 사람도 소문으로 안다. ${{ savior: '반기거나 기대한다.', conqueror: '두려워하거나 잘 보이려 한다.', watcher: '기대하지 않는다.' }[war.called.way]} 서술자는 그 길을 칭찬하거나 나무라지 않는다.` : '주인공이 세상을 지킬지, 가질지, 지켜보기만 할지는 아직 정해지지 않았다. 서술자가 권하거나 나무라지 마라.'
+  ].filter(Boolean).join(' ');
 }
 
 export function openDirective(world, state, verdict, choiceMeta) {
@@ -55,6 +68,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
   const lines = [
     moved ? `떠난 곳: ${spotOf(open, open.spot).name}. 아래는 도착한 곳이다. 가는 길은 짧게 쓰고 도착한 곳을 길게 쓴다.` : '',
     `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
+    warLine(after),
     `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
     `이 자리에 있는 사람:\n${here.filter(n => n.id !== DAUGHTER).map(n => personLine(state, n)).join('\n') || '- 이름 있는 사람은 없다'}${with_.length ? `\n이 가운데 ${with_.join(', ')}은(는) 주인공과 함께 다니는 동료다. 말없이 사라지게 하지 말고 한 번은 움직이거나 말하게 한다.` : ''}`,
     daughter ? '수정이도 곁에 있다. 말투: 씩씩하고 엉뚱하다. “아빠, 나 열한 살이야.” 무서우면 말이 많아진다.' : '수정이는 아직 찾지 못했다. 모습도 목소리도 나오지 않는다.',
