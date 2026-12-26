@@ -43,7 +43,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, 
   };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let lastStatus = 502;
-  let lastReason = 'unknown';
+  const reasons = [];
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
@@ -66,7 +66,7 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, 
       clearTimeout(timer);
       if (!res.ok) {
         lastStatus = res.status;
-        lastReason = `${model} HTTP ${res.status}`;
+        reasons.push(`${model} HTTP ${res.status}`);
         continue;
       }
       const data = await res.json();
@@ -76,14 +76,14 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, 
         parts.filter(p => !p.thought && p.text).map(p => p.text).join('').trim() ||
         parts.map(p => p.text || '').join('').trim();
       if (text) return { ok: true, text, modelUsed: model, provider: 'gemini' };
-      lastReason = `${model} empty (${cand?.finishReason || data?.promptFeedback?.blockReason || 'no_text'})`;
+      reasons.push(`${model} empty (${cand?.finishReason || data?.promptFeedback?.blockReason || 'no_text'})`);
     } catch (err) {
       clearTimeout(timer);
-      lastReason = err?.name === 'AbortError' ? `${model} timeout (${timeoutMs}ms)` : `${model} fetch_err`;
+      reasons.push(err?.name === 'AbortError' ? `${model} timeout (${timeoutMs}ms)` : `${model} fetch_err`);
       continue;
     }
   }
-  return { ok: false, status: lastStatus, error: `Gemini 오류: ${lastReason}` };
+  return { ok: false, status: lastStatus, error: `Gemini 오류: ${reasons.join(', ') || 'unknown'}` };
 }
 
 async function callOpenAI({ apiKey, model, systemPrompt, userPrompt, jsonMode }) {

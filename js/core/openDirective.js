@@ -1,7 +1,8 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
+import { STORY_PATHS } from './storyArc.js?v=1.15.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { DAUGHTER, clockOf, openStatus, spotOf, truthOf } from './openWorld.js?v=1.0.0';
+import { DAUGHTER, applyOpen, openStatus, spotOf, truthOf } from './openWorld.js?v=1.0.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -38,15 +39,21 @@ export function openDirective(world, state, verdict, choiceMeta) {
     return [...base, `이번에 이야기가 끝난다. 결말은 ‘${verdict.ending.title}’로 정해졌다. 다음을 뼈대로 여운 있게 쓰고 다른 결말로 바꾸지 마라:\n${verdict.ending.text}`, '다른 사람들과 세상의 뒷이야기는 시스템이 이어서 보여 준다. 미리 쓰지 마라. "ideas"와 "people"은 빈 배열로 둔다.'].join('\n');
   }
 
-  const status = openStatus(state);
-  const here = state.npcs.filter(n => open.scene.npcs.includes(n.id));
+  // On the way to another place, the people there are the ones to write about
+  const moved = verdict.fx.spot || verdict.fx.made ? structuredClone(state) : null;
+  if (moved) applyOpen(moved, world, verdict, null, STORY_PATHS);
+  const after = moved || state;
+  const status = openStatus(after);
+  const present = after.story.open.scene.npcs;
+  const here = state.npcs.concat(after.npcs.filter(n => !state.npcs.some(s => s.id === n.id))).filter(n => present.includes(n.id));
   const daughter = open.found && here.some(n => n.id === DAUGHTER);
   const with_ = status.companions.map(n => n.name);
-  const absent = PEOPLE.filter(p => !open.scene.npcs.includes(p.id) && open.met.includes(p.id)).map(p => p.name);
+  const absent = PEOPLE.filter(p => !present.includes(p.id) && open.met.includes(p.id)).map(p => p.name);
   const place = placeToTell(state, verdict);
   const { act, fx } = verdict;
   const lines = [
-    `지금: ${clockOf(open.hours).day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
+    moved ? `떠난 곳: ${spotOf(open, open.spot).name}. 아래는 도착한 곳이다. 가는 길은 짧게 쓰고 도착한 곳을 길게 쓴다.` : '',
+    `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
     `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
     `이 자리에 있는 사람:\n${here.filter(n => n.id !== DAUGHTER).map(n => personLine(state, n)).join('\n') || '- 이름 있는 사람은 없다'}${with_.length ? `\n이 가운데 ${with_.join(', ')}은(는) 주인공과 함께 다니는 동료다. 말없이 사라지게 하지 말고 한 번은 움직이거나 말하게 한다.` : ''}`,
     daughter ? '수정이도 곁에 있다. 말투: 씩씩하고 엉뚱하다. “아빠, 나 열한 살이야.” 무서우면 말이 많아진다.' : '수정이는 아직 찾지 못했다. 모습도 목소리도 나오지 않는다.',

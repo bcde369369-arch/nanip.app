@@ -4,9 +4,9 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { seeded } from './soulEngine.js?v=1.4.0';
 import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.1.0';
-import { CITIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
+import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.0.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
-import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL } from './earthLife.js?v=1.0.0';
+import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 
 export const DAUGHTER = 'sujeong';
 export const MAX_HEAT = 5;
@@ -249,7 +249,7 @@ function placeWanted(state, text) {
   if (known) return { type: 'travel', city: cityNamed(known.city).id, spot: known.id };
   const far = findDestination(text);
   if (far && far.city.id !== here.id && !(far.country && far.country.code === here.country)) return { type: 'travel', city: far.city.id };
-  const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가)\s+/, '');
+  const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가|찾아|찾으러|만나러|위해|함께|같이|들고|메고)\s+/, '');
   if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || named === spotOf(open, open.spot).name) return null;
   return { type: 'go', name: named.slice(0, 20) };
 }
@@ -467,7 +467,7 @@ export function judgeOpen(world, state, text, meta, roll) {
       fx.trust[npc.id] = success ? (rolled ? 7 : 4) : -4;
       if (rolled || !open.mem[npc.id]) remember(npc.id, !rolled && success ? '당신과 이야기를 나누었다' : success ? `“${text.slice(0, 40)}”에 마음이 움직였다` : `“${text.slice(0, 40)}”가 마음에 들지 않았다`);
       const knows = cluesHere(state).some(c => c.who === npc.id);
-      tell = success ? `${withParticle(npc.name, '은')} 당신의 말을 끝까지 듣는다. ${npc.goal}. 그것이 요즘 하는 생각의 전부라고 한다.${knows ? ' 더 할 말이 있는 얼굴이다. 물으면 대답해 줄지도 모른다.' : ''}` : `${withParticle(npc.name, '이')} 말없이 자리에서 일어선다. 말이 상한 자리에는 침묵이 앉는다.`;
+      tell = success ? `${smallTalk(npc, state.turn, open.found)}${knows ? ' 더 할 말이 있는 얼굴이다. 물으면 대답해 줄지도 모른다.' : ''}` : `${withParticle(npc.name, '이')} 말없이 자리에서 일어선다. 말이 상한 자리에는 침묵이 앉는다.`;
       if (!rolled) fx.once = `talk-${npc.id}`;
     } else {
       const working = rolled && open.jobs[jobHere(open)?.id] >= 0 ? jobHere(open) : null;
@@ -483,6 +483,8 @@ export function judgeOpen(world, state, text, meta, roll) {
   if (!fx.event && !fx.eventStay && !fx.finale && !fx.spot && !open.event && act.type !== 'refuse') fx.event = troubleAt(state, spot, act, fx);
   return { kind: 'open', scene: open.scene, success, act, did: text.slice(0, 80), path: roll || act.type === 'event' ? plan.path : null, skill, rolled: Boolean(roll), tell, reveal, fx };
 }
+
+const smallTalk = (npc, turn, found) => { const lines = (!(found && npc.id === 'jisu') && SMALL_TALK[npc.id]) || SMALL_TALK.any; return fill(lines[turn % lines.length], { n: npc.name, g: npc.goal }); };
 
 function workOn(open, id, success, spot) {
   const job = CASES.find(c => c.id === id) || jobAt(open, id);
@@ -724,7 +726,7 @@ function addNews(open, text, big = false) { open.news = [{ day: clockOf(open.hou
 
 function newDay(state, day, badge, gauge) {
   const { open } = state.story;
-  const city = pick(CITIES, seeded(open.seed, 400000 + day));
+  const city = pick(COUNTRIES, seeded(open.seed, 400000 + day)).cities[0];
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
