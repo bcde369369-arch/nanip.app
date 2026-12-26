@@ -6324,3 +6324,9 @@ body:not(.library-open):not(.library-admin) .library-only {
   .hc-results dl { grid-template-columns: 1fr; gap: 0; }
   .hc-results dd { margin-bottom: 6px; }
 }
+
+.earth-notes meter { width: 90px; height: 10px; vertical-align: middle; }
+.earth-notes meter { background: #2a2733; border: 0; border-radius: 5px; }
+.earth-notes meter::-webkit-meter-bar { background: #2a2733; border: 0; }
+.earth-notes meter::-webkit-meter-optimum-value { background: var(--gold); }
+.earth-notes meter::-moz-meter-bar { background: var(--gold); }

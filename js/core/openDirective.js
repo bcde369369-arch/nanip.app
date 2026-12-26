@@ -1,11 +1,11 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { lifeWords } from './livingPeople.js?v=1.0.0';
+import { lifeWords } from './livingPeople.js?v=1.1.0';
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.33.0';
+import { STORY_PATHS } from './storyArc.js?v=1.34.0';
 import { formDirective } from './forms.js?v=1.3.0';
 import { heartDirective } from './heartRules.js?v=1.3.0';
 import { bindingDirective } from './soulBinding.js?v=1.7.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.18.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.19.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -51,6 +51,12 @@ function livesLine(state) {
   const { open } = state.story;
   const gone = state.npcs.filter(n => open.met.includes(n.id) && lifeWords(open, n)?.now).map(n => `${n.name} — ${lifeWords(open, n).now}`);
   return gone.length ? `주인공이 없는 사이에도 사람들은 살아간다. 지금까지 일어난 일(바꾸거나 되돌리지 마라. 죽은 사람과 사라진 사람은 나오지 않는다): ${gone.slice(-6).join(' / ')}` : '';
+}
+
+/** How the powers stand, so that nobody speaks of a fallen one as if it stood. */
+function powersLine(state) {
+  const list = openStatus(state).powers.filter(f => f.now);
+  return list.length ? `세력의 판세(어긋나게 쓰지 마라. 이 장면과 이어질 때만 거리의 표식, 사람들의 말에 비친다): ${list.slice(0, 7).map(f => `${f.name} — ${f.now}`).join(' / ')}` : '';
 }
 
 /** What the author sent to this city. */
@@ -124,6 +130,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     open.deeds.length ? `세상에 알려진 주인공의 일: ${open.deeds.slice(-3).map(d => d.text).join(' / ')}` : '',
     castLine(after),
     livesLine(after),
+    powersLine(after),
     open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',

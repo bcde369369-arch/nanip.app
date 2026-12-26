@@ -31,8 +31,9 @@ const seen = (open, npc) => open.lives?.people[npc.id] || null;
 function shift(life, by) { for (const [key, n] of Object.entries(by)) life[key] = clamp(life[key] + n, 0, 100); }
 
 /** What the player does to somebody stays with them. `by` is how the trust changed. */
-export function feel(open, npc, by) {
+export function feel(open, npc, by, moods = null) {
   const life = lifeOf(open, npc);
+  if (moods) return shift(life, moods);
   shift(life, by > 0 ? { hope: by, fear: -by, grudge: -by } : { grudge: -by * 2, hope: by, fear: -by });
 }
 
@@ -71,11 +72,12 @@ function signFrom(npc, life, { isWith }) {
 const stillOver = (life, kind) => ({ grudge: life.grudge >= EDGE.grudge - 12, fear: life.fear >= EDGE.fear - 12, despair: life.hope <= EDGE.despair + 12, hope: life.hope >= EDGE.hope - 12 }[kind]);
 
 /** One day of one mood. */
-function daily(open, npc, life, day, { siege, held, stability, isWith }) {
+function daily(open, npc, life, day, { siege, held, feud, stability, isWith }) {
   const luck = chanceOf(open, `${npc.id}-luck-${day}`);
   shift(life, { fear: life.fear > 32 ? -4 : 2, hope: life.hope < 46 ? 3 : life.hope > 56 ? -2 : 0, grudge: -1 });
   shift(life, { fear: { fear: 13 }[life.bent] || 0, hope: { despair: -9, hope: 7 }[life.bent] || 0, grudge: { grudge: 10 }[life.bent] || 0 });
   if (siege) shift(life, { fear: 22, hope: -8 });
+  if (feud) shift(life, { fear: 7, hope: -3 });
   if (held) shift(life, { fear: 14, hope: -12, grudge: 6 });
   shift(life, { hope: stability < 35 ? -3 : stability > 65 ? 3 : 0 });
   if (luck < 0.2) shift(life, { fear: 8, hope: -10 });

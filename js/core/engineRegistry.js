@@ -6,6 +6,16 @@ export const NANIP_PLATFORM_VERSION = '7.2.0';
 /** `tool`: a page of its own that opens from the list. */
 export const NANIP_ENGINES = [
   {
+    id: 'living-factions',
+    category: 'game',
+    name: '살아 있는 세력 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/livingFactions.js'],
+    summary: '세력마다 힘과 땅, 서로의 감정이 있다. 암투가 쌓이면 이틀의 위협 뒤에 전쟁이 나고, 가까워지면 동맹을 맺는다. 약해진 세력은 무너지고 이긴 쪽이 그 자리를 차지한다.',
+    nextUpdate: '내가 세운 모임이 세력 싸움에 참여하기'
+  },
+  {
     id: 'living-people',
     category: 'game',
     name: '살아 있는 인물 엔진',

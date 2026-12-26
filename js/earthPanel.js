@@ -1,6 +1,6 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.0.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.18.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.19.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -57,6 +57,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     ${list(s.jobs.map(j => `<b>${escapeHtml(j.title)}</b> ${escapeHtml(j.step)} <small>${escapeHtml(j.at)} · ${j.done}/${j.of}</small>`), '맡은 부탁이 없습니다.')}
     <h4>함께 가는 사람</h4>
     ${list(s.companions.map(c => `<b>${escapeHtml(c.name)}</b> ${escapeHtml(c.role)} <small>신뢰 ${c.trust}</small>`), '지금은 혼자입니다. 믿음이 쌓인 사람에게 함께 가자고 해 보세요.')}
+    ${s.powers.length ? `<h4>세력의 판세</h4>${list(s.powers.map(f => `<b>${escapeHtml(f.name)}</b> ${f.isGone ? '' : `<meter min="0" max="100" value="${f.power}" aria-label="세력의 힘"></meter> `}${f.strength} <small>${escapeHtml([f.now, f.rep ? `나와의 사이 ${f.rep > 0 ? '+' : ''}${f.rep}` : ''].filter(Boolean).join(' · '))}</small>`), '')}` : ''}
     ${s.lives.length ? `<h4>사람들의 지금</h4>${list(s.lives.map(l => `<b>${escapeHtml(l.name)}</b>${l.isWorry ? ' <b class="earth-big">위태로움</b>' : ''} <small>${escapeHtml([l.now, l.sign || l.mood].filter(Boolean).join('. '))}</small>`), '')}` : ''}
     <h4>당신을 기억하는 사람</h4>
     ${list(met.map(n => `<b>${escapeHtml(n.name)}</b>${n.isAlive ? '' : ' (사망)'} <small>신뢰 ${n.trust}</small><br>${escapeHtml(s.mem[n.id].at(-1))}`), '아직 없습니다.')}
