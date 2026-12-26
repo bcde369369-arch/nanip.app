@@ -9,7 +9,7 @@ import * as O from '../js/core/openWorld.js';
 import { addRead, checkRead, createWork, rankWork } from '../js/core/workBook.js';
 import { buildFillPrompt, castFor, completeness, keepLived, livedShort, seedOf, fillable, goodCompany, meaningsOf, readFill, readQuery, stem, tieType, tiesOf } from '../js/core/personaEngine.js';
 import { GROUPS } from '../js/core/workBook.js';
-import { PARTY_MOST, keyOf, partyOf, readingCost, searchVault, vaultForWriting, vaultItems } from '../js/core/personaVault.js';
+import { PARTY_MOST, bySection, byWork, vaultShelf, keyOf, partyOf, readingCost, searchVault, vaultForWriting, vaultItems } from '../js/core/personaVault.js';
 
 // Written for this test
 const OWN = '강이준은 냉정한 검객이다. 청명루의 문을 연 사람은 류소하였다. 강이준은 유성검을 뽑았다. 묵영회의 서문강이 웃었다. 하늘이라는 아이가 문 뒤에 있었다.';
@@ -249,4 +249,24 @@ test('what was lived through stays with the person and is felt in the next game'
   for (let i = 0; i < 12; i++) keepLived(entry, { run: `r${i}`, lines: [`일 ${i}`] });
   assert.equal(entry.lived.length, 8);
   assert.deepEqual(livedShort(entry.lived).lines, ['일 11', '일 10', '일 9', '일 8']);
+});
+
+test('the shelf shows every novel with what it holds and its style', () => {
+  const styles = [{ id: 'm1', workId: other.id, title: '남의 소설', kinds: ['전투'] }, { id: 'm2', workId: '', title: '융합', kinds: [] }];
+  const { books, loose } = vaultShelf([{ ...own, updatedAt: 1 }, { ...other, updatedAt: 2 }], vaultItems([own, other]), styles);
+  assert.deepEqual(books.map(b => b.title), ['남의 소설', '내 소설']);
+  assert.deepEqual(books[1].counts, { people: 4, factions: 1, skills: 1 });
+  assert.equal(books[1].leads[0], '강이준');
+  assert.equal(books[0].ready, 1);
+  assert.equal(books[0].style.id, 'm1'); assert.equal(books[1].style, null);
+  assert.deepEqual(loose.map(s => s.id), ['m2']);
+  assert.deepEqual(vaultShelf([], [], []), { books: [], loose: [] });
+});
+
+test('found entries stand under their novel, and one novel under its parts', () => {
+  const items = vaultItems([own, other]);
+  assert.deepEqual(byWork(items).map(g => [g.title, g.list.length]), [['내 소설', 6], ['남의 소설', 3]]);
+  const parts = bySection(items.filter(i => i.workId === own.id));
+  assert.deepEqual(parts.map(p => p.title), ['주연', '적', '조연', '세력·문파', '능력']);
+  assert.equal(parts.flatMap(p => p.list).length, 6);
 });

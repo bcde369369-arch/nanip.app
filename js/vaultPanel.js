@@ -2,7 +2,7 @@
 import { GROUPS, GROUP_IDS } from './core/workBook.js?v=1.8.0';
 import { LEVELS, canFreshen } from './core/likeness.js?v=1.4.0';
 import { TIE_NAMES, castFor, commonMeanings, goodCompany, seedOf } from './core/personaEngine.js?v=1.1.0';
-import { PARTY_MOST, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems } from './core/personaVault.js?v=1.8.0';
+import { PARTY_MOST, bySection, byWork, fillCost, partyOf, remakeCalls, remakeCost, searchVault, vaultForWriting, vaultItems, vaultShelf } from './core/personaVault.js?v=1.9.0';
 
 const PICKED_KEY = 'nanip_vault_picked_v1';
 const PARTY_KEY = 'nanip_vault_party_v1';
@@ -20,9 +20,10 @@ const save = (key, list) => { try { localStorage.setItem(key, JSON.stringify(lis
  * listWorks() gives the work book. remake(picks, say) makes entries one's own, fill(picks, say) writes their empty fields. onWrite(ready, works) puts them into the writing tools.
  * freshen(picks, say) writes the fields anew that still resemble the original.
  * keep(records) writes what was lived through onto the entries, forget(pick, run) takes one game of it away.
+ * styles() lists the styles read so far as vaultShelf takes them, onStyle(id) makes one the style to write in.
  * onGame(party) brings them into the running game and returns what came.
  */
-export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, freshen, keep, forget, onWrite, onGame, onShow, onParty = () => {} }) {
+export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, freshen, keep, forget, onWrite, onGame, onShow, styles = () => [], onStyle = () => {}, onParty = () => {} }) {
   let works = [];
   let items = [];
   let picked = load(PICKED_KEY);
@@ -35,6 +36,7 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
   let castTurn = 0;
   let records = []; // what a game left behind, while it is asked whether to keep it
   let centre = ''; // whose ties are drawn in place of the list
+  let view = 'books'; // 'books' shows the shelf first, 'all' everything at once
   let most = PAGE;
   let busy = false;
   let status = '';
@@ -42,6 +44,7 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
   const refresh = async () => {
     works = await listWorks();
     items = vaultItems(works);
+    if (!works.some(w => w.id === filter.workId)) filter.workId = '';
     picked = picked.filter(key => items.some(i => i.key === key));
     cast = cast.filter(t => picked.includes(t.from) && picked.includes(t.to));
   };
@@ -156,30 +159,70 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
       <p class="field-help" data-status role="status">${esc(status)}</p></div>`;
   }
 
+  const shelf = () => vaultShelf(works, items, styles());
+  const styleLine = style => (style.kinds.length ? `장면마다 쓰는 법 ${style.kinds.length}가지: ${style.kinds.join(', ')}` : '문체의 큰 특징만 있음');
+  const styleButton = style => (mode !== 'write' ? '' : style.active ? '<span class="vault-ready">지금 이 문체로 씁니다</span>' : `<button type="button" class="pill-btn" data-style="${esc(style.id)}">이 문체로 쓰기</button>`);
+  const countLine = counts => GROUP_IDS.map(g => `${GROUPS[g].label} ${counts[g]}`).join(' · ');
+
+  function shelfHtml() {
+    const { books, loose } = shelf();
+    return `${books.length ? `<ul class="vault-grid vault-shelf">${books.map(b => `<li class="vault-book">
+        <button type="button" class="vault-open" data-book="${b.workId}"><b>${esc(b.title)}</b><small>${b.own ? '내 소설' : '참고용'}</small>
+          <span>${countLine(b.counts)}</span>${b.leads.length ? `<span>${b.leads.map(esc).join(', ')}</span>` : ''}
+          <span class="${b.ready ? 'vault-ready' : ''}">바로 쓸 수 있는 것 ${b.ready}개</span></button>
+        <p>${b.style ? `${esc(styleLine(b.style))}` : '문체를 아직 뽑지 않았습니다.'}</p>${b.style ? styleButton(b.style) : ''}</li>`).join('')}</ul>` : ''}
+      ${loose.length ? `<h4>문체만 있는 것</h4><ul class="vault-grid vault-shelf">${loose.map(s => `<li class="vault-book"><b>${esc(s.title)}</b><p>${esc(styleLine(s))}</p>${styleButton(s)}</li>`).join('')}</ul>` : ''}`;
+  }
+
+  /** What stands above the entries of one novel. */
+  function bookHead() {
+    const book = shelf().books.find(b => b.workId === filter.workId);
+    return `<div class="vault-head"><button type="button" class="pill-btn" data-shelf>← 책장으로</button>
+      <h4>${esc(book.title)} <small>${book.own ? '내 소설' : '참고용'}</small></h4>
+      <p>${countLine(book.counts)} · 바로 쓸 수 있는 것 ${book.ready}개</p>
+      <p>${book.style ? `${esc(styleLine(book.style))}${book.style.about ? `<br>${esc(book.style.about)}` : ''}` : '문체를 아직 뽑지 않았습니다. 작품 도감에서 뽑을 수 있습니다.'}</p>
+      <div class="wb-tools">${book.style ? styleButton(book.style) : ''}<button type="button" class="pill-btn" data-work-book="${book.workId}">작품 도감 열기</button></div></div>`;
+  }
+
+  const onShelf = () => view === 'books' && !filter.workId && !filter.query.trim() && !filter.meaning && !filter.group && !filter.state;
+
   function listHtml() {
     if (castLead && byKey(castLead)) return castHtml(byKey(castLead));
     if (centre && byKey(centre)) return mapHtml(byKey(centre));
+    if (onShelf() && (works.length || styles().length)) return shelfHtml();
     const found = searchVault(items, filter);
     if (!items.length) return '<p class="omen-box">창고가 비어 있습니다. 서재의 ‘1. 페르소나’에서 소설을 추출하면 인물, 세력, 능력이 여기에 쌓입니다. 다른 기기에서 뽑았다면 같은 Google 계정으로 로그인해 주세요.</p>';
     if (!found.length) return '<p class="omen-box">맞는 것이 없습니다. 다른 말로 찾아보세요.</p>';
-    return `<p class="field-help">${found.length}개</p><ul class="vault-grid">${found.slice(0, most).map(card).join('')}</ul>${found.length > most ? `<button type="button" class="btn btn-secondary" data-more>더 보기 (${found.length - most})</button>` : ''}`;
+    return `<p class="field-help">${found.length}개</p>${groupsHtml(found)}${found.length > most ? `<button type="button" class="btn btn-secondary" data-more>더 보기 (${found.length - most})</button>` : ''}`;
   }
 
-  const showList = () => { const box = body.querySelector('.vault-list'); box.classList.toggle('mapped', Boolean((centre && byKey(centre)) || (castLead && byKey(castLead)))); box.innerHTML = listHtml(); };
+  /** The found entries under headings: by novel where there are several, by part in one novel. */
+  function groupsHtml(found) {
+    const shown = new Set(found.slice(0, most));
+    const parts = filter.workId ? (filter.query.trim() || filter.sort ? [{ list: found }] : bySection(found)) : view === 'books' ? byWork(found) : [{ list: found }];
+    // In headings the first ones on the page are those of the first heading
+    if (parts.length > 1) { shown.clear(); parts.flatMap(p => p.list).slice(0, most).forEach(i => shown.add(i)); }
+    return parts.map(p => ({ ...p, now: p.list.filter(i => shown.has(i)) })).filter(p => p.now.length)
+      .map(p => `${p.title ? `<h4>${esc(p.title)} <small>${p.list.length}</small></h4>` : ''}<ul class="vault-grid">${p.now.map(card).join('')}</ul>`).join('');
+  }
+
+  const showList = () => { const box = body.querySelector('.vault-list'); box.classList.toggle('mapped', Boolean(onShelf() || (centre && byKey(centre)) || (castLead && byKey(castLead)))); box.innerHTML = listHtml(); };
   const showTray = () => { body.querySelector('.vault-side').innerHTML = tray(); };
 
   function render() {
     if (mode === 'keep') { body.innerHTML = keepHtml(); return; }
     const chip = (key, value, label) => `<button type="button" class="pill-btn ${filter[key] === value ? 'active-ai' : ''}" data-filter="${key}" data-value="${value}" aria-pressed="${filter[key] === value}">${label}</button>`;
-    const meanings = commonMeanings(items.filter(i => (!filter.group || i.group === filter.group) && (!filter.workId || i.workId === filter.workId)));
+    const scope = items.filter(i => !filter.workId || i.workId === filter.workId);
+    const meanings = onShelf() ? [] : commonMeanings(items.filter(i => (!filter.group || i.group === filter.group) && (!filter.workId || i.workId === filter.workId)));
     if (filter.meaning && !meanings.some(m => m.name === filter.meaning)) filter.meaning = '';
     body.innerHTML = `
+      <div class="wb-tabs" role="group" aria-label="보는 방식">${[['books', '작품별'], ['all', '전체']].map(([v, l]) => `<button type="button" class="pill-btn ${view === v ? 'active-ai' : ''}" data-view="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</div>
+      ${filter.workId ? bookHead() : ''}
       <div class="vault-find">
-        <input type="search" data-query aria-label="창고에서 찾기" placeholder="이름, 성격, 능력으로 찾기 (예: 차가운 검객)" value="${esc(filter.query)}" autocomplete="off">
-        ${works.length > 1 ? `<select data-work aria-label="작품 고르기"><option value="">모든 작품</option>${works.map(w => `<option value="${w.id}" ${w.id === filter.workId ? 'selected' : ''}>${esc(w.title)}</option>`).join('')}</select>` : ''}
+        <input type="search" data-query aria-label="창고에서 찾기" placeholder="${filter.workId ? '이 작품에서 찾기' : '모든 작품에서 찾기 (예: 차가운 검객)'}" value="${esc(filter.query)}" autocomplete="off">
         <select data-sort aria-label="정렬">${[['', '잘 맞는 순서'], ['score', '완성도 높은 순서'], ['gaps', '완성도 낮은 순서'], ['count', '많이 나온 순서']].map(([v, l]) => `<option value="${v}" ${v === filter.sort ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
-      <div class="wb-tabs" role="group" aria-label="종류">${chip('group', '', '모두')}${GROUP_IDS.map(g => chip('group', g, `${GROUPS[g].label} ${items.filter(i => i.group === g).length}`)).join('')}<span class="vault-gap"></span>${chip('state', 'ready', '바로 쓸 수 있는 것만')}</div>
+      <div class="wb-tabs" role="group" aria-label="종류">${chip('group', '', '모두')}${GROUP_IDS.map(g => chip('group', g, `${GROUPS[g].label} ${scope.filter(i => i.group === g).length}`)).join('')}<span class="vault-gap"></span>${chip('state', 'ready', '바로 쓸 수 있는 것만')}</div>
       ${meanings.length ? `<div class="wb-tabs vault-meanings" role="group" aria-label="성향">${meanings.map(m => chip('meaning', m.name, `${m.name} ${m.count}`)).join('')}</div>` : ''}
       <div class="vault-desk"><div class="vault-list"></div><div class="vault-side"></div></div>`;
     showList();
@@ -203,7 +246,6 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
     if (e.target.matches('[data-query]')) { filter.query = e.target.value; centre = ''; castLead = ''; most = PAGE; showList(); }
   });
   body.addEventListener('change', e => {
-    if (e.target.matches('[data-work]')) { filter.workId = e.target.value; centre = ''; castLead = ''; most = PAGE; render(); }
     if (e.target.matches('[data-sort]')) { filter.sort = e.target.value; centre = ''; castLead = ''; showList(); }
     if (e.target.dataset.record) for (const box of body.querySelectorAll(`[data-line^="${e.target.dataset.record}:"]`)) { box.checked = e.target.checked; box.disabled = !e.target.checked; }
     const { pick } = e.target.dataset;
@@ -242,6 +284,14 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
     else if ('list' in d) { centre = ''; castLead = ''; showList(); }
     else if (d.toggle) { setPicked(picked.includes(d.toggle) ? picked.filter(k => k !== d.toggle) : [...picked, d.toggle]); status = ''; showList(); showTray(); }
     else if (d.filter) { centre = ''; castLead = ''; filter[d.filter] = filter[d.filter] === d.value && d.filter !== 'group' ? '' : d.value; most = PAGE; render(); }
+    else if (d.view || d.book || 'shelf' in d) {
+      if (d.view) view = d.view;
+      filter = { ...filter, query: '', group: '', state: '', meaning: '', workId: d.book || '' };
+      centre = ''; castLead = ''; most = PAGE;
+      render();
+      modal.firstElementChild.scrollTop = 0;
+    } else if (d.style) { await onStyle(d.style); await refresh(); render(); }
+    else if (d.workBook) { close(); onShow({ work: d.workBook, group: 'people' }); }
     else if (d.drop) { setPicked(picked.filter(k => k !== d.drop)); showList(); showTray(); }
     else if (d.show) { const item = items.find(i => i.key === d.show); close(); onShow({ work: item.workId, group: item.group, id: item.id }); }
     else if ('more' in d) { most += PAGE; showList(); }
@@ -309,6 +359,9 @@ export function createVaultPanel({ modal, body, toast, listWorks, remake, fill, 
     status = '';
     centre = '';
     castLead = '';
+    view = 'books';
+    most = PAGE;
+    filter = { query: '', group: '', state: '', workId: '', meaning: '', sort: '' };
     modal.classList.remove('hidden');
     render();
   }

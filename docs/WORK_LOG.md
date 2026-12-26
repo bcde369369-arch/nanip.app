@@ -24,6 +24,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-26 창고의 작품 책장 (Claude)
+- `js/core/personaVault.js`: `vaultShelf`, `byWork`, `bySection`. `js/vaultPanel.js`: 작품별/전체 보기, 작품 머리글, 문체 고르기(`styles`, `onStyle`). `js/app.js`: `listStyles`, `writeInStyle`.
+- 담은 것은 작품을 옮겨 다녀도 남는다. 다른 사람의 소설은 지금처럼 내 것으로 바꾼 것만 쓸 수 있다.
+- 테스트 339개 통과. 휴대폰과 PC 화면 확인.
+
 ### 2026-12-26 문체 엔진과 500원 추출 (Claude)
 - `js/core/styleEngine.js`(순수): 재기, 장면 찾기, 쓰는 법과 본보기 글 검사, 장면에 맞는 문체 지시, 견주기, 줄바꿈 맞추기. 결과는 페르소나의 `craft`에 담긴다.
 - `js/core/budgetRead.js`(순수): 100·300·500원 계획. 문체 → 훑기(`task: 'skim'`, gemini-3.1-flash-lite) → 주요 항목 자세히 → 줄거리. 훑은 줄거리는 `work.skim`에 담고 `work.done`(정밀하게 읽은 부분)은 건드리지 않는다.

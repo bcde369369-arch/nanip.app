@@ -67,6 +67,41 @@ export function searchVault(items, { query = '', group = '', state = '', workId 
     .map(s => s.item);
 }
 
+/**
+ * The vault as a shelf of novels, the latest first, and after them the styles that belong to no novel here.
+ * styles: [{ id, workId, title, kinds, about, active }]
+ */
+export function vaultShelf(works, items, styles = []) {
+  const books = works.map(work => {
+    const inside = items.filter(i => i.workId === work.id);
+    return {
+      workId: work.id, title: work.title, own: Boolean(work.own), at: work.updatedAt || 0,
+      counts: Object.fromEntries(GROUP_IDS.map(g => [g, inside.filter(i => i.group === g).length])),
+      ready: inside.filter(i => i.state === 'ready').length,
+      leads: inside.filter(i => i.group === 'people').sort((a, b) => rankOf(a) - rankOf(b) || b.count - a.count).slice(0, 3).map(i => i.name),
+      style: styles.find(s => s.workId === work.id) || null
+    };
+  }).sort((a, b) => b.at - a.at);
+  return { books, loose: styles.filter(s => !works.some(w => w.id === s.workId)) };
+}
+
+/** Found items put together by novel; the novel with the best hit comes first. */
+export function byWork(found) {
+  const novels = new Map();
+  for (const item of found) novels.set(item.workId, [...(novels.get(item.workId) || []), item]);
+  return [...novels.values()].map(list => ({ workId: list[0].workId, title: list[0].title, list }));
+}
+
+/** One novel in chapters: leading roles, enemies, the others, then factions and powers. */
+export function bySection(found) {
+  const sections = GROUP_IDS.flatMap(group => {
+    const inside = found.filter(i => i.group === group);
+    if (group !== 'people') return [{ title: GROUPS[group].label, list: inside }];
+    return [...ORDER, ''].map(kind => ({ title: kind || '그 밖의 인물', list: inside.filter(i => (kind ? i.kind === kind : !ORDER.includes(i.kind))) }));
+  });
+  return sections.filter(s => s.list.length);
+}
+
 /** The ties made by picking somebody for a part, seen from one of the two. cast: [{ from, to, label, back, type }] */
 const castTies = (cast, key) => cast.flatMap(t => (t.from === key ? [{ key: t.to, label: t.label, type: t.type }] : t.to === key ? [{ key: t.from, label: t.back, type: t.type }] : []));
 

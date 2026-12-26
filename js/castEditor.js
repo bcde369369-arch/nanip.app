@@ -1,7 +1,7 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.0.0';
 import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, fromVault, newCastId, readEventDraft, sameCast, standing } from './core/worldCast.js?v=1.1.0';
-import { partyOf, searchVault, vaultItems } from './core/personaVault.js?v=1.8.0';
+import { partyOf, searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
 const NAMES = { people: '인물', beasts: '괴수', factions: '세력', events: '사건' };

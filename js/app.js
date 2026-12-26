@@ -212,7 +212,7 @@ import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from '
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.22.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.1.0';
-import { createCastEditor } from './castEditor.js?v=1.5.0';
+import { createCastEditor } from './castEditor.js?v=1.6.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.30.0';
 import {
   chapterBrief,
@@ -263,11 +263,11 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.13.0';
-import { createVaultPanel } from './vaultPanel.js?v=1.8.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.14.0';
+import { createVaultPanel } from './vaultPanel.js?v=1.9.0';
 import { budgetEstimate } from './core/budgetRead.js?v=1.0.0';
 import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.0.0';
-import { readingCost } from './core/personaVault.js?v=1.8.0';
+import { readingCost } from './core/personaVault.js?v=1.9.0';
 import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.8.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
@@ -773,6 +773,8 @@ const vaultPanel = createVaultPanel({
   forget: (pick, run) => workPanel.forgetRecord(pick, run),
   onShow: show => workPanel.open({ show }),
   onParty: showVaultButton,
+  styles: listStyles,
+  onStyle: writeInStyle,
   onWrite: (ready, works) => useWorkEntries(ready, { title: works.length === 1 ? works[0].title : '창고에서 고른 것', own: works.every(w => w.own) }),
   onGame: party => {
     if (isBusy || !isOpen(currentState) || currentState.isEnding) { showToast('지금 장면이 끝난 뒤에 데려올 수 있습니다.'); return null; }
@@ -941,6 +943,32 @@ function personaHolds(p) {
   if (p.source !== 'safe') return `${style} · 세력 ${p.factions?.length || 0} · 인물 ${p.npcs?.length || 0}`;
   const work = workOfPersona(p);
   return work ? `${style} · 작품 도감에 인물 ${work.people.length} · 세력 ${work.factions.length}` : style;
+}
+
+/** The styles read so far, for the shelf of the vault. A novel whose persona was deleted still has its own. */
+function listStyles() {
+  const saved = loadSavedPersonas().map(p => ({ p, work: workOfPersona(p) }));
+  const kinds = x => SCENE_KINDS.filter(k => x.craft?.scenes?.[k.id]).map(k => k.label);
+  return [
+    ...saved.map(({ p, work }) => ({ id: p.memoryId, workId: work?.id || '', title: p.sourceTitle || p.label, kinds: kinds(p), about: p.styleGuide || '', active: p.memoryId === studioExtractedPersona?.memoryId })),
+    ...libraryWorks.filter(w => hasCraft(w) && !saved.some(s => s.work?.id === w.id)).map(w => ({ id: `work:${w.id}`, workId: w.id, title: w.title, kinds: kinds(w), about: '', active: false }))
+  ].sort((a, b) => b.active - a.active || b.kinds.length - a.kinds.length);
+}
+
+/** Makes a style of the vault the one that is written in. People who were brought in before stay with their own persona. */
+async function writeInStyle(id) {
+  if (studioIsBusy()) return;
+  const work = libraryWorks.find(w => `work:${w.id}` === id);
+  if (work) await keepCraft(work);
+  const found = loadSavedPersonas().find(p => (work ? p.workId === work.id : p.memoryId === id));
+  if (!found) { showToast('그 문체를 찾지 못했습니다.'); return; }
+  studioExtractedPersona = found;
+  resetStudioInjectSelection();
+  $('studioPov').value = found.pov || '3인칭';
+  renderSavedPersonaVaultSelect();
+  renderExtractedPersonaCard();
+  renderMemoryInjectPicker();
+  showToast(`이제 《${found.sourceTitle || found.label}》의 문체로 씁니다.`);
 }
 
 /** Puts the style that was read out of a novel into its persona. */
