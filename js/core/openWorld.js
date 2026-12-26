@@ -4,7 +4,7 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.7.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.10.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
@@ -12,8 +12,9 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.5.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.2.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.2.0';
-import { formLine } from './forms.js?v=1.3.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.3.0';
+import { formLine } from './forms.js?v=1.6.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.0.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.6.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.4.0';
 
 export const DAUGHTER = 'sujeong';
@@ -26,7 +27,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -509,6 +510,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     Object.assign(fx, success ? { gold } : { heat: 1 });
     if (npc) { fx.trust[npc.id] = success ? -3 : -20; remember(npc.id, success ? '당신이 다녀간 뒤 물건이 없어졌다' : '당신이 훔치려다 들켰다'); }
     tell = success ? '손이 들어갔다 나온다. 아무도 보지 못했다. 본 사람이 있다면 못 본 척한 것이다.' : '손목이 잡힌다. “도둑이야!” 고개들이 한꺼번에 돌아온다.';
+  } else if (act.type === 'deal') {
+    const deal = judgeDeal(state, spot, act, success);
+    Object.assign(fx, deal.fx);
+    tell = deal.tell;
   } else if (act.type === 'gate') {
     fx.event = creatureEvent(open, number);
     tell = '당신은 금 가까이 다가간다. 바람의 냄새가 바뀐다. 저쪽에서도 무언가 이쪽을 보고 있었다.';
@@ -1549,6 +1554,9 @@ export function tripChoice(state, cityId, spotId = null) {
 export function goChoice(state, spotId) {
   return { text: `${withParticle(spotOf(openOf(state), spotId).name, '으로')} 간다.`, tag: 'open', act: { type: 'go', spot: spotId }, roll: false, path: null, foe: null, duel: null };
 }
+/** The stall of the red market here, or null, and what can be done at it. */
+export const stallHere = state => { const open = openOf(state); return open && open.piece === null && !open.event && !open.finale ? stallOf(state, spotOf(open, open.spot)) : null; };
+export const dealAt = (state, how, id) => dealChoice(state, spotOf(openOf(state), openOf(state).spot), how, id);
 export const plainChoice = (text, type) => ({ text, tag: 'open', act: { type }, roll: false, path: null, foe: null, duel: null });
 
 /** Puts everybody where they are at this hour and writes down the scene. */

@@ -72,6 +72,17 @@ export const NANIP_ENGINES = [
     tool: 'heart'
   },
   {
+    id: 'engraving',
+    category: 'game',
+    name: '각인무공 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/engraving.js', 'js/core/artMakers.js'],
+    summary: '심법마다 만든 사람과 새겨진 기억 세 장면이 있다. 각인은 한 사람에게만 머물고, 상급부터는 세상에 하나뿐이다. 붉은 시장의 좌판에서 보고 사거나, 사연을 묻거나, 훔치거나, 내 것을 넘긴다.',
+    nextUpdate: '내 공력과 기억을 떼어 동료와 종에게 새겨 주기',
+    tool: 'engraving'
+  },
+  {
     id: 'open-world',
     category: 'game',
     name: '열린 세상 엔진 (자유 모험)',

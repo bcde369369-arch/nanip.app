@@ -1,12 +1,12 @@
 // The engine pages of the maps: how a place gets onto the map and what a journey costs, and how a country gets its strongest power.
 import { CITIES, COUNTRIES, TRAVEL, getCity, getCountry, journey, searchPlaces } from './core/earthAtlas.js?v=1.1.0';
 import { CLOSEST, MAP, project } from './core/mapView.js?v=1.0.0';
-import { runTrial } from './core/livingTrial.js?v=1.2.0';
+import { runTrial } from './core/livingTrial.js?v=1.5.0';
 import { POWER_RULES } from './core/livingFactions.js?v=1.0.0';
-import { MAP_RULES, contestOf, powerCard, powerMap } from './core/powerMap.js?v=1.1.0';
+import { MAP_RULES, contestOf, powerCard, powerMap } from './core/powerMap.js?v=1.4.0';
 import { RACES } from './core/earthWar.js?v=1.2.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.1.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.9.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.12.0';
 
 const START = getCity('KR3'); // Where the game begins
 const round = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });

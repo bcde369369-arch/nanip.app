@@ -1,15 +1,15 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.1.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.4.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.1.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.25.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.28.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
 const stars = heat => `${'★'.repeat(heat)}${'☆'.repeat(MAX_HEAT - heat)}`;
 
 /** Where, when, how much money, who is after the player. */
-export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes }) {
+export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes, onStall = null }) {
   const s = openStatus(state);
   box.classList.remove('hidden');
   box.innerHTML = `
@@ -19,10 +19,12 @@ export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes }) {
     <div class="earth-buttons">
       <button type="button" class="pill-btn" data-earth="map">세계 지도</button>
       <button type="button" class="pill-btn" data-earth="powers">세력도</button>
+      ${onStall ? '<button type="button" class="pill-btn stall-open" data-earth="stall">각인 좌판</button>' : ''}
       <button type="button" class="pill-btn" data-earth="notes">수첩${s.clues.length ? ` ${s.clues.length}/5` : ''}</button>
     </div>`;
   box.querySelector('[data-earth="map"]').addEventListener('click', () => onMap('world'));
   box.querySelector('[data-earth="powers"]').addEventListener('click', () => onMap('powers'));
+  box.querySelector('[data-earth="stall"]')?.addEventListener('click', onStall);
   box.querySelector('[data-earth="notes"]').addEventListener('click', onNotes);
 }
 

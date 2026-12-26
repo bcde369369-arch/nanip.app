@@ -1,0 +1,94 @@
+// The stall of the red market in the game, the memories engraved in an art, and the page of this engine for the admin.
+import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.1.0';
+import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.0.0';
+import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.0.0';
+import { limitOf, rulesOf } from './core/heartRules.js?v=1.6.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.12.0';
+
+const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
+const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
+
+/** The memories seen so far of one art. */
+export function memoriesHtml(art, seen = 0) {
+  const maker = makerOf(art);
+  const at = memoryStages(art);
+  return `<details class="ha-memories"><summary>새겨진 기억 ${seen}/3 · ${FEELINGS[maker.feeling].name}</summary>
+    ${maker.memories.slice(0, seen).map(m => `<blockquote>${paragraphs(m)}</blockquote>`).join('')}
+    ${seen < 3 ? `<p>${at[seen]}성에 오르면 다음 기억이 떠오릅니다.</p>` : ''}</details>`;
+}
+
+// ----- The stall -----
+
+/** `stall` is from stallHere. `choice(how, id)` gives the act or null, `odds` its chance in words. */
+export function openStall(body, stall, { gold, choice, odds, onDeal }) {
+  const button = (how, id, label, className = 'pill-btn') => {
+    const act = choice(how, id);
+    return `<button type="button" class="${className}" data-how="${how}" data-id="${esc(id)}" ${act ? '' : 'disabled'}>${label}${act?.roll ? ` <small>${esc(odds(act))}</small>` : ''}</button>`;
+  };
+  const why = { foe: '저울 보는 점원이 당신을 알아보고 천막을 내립니다. 붉은 시장과 사이가 나빠 거래할 수 없습니다.', shut: '훔치려다 들켜 좌판이 문을 닫았습니다. 물건이 바뀌는 날 다시 열립니다.' }[stall.closed];
+  body.innerHTML = `<p class="field-help">각인은 만든 사람이 자기 공력과 기억을 떼어 새긴 것입니다. 한 사람에게만 옮겨 가고, 그러면 책은 빈 종이가 됩니다. 가진 돈 <b>${gold}만 원</b>. 물건은 ${stall.days}일 뒤에 바뀝니다.</p>
+    ${why ? `<p class="earth-short">${why}</p>` : `<div class="stall-list">${stall.goods.map(({ art, price, full, heard, tried }) => {
+      const r = rulesOf(art);
+      return `<article class="stall-item"><h4>${esc(art.name)} <small>${tags(art)}${isOnly(art) ? ' · 세상에 하나' : ''}</small></h4>
+        <p>${esc(art.mean)}. ${esc(art.fill)}. 이능력을 쓸 때 공력 ${r.saving}% 아낌. 한계 ${limitOf(art)?.toLocaleString('ko-KR') ?? '끝없음'}, 알맞은 내구 ${r.vit}.</p>
+        <p class="stall-cost">대가: ${esc(art.cost)}.</p>
+        ${heard ? `<p class="stall-heard">${esc(art.text.split('. ')[0].replace(/\.$/, ''))}. 새기고 나서 ${esc(makerOf(art).lost)}.</p>` : ''}
+        <div class="stall-buttons">${button('buy', art.id, `${price}만 원에 산다${price < full ? ` <s>${full}</s>` : ''}`, 'btn btn-primary')}${tried ? '' : `${button('ask', art.id, '사연을 묻는다')}${button('steal', art.id, '훔친다')}`}</div>
+        ${gold < price ? '<p class="earth-short">돈이 모자랍니다.</p>' : ''}</article>`;
+    }).join('') || '<p>좌판이 비었습니다.</p>'}</div>
+    <p class="field-help">사연을 물어 들으면 값이 ${percent(1 - MARKET.HEARD)} 내립니다. 훔치면 쫓기고 시장의 미움을 삽니다. 묻기와 훔치기는 물건마다 한 번입니다.</p>
+    ${stall.sells.length ? `<h4>내 각인 넘기기</h4><p class="field-help">쓰지 않는 심법만 넘길 수 있습니다. 넘기면 올린 성도 함께 사라집니다. 상급부터는 하나뿐이라 다시 얻을 수 없습니다.</p>
+      <ul class="stall-sells">${stall.sells.map(({ art, price }) => `<li><span><b>${esc(art.name)}</b> <small>${tags(art)}</small></span>${button('sell', art.id, `${price}만 원에 넘긴다`)}</li>`).join('')}</ul>` : ''}`}`;
+  body.onclick = event => {
+    const btn = event.target.closest('[data-how]');
+    if (!btn) return;
+    // What cannot be taken back is asked twice
+    if (btn.dataset.how === 'sell' && !btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = '정말 넘긴다 (한 번 더 누르기)'; return; }
+    const act = choice(btn.dataset.how, btn.dataset.id);
+    if (act) onDeal(act);
+  };
+}
+
+// ----- The page of the engine -----
+
+const PLACE = 'seomun';
+export function openEngraving(root, titleBox) {
+  titleBox.textContent = '각인무공 엔진';
+  const grades = Object.keys(ART_GRADES);
+  root.innerHTML = `<p class="field-help">무공은 외우는 것이 아니라 새기는 것입니다. 심법 ${HEART_ARTS.length.toLocaleString('ko-KR')}개마다 만든 사람과 기억 세 장면이 있습니다. 사연이 자세한 사람은 ${MAKERS.length}명입니다.</p>
+    ${flowHtml(['각인이 사람을 옮겨 다니는 길', [['새김', '만든 사람이 공력과 기억을 떼어 새긴다'], ['책', '각인이 머무는 곳'], ['익힘', '각인이 옮겨 오고 책은 비워진다'], ['넘김', '손등에서 새 책으로 빠져나간다'], ['사라짐', '상급부터는 남의 것이 되면 다시 얻을 수 없다']]])}
+    ${flowHtml(['기억이 떠오르는 길', [['2성', '만든 사람의 하루'], ['열에 여섯', '그 사람의 아픈 일'], ['마음', '원한, 그리움, 후회, 평온이 나에게 옮는다'], ['마지막 성', '새기던 순간'], ['풀림', '마음이 풀리고 얻는 것이 있다']]])}
+    <h4>심법 하나 들여다보기</h4>
+    <form class="hc-form"><fieldset data-shared><legend>심법</legend><label><span>이름으로 찾기</span><input name="query" type="search" placeholder="예: 묘지기, 청산, 마공" autocomplete="off"></label>
+      <label><span>등급</span><select name="grade"><option value="">모든 등급</option>${grades.map(g => `<option value="${g}">${ART_GRADES[g].name}</option>`).join('')}</select></label>
+      <label><span>고르기</span><select name="art"></select></label></fieldset></form>
+    <div class="lv-result" data-art aria-live="polite"></div>
+    <h4>붉은 시장의 좌판</h4><p class="field-help">대구 서문시장의 좌판입니다. 세계 번호와 날짜가 같으면 물건도 같습니다. 무엇인지 보고 사며, 돈을 내고 무작위로 뽑는 일은 없습니다.</p>
+    <form class="hc-form"><fieldset data-shared><legend>조건</legend><label><span>세계 번호</span><input type="number" name="seed" value="1" min="1" max="99999" inputmode="numeric"></label><label class="map-day"><span>날 <b data-day></b></span><input type="range" name="day" min="1" max="60" value="1"></label></fieldset></form>
+    <div class="lv-result" data-stall aria-live="polite"></div>
+    <h4>규칙의 숫자</h4>
+    ${tableHtml('만드는 값', ['등급', '만든 사람이 잃은 것', '세상에 있는 수', '시장 값', '심법 수'], grades.map(g => [ART_GRADES[g].name, MAKING[g].lost, MAKING[g].copies, MAKING[g].price ? `${MAKING[g].price}만 원 안팎` : '팔지 않는다', HEART_ARTS.filter(a => a.grade === g).length]))}
+    ${tableHtml('남은 마음', ['마음', '뜻', '두 번째 기억', '마지막 기억', '심법 수'], Object.entries(FEELINGS).map(([id, f]) => [f.name, f.about, `${f.label} ${f.second > 0 ? '+' : ''}${f.second}`, `${f.label} +${f.last}`, HEART_ARTS.filter(a => makerOf(a).feeling === id).length]))}
+    ${tableHtml('시장', ['규칙', '값'], [['물건이 바뀌는 날', `${MARKET.DAYS}일마다 ${MARKET.GOODS}개`], ['사연을 들으면', `값 ${percent(1 - MARKET.HEARD)} 내림 (매력, 난이도 ${MARKET.ASK_DC}부터)`], ['훔치기', `민첩, 난이도 ${MARKET.STEAL_DC}부터. 성공해도 쫓기고 미움을 산다`], ['시장이 나를 좋아하면', `평판 ${MARKET.FRIEND_FROM}부터 ${percent(1 - MARKET.FRIEND)} 내림`], ['시장이 나를 미워하면', `평판 ${MARKET.FOE_FROM}부터 거래 거절`], ['내 각인을 넘길 때', `기준 값의 ${percent(MARKET.SELL)}`], ['상급 이상이 팔리지 않고 날이 바뀌면', '다른 사람에게 새겨져 사라진다']])}`;
+  const [artForm, stallForm] = root.querySelectorAll('form');
+  const field = artForm.elements;
+  const list = () => { const found = findArts({ query: field.query.value, grade: field.grade.value }).slice(0, 200); field.art.innerHTML = found.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('') || '<option value="">맞는 심법이 없습니다</option>'; };
+  const showArt = () => {
+    const art = HEART_ARTS.find(a => a.id === field.art.value);
+    const box = root.querySelector('[data-art]');
+    if (!art) { box.innerHTML = '<p class="hc-note">맞는 심법이 없습니다.</p>'; return; }
+    const maker = makerOf(art);
+    box.innerHTML = `<div class="hc-results"><section><h5>${esc(art.name)}</h5><dl><dt>종류</dt><dd>${tags(art)}</dd><dt>내력</dt><dd>${esc(art.text)}</dd><dt>잃은 것</dt><dd>${maker.lost}</dd><dt>남은 마음</dt><dd>${FEELINGS[maker.feeling].name}. ${FEELINGS[maker.feeling].about}</dd></dl></section></div>
+      ${maker.memories.map((m, i) => `<blockquote class="ha-memory"><b>${memoryStages(art)[i]}성</b>${paragraphs(m)}</blockquote>`).join('')}`;
+  };
+  const showStall = () => {
+    const seed = Math.min(99999, Math.max(1, Math.round(Number(stallForm.elements.seed.value) || 1)));
+    const day = Number(stallForm.elements.day.value);
+    stallForm.querySelector('[data-day]').textContent = `${day}일째`;
+    root.querySelector('[data-stall]').innerHTML = tableHtml(`${day}일째의 좌판`, ['심법', '등급', '값', '사연을 들은 값'], goodsAt(seed, PLACE, Math.floor(day / MARKET.DAYS)).map(({ id, price }) => { const art = HEART_ARTS.find(a => a.id === id); return [esc(art.name), ART_GRADES[art.grade].name, `${price}만 원`, `${Math.round(price * MARKET.HEARD)}만 원`]; }));
+  };
+  for (const form of [artForm, stallForm]) form.addEventListener('submit', event => event.preventDefault());
+  artForm.addEventListener('input', event => { if (event.target.name !== 'art') list(); showArt(); });
+  stallForm.addEventListener('input', showStall);
+  list(); showArt(); showStall();
+}

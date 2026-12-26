@@ -1,6 +1,8 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.3.0';
+import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.6.0';
+import { memoriesHtml } from './engravingPanel.js?v=1.0.0';
+import { makerOf } from './core/engraving.js?v=1.0.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.1.0';
 
 const KEY = 'nanip_heart_book_v1';
@@ -24,7 +26,7 @@ const rulesHtml = (art, n = art.stages) => { const r = rulesOf(art, n); return `
   <dt>대가</dt><dd>${esc(art.cost)}.<br>게임에서는 이능력을 ${r.every}번 쓸 때마다 ${r.price}</dd>`; };
 const facts = art => `<dl>
   <dt>뜻</dt><dd>${esc(art.mean)}${art.hanja ? ` (${art.hanja})` : ''}</dd>
-  <dt>내력</dt><dd>${esc(art.text)}</dd>
+  <dt>내력</dt><dd>${esc(art.text)} 새기고 나서 ${esc(makerOf(art).lost)}.</dd>
   ${rulesHtml(art)}
   <dt>한계</dt><dd>쌓은 공력 ${limitOf(art)?.toLocaleString('ko-KR') ?? '끝없음'}까지. 알맞은 내구 ${rulesOf(art).vit} 이상</dd>
   <dt>경지</dt><dd>${art.stages}성까지. 위 숫자는 끝까지 익혔을 때이고, 1성에서는 그 절반에서 시작합니다</dd></dl>`;
@@ -37,7 +39,7 @@ export function openHeartArts(root, { seesAll, otherNames = [] }) {
   let shown = PAGE;
   root.innerHTML = `
     <p class="field-help">공력은 이능력을 쓰는 힘의 양이고, 심법은 그 힘을 모으고 쓰는 방법입니다. 좋은 심법일수록 공력이 빨리 늘고 덜 들지만 대가도 큽니다.</p>
-    <p class="field-help">부탁을 끝까지 들어주거나, 괴수를 물리치거나, 곳곳을 살펴보면 비급이 나옵니다. 나를 믿는 사람이 가르쳐 주기도 합니다. 돈으로는 살 수 없습니다. 얻은 심법은 수련해서 성을 올립니다.</p>
+    <p class="field-help">부탁을 끝까지 들어주거나, 괴수를 물리치거나, 곳곳을 살펴보면 비급이 나옵니다. 나를 믿는 사람이 가르쳐 주기도 합니다. 붉은 시장의 각인 좌판에서 살 수도 있습니다. 얻은 심법은 수련해서 성을 올립니다.</p>
     <h4>지금까지 ${learned.size.toLocaleString('ko-KR')} / ${HEART_ARTS.length.toLocaleString('ko-KR')}</h4>
     ${seesAll ? '<p class="field-help">관리자라서 모든 심법이 보입니다. 게임하는 사람에게는 얻은 심법만 보이고 나머지는 이름이 가려집니다.</p>' : ''}
     ${alike.length ? `<details class="fate-odds" data-alike><summary>추출한 작품과 이름이 비슷한 심법 ${alike.length}개</summary><ul>${alike.map(({ art, name }) => `<li>${esc(art.name)} · 추출한 이름 ‘${esc(name)}’</li>`).join('')}</ul><p>알려 주시면 다른 이름으로 바꾸겠습니다.</p></details>` : ''}
@@ -102,11 +104,11 @@ export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, 
         <button type="button" class="pill-btn" data-train ${busy || train.blocked ? 'disabled' : ''}>${at.atWall ? `${at.n}성 벽 넘기` : at.isDone ? '공력 쌓기' : '수련하기'}</button>
         <p>${train.blocked ? esc(train.blocked) : `${esc(odds(train))} · ${train.note.replace(/^[^·]+· /, '')}. ${at.atWall ? '주사위와 세 문양으로 정해집니다. 실패하면 다치고 쌓은 수련이 줄어듭니다.' : '하루에 한 번이 알맞습니다. 이능력을 쓰거나 공력이 찰 때도 조금씩 쌓입니다.'}`}</p></div>
       ${vesselHtml(state, stuck, busy, odds)}
-      <div class="ha-list"><small>${tags(art)}</small><dl>${rulesHtml(art, at.n)}</dl></div>
-      ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span></div>
+      <div class="ha-list"><small>${tags(art)}</small><dl>${rulesHtml(art, at.n)}</dl>${memoriesHtml(art, memoriesOf(state, art))}</div>
+      ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span>${memoriesHtml(a, memoriesOf(state, a))}</div>
         <button type="button" class="pill-btn" data-art="${a.id}" ${stuck ? 'disabled' : ''}>바꾸기</button></li>`).join('')}</ul><p>바꾸면 지금 공력의 절반과 쌓은 공력의 20%가 흩어지고, 새 심법의 한계를 넘는 만큼도 사라집니다. 올린 성은 그대로 남습니다.${state.story.open.event ? ' 눈앞의 일이 끝난 뒤에 바꿀 수 있습니다.' : ''}</p>` : ''}`
     : `<summary><strong>심법</strong> 아직 없음</summary>
-      <p>심법은 공력을 모으고 쓰는 방법입니다. 부탁을 끝까지 들어주거나, 괴수를 물리치거나, 곳곳을 살펴보면 비급이 나옵니다. 믿어 주는 사람에게 배울 수도 있습니다.</p>
+      <p>심법은 공력을 모으고 쓰는 방법입니다. 부탁을 끝까지 들어주거나, 괴수를 물리치거나, 곳곳을 살펴보면 비급이 나옵니다. 믿어 주는 사람에게 배울 수도 있고, 붉은 시장(대구 서문시장, 도시마다 있는 붉은 시장의 뒷가게)의 각인 좌판에서 살 수도 있습니다.</p>
       <p>심법이 없으면 공력을 바닥까지 쓸 때 몸이 상할 수 있습니다.</p>`;
   panel.querySelector('[data-harden]')?.addEventListener('click', () => onTrain(hardenChoice(state)));
   panel.querySelector('[data-beyond]')?.addEventListener('click', event => onBeyond(event.currentTarget.dataset.beyond === 'on'));

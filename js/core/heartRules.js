@@ -1,6 +1,7 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
 import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.1.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.5.0';
 
 const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
@@ -17,6 +18,8 @@ const NAMES = '정이 많은 노파,말수 적은 사내,눈먼 노인,흰옷의
 const isOpen = state => Boolean(state.story?.open);
 const heartsOf = state => state.story?.hearts || { main: null, known: [], used: 0, taken: 0, grown: 0, taught: [], tries: 0 };
 export const artById = id => BY_ID.get(id) || null;
+/** How many of an art's three memories have come up. */
+export const memoriesOf = (state, art) => heartsOf(state).memories?.[art.id] || 0;
 export const mainArt = state => artById(heartsOf(state).main);
 /** What has been learned in this game, the one in use first. */
 export const knownArts = state => heartsOf(state).known.map(artById).filter(Boolean).sort((a, b) => (b.id === heartsOf(state).main) - (a.id === heartsOf(state).main));
@@ -278,8 +281,7 @@ function draw(state, { depth, lines, number }) {
   const level = Math.max(0, odds.findIndex(o => (left -= o) < 0));
   const grade = Object.keys(ART_GRADES)[level];
   const line = lines[Math.floor(number(2) * lines.length)];
-  const known = heartsOf(state).known;
-  const list = HEART_ARTS.filter(a => a.grade === grade && a.line === line && !known.includes(a.id));
+  const list = HEART_ARTS.filter(a => a.grade === grade && a.line === line && !isTaken(state, a.id));
   return list[Math.floor(number(3) * list.length)] || null;
 }
 
@@ -298,7 +300,7 @@ function found(c) {
     hearts.taught.push(master.id);
     if (!hearts.known.length || number(4) < 0.5) {
       const art = draw(after, { depth: depth + 1, lines: ['jeong', 'do', 'bul', 'jeong', 'gwi'], number });
-      if (art) return { art, how: `${subject(master.name)} 당신의 숨소리를 한참 듣는다. “힘은 있는데 길이 없군요. 그러다 몸이 먼저 무너집니다.” 그리고 자기가 배운 숨 쉬는 법을 처음부터 끝까지 천천히 보여 준다.` };
+      if (art) return { art, isTold: true, how: `${subject(master.name)} 당신의 숨소리를 한참 듣는다. “힘은 있는데 길이 없군요. 그러다 몸이 먼저 무너집니다.” 그리고 자기가 배운 숨 쉬는 법을 처음부터 끝까지 천천히 보여 준다.${isOnly(art) ? ' 다 보여 주고 나서 손끝이 떨린다. 이제 그 숨은 그 사람에게 없다. “하나뿐인 것이라서요. 제게는 충분히 오래 있었습니다.”' : ''}` };
     }
   }
   const foughtOff = c.success && ['creature', 'siege', 'sent'].includes(fx.eventEnd) && !fx.left;
@@ -320,6 +322,10 @@ function found(c) {
       : !looked ? `길가에 앉아 있던 ${subject(giver)} 당신의 걸음을 보고 손짓한다. “그렇게 숨을 쉬면 오래 못 갑니다.” 품에서 얇은 책을 꺼내 무릎 위에 올려 준다. 고개를 들었을 때는 이미 사람들 틈으로 사라진 뒤다.`
       : '틈새에 손을 넣자 마른 종이가 만져진다. 누군가 찾지 못하게 숨겨 둔 얇은 책이다.' };
 }
+
+const PASSED = '글자가 하나씩 종이에서 떨어져 손등으로 옮겨 온다. 마지막 장을 넘겼을 때 책은 빈 종이가 되어 있다. 각인은 한 사람에게만 머문다.';
+const FIRST = '적힌 대로 숨을 쉬어 본다. 몸속을 떠돌던 힘이 처음으로 한 길을 따라 흐른다.';
+const ANOTHER = '지금 익힌 것과는 길이 다르다. 바꾸려면 쌓은 힘의 절반을 흩어야 한다.';
 
 function learn(state, art) {
   const hearts = state.story.hearts;
@@ -386,14 +392,65 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
   }
   if (trained.art || trained.body !== undefined) hearts.trained = dayOf(before);
 
+  if (c.fx.deal) lookAt(after, spot, periodOf(before.story.open));
+  if (c.fx.deal) settleDeal(after, c.fx.deal, deltas, texts);
+  const now = mainArt(after);
+  const memory = now && (cost || fills || trained.art) && nextMemory(now, stageOf(after, now).n, hearts.memories?.[now.id]);
+  if (memory) {
+    hearts.memories = { ...hearts.memories, [now.id]: memory.number };
+    texts.push(memory.text);
+    const felt = !memory.by ? '' : memory.gauge === 'hp' ? heal(after, memory.by) : rise(after, memory.gauge, memory.label, memory.by);
+    deltas.push({ label: `새겨진 기억 ${memory.number}/3 · ${memory.feeling}${felt ? ` · ${felt}` : ''}`, kind: 'div' });
+  }
+  for (const id of soldToOthers(hearts, after.story.open)) {
+    hearts.gone = [...(hearts.gone || []), id];
+    deltas.push({ label: `붉은 시장의 ‘${artById(id).name}’은 다른 사람에게 새겨졌다`, kind: 'div' });
+  }
+  if (hearts.stall && hearts.stall.period < periodOf(after.story.open)) delete hearts.stall;
+  if (isStall(spot)) lookAt(after, spot);
+
   const got = found(c);
   if (got) {
     const first = !hearts.main;
     learn(after, got.art);
     deltas.push({ label: `새 심법: ${got.art.name}`, kind: 'pos' });
-    texts.push(`── 심법 ──\n\n${got.how}\n\n‘${got.art.name}’. ${got.art.mean}. ${ART_LINES[got.art.line].name}의 ${ART_GRADES[got.art.grade].name} 심법이다.\n\n${first ? '적힌 대로 숨을 쉬어 본다. 몸속을 떠돌던 힘이 처음으로 한 길을 따라 흐른다.' : '지금 익힌 것과는 길이 다르다. 바꾸려면 쌓은 힘의 절반을 흩어야 한다.'}`);
+    texts.push(`── 심법 ──\n\n${got.how}\n\n‘${got.art.name}’. ${got.art.mean}. ${ART_LINES[got.art.line].name}의 ${ART_GRADES[got.art.grade].name} 심법이다.\n\n${got.isTold ? '' : `${PASSED}\n\n`}${first ? FIRST : ANOTHER}`);
   }
   return { deltas, text: texts.join('\n\n') };
+}
+
+const heal = (s, by) => { const was = s.hp; s.hp = Math.min(s.maxHp, was + by); return was === s.hp ? '' : `체력 +${s.hp - was}`; };
+const rise = (s, key, label, by) => { const was = s.story[key]; s.story[key] = Math.min(100, Math.max(0, was + by)); return was === s.story[key] ? '' : `${label} ${step(s.story[key] - was)}`; };
+
+/** Remembers the stall the player stands at, so that what is sold to others in the meantime is really gone. */
+function lookAt(state, spot, period = periodOf(state.story.open)) {
+  const { hearts, open } = state.story;
+  const key = `${spot.id}@${period}`;
+  if (hearts.stall?.key !== key) hearts.stall = { key, period, ids: goodsAt(open.seed, spot.id, period).map(g => g.id) };
+}
+
+/** An engraving goes from one to another. Changes the given state. */
+function settleDeal(state, { how, art: id, success }, deltas, texts) {
+  const { hearts } = state.story;
+  const art = artById(id);
+  const mark = key => { hearts.stall = { ...hearts.stall, [key]: [...(hearts.stall?.[key] || []), id] }; };
+  if (how === 'sell') {
+    hearts.known = hearts.known.filter(x => x !== id);
+    for (const key of ['stages', 'memories']) if (hearts[key]) { hearts[key] = { ...hearts[key] }; delete hearts[key][id]; }
+    if (isOnly(art)) hearts.gone = [...(hearts.gone || []), id];
+    deltas.push({ label: `각인을 넘김: ${art.name}`, kind: 'neg' });
+  } else if (how === 'ask') {
+    mark('tried');
+    if (success) { mark('heard'); deltas.push({ label: `사연을 들음 · ‘${art.name}’의 값이 내렸다`, kind: 'pos' }); }
+  } else if (how === 'steal' && !success) {
+    hearts.stall = { ...hearts.stall, shut: true };
+    deltas.push({ label: '각인 좌판이 문을 닫음', kind: 'neg' });
+  } else {
+    const first = !hearts.main;
+    learn(state, art);
+    deltas.push({ label: `새 심법: ${art.name}`, kind: 'pos' });
+    texts.push(`── 심법 ──\n\n‘${art.name}’. ${art.mean}. ${ART_LINES[art.line].name}의 ${ART_GRADES[art.grade].name} 심법이다.\n\n${PASSED}\n\n${first ? FIRST : ANOTHER}`);
+  }
 }
 
 /** What this turn adds to what is stored, up to the limit or beyond it. Changes `after`. */
@@ -453,6 +510,6 @@ export function heartDirective(state) {
   if (!isOpen(state)) return '';
   const art = mainArt(state);
   return `능력을 쓰는 힘은 ‘공력’이라고 부른다. ${art
-    ? `주인공이 익힌 심법은 ‘${art.name}’이고, 이번 행동 전까지 ${art.stages}성 가운데 ${stageOf(state, art).n}성이었다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.${vesselWords(state)}`
+    ? `주인공이 익힌 심법은 ‘${art.name}’이고, 이번 행동 전까지 ${art.stages}성 가운데 ${stageOf(state, art).n}성이었다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.${vesselWords(state)}${engravingWords(state, art)}`
     : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'} 성이 오르는 일과 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
 }
