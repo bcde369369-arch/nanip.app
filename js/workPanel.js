@@ -265,7 +265,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       <div class="wb-tools">
         ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left ? `<button type="button" class="btn btn-secondary" data-read>${work.done.length ? '이어서 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
-        <button type="button" class="btn btn-primary" data-use ${ready ? '' : 'disabled'}>글쓰기에 넣기 (${ready}개)</button>
+        ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
       </div>
       <p class="field-help" data-status role="status">${esc(status)}</p>
       <div class="wb-tabs" role="group" aria-label="볼 것">${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>

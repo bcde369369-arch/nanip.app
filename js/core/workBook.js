@@ -123,7 +123,9 @@ const isGiven = (a, b) => /^[가-힣]{3}$/.test(a) && b.length === 2 && a.endsWi
 function findEntry(list, group, { name, aliases = [] }) {
   const key = compact(name);
   const exact = list.find(e => compact(e.name) === key || e.aliases.some(a => compact(a) === key));
-  if (exact || group !== 'people') return exact;
+  if (exact) return exact;
+  // "명검 한로" is "한로"
+  if (group !== 'people') return list.find(e => name.endsWith(` ${e.name}`) || e.name.endsWith(` ${name}`));
   const byAlias = list.filter(e => aliases.includes(e.name));
   if (byAlias.length === 1) return byAlias[0];
   // "대성" is "윤대성" only while nobody else has that given name
@@ -141,7 +143,7 @@ export function addRead(work, read, part) {
         work[group].push(entry);
       }
       const names = [entry.name, item.name];
-      if (group === 'people' && isGiven(item.name, entry.name)) entry.name = item.name;
+      if (group === 'people' ? isGiven(item.name, entry.name) : entry.name.endsWith(` ${item.name}`)) entry.name = item.name;
       entry.aliases = [...new Set([...entry.aliases, ...item.aliases, ...names])].filter(a => a !== entry.name).slice(0, 8);
       if (item.kind) entry.votes[item.kind] = (entry.votes[item.kind] || 0) + 1;
       if (!entry.parts.includes(part)) entry.parts.push(part);
@@ -341,17 +343,21 @@ export function findBorrowed(draft, sources, passed = []) {
 
 export function buildRemakePrompt(work, group, entries, { idea = '' } = {}) {
   const renamed = GROUP_IDS.flatMap(g => work[g].filter(e => e.mine?.name && !entries.includes(e)).map(e => `${GROUPS[g].label} ${e.mine.name}: ${Object.values(e.mine.text).join(' ').slice(0, 90)}`)).slice(0, 25);
+  // A name that was already remade is shown as the new one, so the new entries stay tied to each other
+  const known = GROUP_IDS.flatMap(g => work[g].filter(e => e.mine?.name).flatMap(e => [e.name, ...e.aliases].map(n => [n, e.mine.name]))).sort((a, b) => b[0].length - a[0].length);
+  const renew = text => known.reduce((out, [from, to]) => out.split(from).join(to), text);
   return {
     systemPrompt: `당신은 새 소설의 설정을 만드는 작가입니다. 아래는 다른 작가의 소설에서 읽은 참고 메모입니다. 그대로 쓰면 저작권 문제가 생기므로, 항목마다 전혀 다른 새 설정을 만드세요.
 규칙:
 1. 가져와도 되는 것은 "엄한 스승", "몰락한 문파"처럼 어느 소설에나 있는 흔한 역할 하나뿐입니다.
 2. 이름, 외모, 성격, 말투, 사연, 목표, 관계, 능력의 원리와 대가를 모두 새로 만드세요. 말만 바꾸지 말고 내용이 달라야 합니다. 원작을 읽은 사람이 봐도 떠오르지 않아야 합니다.
 3. 메모에 나온 이름은 하나도 쓰지 마세요. 이미 알려진 다른 작품의 이름과 설정도 쓰지 마세요.
-4. 다른 인물이나 세력을 말할 때는 [내가 만든 설정]에 있는 이름과 이번에 만드는 이름만 쓰세요. 마땅한 이름이 없으면 "옛 동료"처럼 쓰세요.
-5. 모든 칸을 구체적인 1~2문장으로 채우세요. 이름은 부르기 쉬운 자연스러운 이름으로 지으세요.
+4. [내가 만든 설정]에 있는 이름이 메모에 나오면 그 이름과 관계를 그대로 이어 쓰세요. 그 밖의 인물이나 세력은 이름을 짓지 말고 "옛 동료", "북쪽 문파"처럼 쓰세요.
+5. 장르와 시대는 지키세요. 무협의 문파는 다른 무협 문파로, 무공은 다른 무공으로 만드세요. 작가의 생각에 다른 배경이 있으면 그것을 따르세요.
+6. 모든 칸을 구체적인 1~2문장으로 채우세요. 이름은 부르기 쉬운 자연스러운 이름으로 지으세요.
 반드시 아래 JSON 형식으로만 응답하세요:
 {"items": [{"id": "항목 번호", "name": "새 이름", ${GROUPS[group].fields.map(([key, label]) => `"${key}": "${label}"`).join(', ')}}]}`,
-    userPrompt: `${idea ? `[작가의 생각. 가장 먼저 따르세요]\n${idea}\n\n` : ''}${renamed.length ? `[내가 만든 설정]\n${renamed.join('\n')}\n\n` : ''}[참고 메모. ${GROUPS[group].label}]\n${entries.map(e => `[${e.id}] ${e.name} (${e.kind})\n${GROUPS[group].fields.map(([key, label]) => [label, said(e, key).slice(0, 220)]).filter(([, v]) => v).map(([label, v]) => `- ${label}: ${v}`).join('\n')}`).join('\n\n')}`
+    userPrompt: `${idea ? `[작가의 생각. 가장 먼저 따르세요]\n${idea}\n\n` : ''}${renamed.length ? `[내가 만든 설정]\n${renamed.join('\n')}\n\n` : ''}[참고 메모. ${GROUPS[group].label}]\n${entries.map(e => `[${e.id}] ${e.name} (${e.kind})\n${GROUPS[group].fields.map(([key, label]) => [label, said(e, key).slice(0, 220)]).filter(([, v]) => v).map(([label, v]) => `- ${label}: ${renew(v)}`).join('\n')}`).join('\n\n')}`
   };
 }
 

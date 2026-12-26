@@ -52,6 +52,8 @@ test('one person under two names becomes one entry, and facts from several parts
   assert.equal(said(work.people[0], 'goal'), '');
   assert.equal(untidy(work).length, 0);
   assert.ok(isRead(work));
+  addRead(work, { people: [], factions: [], skills: [{ name: '비전 유리검결', aliases: [], kind: '무공', facts: { cost: '손이 언다.' } }] }, 2);
+  assert.deepEqual([work.skills.length, work.skills[0].name, said(work.skills[0], 'cost')], [1, '유리검결', '손이 언다.']);
 });
 
 test('leads, supporting people and enemies are told apart, and entries know each other', () => {
@@ -104,6 +106,11 @@ test('a remade entry may not keep names or sentences, and only clean ones reach 
   assert.deepEqual(remakeProblems(mine, hero, work, TEXT), []);
   assert.match(remakeProblems({ name: '노을', text: { relations: '서문강(원수)' } }, hero, work, TEXT)[0], /서문강/);
   assert.match(remakeProblems({ name: '한도겸', text: {} }, hero, work, TEXT).join(), /같습니다/);
+  const [sword] = work.skills;
+  sword.facts.owner = ['한도겸'];
+  hero.mine = mine;
+  assert.match(buildRemakePrompt(work, 'skills', [sword]).userPrompt, /내가 만든 설정[\s\S]*주인: 노을 진/);
+  delete hero.mine;
   assert.equal(usable(work, 'people').length, 0);
   assert.deepEqual(forWriting(work), { npcs: [], factions: [], glossary: [] });
   hero.mine = mine; others[0].mine = { name: '서문강', text: {}, problems: ['x'] };
