@@ -1,6 +1,6 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
 import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, cleanNovel, createWork, dropGuesses, findBorrowed, findName, forWriting, hasEntries, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.8.0';
-import { BUDGETS, applyDetail, buildDetailPrompt, budgetEstimate, readFor } from './core/budgetRead.js?v=1.0.0';
+import { BUDGETS, applyDetail, buildDetailPrompt, budgetEstimate, readFor } from './core/budgetRead.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
 import { readingCost } from './core/personaVault.js?v=1.9.0';
 import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';

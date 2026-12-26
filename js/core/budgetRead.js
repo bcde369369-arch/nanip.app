@@ -1,7 +1,7 @@
 // Reads a novel for a set amount of money: a cheap model runs through it, a better one describes only those who matter.
 // No DOM, storage or network here: the caller hands over `ask`.
 import { GROUPS, GROUP_IDS, addRead, buildOutlinePrompt, checkOutline, checkRead, cleanNovel, ownNames, rankWork, said, splitNovel } from './workBook.js?v=1.8.0';
-import { SCENE_KINDS, buildStylePrompt, checkStyle, cleanCraft, findScenes, measure } from './styleEngine.js?v=1.0.0';
+import { SCENE_KINDS, buildStylePrompt, checkStyle, cleanCraft, findScenes, measure } from './styleEngine.js?v=1.1.0';
 
 const SKIM_SIZE = 20000;
 const AT_ONCE = 5;

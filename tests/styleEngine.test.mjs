@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENE_KINDS, buildStylePrompt, checkStyle, cleanCraft, compareStyle, craftPrompt, settleBreaks, findScenes, hasCraft, kindsIn, measure, mergeCraft } from '../js/core/styleEngine.js';
+import { SCENE_KINDS, buildStylePrompt, checkStyle, cleanCraft, compareStyle, craftPrompt, settleBreaks, splitLong, findScenes, hasCraft, kindsIn, measure, mergeCraft } from '../js/core/styleEngine.js';
 
 const fight = '칼날이 튀었다. 그는 막았다. 피했다. 주먹이 날아왔다. 쾅. 벽이 부서졌다. 비명이 터졌다. 공격이 이어졌다. 검을 휘둘렀다.\n';
 const calm = '안개가 천천히 내려앉은 강가에는 오래된 나룻배 한 척이 마치 잠든 짐승처럼 고요하게 묶여 있었다. 새벽빛은 서늘했고 바람에서는 젖은 흙냄새가 났다.\n';
@@ -64,6 +64,15 @@ test('line breaks are set right without touching a word', () => {
   assert.ok(set.includes('\n\n"물러서라."\n\n') && set.includes('\n\n쾅.\n\n'));
   assert.equal(settleBreaks(set, { paragraph: 1.3 }), set);
   assert.equal(settleBreaks(calm.repeat(5), { paragraph: 2 }), calm.repeat(5));
+});
+
+test('a text without paragraphs is cut without touching a word', () => {
+  const draft = `${Array.from({ length: 14 }, (_, i) => `그는 문 앞에서 ${i}번 멈춘다.`).join(' ')} “누구십니까? 여긴 닫았습니다.” 사내가 말한다. 불이 꺼진다.`;
+  const set = splitLong(draft, { paragraph: 2 });
+  assert.equal(set.replace(/\s/g, ''), draft.replace(/\s/g, ''));
+  assert.ok(set.split('\n\n').length >= 7);
+  assert.match(set, /\n\n“누구십니까\? 여긴 닫았습니다\.”/);
+  assert.equal(splitLong('한 문장이다. 두 문장이다.', { paragraph: 2 }), '한 문장이다. 두 문장이다.');
 });
 
 test('styles are mixed', () => {

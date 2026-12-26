@@ -1,12 +1,29 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { PEOPLE } from './earthStory.js?v=1.0.0';
-import { STORY_PATHS } from './storyArc.js?v=1.25.0';
+import { STORY_PATHS } from './storyArc.js?v=1.26.0';
 import { bindingDirective } from './soulBinding.js?v=1.1.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.10.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.11.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
 const STYLE = '짧고 담백한 문장. 대사가 아닌 문장은 현재형 ‘~다’로 끝낸다(‘걸었다’가 아니라 ‘걷는다’). 꾸미는 말과 비유를 아끼고 눈에 보이는 물건과 몸짓으로 보여 준다. ‘~하는 듯했다’, ‘일념 하나로’ 같은 익숙한 표현을 쓰지 않는다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
+
+const STYLE_LEFT = '대사가 아닌 문장은 현재형 ‘~다’로 끝낸다(‘걸었다’가 아니라 ‘걷는다’). 나머지는 아래 [문체]의 방식을 따른다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
+
+const FIGHTS = new Set(['fight', 'gate', 'front', 'hunt']);
+/** What kind of scene a turn is, for the style: the main kind first, then what it is mixed with. */
+export function sceneKinds(state, verdict, text = '') {
+  const { event } = state.story.open;
+  const { type } = verdict.act || {};
+  if (verdict.kind === 'final') return ['feeling', 'hook'];
+  if (type === 'refuse') return [];
+  if (FIGHTS.has(type) || (type === 'event' && event?.foe)) return ['battle', 'hook'];
+  if (event?.type === 'reunion') return ['feeling', 'talk'];
+  const speaks = type === 'free' && /(묻는다|물어|말을 건|말한다|대화|이야기를 나|인사|[“"])/.test(text);
+  if (speaks || ['talk', 'join', 'part', 'band'].includes(type)) return ['talk', 'feeling'];
+  if (verdict.fx?.spot || verdict.fx?.made || ['wait', 'free', 'search', 'travel', 'go', 'scene'].includes(type)) return ['mood', 'method'];
+  return type === 'rest' ? ['feeling', 'mood'] : ['method', 'mood'];
+}
 
 const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '믿는 편이다' : trust >= 25 ? '아직 잘 모른다' : '경계한다');
 
@@ -59,7 +76,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     '무대는 하룻밤 사이 하늘이 갈라지고 게이트가 열린 지금의 지구다. 무공, 마법, 이세계 종족이 나타났다. 나라와 도시는 실제 이름을 쓰되 실제로 살아 있는 사람, 실제 회사·학교·종교 단체의 이름은 쓰지 않는다.',
     '수정이는 열한 살 아이다. 어떤 경우에도 성적으로 그리거나 다치게 그리지 않는다. 가족의 정만 그린다.',
     '사람마다 적힌 말투를 그대로 지킨다. 사투리라고 적힌 사람만 사투리를 쓰고, 나머지는 표준어로 말한다.',
-    `문체: ${STYLE}`
+    `문체: ${world.hasStyle ? STYLE_LEFT : STYLE}`
   ];
   const souls = bindingDirective(state, choiceMeta?.skillId);
   if (souls) base.push(souls);

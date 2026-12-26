@@ -3,6 +3,7 @@
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.0.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.0.0';
 import { RACES } from './earthWar.js?v=1.0.0';
+import { SCENE_KINDS } from './styleEngine.js?v=1.1.0';
 
 export const CAST_MOST = { people: 30, beasts: 20, factions: 10, events: 20 }; // events last: they name the others
 export const CAST_GROUPS = Object.keys(CAST_MOST);
@@ -28,8 +29,23 @@ export const LABELS = { name: '이름', role: '하는 일', faction: '소속', v
 const TAKEN = new Set(['수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
 const clean = (value, most) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f{}<>]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, most) : '');
 export const newCastId = (rng = Math.random) => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rng() * 31)]).join('');
-export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [] });
+export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [], style: null });
 export const castSize = cast => CAST_GROUPS.reduce((sum, group) => sum + cast[group].length, 0);
+
+const NUMBERS = ['sentence', 'short', 'long', 'paragraph', 'talk', 'past', 'now', 'cut', 'likeness', 'sounds'];
+const readNumbers = raw => (raw && NUMBERS.every(k => Number.isFinite(raw[k]) && raw[k] >= 0 && raw[k] < 1000) ? Object.fromEntries(NUMBERS.map(k => [k, raw[k]])) : null);
+/** The style of the narration: rules and newly written samples for each kind of scene. Nothing in it tells which novel it was learned from. */
+export function readStyle(raw) {
+  const scenes = {};
+  for (const { id } of SCENE_KINDS) {
+    const given = raw?.scenes?.[id];
+    const how = (Array.isArray(given?.how) ? given.how : []).slice(0, 9).map(h => clean(h, 260)).filter(Boolean);
+    if (how.length < 3) continue;
+    const sample = typeof given.sample === 'string' ? given.sample.split('\n').map(l => clean(l, 600)).filter(Boolean).join('\n').slice(0, 1500) : '';
+    scenes[id] = { how, pace: clean(given.pace, 300), senses: clean(given.senses, 300), avoid: (Array.isArray(given.avoid) ? given.avoid : []).slice(0, 3).map(a => clean(a, 200)).filter(Boolean), sample, numbers: readNumbers(given.numbers) };
+  }
+  return Object.keys(scenes).length ? { numbers: readNumbers(raw.numbers), scenes } : null;
+}
 
 function readItem(group, raw) {
   const item = { id: typeof raw?.id === 'string' && /^[a-z0-9]{1,16}$/.test(raw.id) ? raw.id : '', city: CITIES.some(c => c.id === raw?.city) ? raw.city : '' };
@@ -50,7 +66,7 @@ const wordsOf = item => [item.name, item.news, item.text, ...item.ways.flatMap(w
 
 /** { cast, problems }: only what is whole stays in `cast`. Each problem is { group, id, message }. */
 export function checkCast(raw) {
-  const cast = emptyCast();
+  const cast = { ...emptyCast(), style: readStyle(raw?.style) };
   const problems = [];
   const names = new Set();
   const ids = new Set();
@@ -82,8 +98,9 @@ export function standing(live, group, item) {
   const out = live[group].find(x => x.id === item.id);
   return !out ? 'new' : JSON.stringify(readItem(group, out)) === JSON.stringify(readItem(group, item)) ? 'same' : 'changed';
 }
+export const sameStyle = (a, b) => JSON.stringify(readStyle(a)) === JSON.stringify(readStyle(b));
 /** Whether two casts say the same. */
-export const sameCast = (a, b) => CAST_GROUPS.every(group => JSON.stringify(a[group].map(i => readItem(group, i))) === JSON.stringify(b[group].map(i => readItem(group, i))));
+export const sameCast = (a, b) => CAST_GROUPS.every(group => JSON.stringify(a[group].map(i => readItem(group, i))) === JSON.stringify(b[group].map(i => readItem(group, i)))) && sameStyle(a.style, b.style);
 
 /** The abilities of a beast. The author gives only a level and a habit. */
 export function beastStats({ level, habit }) {

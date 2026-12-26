@@ -1,21 +1,21 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.25.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.26.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { isOpen } from './core/openWorld.js?v=1.10.0';
-import { placeToTell } from './core/openDirective.js?v=1.10.0';
-import { contestDirective } from './core/contest.js?v=1.18.0';
-import { duelDirective } from './core/duel.js?v=1.16.0';
-import { priceDirective } from './core/closeCall.js?v=1.16.0';
+import { isOpen } from './core/openWorld.js?v=1.11.0';
+import { placeToTell, sceneKinds } from './core/openDirective.js?v=1.11.0';
+import { contestDirective } from './core/contest.js?v=1.19.0';
+import { duelDirective } from './core/duel.js?v=1.17.0';
+import { priceDirective } from './core/closeCall.js?v=1.17.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
-import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks } from './core/styleEngine.js?v=1.0.0';
-import { wonOf } from './core/budgetRead.js?v=1.0.0';
+import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks, splitLong } from './core/styleEngine.js?v=1.1.0';
+import { wonOf } from './core/budgetRead.js?v=1.1.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -234,7 +234,7 @@ const OPEN_FIELDS = wantsPlace => `${wantsPlace ? '  "place": "이곳이 어떤 
   "ideas": [{"text": "이어서 해 볼 행동 한 문장", "path": "human"}],
   "newItem": "새로 얻은 물건 이름 또는 빈 문자열"`;
 
-function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel', choiceMeta = null) {
+function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength = 'novel', choiceMeta = null, gameStyle = '') {
   const locations = getWorldLocations(world);
   const loc = getLocationById(locations, state.locationId);
   const localNpcs = world.story && state.story
@@ -298,7 +298,7 @@ ${authored ? `주인공: ${state.playerName} (지난 삶: ${state.roleName}). �
 ${memoryText}
 소지품: ${state.inventory.join(', ') || '없음'}
 ${authored ? '이번 행동의 결과 (절대 변경 불가):' : '이번 턴 D20 주사위 판정 결과 (절대 변경 불가):'}
-${diceText}
+${diceText}${gameStyle}
 
 규칙:
 ${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
@@ -325,6 +325,15 @@ ${roams ? OPEN_FIELDS(wantsPlace) : `  "hpDelta": -20에서 10 사이 정수,
 }`;
 }
 
+// Said last, because a sample in another tense and with few words pulls the whole answer along
+const gameStyleCheck = (least, sentence) => `
+
+[쓰기 전에 확인]
+- 시제: 본보기 글이 과거형이어도 서술은 모두 현재형 ‘~다’로 쓴다. ‘했다’가 아니라 ‘한다’.
+- 분량: 문장을 ${Math.ceil(least / Math.max(12, sentence))}개 넘게 써서 ${least}자를 꼭 넘긴다. 본보기 글보다 훨씬 길다. 움직임, 소리, 상대의 반응을 더 잘게 나누어 쓴다.
+- 문단: 한 덩어리로 쓰지 말고 문단 사이마다 \\n\\n을 넣는다.
+- 대사: 그 자리에 있는 사람의 말은 풀어서 전하지 말고 큰따옴표 안에 그 사람의 말투로 직접 쓴다. 대사는 줄을 따로 쓴다.`;
+
 export async function requestAITurn(world, state, userAction, settings, roll = null, options = {}) {
   const historySummary = state.log
     .filter(e => e.type === 'player' || e.type === 'narrator')
@@ -333,12 +342,18 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     .join('\n');
 
   const narrativeLength = options.narrativeLength || 'novel';
-  const systemPrompt = buildSystemPrompt(world, state, roll, userAction, narrativeLength, options.choiceMeta);
-  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.`;
+  // The style the author sent out, for the kind of scene this turn is
+  const kinds = options.style && world.story && isOpen(state) ? sceneKinds(state, judgeStoryTurn(world, state, userAction, options.choiceMeta, roll), userAction) : [];
+  const gameStyle = kinds.length ? craftPrompt({ craft: options.style }, '', { kinds, samples: 1 }) : '';
+  const numbers = gameStyle && options.style.scenes[kinds.find(k => options.style.scenes[k])].numbers;
+  const systemPrompt = buildSystemPrompt(gameStyle ? { ...world, hasStyle: true } : world, state, roll, userAction, narrativeLength, options.choiceMeta, gameStyle);
+  const userPrompt = `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.${gameStyle ? gameStyleCheck(!roll ? 600 : { epic: 2000, fast: 500 }[narrativeLength] || 1100, (numbers?.sentence || 28) + 1) : ''}`;
 
   const res = await invokeGateway({ systemPrompt, userPrompt, jsonMode: true, task: 'turn', settings });
   if (!res?.text) return null;
-  return parseAIJson(res.text);
+  const answer = parseAIJson(res.text);
+  if (numbers && typeof answer?.narrative === 'string') answer.narrative = splitLong(settleBreaks(answer.narrative, numbers), numbers);
+  return answer;
 }
 
 export function buildWholeBookExcerpt(rawText, maxChars = 32000) {

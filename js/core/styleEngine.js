@@ -77,14 +77,14 @@ export function numbersInWords(n) {
 }
 
 /** The same as a measure to keep while writing. AI writers overdo a style, so the shares are said as so many out of ten. */
-function measureToKeep(n) {
+function measureToKeep(n, isGame = false) {
   const tenth = v => Math.round(v / 10);
   const cut = tenth(n.cut);
   return [
     `문장 길이를 섞으세요. 문장 10개 가운데 ${tenth(n.short)}개쯤만 15자보다 짧고, 나머지는 더 깁니다. 평균은 ${n.sentence}자입니다`,
     n.paragraph >= 1.4 ? `문장마다 줄을 바꾸지 마세요. 한 문단에 문장 ${Math.max(1, Math.round(n.paragraph - 0.4))}~${Math.round(n.paragraph + 1)}개를 붙여 쓰세요` : '문장마다 줄을 바꾸는 편입니다',
     `명사나 조각으로 끝나는 문장은 10개 가운데 ${cut || '1개보다 적게'}${cut ? '개쯤' : ''}`,
-    ...numbersInWords(n).slice(2, 3), `비유는 1,000자에 ${Math.round(n.likeness)}번쯤`
+    ...(isGame ? [] : numbersInWords(n).slice(2, 3)), `비유는 1,000자에 ${Math.round(n.likeness)}번쯤`
   ];
 }
 
@@ -120,6 +120,29 @@ export function settleBreaks(draft, n) {
     out.push(para);
   }
   return out.join('\n\n');
+}
+
+/** Cuts paragraphs that run on into ones of the writer's length. Speech gets its own line. Only line breaks change. */
+export function splitLong(draft, n) {
+  const want = Math.max(1.5, n?.paragraph || 3);
+  const most = Math.max(4, Math.ceil(want * 1.6));
+  let turn = 0;
+  return lines(String(draft || '')).flatMap(para => {
+    const parts = para.split(/(?<=[.!?…]["”’」』]?)\s+/);
+    if (parts.length <= most) return [para];
+    const out = [];
+    let now = [];
+    let room = 0;
+    const close = () => { if (now.length) out.push(now.join(' ')); now = []; };
+    for (const part of parts) {
+      // A speech that goes on over several sentences stays whole
+      const open = (now.join(' ').match(/[“"]/g) || []).length % 2 === 1 && !/”/.test(now.at(-1) || '');
+      if (!open && (now.length >= room || isSaid(part))) { close(); room = Math.max(1, Math.round(want + [0, 1, -1][turn++ % 3])); }
+      now.push(part);
+    }
+    close();
+    return out;
+  }).join('\n\n');
 }
 
 /** What to change so that a draft reads like the style. Empty when it fits already. */
@@ -240,18 +263,21 @@ export function kindsIn(text) {
 /**
  * What the writing AI is told about the style. about: the plan or the text at hand, from which the fitting scenes are chosen.
  * whole: a whole chapter is written, so every kind gets a word.
+ * kinds: a game knows what its scene is, the main kind first. Its own rules decide what happens and in which tense.
  */
-export function craftPrompt(persona, about = '', { whole = false, samples = 2 } = {}) {
+export function craftPrompt(persona, about = '', { whole = false, samples = 2, kinds = null } = {}) {
   if (!hasCraft(persona)) return '';
   const { numbers, scenes } = persona.craft;
+  const given = kinds?.filter(id => scenes[id]);
+  if (given && !given.length) return '';
   const there = SCENE_KINDS.map(k => k.id).filter(id => scenes[id]);
   const fits = kindsIn(about).filter(id => scenes[id]);
-  const main = [...new Set([...fits, ...(whole ? there : [])])].slice(0, whole ? 6 : 2);
+  const main = given || [...new Set([...fits, ...(whole ? there : [])])].slice(0, whole ? 6 : 2);
   if (!main.length) main.push(...there.slice(0, 2));
-  const full = main.slice(0, whole ? 3 : 2);
+  const full = main.slice(0, given ? 1 : whole ? 3 : 2);
   const kept = whole ? numbers : scenes[main[0]].numbers || numbers;
   const models = [...full, ...main].filter((id, i, all) => scenes[id].sample && all.indexOf(id) === i).slice(0, samples);
-  return `\n\n[문체. 이 방식대로 쓰세요. 다른 연출 지침과 어긋나면 이것을 따르세요]${kept ? `\n<지킬 비율. 문체를 과장하지 마세요>\n${measureToKeep(kept).map(l => `- ${l}`).join('\n')}` : ''}
+  return `\n\n[문체. 이 방식대로 쓰세요. 다른 연출 지침과 어긋나면 이것을 따르세요${given ? '. 단, 일어난 일과 결과, 금지된 것, 현재형으로 쓰는 것, 주인공을 ‘당신’이라고 부르는 것은 그대로 지키세요' : ''}]${kept ? `\n<지킬 비율. 문체를 과장하지 마세요>\n${measureToKeep(kept, Boolean(given)).map(l => `- ${l}`).join('\n')}` : ''}
 ${main.map(id => { const s = scenes[id]; return `<${kindLabel(id)} 장면>\n${s.how.slice(0, full.includes(id) ? 9 : 3).map(h => `- ${h}`).join('\n')}${full.includes(id) ? `${s.pace ? `\n- 호흡: ${s.pace}` : ''}${s.senses ? `\n- 감각: ${s.senses}` : ''}${s.avoid.length ? `\n- 하지 않는 것: ${s.avoid.join(' / ')}` : ''}` : ''}`; }).join('\n')}${models.length ? `\n[본보기 글. 문장의 길이와 호흡, 연출만 따르고 내용과 문장은 가져오지 마세요]\n${models.map(id => `<${kindLabel(id)}>\n${scenes[id].sample}`).join('\n')}` : ''}`;
 }
 
@@ -260,6 +286,20 @@ export function numbersFor(persona, about = '', whole = false) {
   const { numbers, scenes } = persona?.craft || {};
   const main = !whole && kindsIn(about).find(id => scenes?.[id]);
   return (main && scenes[main].numbers) || numbers || null;
+}
+
+/**
+ * One style out of several, each novel for its own kind of scene. picks: { main, battle, mood, ... } of ids, crafts: id -> craft.
+ * What a novel does not have, or nobody was picked for, comes from the main one. Null when nothing is picked.
+ */
+export function composeCraft(picks, crafts) {
+  const main = crafts.get(picks.main);
+  const scenes = {};
+  for (const { id } of SCENE_KINDS) {
+    const from = crafts.get(picks[id])?.scenes[id] || main?.scenes[id];
+    if (from) scenes[id] = from;
+  }
+  return Object.keys(scenes).length ? { numbers: main?.numbers || null, scenes } : null;
 }
 
 /** Several styles made into one: the numbers meet in the middle, and every kind of scene takes turns. */

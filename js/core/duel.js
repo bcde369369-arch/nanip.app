@@ -1,7 +1,7 @@
 // Duel: the great fights take up to three exchanges. In each the player picks a stance, and two exchanges decide it.
 import { getStatMod } from './gameBrain.js';
-import { rollAction, successChance, weighAction } from './contest.js?v=1.18.0';
-import { getScene } from './storyArc.js?v=1.25.0';
+import { rollAction, successChance, weighAction } from './contest.js?v=1.19.0';
+import { getScene } from './storyArc.js?v=1.26.0';
 
 const NEEDED = 2;
 const EDGE = 4; // For the stance that beats the other side's, and against the one that loses to it

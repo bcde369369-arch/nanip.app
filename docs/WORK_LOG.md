@@ -20,13 +20,16 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**도시괴전기 편집의 문체 조합** (2026-12-26, Claude)
-- [ ] 1. `js/core/worldCast.js`: 보내는 것에 `style`(장면마다 쓰는 법과 본보기 글, 작품 제목 없음)을 더한다. 조합과 검사, 게임 장면의 종류 정하기
-- [ ] 2. `js/ai.js`: 열린 세상의 턴이 장면에 맞는 문체로 쓴다. 결과와 금지 규칙은 그대로
-- [ ] 3. `js/castEditor.js`: 문체 칸, 미리 써 보기(지금 문체와 나란히), 되돌리기
-- [ ] 4. 실제 AI 확인, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-26 도시괴전기 편집의 문체 조합 (Claude)
+- `js/core/worldCast.js`: 보내는 것에 `style`(`readStyle`이 규칙, 본보기 글, 수치만 남긴다). `js/core/styleEngine.js`: `composeCraft`, `craftPrompt`의 `kinds`, `splitLong`.
+- `js/core/openDirective.js`: `sceneKinds`가 턴의 장면 종류를 정한다. `js/ai.js`: `requestAITurn`의 `options.style`. 게임 상태에는 문체를 저장하지 않고 턴마다 지금 나가 있는 것을 쓴다.
+- `js/castEditor.js`: 문체 칸, 미리 써 보기, 원래 문체로 되돌리기. 고른 작품 이름은 이 기기에만 남는다. `js/core/styleTrial.js`: 견줄 때 쓰는 같은 장면.
+- 테스트 344개 통과. 실제 AI로 세 장면을 견주었다. 새 문체의 전투는 현재형과 짧은 호흡을 지켰고 분량은 원래보다 짧았다(약 570자, 원래 약 990자).
+- 확인하지 못한 것: 관리자 계정으로 실제로 보내기, 골든 메이지에서 뽑은 문체.
 
 ### 2026-12-26 창고의 작품 책장 (Claude)
 - `js/core/personaVault.js`: `vaultShelf`, `byWork`, `bySection`. `js/vaultPanel.js`: 작품별/전체 보기, 작품 머리글, 문체 고르기(`styles`, `onStyle`). `js/app.js`: `listStyles`, `writeInStyle`.

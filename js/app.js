@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.32.0';
+} from './engine.js?v=1.33.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.34.0';
+} from './ai.js?v=5.35.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -196,24 +196,25 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.25.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.16.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.16.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.26.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.17.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.17.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.4.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.1.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.0.0';
-import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.10.0';
-import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.10.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.14.0';
+import { notesHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.11.0';
+import { bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.11.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.15.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.3.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.5.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.3.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.18.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.22.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.19.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.23.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
-import { castDocId, loadLiveCast } from './castStore.js?v=1.1.0';
-import { createCastEditor } from './castEditor.js?v=1.6.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.30.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.2.0';
+import { trialScene } from './core/styleTrial.js?v=1.0.0';
+import { createCastEditor } from './castEditor.js?v=1.7.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.31.0';
 import {
   chapterBrief,
   chapterLength,
@@ -223,7 +224,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.15.0';
+} from './core/scenarioChapters.js?v=1.16.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -238,7 +239,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.16.0';
+} from './core/storyDna.js?v=1.17.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -263,10 +264,10 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.14.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.15.0';
 import { createVaultPanel } from './vaultPanel.js?v=1.9.0';
-import { budgetEstimate } from './core/budgetRead.js?v=1.0.0';
-import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.0.0';
+import { budgetEstimate } from './core/budgetRead.js?v=1.1.0';
+import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.1.0';
 import { readingCost } from './core/personaVault.js?v=1.9.0';
 import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.8.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
@@ -2589,7 +2590,7 @@ let scenarioEditor = null;
 let castEditor = null;
 
 async function mountCastEditor() {
-  await Promise.all([scenarioReady, castReady]);
+  await Promise.all([scenarioReady, castReady, refreshLibraryWorks()]);
   await readLiveCast();
   castEditor ||= createCastEditor({
     root: $('castEditor'),
@@ -2599,6 +2600,8 @@ async function mountCastEditor() {
     getUser: getCloudUser,
     signIn: signInWithGoogleCloud,
     ask: prompts => requestAIJson(prompts, aiSettings),
+    getStyles: () => [...loadSavedPersonas().filter(hasCraft).map(p => ({ id: p.memoryId, title: p.sourceTitle || p.label, craft: p.craft })), ...libraryWorks.filter(w => hasCraft(w) && !loadSavedPersonas().some(p => hasCraft(p) && workOfPersona(p)?.id === w.id)).map(w => ({ id: `work:${w.id}`, title: w.title, craft: w.craft }))],
+    tryStyle: tellTwice,
     guard: cast => mayPublish(cast),
     publish: edit => publishScenario(castDocId(WORLDS[0].id), edit),
     toast: showToast,
@@ -2610,7 +2613,20 @@ async function mountCastEditor() {
 }
 
 /** A game of its own to look at what was made, above the ground from the start. */
+let trialStyle = null;
+
+/** One scene told twice, in the style of now and in the new one. */
+async function tellTwice(style, kind, now) {
+  if (!['byok', 'server'].includes(aiSettings.mode)) throw new Error('실시간 AI를 켠 뒤에 눌러 주세요.');
+  const { world, state, text, meta, roll } = trialScene(WORLDS[0], kind);
+  const tell = async wanted => (await requestAITurn(world, state, text, aiSettings, roll, { narrativeLength: 'novel', choiceMeta: meta, style: wanted }))?.narrative;
+  const [before, after] = await Promise.all([tell(now), tell(style)]);
+  if (!before || !after) throw new Error('AI가 글을 다 쓰지 못했습니다. 한 번 더 눌러 주세요.');
+  return { before, after };
+}
+
 function startCastTrial(cast, cityId) {
+  trialStyle = cast.style;
   const base = WORLDS[0];
   const world = { ...newOpenGame({ ...base, id: `${base.id}-preview` }), isPreview: true };
   const cls = world.origins[0].classes[0];
@@ -3919,7 +3935,7 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
         const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
-        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta });
+        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta, style: currentWorld.isPreview ? trialStyle : liveCast?.cast.style });
         result = validateAIOutcome(currentWorld, currentState, actionText, choiceMeta, roll, aiResult);
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
