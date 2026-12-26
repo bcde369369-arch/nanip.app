@@ -232,7 +232,7 @@ const SAYS = {
   press: /(설득|협박|위협|속인|속여|부탁|캐묻|추궁|털어놓|따진|따져|사정한)/,
   talk: /(묻는|물어|말을 건|말한다|말을 한|대화|이야기를 나|이야기한|인사|“|"|전화)/
 };
-const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰래|부순|부수|훔|도망|달아|던진|걷어차|발로 차|강제로|밀어 올|막아|버틴|헤엄|타고 넘|마법|이능|내공|열어젖|폭파|불을 지)/;
+const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰래|부순|부수|훔|도망|달아|던진|걷어차|발로 차|강제로|밀어 올|막아|버틴|헤엄|타고 넘|마법|이능|내공|열어젖|폭파|불을 지|협상|명령한|경고한)/;
 const LOCAL_GO = /(?:^|[\s,.])([가-힣A-Za-z0-9·' ]{2,24}?)(?:으로|로|에)\s*(?:간다|가자|가서|가 본다|가본다|향한다|들어간다|들른다|걸어간다|달려간다|찾아간다|올라간다|내려간다|이동한다)/;
 const NOT_PLACES = /^(나|너|안|밖|위|아래|뒤|앞|옆|집|거기|여기|저기|그곳|이곳|어디|그쪽|저쪽|다시|바로|곧바|스스|따|서|홀|새|그대|억지|몰래|천천히|혼자|함께)$/;
 
@@ -250,6 +250,9 @@ function placeWanted(state, text) {
   const far = findDestination(text);
   if (far && far.city.id !== here.id && !(far.country && far.country.code === here.country)) return { type: 'travel', city: far.city.id };
   const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가|찾아|찾으러|만나러|위해|함께|같이|들고|메고)\s+/, '');
+  // "박말순 국밥집으로", "박말순에게 간다": where that person is, not a new place
+  const sought = (state.npcs || []).find(n => n.locationId && spotsIn(open, here.id).some(s => s.id === n.locationId) && (named?.includes(n.name) || new RegExp(`${n.name}(에게|한테|을 만나|를 만나|을 찾아|를 찾아)\\S*\\s*(간다|가자|가서|향한|찾아간|이동)`).test(text)));
+  if (sought) return sought.locationId === open.spot ? null : { type: 'go', spot: sought.locationId };
   if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || named === spotOf(open, open.spot).name) return null;
   return { type: 'go', name: named.slice(0, 20) };
 }
@@ -279,7 +282,7 @@ function actOf(state, text) {
   if (SAYS.search.test(text)) return { type: 'search' };
   if (who && SAYS.talk.test(text)) return { type: 'talk', who };
   if (SAYS.wait.test(text)) return { type: 'wait' };
-  return { type: 'free', who, risky: RISKY.test(text) || Boolean(SAYS.press.test(text)) || inferStatFromText(text).tag !== 'custom' };
+  return { type: 'free', who, risky: RISKY.test(text) || Boolean(SAYS.press.test(text)) || !['custom', 'trust'].includes(inferStatFromText(text).tag) };
 }
 
 const FREE_PATHS = [['watcher', /지켜본|지켜보|기다린|외면|모른 척|숨|물러|몰래/], ['angel', /구한|구해|지킨|지켜|보호|치료|살린|막아선|나누/], ['demon', /부순|부수|죽|위협|협박|빼앗|훔|때리|때린|힘으로|불을 지/], ['human', /설득|대화|말|묻|부탁|사과|찾|함께|같이/]];

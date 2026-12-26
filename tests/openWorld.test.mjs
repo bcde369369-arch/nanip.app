@@ -139,6 +139,14 @@ test('a new place and the people in it stay as they were', () => {
   assert.match(buildStoryDirective(worldOf(back.state), back.state, '빵을 산다', O.readAct(back.state, '빵을 산다'), null), /오금순/);
 });
 
+test('somebody\'s shop is where they are, and plain words need no die', () => {
+  const game = outside(5);
+  for (const text of ['박말순 국밥집으로 간다', '박말순에게 간다', '박말순을 만나러 간다']) assert.deepEqual(O.readAct(game.state, text).act, { type: 'go', spot: 'soup' }, text);
+  assert.equal(O.readAct(game.state, '박말순을 찾아 편의점으로 간다').act.name, '편의점');
+  for (const text of ['주인에게 배가 고프다고 말한다', '주인에게 고맙다고 말한다']) assert.equal(O.readAct(game.state, text).roll, false, text);
+  assert.equal(O.readAct(game.state, '군인에게 길을 열라고 설득한다').roll, true);
+});
+
 test('an idea that needs no die shows none', () => {
   let game = outside(5);
   game = say(game, '역 앞 빵집으로 간다', '', { place: '', people: [], ideas: [{ text: '진열대에 놓인 오래된 신문을 집어 넘긴다.', path: 'human' }, { text: '잠긴 창고 문을 발로 차서 연다.', path: 'demon' }] });
