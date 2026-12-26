@@ -214,7 +214,7 @@ import { loadLiveScenario } from './scenarioStore.js?v=1.11.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.2.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
 import { trialScene } from './core/styleTrial.js?v=1.0.0';
-import { createCastEditor } from './castEditor.js?v=1.8.0';
+import { createCastEditor } from './castEditor.js?v=1.9.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.31.0';
 import {
   chapterBrief,
@@ -2597,11 +2597,14 @@ async function mountCastEditor() {
     root: $('castEditor'),
     getLive: () => liveCast,
     reload: readLiveCast,
-    listWorks: () => workPanel.list(),
+    listWorks: async () => { await refreshLibraryWorks(); return libraryWorks; },
     getUser: getCloudUser,
     signIn: signInWithGoogleCloud,
     ask: prompts => requestAIJson(prompts, aiSettings),
-    getStyles: () => [...loadSavedPersonas().filter(hasCraft).map(p => ({ id: p.memoryId, title: p.sourceTitle || p.label, craft: p.craft, isMade: Boolean(p.isMadeStyle) })), ...libraryWorks.filter(w => hasCraft(w) && !loadSavedPersonas().some(p => hasCraft(p) && workOfPersona(p)?.id === w.id)).map(w => ({ id: `work:${w.id}`, title: w.title, craft: w.craft }))],
+    getStyles: () => [...loadSavedPersonas().filter(hasCraft).map(p => ({ id: p.memoryId, workId: workOfPersona(p)?.id || '', title: p.sourceTitle || p.label, craft: p.craft, isMade: Boolean(p.isMadeStyle) })), ...libraryWorks.filter(w => hasCraft(w) && !loadSavedPersonas().some(p => hasCraft(p) && workOfPersona(p)?.id === w.id)).map(w => ({ id: `work:${w.id}`, workId: w.id, title: w.title, craft: w.craft }))],
+    getLoose: () => loadSavedPersonas().filter(p => !workOfPersona(p)).map(p => ({ id: p.memoryId, title: p.sourceTitle || p.label, about: p.styleGuide || '', craft: hasCraft(p) ? p.craft : null, isMade: Boolean(p.isMadeStyle) })),
+    remake: (picks, say) => workPanel.remakePicks(picks, say),
+    openWork: show => workPanel.open({ show }),
     tryStyles: tellInStyles,
     blendStyles,
     adjustStyle,

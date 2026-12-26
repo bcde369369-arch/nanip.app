@@ -1,10 +1,11 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.0.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, fromVault, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.2.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.2.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.1.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.0.0';
 import { TRIALS } from './core/styleTrial.js?v=1.0.0';
-import { partyOf, searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.0.0';
+import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
 const PICKS_KEY = 'nanip_cast_style_picks_v1'; // which novel was picked for which scene; it stays on this device
@@ -29,17 +30,18 @@ const when = time => new Date(time).toLocaleString('ko-KR', { month: 'long', day
  * root: element to fill. getLive(): { version, publishedAt, cast }. listWorks(): the work book, for the vault.
  * ask(prompts): the AI's answer as JSON, for the draft of an event.
  * getStyles(): [{ id, title, craft, isMade }] read out of novels or made here.
+ * getLoose(): personas without a work book. remake(picks, say) and openWork(show) belong to the work book.
  * tryStyles([style or null], kind): the same scene in each of them, { texts, best, why, weak }.
  * blendStyles([craft], the backbone first): { craft, why, missing }. adjustStyle(craft, wish): { craft, why, changed }.
  * saveStyle(name, craft): keeps a style that was made; resolves to false when the name is taken.
  * guard(cast): whether nothing of other people's novels is in it. publish({ baseVersion, note, scenario }) sends it.
  * onSent(live) after sending. onTry(cast, cityId) starts a trial game. isOff(): the open world is replaced by a fixed scenario.
  */
-export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], tryStyles, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
+export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], getLoose = () => [], remake, openWork, tryStyles, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
   let live = { version: 0, publishedAt: 0, cast: emptyCast() };
   let cast = emptyCast();
   let base = 0; // the version the draft was made from
-  let group = 'people';
+  let group = 'books';
   let editing = null; // a copy of the entry that is being written
   let picking = null; // { items, works, query } while choosing from the vault
   let sending = false;
@@ -54,6 +56,29 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   let styleName = '';
 
   try { picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {}; } catch { /* nothing picked */ }
+
+  const books = createCastBooks({
+    root, listWorks, getStyles, getLoose, remake, openWork, toast,
+    redraw: () => render(),
+    getCast: () => cast,
+    put: list => {
+      let went = 0;
+      for (const { place, item } of list) {
+        if (cast[place].length >= CAST_MOST[place]) continue;
+        cast = { ...cast, [place]: [...cast[place], item] };
+        went++;
+      }
+      if (went) keep();
+      return went;
+    },
+    isUsed: id => { const s = getStyles().find(x => x.id === id); return Boolean(s && cast.style && sameStyle(s.craft, cast.style)); },
+    useStyle: id => { way = 'one'; pickOne(id); toast('이 문체를 골랐습니다. ‘문체’ 칸에서 견주어 볼 수 있습니다.'); }
+  });
+  /** What the vault holds may have changed in another window or on another device. */
+  async function loadBooks() {
+    try { await books.load(); } catch { toast('이 브라우저에서는 창고를 열 수 없습니다.'); return; }
+    if (group === 'books' && !editing && !picking) render();
+  }
 
   const same = () => sameCast(cast, live.cast);
   function keep() {
@@ -163,7 +188,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
       <p><b>${isSent ? '지금 게임에 나가 있는 문체' : '보낼 문체'}</b> ${title}${cast.style ? '' : isSent ? '' : ' (보내면 모두의 게임이 원래 문체로 돌아갑니다)'}</p>
       ${styles.length ? `<div class="cast-buttons" role="group" aria-label="문체를 정하는 방법">${STYLE_WAYS.map(([id, label]) => `<button type="button" class="pill-btn ${way === id ? 'active' : ''}" aria-pressed="${way === id}" data-style-way="${id}">${label}</button>`).join('')}</div>${wayHtml(styles, exact)}` : '<p class="omen-box">아직 뽑은 문체가 없습니다. 서재의 ‘1. 페르소나’나 작품 도감에서 소설의 문체를 먼저 뽑아 주세요. 다른 기기에서 뽑았다면 같은 Google 계정으로 로그인해 주세요.</p>'}
       ${cast.style ? `<div class="cast-made"><p><b>이 문체의 쓰는 법</b></p>${made?.note ? `<p class="field-help" role="status">${esc(made.note)}</p>` : ''}
-        ${SCENE_KINDS.filter(k => cast.style.scenes[k.id]).map(({ id }) => { const s = cast.style.scenes[id]; return `<details class="craft-kind"><summary><b>${kindLabel(id)}</b> <span>${esc(made?.why?.[id] || s.how[0])}</span></summary><ul>${s.how.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${s.sample ? `<blockquote>${esc(s.sample)}</blockquote>` : ''}</details>`; }).join('')}</div>
+        ${styleDetails(cast.style, made?.why)}</div>
         <div><p><b>같은 장면으로 견주기</b></p><p class="field-help">견줄 글: ${others.map(o => esc(o.title)).join(', ')}, 새 문체. 약 ${Math.round((others.length + 1) * 4 + 1)}원입니다.</p>
         <div class="cast-buttons">${Object.entries(TRIALS).filter(([k]) => cast.style.scenes[k]).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-style-try="${k}" ${off}>${label} 장면</button>`).join('')}</div>
         ${trial?.busy ? '<p role="status">나란히 쓰는 중입니다. 30초쯤 걸립니다.</p>' : trial?.failure ? `<p role="status">${esc(trial.failure)}</p>` : trial ? `${trial.why ? `<p class="omen-box" role="status"><b>AI의 추천: ${esc(trial.told[trial.best].title)}</b><br>${esc(trial.why)}${trial.weak ? `<br>아쉬운 점: ${esc(trial.weak)}` : ''}<br><small>이름을 가리고 고르게 했습니다. 참고만 하고 직접 읽고 정해 주세요.</small></p>` : ''}<div class="cast-compare">${trial.told.map(t => `<section><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></section>`).join('')}</div>` : ''}</div>
@@ -216,6 +241,8 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
 
   const keepPicks = next => { picks = next; try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); } catch { /* the choice then has to be made again */ } };
 
+  const pickOne = id => { keepPicks({ main: id }); setStyle(getStyles().find(s => s.id === id)?.craft); };
+
   async function compare(kind) {
     const style = cast.style;
     const list = [...rivals(), { title: '새 문체', style }];
@@ -238,9 +265,9 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     root.innerHTML = `
       <p class="field-help">${live.version && hasAny(live.cast) ? `지금 모두의 게임에 나가 있는 것: ${count(live.cast)} (${when(live.publishedAt)})` : '아직 게임에 보낸 것이 없습니다.'}${changed ? ' <b class="cast-state changed">보내지 않은 변경이 있습니다.</b>' : ''}</p>
       ${isOff() ? '<p class="field-help">지금은 고정된 시나리오가 올라가 있어 게임에 나오지 않습니다. 아래 ‘고정 시나리오’에서 내리면 나옵니다.</p>' : ''}
-      <div class="cast-buttons" role="tablist">${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}<button type="button" role="tab" class="pill-btn ${group === 'style' ? 'active' : ''}" aria-selected="${group === 'style'}" data-group="style">문체 ${kindsOf(cast.style).length}</button></div>
+      <div class="cast-buttons" role="tablist"><button type="button" role="tab" class="pill-btn ${group === 'books' ? 'active' : ''}" aria-selected="${group === 'books'}" data-group="books">추출한 작품 ${books.count()}</button>${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}<button type="button" role="tab" class="pill-btn ${group === 'style' ? 'active' : ''}" aria-selected="${group === 'style'}" data-group="style">문체 ${kindsOf(cast.style).length}</button></div>
       <datalist id="castCities">${editing ? CITIES.map(c => `<option value="${esc(cityLabel(c.id))}">`).join('') : ''}</datalist>
-      ${editing ? formHtml() : picking ? pickHtml() : `${group === 'style' ? styleHtml() : `
+      ${editing ? formHtml() : picking ? pickHtml() : `${group === 'books' ? books.html() : group === 'style' ? styleHtml() : `
         <div class="cast-buttons">${group === 'events' ? '' : '<button type="button" class="btn btn-secondary" data-pick>창고에서 고르기</button>'}<button type="button" class="btn btn-secondary" data-make>새로 만들기</button></div>
         <div class="cast-list">${cast[group].map(cardHtml).join('') || `<p class="field-help">${NAMES[group]}${group === 'beasts' ? '가' : '이'} 아직 없습니다. ${CAST_MOST[group]}개까지 넣을 수 있습니다.</p>`}</div>`}
         ${problems.length ? `<div class="sc-problems"><strong>보내기 전에 고칠 곳 ${problems.length}개</strong>${problems.map(p => `<p>${NAMES[p.group]} ‘${esc(p.name || '이름 없음')}’: ${esc(p.message)}</p>`).join('')}</div>` : ''}
@@ -289,10 +316,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   }
 
   function take(key) {
-    const item = picking.items.find(i => i.key === key);
-    const [guest] = partyOf(picking.works, [key])[item.group];
-    const words = Object.fromEntries(Object.entries({ look: '외모', side: '성향' }).map(([k, label]) => [k, item.rows.find(([l]) => l === label || (k === 'look' && l === '모습'))?.[1] || '']));
-    editing = { ...fromVault(group, guest, words) };
+    editing = entryFor(picking.works, picking.items.find(i => i.key === key), group);
     picking = null;
     render();
   }
@@ -353,6 +377,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   });
   root.addEventListener('change', event => {
     const { stylePick, styleMix } = event.target.dataset;
+    books.onChange(event.target);
     if (styleMix) {
       const mix = (picks.mix || []).filter(id => id !== styleMix && getStyles().some(s => s.id === id));
       if (event.target.checked && mix.length >= BLEND_MOST) toast(`${BLEND_MOST}개까지 섞을 수 있습니다.`);
@@ -368,6 +393,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     root.querySelector(`[data-style-pick="${stylePick}"]`)?.focus();
   });
   root.addEventListener('input', event => {
+    books.onInput(event.target);
     if ('styleWish' in event.target.dataset) wish = event.target.value;
     if ('styleName' in event.target.dataset) styleName = event.target.value;
   });
@@ -375,11 +401,12 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { dataset: d } = button;
-    if (drafting || making) return;
-    if (d.group) { group = d.group; editing = null; picking = null; render(); }
+    if (drafting || making || books.isBusy()) return;
+    if (d.group) { group = d.group; editing = null; picking = null; render(); if (group === 'books') await loadBooks(); }
+    else if (await books.onClick(d)) return;
     else if (d.styleTry) await compare(d.styleTry);
     else if (d.styleWay) { way = d.styleWay; render(); }
-    else if (d.styleOne) { keepPicks({ main: d.styleOne }); setStyle(getStyles().find(s => s.id === d.styleOne)?.craft); }
+    else if (d.styleOne) pickOne(d.styleOne);
     else if (d.styleSpine) { keepPicks({ ...picks, mix: [d.styleSpine, ...picks.mix.filter(id => id !== d.styleSpine)] }); render(); }
     else if ('styleBlend' in d) await blend();
     else if ('styleAdjust' in d) await adjust();
@@ -415,11 +442,13 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   function show() {
     live = getLive() || live;
     const draft = readDraft();
+    if (books.isBusy()) return;
     if (!editing && !picking && !sending) {
       cast = structuredClone(draft ? draft.cast : live.cast);
       base = draft ? draft.base : live.version;
     }
     render();
+    loadBooks();
   }
-  return { show, refreshAccount: () => { if (!editing && !picking) render(); } };
+  return { show, refreshAccount: () => { if (!editing && !picking && !making && !books.isBusy()) loadBooks().then(render); } };
 }

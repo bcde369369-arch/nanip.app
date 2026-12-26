@@ -6241,3 +6241,24 @@ body:not(.library-open):not(.library-admin) .library-only {
 .cast-form .cast-check { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
 .cast-check input { width: 20px; height: 20px; flex: none; }
 .cast-check span { display: grid; gap: 3px; min-width: 0; color: var(--text); }
+.cast-books h5 { margin: 14px 0 0; font-size: 0.95rem; }
+.cast-books h5 small { color: var(--muted); font-weight: 400; }
+.book-list { display: grid; gap: 8px; }
+.book-list h5, .book-list .cast-card { margin-bottom: 0; }
+.book-list .cast-card { margin-top: 0; justify-content: flex-start; }
+.book-item > input, .book-gap { flex: none; width: 20px; height: 20px; margin: 3px 0 0; }
+.book-item details { flex: 1; min-width: 0; }
+.book-item summary { cursor: pointer; line-height: 1.6; }
+.book-item summary small { display: inline; }
+.book-item summary span { display: block; color: var(--text-soft); font-size: 0.86rem; overflow-wrap: anywhere; }
+.book-item details[open] summary span { display: none; }
+.book-item dl { margin: 10px 0 0; display: grid; gap: 8px; }
+.book-item dl div { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
+.book-item dt { color: var(--muted); font-size: 0.84rem; }
+.book-item dd { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.book-item .cast-buttons { margin: 12px 0 0; }
+.book-bar { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg-elevated); border-top: 1px solid var(--border); }
+.book-bar p { margin: 0 0 8px; }
+.book-bar .cast-buttons { margin: 0; }
+@media (max-width: 560px) { .book-item dl div { grid-template-columns: 1fr; gap: 2px; } }
+.cast-card.book-item { flex-direction: row; }
