@@ -20,6 +20,7 @@ export async function onRequestOptions() {
 }
 
 function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel = '', envModel = '') {
+  if (task === 'skim' && !requestedModel) return ['gemini-3.1-flash-lite', 'gemini-2.5-flash']; // a quick run through a novel, at a small price
   if (requestedModel) return [requestedModel, 'gemini-2.5-flash'];
   if (envModel) return [envModel, 'gemini-2.5-flash'];
   if (tier === 'pro') return ['gemini-3.1-pro-preview', 'gemini-2.5-flash'];
@@ -36,7 +37,7 @@ const FICTION_SAFETY_SETTINGS = [
 
 async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, task }) {
   // Reading a novel part by part gives long answers, and copying facts out needs no pondering
-  const reading = task === 'book' || task === 'dna';
+  const reading = task === 'book' || task === 'dna' || task === 'skim';
   const generationConfig = {
     temperature: jsonMode ? 0.65 : 0.9,
     maxOutputTokens: reading ? 16384 : 8192
@@ -75,7 +76,9 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, 
       const text =
         parts.filter(p => !p.thought && p.text).map(p => p.text).join('').trim() ||
         parts.map(p => p.text || '').join('').trim();
-      if (text) return { ok: true, text, modelUsed: model, provider: 'gemini' };
+      const used = data?.usageMetadata;
+      const usage = used ? { in: used.promptTokenCount || 0, out: (used.candidatesTokenCount || 0) + (used.thoughtsTokenCount || 0) } : undefined;
+      if (text) return { ok: true, text, modelUsed: model, provider: 'gemini', usage };
       reasons.push(`${model} empty (${cand?.finishReason || data?.promptFeedback?.blockReason || 'no_text'})`);
     } catch (err) {
       clearTimeout(timer);
@@ -177,33 +180,33 @@ export async function onRequestPost(context) {
       out = await callGemini({ apiKey: userApiKey, models, systemPrompt, userPrompt, jsonMode, task });
     }
     if (!out.ok) return jsonRes({ error: out.error }, UPSTREAM_FAILED);
-    return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
 
   // 2) Server Environment Secrets (respect requested provider if configured, else auto-fallback)
   if (provider === 'claude' && env.ANTHROPIC_API_KEY) {
     const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: model || env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
   if (provider === 'openai' && env.OPENAI_API_KEY) {
     const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: model || env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
   if (env.GEMINI_API_KEY) {
     const models = resolveGeminiModelChain(tier, task, model, env.GEMINI_MODEL || '');
     const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode, task });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
     if (!env.OPENAI_API_KEY && !env.ANTHROPIC_API_KEY) {
       return jsonRes({ error: out.error }, UPSTREAM_FAILED);
     }
   }
   if (env.ANTHROPIC_API_KEY) {
     const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
   if (env.OPENAI_API_KEY) {
     const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
+    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
 
   return jsonRes(
