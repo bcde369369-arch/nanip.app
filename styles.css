@@ -5757,3 +5757,54 @@ body:not(.library-open):not(.library-admin) .library-only {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The story of a novel in the work book */
+.wb-story {
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.wb-story h4 {
+  margin: 16px 0 8px;
+  color: var(--gold-bright);
+}
+
+.wb-story details {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.wb-story summary {
+  cursor: pointer;
+}
+
+.wb-story summary span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.wb-story details[open] summary span {
+  display: none;
+}
+
+.wb-story ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.wb-story li,
+.wb-story p {
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.wb-story li small {
+  display: block;
+  color: var(--muted);
+}

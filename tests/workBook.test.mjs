@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addRead, applyTidy, buildReadPrompt, buildRemakePrompt, checkRead, copiedRuns, createWork, findBorrowed, findName, forWriting, fromQuickLook, isRead, ownNames, publicPersona, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, styleOnly, untidy, usable, withoutSource } from '../js/core/workBook.js';
+import { aiTrouble } from '../js/core/aiTrouble.js';
+import { addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, checkOutline, checkRead, checkStory, copiedRuns, createWork, dropGuesses, findBorrowed, findName, forWriting, fromQuickLook, isRead, joinStories, ownNames, publicPersona, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, styleOnly, unread, untidy, usable, withoutSource } from '../js/core/workBook.js';
 import { buildPublishedWorld, encodeWorldShareCode, mergePersonasLocal } from '../js/core/storyDna.js';
 
 // Written for this test
@@ -51,6 +52,8 @@ test('one person under two names becomes one entry, and facts from several parts
   assert.equal(said(work.people[0], 'past'), '마을과 여동생을 잃었다.');
   assert.equal(said(work.people[0], 'goal'), '');
   assert.equal(untidy(work).length, 0);
+  assert.ok(!isRead(work));
+  addStory(work, checkStory(SCENE, 0));
   assert.ok(isRead(work));
   addRead(work, { people: [], factions: [], skills: [{ name: '비전 유리검결', aliases: [], kind: '무공', facts: { cost: '손이 언다.' } }] }, 2);
   assert.deepEqual([work.skills.length, work.skills[0].name, said(work.skills[0], 'cost')], [1, '유리검결', '손이 언다.']);
@@ -132,4 +135,53 @@ test('a persona of somebody else keeps only the style, and nothing of a source l
   const code = Buffer.from(encodeWorldShareCode({ ...world, extractedPersona: persona }).slice(7), 'base64').toString();
   for (const out of [JSON.stringify(world), code]) assert.ok(!out.includes('늦었구나') && !out.includes('"설운"'));
   assert.equal(mergePersonasLocal([{ ...persona, source: 'own' }, persona]).source, undefined);
+});
+
+const SCENE = { story: { title: '눈 덮인 문', summary: '한도겸이 설운곡의 문을 두드리고 백리향이 그를 들인다. 도겸은 검결을 배운다.', events: [{ what: '도겸이 설운곡에 온다', why: '마을을 잃었다', result: '제자가 된다' }, '서문강이 담을 넘는다', { why: 'x' }], clues: '서문강이 웃은 까닭', rules: '없음', feelings: 7 } };
+
+test('what happens in each part is kept in order, and old books only miss the story', () => {
+  const work = book();
+  assert.deepEqual(unread(work), [{ index: 0, storyOnly: true }]);
+  assert.match(buildReadPrompt('본문', { index: 0, total: 1 }).systemPrompt, /"story"[\s\S]*"events"/);
+  const scene = checkStory(SCENE, 0);
+  assert.equal(scene.events.length, 2);
+  assert.equal(scene.rules, undefined);
+  assert.equal(checkStory({ story: { summary: '짧다' } }, 0), null);
+  assert.equal(checkStory(null, 0), null);
+  work.total = 2;
+  addStory(work, { ...scene, part: 1 });
+  addStory(work, scene);
+  addStory(work, scene);
+  assert.deepEqual(work.story.map(s => s.part), [0, 1]);
+  assert.deepEqual(unread(work), [{ index: 1, storyOnly: false }]);
+  assert.match(buildOutlinePrompt(work).userPrompt, /\[1\] 눈 덮인 문[\s\S]*복선: 서문강/);
+  assert.equal(joinStories([scene, { ...scene, clues: '부채' }], 0).clues, '서문강이 웃은 까닭 부채');
+  assert.equal(joinStories([null, scene], 0), scene);
+  assert.equal(checkOutline({ premise: '없음' }), null);
+  assert.deepEqual(checkOutline({ premise: '복수하러 간다.', opening: '문을 두드린다.', x: 1 }), { premise: '복수하러 간다.', opening: '문을 두드린다.' });
+});
+
+test('reading again keeps what the writer made and drops guesses', () => {
+  const work = book();
+  addRead(work, { people: [{ name: '어림짐작', aliases: [], kind: '', facts: {} }], factions: [], skills: [] }, -1);
+  dropGuesses(work);
+  assert.equal(work.people.length, 3);
+  const [hero, other] = work.people;
+  hero.mine = { name: '노을', text: {} };
+  Object.assign(other, { edited: ['past'], text: { past: '내가 고친 글', look: '정리한 글' } });
+  delete work.partSize;
+  startOver(work, TEXT);
+  assert.equal(work.people.length, 2);
+  assert.deepEqual(other.text, { past: '내가 고친 글' });
+  other.facts.past = ['가', '나'];
+  applyTidy({ items: [{ id: other.id, past: '덮어쓴 글' }] }, { group: 'people', entries: [other] });
+  assert.equal(said(other, 'past'), '내가 고친 글');
+  assert.deepEqual([work.done, work.story, work.total], [[], [], 1]);
+});
+
+test('the reason the AI does not answer is told in plain words', () => {
+  const money = aiTrouble('Gemini 오류: gemini-2.5-flash HTTP 402, gemini-3.5-flash HTTP 402');
+  assert.ok(money.stop && /충전/.test(money.text) && aiTrouble(money.text).stop);
+  assert.equal(aiTrouble('x timeout (18000ms)').stop, false);
+  assert.equal(aiTrouble('JSON 파싱 실패').text, 'JSON 파싱 실패');
 });

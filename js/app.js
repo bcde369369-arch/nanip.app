@@ -55,7 +55,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.18.0';
+} from './ai.js?v=5.19.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -235,7 +235,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.8.0';
+} from './core/storyDna.js?v=1.9.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -259,8 +259,9 @@ import { createPlanNote } from './planNote.js?v=1.1.0';
 import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.1.0';
-import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.0.0';
+import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.2.0';
+import { fromQuickLook, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.1.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
 import {
   TOOL_DEFS,
@@ -855,7 +856,7 @@ function renderSourceHint() {
       ? '뽑은 내용을 그대로 글쓰기에 쓸 수 있습니다.'
       : '뽑은 내용은 나만 봅니다. 글쓰기에는 문체의 특징과 ‘내 것으로 바꾸기’로 새로 만든 설정만 들어갑니다.',
     $('sourceDepth').value === 'full'
-      ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 1}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
+      ? `소설 전체를 나눠 읽습니다.${calls ? ` AI를 약 ${calls + 2}번 쓰고, 읽은 뒤 설명을 정리할 때 몇 번 더 씁니다.` : ''} 멈춰도 이어서 읽을 수 있습니다.`
       : '여덟 곳만 골라 읽습니다. AI를 한 번 씁니다. 나중에 작품 도감에서 끝까지 읽을 수 있습니다.'
   ].join(' ');
 }
@@ -5427,13 +5428,25 @@ function initEvents() {
         aiDna = await requestAIStoryDnaExtraction(raw, aiSettings);
       } catch (err) {
         aiErrorReason = err.message || '서버 연결 오류';
-        showToast(`실시간 AI 분석 실패 → 정밀 로컬 분석으로 전환 (${aiErrorReason})`);
       } finally {
         btn.disabled = false;
         btn.textContent = '🔍 소설에서 페르소나 추출';
       }
     } else {
       aiErrorReason = 'AI 설정이 데모 모드로 되어 있습니다 (상단 AI 설정에서 실시간 AI 선택)';
+    }
+
+    if (aiErrorReason && aiSettings.mode !== 'demo') {
+      // Counting words finds no people and no story, so nothing is saved in place of what the AI would have read
+      const { stop, text } = aiTrouble(aiErrorReason);
+      const title = studioLastSourceTitle || $('studioTitle').value.trim() || newPersonaTitle();
+      const kept = await workPanel.file({ title, text: raw, own }).catch(() => null);
+      const next = kept ? ' 소설은 작품 도감에 넣어 두었습니다. AI가 다시 되면 추출 버튼을 한 번 더 눌러 주세요.' : '';
+      $('extractedPersonaCard').innerHTML = `<strong>추출하지 못했습니다</strong><p>${escapeHtml(text)}${next}</p><p class="field-help">전에 뽑아 둔 페르소나는 그대로 있습니다.</p>`;
+      $('workProgress').textContent = text;
+      showToast(text);
+      if (kept && !stop && $('sourceDepth').value === 'full') workPanel.read(kept);
+      return;
     }
 
     const mergedFactions = Array.isArray(aiDna?.factions) && aiDna.factions.length ? aiDna.factions : localPersona.factions;

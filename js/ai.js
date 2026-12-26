@@ -2,6 +2,7 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.15.0';
+import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
 import { isOpen } from './core/openWorld.js?v=1.0.0';
 import { placeToTell } from './core/openDirective.js?v=1.0.0';
 import { contestDirective } from './core/contest.js?v=1.8.0';
@@ -12,7 +13,7 @@ import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.3.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
-import { withoutSource } from './core/workBook.js?v=1.0.0';
+import { withoutSource } from './core/workBook.js?v=1.1.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -103,7 +104,7 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
     }
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || `서버 AI 오류 (${res.status})`);
+      throw new Error(aiTrouble(errData.error || `서버 AI 오류 (${res.status})`).text);
     }
     return await res.json();
   }
@@ -356,20 +357,20 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
   "styleGuide": "원고 문체의 호흡·어조·서술 특징 1문장 요약",
   "writingTraits": ["문체·묘사 특징 1", "대사·호흡 특징 2", "분위기·전개 특징 3"],
   "styleRules": ["작가 고유 집필 습관 1 (예: 문단은 1~2문장으로 짧게 줄바꿈)", "습관 2 (예: 감정 설명 대신 행동·감각 묘사 우선)", "습관 3 (예: 어미·대사 지문 리듬 특징)"],
-  "worldRules": "이 소설의 능력 체계(무공/마법/시스템/경지 등)와 세계관 핵심 법칙 1~2문장",
+  "worldRules": "이 소설의 능력 체계(무공/마법/시스템/경지 등)와 세계관 핵심 법칙 3~5문장",
   "glossary": ["고유 용어 1: 뜻", "고유 용어 2: 뜻", "고유 용어 3: 뜻"],
   "protagonist": {
     "name": "주인공 실제 이름",
     "title": "별호/신분/직업",
-    "appearance": "외형·체격·눈빛·복장·무기·풍기는 분위기 아주 구체적 묘사 1~2문장",
-    "personality": "겉성격과 내면·행동 습관·감정선 아주 구체적 묘사 1~2문장",
+    "appearance": "외형·체격·눈빛·복장·무기·풍기는 분위기 아주 구체적 묘사 2~4문장. 어떤 장면에서 드러났는지 포함",
+    "personality": "겉성격과 내면·행동 습관·감정선 아주 구체적 묘사 2~4문장. 어떤 장면에서 드러났는지 포함",
     "speechStyle": "주인공의 고유 말투·어미·말버릇",
     "sampleQuote": "원작 느낌을 살린 주인공 대표 대사 1줄",
     "ability": "주력 무공/마법/전투 스타일 구체적 설명",
     "motivation": "주인공의 핵심 목표 또는 동기 1줄",
     "secret": "숨긴 비밀·트라우마·약점 1줄"
   },
-  "premise": "작품 핵심 줄거리 1~2문장",
+  "premise": "누가 무엇을 바라고 무엇이 막는 이야기인지 이름을 넣어 구체적으로 2~3문장",
   "originalFate": "원작의 핵심 위기 및 타임라인 경고 1문장",
   "regions": ["실제 등장 지역 최대 5개"],
   "factions": [
@@ -378,7 +379,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
       "alignment": "정파/사파/중립/적대/광신 중 택1",
       "territory": "주요 거점·영토",
       "doctrine": "핵심 교리·규율·상징",
-      "summary": "이 세력의 목적·전투력·분위기 아주 구체적 묘사 1~2문장"
+      "summary": "이 세력의 목적·전투력·분위기 아주 구체적 묘사 2~4문장. 어떤 장면에서 드러났는지 포함"
     }
   ],
   "npcs": [
@@ -387,8 +388,8 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
       "rank": "주연 / 조연 / 적 / 단역 중 하나",
       "role": "직위/직업/역할",
       "faction": "소속 세력",
-      "appearance": "외형·인상·복장·특징 구체적 묘사 1~2문장",
-      "personality": "겉성격 vs 속내·행동 습관 구체적 묘사 1~2문장",
+      "appearance": "외형·인상·복장·특징 구체적 묘사 2~4문장. 어떤 장면에서 드러났는지 포함",
+      "personality": "겉성격 vs 속내·행동 습관 구체적 묘사 2~4문장. 어떤 장면에서 드러났는지 포함",
       "speechStyle": "고유 말투·어미·말버릇",
       "sampleQuote": "이 캐릭터 특유의 대표 대사 1줄",
       "ability": "주력 능력·무공·특기",
@@ -397,7 +398,7 @@ export async function requestAIStoryDnaExtraction(rawText, settings) {
     }
   ],
   "skills": [
-    {"name": "이름이 있는 무공·무기·마법·이능력·영물·신조", "kind": "무공 / 무기 / 마법 / 이능력 / 영물 / 신조·교리 / 도구 중 하나", "effect": "효과 1문장", "owner": "쓰는 인물", "faction": "이어 온 세력"}
+    {"name": "이름이 있는 무공·무기·마법·이능력·영물·신조", "kind": "무공 / 무기 / 마법 / 이능력 / 영물 / 신조·교리 / 도구 중 하나", "effect": "효과 2문장", "owner": "쓰는 인물", "faction": "이어 온 세력"}
   ],
   "initialChoices": [
     {"text": "원작 상황에 맞는 구체적 난입 선택지 1", "hint": "영향력(INF) DC 12", "tag": "trust", "stat": "INF", "dc": 12},

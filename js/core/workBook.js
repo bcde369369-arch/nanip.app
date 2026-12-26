@@ -1,7 +1,8 @@
 // The work book: everything a novel says about its people, factions and powers, and the writer's own version of each.
 // Pure: no DOM, no network, no storage.
 //
-// work: { id, title, own, size, mark, total, done: [part], people, factions, skills }
+// work: { id, title, own, size, mark, partSize, total, done: [part], story: [scene], outline, people, factions, skills }
+// scene: { part, title, summary, events: [{ what, why, result }], places, talks, feelings, clues, rules }
 // entry: { id, name, aliases, kind, votes, parts, facts: { field: [sentence] }, text: { field: sentence }, tidy, count, first, mine: { name, text } }
 
 export const GROUPS = {
@@ -35,12 +36,27 @@ export const GROUPS = {
 };
 export const GROUP_IDS = Object.keys(GROUPS);
 
-export const PART_SIZE = 9000;
-const FACT_MOST = 6;
+export const PART_SIZE = 6000;
+const OLD_PART_SIZE = 9000; // of works filed before the size was written down
+const FACT_MOST = 10;
+
+/** What is written down about the events of one part. */
+export const SCENE_FIELDS = [
+  ['places', '장소와 때', '장면마다 어디에서 언제 벌어지는지, 그곳의 모습'], ['talks', '중요한 대화', '누가 누구에게 무엇을 밝히거나 약속하거나 숨겼는지. 대사를 옮기지 말 것'],
+  ['feelings', '마음의 움직임', '인물의 감정과 관계가 어떻게 바뀌었는지와 그 까닭'], ['clues', '복선과 궁금증', '아직 풀리지 않은 일, 뒤를 암시하는 물건이나 말'], ['rules', '드러난 설정', '이 조각에서 밝혀진 세계의 법칙, 역사, 제도, 용어의 뜻']
+];
+/** The whole story, put together from its parts. */
+export const OUTLINE_FIELDS = [
+  ['premise', '한눈에 보기', '누가 무엇을 바라고 무엇이 막는 이야기인지 3~4문장'], ['opening', '시작', '이야기가 열리는 상황과 첫 사건 4~8문장'], ['middle', '전개', '사건이 이어지고 커지는 과정을 순서대로 8~15문장'],
+  ['peak', '절정', '가장 큰 위기와 대결 4~8문장'], ['ending', '끝', '마지막에 읽은 곳까지의 결과와 남은 상황 3~6문장'], ['conflict', '중심 갈등', '맞서는 사람과 세력, 그 까닭'],
+  ['world', '세계의 규칙', '능력 체계, 사회, 역사 가운데 이야기를 움직이는 것'], ['threads', '남은 떡밥', '아직 풀리지 않은 궁금증'], ['theme', '주제와 분위기', '되풀이되는 물음과 정서']
+];
 
 const line = value => (typeof value === 'string' || typeof value === 'number' ? String(value) : Array.isArray(value) ? value.filter(v => typeof v === 'string').join(', ') : '').replace(/\s+/g, ' ').trim();
 const compact = text => String(text || '').replace(/\s+/g, '');
 const EMPTY = /^(?:(?:본문|원고|원작|이 조각)에 ?)?(?:없음|불명|미상|불분명|알 수 없음|정보 없음|언급 없음|나오지 않음|해당 없음|무소속|무|-|\?)\.?$/;
+
+export const partsOf = (work, text) => splitNovel(text, work.partSize || OLD_PART_SIZE);
 
 /** Cuts a novel at line ends, so that no sentence is lost between two parts. */
 export function splitNovel(text, size = PART_SIZE) {
@@ -67,7 +83,7 @@ export function createWork({ title, text, own = false }) {
   return {
     id: `work-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     title: line(title).slice(0, 80) || '이름 없는 소설', own, size: text.length, mark: textMark(text),
-    total: splitNovel(text).length, done: [], people: [], factions: [], skills: [], updatedAt: Date.now()
+    partSize: PART_SIZE, total: splitNovel(text).length, done: [], story: [], outline: null, people: [], factions: [], skills: [], updatedAt: Date.now()
   };
 }
 
@@ -75,17 +91,36 @@ export function createWork({ title, text, own = false }) {
 
 const shape = (group, extra) => `{"name": "이름", ${extra}"kind": "${GROUPS[group].kinds.join(' / ')} 중 하나", ${GROUPS[group].fields.map(([key, , guide]) => `"${key}": "${guide}"`).join(', ')}}`;
 
+const STORY_SHAPE = `"story": {"title": "이 조각에 붙일 제목", "summary": "처음부터 끝까지 일어난 일을 순서대로 6~10문장", "events": [{"what": "누가 어디서 무엇을 했는지", "why": "그렇게 한 까닭이나 원인", "result": "그래서 어떻게 되었는지"}], ${SCENE_FIELDS.map(([key, , guide]) => `"${key}": "${guide}"`).join(', ')}}`;
+const STORY_RULES = '줄거리는 "위기를 겪는다", "갈등이 깊어진다"처럼 뭉뚱그리지 말고, 이름과 장소와 물건과 숫자를 넣어 실제로 무슨 일이 있었는지 쓰세요. events는 일어난 순서대로 3~8개.';
+
+/** For a part whose people were read before the story was asked for. */
+export function buildStoryPrompt(part, { index, total }) {
+  return {
+    systemPrompt: `당신은 소설을 꼼꼼히 읽고 내용을 정리하는 편집자입니다. 소설의 한 조각을 읽고 무슨 일이 일어났는지 정리하세요.
+규칙:
+1. 이 조각에 실제로 적힌 것만 쓰세요. 짐작하거나 지어내지 마세요. 적을 것이 없는 칸은 빼세요.
+2. 본문 문장을 그대로 옮기지 말고 자기 말로 쓰세요.
+3. ${STORY_RULES}
+반드시 아래 JSON 형식으로만 응답하세요:
+{${STORY_SHAPE}}`,
+    userPrompt: `[전체 ${total}조각 중 ${index + 1}번째]\n\n[본문]\n${part}`
+  };
+}
+
 export function buildReadPrompt(part, { index, total, known = [] }) {
   return {
-    systemPrompt: `당신은 소설 설정집을 만드는 편집자입니다. 소설의 한 조각을 읽고 인물, 세력, 능력을 빠짐없이 정리하세요.
+    systemPrompt: `당신은 소설 설정집을 만드는 편집자입니다. 소설의 한 조각을 읽고 줄거리, 인물, 세력, 능력을 빠짐없이 정리하세요.
 규칙:
 1. 이 조각에 실제로 적힌 것만 쓰세요. 적혀 있지 않은 칸은 아예 빼세요. 짐작하거나 지어내지 마세요.
-2. 본문 문장을 그대로 옮기지 말고, 칸마다 자기 말로 구체적인 1~2문장으로 정리하세요.
+2. 본문 문장을 그대로 옮기지 말고, 칸마다 자기 말로 구체적인 2~4문장으로 정리하세요. "강하다", "차갑다"로 끝내지 말고 어떤 장면에서 어떻게 드러났는지까지 쓰세요.
 3. 이름은 본문에 적힌 그대로 쓰세요. "노인", "병사들"처럼 이름이 없는 사람은 넣지 마세요.
 4. 같은 사람을 다르게 부르면 하나로 묶고 다른 이름은 aliases에 넣으세요. "소교주", "사형" 같은 직함은 aliases에 넣지 마세요.
 5. people은 12명, factions는 8개, skills는 12개까지. skills에는 이름이 있는 무공, 무기, 마법, 이능력, 영물, 신조나 교리, 특별한 도구를 넣으세요.
+6. ${STORY_RULES}
 반드시 아래 JSON 형식으로만 응답하세요:
 {
+  ${STORY_SHAPE},
   "people": [${shape('people', '"aliases": ["다른 이름"], ')}],
   "factions": [${shape('factions', '')}],
   "skills": [${shape('skills', '')}]
@@ -106,7 +141,7 @@ export function checkRead(answer, text) {
       if (name.length < 2 || NOT_NAMES.has(name) || !source.includes(compact(name))) return [];
       const facts = {};
       for (const [key] of GROUPS[group].fields) {
-        const value = line(item[key]).slice(0, 400);
+        const value = line(item[key]).slice(0, 700);
         if (value && !EMPTY.test(value)) facts[key] = value;
       }
       const aliases = (Array.isArray(item.aliases) ? item.aliases : []).map(line)
@@ -116,6 +151,73 @@ export function checkRead(answer, text) {
     });
   }
   return result;
+}
+
+/** The events of one part as far as they can be used, or null. */
+export function checkStory(answer, part) {
+  const story = answer?.story;
+  const summary = line(story?.summary).slice(0, 2500);
+  if (summary.length < 20) return null;
+  const events = (Array.isArray(story.events) ? story.events : []).slice(0, 10)
+    .map(e => ({ what: line(typeof e === 'string' ? e : e?.what).slice(0, 400), why: line(e?.why).slice(0, 300), result: line(e?.result).slice(0, 300) }))
+    .filter(e => e.what && !EMPTY.test(e.what)).map(e => Object.fromEntries(Object.entries(e).filter(([, v]) => v && !EMPTY.test(v))));
+  return { part, title: line(story.title).slice(0, 60) || `${part + 1}번째 부분`, summary, events, ...Object.fromEntries(SCENE_FIELDS.map(([key]) => [key, line(story[key]).slice(0, 900)]).filter(([, v]) => v && !EMPTY.test(v))) };
+}
+
+/** Joins what the two halves of a part said. */
+export function joinStories(halves, part) {
+  const [a, b] = halves.filter(Boolean);
+  if (!b) return a || null;
+  const both = { part, title: a.title, summary: `${a.summary} ${b.summary}`, events: [...a.events, ...b.events] };
+  for (const [key] of SCENE_FIELDS) if (a[key] || b[key]) both[key] = [a[key], b[key]].filter(Boolean).join(' ');
+  return both;
+}
+
+export function addStory(work, scene) {
+  if (!scene) return;
+  work.story = [...(work.story || []).filter(s => s.part !== scene.part), scene].sort((a, b) => a.part - b.part);
+  work.outline = null; // tells less than what is known now
+}
+
+/** Parts to read: [{ index, storyOnly }]. storyOnly: its people are known already. */
+export const unread = work => Array.from({ length: work.total }, (_, index) => ({ index, storyOnly: work.done.includes(index) }))
+  .filter(({ index, storyOnly }) => !storyOnly || !(work.story || []).some(s => s.part === index));
+
+/** Long novels are first told part by part in fewer words. */
+const OUTLINE_ROOM = 60000;
+export function buildOutlinePrompt(work) {
+  const each = Math.max(160, Math.floor(OUTLINE_ROOM / Math.max(1, work.story.length)));
+  return {
+    systemPrompt: `당신은 소설 전체를 한 편의 줄거리로 정리하는 편집자입니다. 아래는 소설을 순서대로 나눠 읽고 적은 메모입니다.
+규칙:
+1. 메모에 있는 사실만 쓰세요. 지어내지 마세요. 메모가 없는 칸은 빼세요.
+2. "여러 위기를 겪는다"처럼 뭉뚱그리지 말고 누가, 어디서, 왜, 무엇을 해서 어떻게 되었는지 이름을 넣어 쓰세요.
+3. 원인과 결과가 이어지게 쓰세요. 이야기가 아직 끝나지 않았으면 절정이나 끝을 지어내지 마세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{${OUTLINE_FIELDS.map(([key, , guide]) => `"${key}": "${guide}"`).join(', ')}}`,
+    userPrompt: work.story.map(s => `[${s.part + 1}] ${s.title}\n${`${s.summary}${s.clues ? ` 복선: ${s.clues}` : ''}${s.rules ? ` 설정: ${s.rules}` : ''}`.slice(0, each)}`).join('\n\n')
+  };
+}
+export function checkOutline(answer) {
+  const outline = Object.fromEntries(OUTLINE_FIELDS.map(([key]) => [key, line(answer?.[key]).slice(0, 4000)]).filter(([, v]) => v && !EMPTY.test(v)));
+  return Object.keys(outline).length >= 2 ? outline : null;
+}
+
+/** Drops guesses of the quick look that the reading never met. What the writer worked on stays. */
+export function dropGuesses(work) {
+  for (const group of GROUP_IDS) work[group] = work[group].filter(e => e.mine || e.edited || e.parts.some(p => p >= 0));
+}
+
+/** Makes a book that was read before ready to be read again in smaller parts. The writer's own words stay. */
+export function startOver(work, text) {
+  work.partSize = PART_SIZE;
+  work.total = partsOf(work, text).length;
+  Object.assign(work, { done: [], story: [], outline: null });
+  for (const group of GROUP_IDS) {
+    work[group] = work[group].filter(e => e.mine || e.edited);
+    for (const e of work[group]) Object.assign(e, { facts: {}, parts: [], votes: {}, tidy: false, text: Object.fromEntries(Object.entries(e.text).filter(([key]) => e.edited?.includes(key))) });
+  }
+  return work;
 }
 
 const isGiven = (a, b) => /^[가-힣]{3}$/.test(a) && b.length === 2 && a.endsWith(b);
@@ -160,7 +262,7 @@ export function addRead(work, read, part) {
   return work;
 }
 
-export const isRead = work => work.done.length >= work.total;
+export const isRead = work => !unread(work).length;
 
 function countNames(text, names) {
   const short = names.filter(n => !names.some(m => m !== n && n.includes(m)));
@@ -199,7 +301,7 @@ export function untidy(work) {
   return GROUP_IDS.flatMap(group => {
     const list = work[group].slice(0, most[group]).filter(e => !e.tidy && Object.values(e.facts).some(f => f.length > 1));
     const batches = [];
-    for (let i = 0; i < list.length; i += 4) batches.push({ group, entries: list.slice(i, i + 4) });
+    for (let i = 0; i < list.length; i += 3) batches.push({ group, entries: list.slice(i, i + 3) });
     return batches;
   });
 }
@@ -209,7 +311,7 @@ export function buildTidyPrompt({ group, entries }) {
     systemPrompt: `당신은 소설 설정집 편집자입니다. 소설 여러 부분에서 모은 메모를 ${GROUPS[group].label} 항목마다 하나의 설명으로 정리하세요.
 규칙:
 1. 메모에 있는 사실만 쓰세요. 새로 지어내지 마세요. 메모가 없는 칸은 빼세요.
-2. 메모를 이어 붙이지 말고, 같은 뜻은 한 번만 남겨 처음부터 새로 쓰세요. 구체적인 사실은 빠뜨리지 마세요. 칸마다 1~4문장.
+2. 메모를 이어 붙이지 말고, 같은 뜻은 한 번만 남겨 처음부터 새로 쓰세요. 구체적인 사실은 빠뜨리지 마세요. 칸마다 메모의 양에 맞춰 2~8문장.
 3. 이야기가 흐르며 바뀐 것은 앞뒤 순서가 보이게 쓰세요. 메모는 이야기 순서입니다.
 반드시 아래 JSON 형식으로만 응답하세요:
 {"items": [{"id": "항목 번호", ${GROUPS[group].fields.map(([key, label]) => `"${key}": "${label}"`).join(', ')}}]}`,
@@ -222,8 +324,8 @@ export function applyTidy(answer, { group, entries }) {
     const entry = entries.find(e => e.id === line(item?.id).replace(/[[\]]/g, ''));
     if (!entry) continue;
     for (const [key] of GROUPS[group].fields) {
-      const value = line(item[key]).slice(0, 900);
-      if (value && entry.facts[key] && !EMPTY.test(value)) entry.text[key] = value;
+      const value = line(item[key]).slice(0, 1800);
+      if (value && entry.facts[key] && !EMPTY.test(value) && !entry.edited?.includes(key)) entry.text[key] = value;
     }
     entry.tidy = true;
   }

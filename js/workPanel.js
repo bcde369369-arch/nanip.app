@@ -1,9 +1,11 @@
 // The work book on screen: reads novels, shows their people, factions and powers, and helps make them one's own.
-import { GROUPS, GROUP_IDS, addRead, applyTidy, buildReadPrompt, buildRemakePrompt, buildTidyPrompt, checkRead, createWork, findBorrowed, forWriting, isRead, ownNames, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, textMark, untidy, usable } from './core/workBook.js?v=1.0.0';
+import { GROUPS, GROUP_IDS, OUTLINE_FIELDS, SCENE_FIELDS, addRead, addStory, applyTidy, buildOutlinePrompt, buildReadPrompt, buildRemakePrompt, buildStoryPrompt, buildTidyPrompt, checkOutline, checkRead, checkStory, createWork, dropGuesses, findBorrowed, forWriting, isRead, joinStories, ownNames, partsOf, publicText, rankWork, readRemake, related, remakeProblems, said, splitNovel, startOver, textMark, unread, untidy, usable } from './core/workBook.js?v=1.1.0';
+import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
 const PASSED_KEY = 'nanip_common_words_v1';
 const AT_ONCE = 3;
+const isRefused = reason => aiTrouble(reason).stop || /꺼져/.test(reason); // asking again cannot help
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const loadPassed = () => { try { return JSON.parse(localStorage.getItem(PASSED_KEY)) || []; } catch { return []; } };
@@ -16,7 +18,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
   let works = [];
   let texts = []; // ids of the works whose novel is in this browser
   let work = null;
-  let group = 'people';
+  let group = 'story';
   let openId = null;
   let stopping = false;
   let busy = ''; // what is running: '', 'read' or 'remake'
@@ -44,6 +46,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       found = createWork({ title, text, own });
     }
     if (!texts.includes(found.id)) await saveText(found.id, text); // the book may have come from another device
+    if (!found.done.length && !found.partSize) startOver(found, text); // was never read: begin in the finer way
     found.own = own;
     if (quick) addRead(found, checkRead(quick, text), -1);
     rankWork(found, text);
@@ -52,6 +55,26 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     openId = null;
     await refresh();
     return found;
+  }
+
+  /** One part as the AI understood it. A part whose answer broke off is asked for again in two halves. */
+  async function ask1(target, part, { index, storyOnly }) {
+    const get = async text => {
+      const where = { index, total: target.total, known: GROUP_IDS.flatMap(g => target[g].slice(0, 25).map(e => e.name)) };
+      const answer = await ask(storyOnly ? buildStoryPrompt(text, where) : buildReadPrompt(text, where), 'book');
+      if (!answer) throw new Error('AI 설정이 꺼져 있습니다.');
+      const story = checkStory(answer, index);
+      if (!story) throw new Error('AI의 답이 비어 있습니다.');
+      return { story, reads: storyOnly ? [] : [checkRead(answer, text)] };
+    };
+    try {
+      return await get(part);
+    } catch (err) {
+      if (isRefused(err.message)) throw err;
+      const halves = [];
+      for (const half of splitNovel(part, Math.ceil(part.length / 2))) halves.push(await get(half));
+      return { story: joinStories(halves.map(h => h.story), index), reads: halves.flatMap(h => h.reads) };
+    }
   }
 
   /** Reads every part that is not read yet, then makes one description out of what was gathered. Can be stopped and goes on later. */
@@ -64,27 +87,25 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     try {
       const text = await loadText(target.id);
       if (!text) throw new Error('원고가 이 기기에 없습니다. 같은 소설을 다시 넣고 추출하면 이어서 읽습니다.');
-      const parts = splitNovel(text);
-      const left = parts.map((_, i) => i).filter(i => !target.done.includes(i));
+      const parts = partsOf(target, text);
+      const left = unread(target);
       let failed = 0;
       let reason = '';
-      const say = () => tell(`소설을 읽는 중 ${target.done.length} / ${parts.length}조각 · 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
+      const say = () => tell(`소설을 읽는 중 ${target.total - unread(target).length} / ${parts.length}조각 · 줄거리 ${target.story?.length || 0} · 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
       say();
       const reader = async () => {
         while (left.length && !stopping) {
-          const index = left.shift();
+          const next = left.shift();
           try {
-            const known = GROUP_IDS.flatMap(g => target[g].slice(0, 25).map(e => e.name));
-            const prompt = buildReadPrompt(parts[index], { index, total: parts.length, known });
-            const answer = await ask(prompt, 'book').catch(() => ask(prompt, 'book'));
-            if (!answer) throw new Error('AI 설정이 꺼져 있습니다.');
-            addRead(target, checkRead(answer, parts[index]), index);
+            const { story, reads } = await ask1(target, parts[next.index], next);
+            for (const found of reads) addRead(target, found, next.index);
+            addStory(target, story);
             await saveWork(target);
             say();
           } catch (err) {
             failed++;
-            reason = err.message;
-            if (failed >= 3) stopping = true; // the server is refusing, so asking on only costs time
+            reason = aiTrouble(err.message).text;
+            if (failed >= 3 || isRefused(reason)) stopping = true; // the server is refusing, so asking on only costs time
           }
         }
       };
@@ -92,6 +113,12 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       rankWork(target, text);
       await saveWork(target);
       if (isRead(target)) {
+        dropGuesses(target);
+        if (!target.outline && !stopping) {
+          tell('전체 줄거리를 정리하는 중');
+          target.outline = await ask(buildOutlinePrompt(target), 'book').then(checkOutline).catch(() => null);
+          await saveWork(target);
+        }
         const batches = untidy(target);
         for (const [i, batch] of batches.entries()) {
           if (stopping) break;
@@ -100,14 +127,14 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
           await saveWork(target);
         }
       }
-      const missing = target.total - target.done.length;
+      const missing = unread(target).length;
       busy = '';
       tell(missing
-        ? `${target.total}조각 가운데 ${target.done.length}조각을 읽고 멈췄습니다.${reason ? ` (${reason})` : ''} ‘이어서 읽기’를 누르면 나머지를 읽습니다.`
+        ? `${target.total}조각 가운데 ${target.total - missing}조각을 읽고 멈췄습니다.${reason ? ` ${reason}` : ''} ‘이어서 읽기’를 누르면 나머지를 읽습니다.`
         : `끝까지 읽었습니다. 인물 ${target.people.length} · 세력 ${target.factions.length} · 능력 ${target.skills.length}`);
     } catch (err) {
       busy = '';
-      tell(`읽지 못했습니다. (${err.message})`);
+      tell(`읽지 못했습니다. ${err.message}`);
     }
     await refresh();
     visible();
@@ -161,7 +188,8 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     const draft = drafts[entry.id];
     if (!draft) return toast('바뀐 내용이 없습니다.');
     if (work.own) {
-      for (const [key, value] of Object.entries(draft)) if (key !== 'name') entry.text[key] = value.trim();
+      for (const [key, value] of Object.entries(draft)) if (key !== 'name') { entry.text[key] = value.trim(); entry.edited = [...new Set([...(entry.edited || []), key])]; }
+      entry.edited ||= [];
       if (draft.name?.trim() && draft.name.trim() !== entry.name) {
         entry.aliases = [...new Set([...entry.aliases, entry.name])];
         entry.name = draft.name.trim();
@@ -222,6 +250,21 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
 
   // ----- screen -----
 
+  /** The story: the whole of it, then what happens in each part. */
+  function storyHtml() {
+    const { outline, story = [] } = work;
+    if (!story.length) return `<p class="omen-box">줄거리가 아직 없습니다. ${busy ? '읽는 중입니다.' : '위의 읽기 버튼을 누르면 부분마다 무슨 일이 일어났는지 정리합니다.'}</p>`;
+    const row = (label, text) => `<div class="wb-row"><b>${label}</b><p>${esc(text)}</p></div>`;
+    return `<div class="wb-story">
+      ${outline ? `<h4>전체 줄거리</h4>${OUTLINE_FIELDS.filter(([key]) => outline[key]).map(([key, label]) => row(label, outline[key])).join('')}`
+    : isRead(work) && !busy && texts.includes(work.id) ? '<p><button type="button" class="btn btn-secondary" data-read>전체 줄거리 정리하기 (AI 1번)</button></p>' : ''}
+      <h4>부분별 줄거리 ${story.length} / ${work.total}</h4>
+      ${story.map(s => `<details ${story.length === 1 ? 'open' : ''}><summary><b>${s.part + 1}. ${esc(s.title)}</b><span>${esc(s.summary.slice(0, 90))}…</span></summary>
+        ${row('줄거리', s.summary)}
+        ${s.events.length ? `<div class="wb-row"><b>사건</b><ol>${s.events.map(e => `<li>${esc(e.what)}${e.why ? `<small>까닭: ${esc(e.why)}</small>` : ''}${e.result ? `<small>결과: ${esc(e.result)}</small>` : ''}</li>`).join('')}</ol></div>` : ''}
+        ${SCENE_FIELDS.filter(([key]) => s[key]).map(([key, label]) => row(label, s[key])).join('')}</details>`).join('')}</div>`;
+  }
+
   const byKind = list => GROUPS[group].kinds.map(kind => [kind, list.filter(e => e.kind === kind)]).filter(([, l]) => l.length);
 
   function entryHtml(entry) {
@@ -255,10 +298,11 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
       body.innerHTML = '<p class="omen-box">아직 읽은 소설이 없습니다. 서재의 ‘1. 페르소나’에서 소설을 넣고 추출하면 여기에 인물, 세력, 능력이 정리됩니다.</p>';
       return;
     }
-    const entry = work[group].find(e => e.id === openId);
-    const left = work.total - work.done.length;
+    const tells = group === 'story';
+    const entry = tells ? null : work[group].find(e => e.id === openId);
+    const left = unread(work).length;
     const ready = GROUP_IDS.reduce((sum, g) => sum + usable(work, g).length, 0);
-    const toRemake = work.own ? [] : work[group].filter(canRemake);
+    const toRemake = work.own || tells ? [] : work[group].filter(canRemake);
     const scroll = body.querySelector('.wb-list')?.scrollTop || 0;
     body.innerHTML = `
       <div class="wb-top">
@@ -266,19 +310,20 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
         <label><input type="checkbox" data-own ${work.own ? 'checked' : ''} ${busy ? 'disabled' : ''}> 내가 쓴 소설입니다</label>
         <button type="button" class="pill-btn" data-remove ${busy ? 'disabled' : ''}>작품 지우기</button>
       </div>
-      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.done.length}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
+      <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.total - left}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
       <div class="wb-tools">
-        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${work.done.length ? '이어서 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
+        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (AI 약 ${left}번)</button>` : ''}
+        ${!busy && work.done.length && texts.includes(work.id) && !work.partSize ? '<button type="button" class="btn btn-secondary" data-again>더 자세히 다시 읽기</button>' : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
         ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
       </div>
       <p class="field-help" data-status role="status">${esc(status)}</p>
-      <div class="wb-tabs" role="group" aria-label="볼 것">${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
-      <div class="wb-desk ${entry ? 'wb-has-entry' : ''}">
+      <div class="wb-tabs" role="group" aria-label="볼 것"><button type="button" class="pill-btn ${tells ? 'active-ai' : ''}" data-group="story" aria-pressed="${tells}">줄거리 ${work.story?.length || 0}</button>${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
+      ${tells ? storyHtml() : `<div class="wb-desk ${entry ? 'wb-has-entry' : ''}">
         <div class="wb-list">${byKind(work[group]).map(([kind, list]) => `<h4>${kind} ${list.length}</h4>${list.map(e => `<button type="button" data-entry="${e.id}" class="${e === entry ? 'on' : ''}"><b>${esc(e.name)}</b>${e.mine ? `<span class="wb-mine">${e.mine.problems?.length ? '고칠 곳 있음' : `내 것: ${esc(e.mine.name)}`}</span>` : ''}<span>${esc((said(e, GROUPS[group].fields[0][0]) || said(e, GROUPS[group].fields[1][0])).slice(0, 48))}</span></button>`).join('')}`).join('') || '<p class="field-help">아직 찾은 것이 없습니다.</p>'}</div>
         <div class="wb-entry">${entry ? entryHtml(entry) : '<p class="field-help">왼쪽에서 하나를 고르면 자세한 설명이 나옵니다.</p>'}</div>
-      </div>`;
-    body.querySelector('.wb-list').scrollTop = scroll;
+      </div>`}`;
+    if (!tells) body.querySelector('.wb-list').scrollTop = scroll;
   }
 
   body.addEventListener('input', e => {
@@ -301,7 +346,7 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     const btn = e.target.closest('button');
     if (!btn || !work) return;
     const d = btn.dataset;
-    const entry = work[group].find(x => x.id === openId);
+    const entry = work[group]?.find(x => x.id === openId);
     if (d.group) { group = d.group; openId = null; render(); }
     else if (d.entry || d.goEntry) {
       group = d.goGroup || group;
@@ -312,6 +357,13 @@ export function createWorkPanel({ modal, body, ask, toast, onUse, onProgress = (
     } else if ('list' in d) { openId = null; render(); }
     else if ('stop' in d) { stopping = true; btn.disabled = true; tell('지금 하던 것까지만 하고 멈춥니다.'); }
     else if ('read' in d) read(work);
+    else if ('again' in d) {
+      const text = await loadText(work.id);
+      if (!confirm(`처음부터 더 자세히 다시 읽을까요? AI를 약 ${splitNovel(text).length}번 씁니다. 전에 뽑은 설명은 지우고 새로 씁니다. ‘내 것’으로 바꾼 것은 남습니다. 전에 원래 설명을 직접 고쳤다면 그 글은 사라집니다.`)) return;
+      startOver(work, text);
+      await saveWork(work);
+      read(work);
+    }
     else if ('write' in d) { drafts[entry.id] = {}; render(); }
     else if ('save' in d) saveTyped(entry);
     else if ('remake' in d) {

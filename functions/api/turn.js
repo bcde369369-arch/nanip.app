@@ -36,7 +36,7 @@ const FICTION_SAFETY_SETTINGS = [
 
 async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, task }) {
   // Reading a novel part by part gives long answers, and copying facts out needs no pondering
-  const reading = task === 'book';
+  const reading = task === 'book' || task === 'dna';
   const generationConfig = {
     temperature: jsonMode ? 0.65 : 0.9,
     maxOutputTokens: reading ? 16384 : 8192
