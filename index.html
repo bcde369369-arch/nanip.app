@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.28.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.29.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -171,6 +171,11 @@
 
       <details id="scenarioPanel" class="panel" style="margin-bottom:18px">
         <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">도시괴전기 시나리오 편집</summary>
+        <div class="wb-tools">
+          <button type="button" class="btn btn-secondary" id="scenarioSoulBtn">이능력 도감</button>
+          <button type="button" class="btn btn-secondary" id="scenarioVaultBtn" disabled>창고에서 데려가기</button>
+        </div>
+        <p id="scenarioVaultNote" class="field-help"></p>
         <div id="scenarioEditor" class="sc-editor"></div>
       </details>
 
@@ -1495,6 +1500,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.39.0"></script>
+  <script type="module" src="./js/app.js?v=7.40.0"></script>
 </body>
 </html>

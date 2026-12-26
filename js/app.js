@@ -557,11 +557,9 @@ function renderLobby() {
           ? `<button class="btn btn-primary" data-continue="${world.id}">이어하기</button>
              <button class="btn btn-secondary" data-new="${world.id}">새로 난입</button>`
           : `<button class="btn btn-primary" data-new="${world.id}">${world.enterLabel}</button>`}
-        <button class="btn btn-secondary" data-soul-book>이능력 도감</button>
         ${loadCollection(world.id).endings.length ? '<button class="btn btn-secondary" data-collection>결말 도감</button>' : ''}
-        <button class="btn btn-secondary hidden" data-vault-new></button>
-        ${isAdminAuthenticated() ? '<button class="btn btn-secondary" data-edit-scenario>시나리오 수정</button>' : ''}
       </div>
+      <p class="field-help party-line" data-party-line></p>
     `;
     grid.appendChild(card);
   }
@@ -578,21 +576,23 @@ function renderLobby() {
     btn.addEventListener('click', startOfficialGame);
   });
 
-  grid.querySelector('[data-soul-book]')?.addEventListener('click', openSoulBook);
   grid.querySelector('[data-collection]')?.addEventListener('click', () => openStoryCollection(officialWorlds()[0]));
-  grid.querySelector('[data-edit-scenario]')?.addEventListener('click', () => openScenarioEditor());
-  grid.querySelector('[data-vault-new]')?.addEventListener('click', () => vaultPanel.open('new'));
   showVaultButton();
 }
 
-/** The way to the vault from the main screen, for those who have something in it. */
+let vaultFilled = false; // whether there is anybody in the vault to bring
+
+/** The vault button on the admin page, and on the main screen who goes along into the next new game. */
 async function showVaultButton() {
-  const button = document.querySelector('[data-vault-new]');
   const { all, party } = await vaultPanel.summary().catch(() => ({ all: 0, party: [] }));
-  if (!button || !all || liveScenario.scenario) return;
-  button.textContent = party.length ? `함께 갈 사람과 힘 ${party.length}` : '창고에서 데려가기';
-  button.title = party.join(', ');
-  button.classList.remove('hidden');
+  vaultFilled = all > 0;
+  const works = !liveScenario.scenario; // guests live in the open world only
+  const button = $('scenarioVaultBtn');
+  button.disabled = !all || !works;
+  button.textContent = party.length ? `창고에서 데려가기 (${party.length} 함께 감)` : '창고에서 데려가기';
+  $('scenarioVaultNote').textContent = !works ? '지금은 수정본이 올라가 있어 새 게임에 데려갈 수 없습니다.' : !all ? '창고가 비어 있습니다. 서재에서 소설을 추출하면 쓸 수 있습니다.' : party.length ? `새로 난입하면 함께 갑니다: ${party.join(', ')}` : '고른 인물, 세력, 능력이 다음 새 게임에 함께 갑니다.';
+  const line = document.querySelector('[data-party-line]');
+  if (line) line.textContent = party.length && works ? `새로 난입하면 함께: ${party.slice(0, 5).join(', ')}${party.length > 5 ? ` 외 ${party.length - 5}` : ''}` : '';
 }
 
 function renderPublishedWorldsSection() {
@@ -3418,6 +3418,15 @@ function renderGame() {
       btn.addEventListener('click', () => handleAction(action, meta));
       skillBar.appendChild(btn);
     }
+    if (s.story) {
+      const book = document.createElement('button');
+      book.type = 'button';
+      book.className = 'pill-btn';
+      book.dataset.soulBook = '';
+      book.textContent = '이능력 도감';
+      book.addEventListener('click', openSoulBook);
+      skillBar.appendChild(book);
+    }
 
     const choicesBox = $('choicesList');
     choicesBox.innerHTML = '';
@@ -3456,7 +3465,7 @@ function renderEarth(s, roams) {
   $('earthBar').classList.add('hidden');
   $('freeInput').placeholder = isOpen(s) ? '무엇이든 적어 보세요 (예: 역 앞 빵집으로 간다 / 비행기를 타고 카이로로 간다)' : '직접 대사나 행동을 입력해 원작에 난입하세요... (예: 손을 잡고 비밀 통로로 뛴다)';
   if (!isOpen(s)) return;
-  const hasVault = Boolean(document.querySelector('[data-vault-new]:not(.hidden)'));
+  const hasVault = vaultFilled;
   $('earthNotes').innerHTML = notesHtml(s, escapeHtml, hasVault);
   const { city, country, place, situation } = openStatus(s);
   $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
@@ -5445,6 +5454,8 @@ function initEvents() {
   $('personaCloudSignIn').addEventListener('click', () => $('cloudBtn').click());
   $('openWorkBookBtn').addEventListener('click', () => workPanel.open());
   $('openVaultBtn').addEventListener('click', () => vaultPanel.open('write'));
+  $('scenarioVaultBtn').addEventListener('click', () => vaultPanel.open('new'));
+  $('scenarioSoulBtn').addEventListener('click', openSoulBook);
   $('closeVault').addEventListener('click', () => vaultPanel.close());
   document.addEventListener('click', e => {
     if (!e.target.closest?.('[data-keep-lived]') || !isOpen(currentState)) return;

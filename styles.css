@@ -6161,3 +6161,7 @@ body:not(.library-open):not(.library-admin) .library-only {
 .vault-like.like-high {
   border-color: #ff8a80;
 }
+
+.party-line:empty {
+  display: none;
+}
