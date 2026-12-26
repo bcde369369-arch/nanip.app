@@ -1,5 +1,5 @@
 // Soul Panel: what the player sees when a soul comes near, and the ability book (이능력 도감).
-import { STAT_DEFS } from './worlds.js?v=5.14.0';
+import { STAT_DEFS } from './worlds.js?v=5.15.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.0.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.2.0';
 

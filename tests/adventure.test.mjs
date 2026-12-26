@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { PROLOGUE_ART } from '../js/prologue.js';
 import { WORLDS } from '../js/worlds.js';
 import { LAST_LINES, adventureBook, adventureWorld, countStorylines, newAdventure } from '../js/core/adventure.js';
 import { VOICES } from '../js/core/adventureVoices.js';
@@ -175,4 +177,13 @@ test('Endings of different storylines have different numbers, and the collection
   const unmet = adventureBook().cast.filter(p => !met.includes(p.name) && p.id !== 'v-summon');
   for (const person of unmet) assert.ok(!html.includes(`<strong>${person.name}</strong>`));
   assert.ok(html.includes('아직 만나지 못한 인물') && !html.includes('{'));
+});
+
+test('Every prologue scene has its picture, set beside one line of that scene', () => {
+  assert.equal(PROLOGUE_ART.length, PROLOGUE_SCENES.length);
+  PROLOGUE_ART.forEach(({ after, alt }, i) => {
+    assert.equal(PROLOGUE_SCENES[i].split('\n').filter(line => line.includes(after)).length, 1, after);
+    assert.ok(alt);
+    assert.ok(existsSync(new URL(`../assets/prologue/${i + 1}.webp`, import.meta.url)));
+  });
 });

@@ -294,7 +294,7 @@ const SOUL_ENDINGS = {
 
 const ITEMS = ['수정이의 크레파스 그림'];
 export const DAESEONG_PASTS = [
-  { id: 'daeseong', label: '윤대성, 마흔다섯 살', classes: [
+  { id: 'daeseong', label: '윤대성, 마흔세 살', classes: [
     { id: 'ds-office', origin: '현대인', name: '대구의 회사원', desc: '매일 회의실에 앉아 있던 평범한 사람. 말로 버티고 끝까지 남는 일에 익숙하다.',
       stats: { PWR: 9, AGI: 11, VIT: 13, ARC: 11, SNS: 13, INF: 17 }, items: [...ITEMS, '응급 처치 키트'] },
     { id: 'ds-hiker', origin: '현대인', name: '주말마다 산을 타던 회사원', desc: '이혼한 뒤로 토요일이면 혼자 산에 갔다. 길을 읽고 오래 걷는 법을 안다.',
@@ -344,7 +344,7 @@ export const SEVEN_SOULS = {
   opening: (playerName, cls) => fillOpening(OPENING, playerName, cls),
   story: {
     // What the AI is told about the player and the world
-    about: '플레이어는 열한 살 딸 수정을 찾는 아버지다. 이혼하고 대구에서 혼자 사는 마흔다섯 살 회사원이다. 산불이 난 의성 운봉사에서 땅 밑으로 떨어졌고, 상자 속 칠혼기록경이 몸에 새겨졌다. 그 뒤로 세상이 조금씩 그를 잊어 간다. 귀력은 영혼을 부르고 묶는 힘일 뿐 그의 몸을 강하게 하거나 낫게 하지 않는다. 수정은 상자에서 아빠의 목소리를 듣고 산신각으로 되돌아 뛰었지만, 이 사실은 5막에서 수정이 말하기 전에는 밝히지 않는다. 수정과 주인공은 가족이다. 가족애만 그린다.',
+    about: '플레이어는 열한 살 딸 수정을 찾는 아버지다. 이혼하고 대구에서 혼자 사는 마흔세 살 회사원이다. 산불이 난 의성 운봉사에서 땅 밑으로 떨어졌고, 상자 속 칠혼기록경이 몸에 새겨졌다. 그 뒤로 세상이 조금씩 그를 잊어 간다. 귀력은 영혼을 부르고 묶는 힘일 뿐 그의 몸을 강하게 하거나 낫게 하지 않는다. 수정은 상자에서 아빠의 목소리를 듣고 산신각으로 되돌아 뛰었지만, 이 사실은 5막에서 수정이 말하기 전에는 밝히지 않는다. 수정과 주인공은 가족이다. 가족애만 그린다.',
     hasSouls: true,
     soulEndings: SOUL_ENDINGS,
     acts: ACTS.map(act => ({ ...act, scenes: act.scenes.map(scene => ({ ...scene, choices: scene.choices.map(toChoice) })) })),

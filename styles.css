@@ -5106,6 +5106,20 @@ body:not(.library-open):not(.library-admin) .library-only {
   margin: 0 0 0.75em;
 }
 
+.prologue-art {
+  display: block;
+  width: calc(100% + 40px);
+  height: auto;
+  margin: 1.6em -20px 1.8em;
+  background: #000;
+}
+
+@media (min-width: 720px) {
+  .prologue-art {
+    border-radius: 6px;
+  }
+}
+
 .prologue-gap {
   height: 1.4em;
 }
