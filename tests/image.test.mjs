@@ -26,3 +26,35 @@ for (const fallback of [false, true]) {
     assert.deepEqual(await response.json(), { modelUsed: expected.at(-1), imageDataUrl: 'data:image/png;base64,YQ==' });
   });
 }
+
+const ask = body => onRequestPost({
+  request: new Request('https://example.test/api/image', { method: 'POST', body: JSON.stringify(body) }),
+  env: { GEMINI_API_KEY: 'mock' }
+});
+
+test('Reference pictures and the shape of the picture reach the model', async t => {
+  let sent;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    sent = JSON.parse(options.body);
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: 'YQ==' } }] } }] });
+  });
+  assert.equal((await ask({ prompt: 'scene', references: ['data:image/jpeg;base64,YWJj'], aspectRatio: '3:2' })).status, 200);
+  assert.deepEqual(sent.contents[0].parts, [{ text: 'scene' }, { inlineData: { mimeType: 'image/jpeg', data: 'YWJj' } }]);
+  assert.deepEqual(sent.generationConfig.imageConfig, { aspectRatio: '3:2' });
+});
+
+test('Unusable reference pictures are refused before any model is called', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not be called'); });
+  const good = 'data:image/png;base64,YWJj';
+  for (const references of ['x', ['https://example.test/a.png'], ['data:text/html;base64,YWJj'], [good, good, good, good]]) {
+    assert.equal((await ask({ prompt: 'scene', references })).status, 400);
+  }
+  assert.equal(calls.mock.callCount(), 0);
+});
+
+test('A model that cannot see the reference pictures is not used instead', async t => {
+  const models = [];
+  t.mock.method(globalThis, 'fetch', async url => { models.push(String(url)); return Response.json({}, { status: 503 }); });
+  assert.equal((await ask({ prompt: 'scene', references: ['data:image/png;base64,YWJj'] })).status, 502);
+  assert.ok(models.length && !models.some(url => url.includes('imagen')));
+});

@@ -20,15 +20,28 @@ export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
-async function callGeminiImageModel(apiKey, model, prompt) {
+const MAX_REFERENCES = 3;
+const MAX_REFERENCE_CHARS = 1_500_000;
+const REFERENCE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/;
+const ASPECT_RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16'];
+
+/** Pictures the new one must resemble, as the model wants them. Null when any of them cannot be used. */
+function readReferences(list = []) {
+  if (!Array.isArray(list) || list.length > MAX_REFERENCES) return null;
+  const parts = list.map(url => (typeof url === 'string' && url.length <= MAX_REFERENCE_CHARS ? url.match(REFERENCE) : null));
+  return parts.every(Boolean) ? parts.map(([, mimeType, data]) => ({ inlineData: { mimeType, data } })) : null;
+}
+
+async function callGeminiImageModel(apiKey, model, prompt, references, aspectRatio) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: [{ text: prompt }, ...references] }],
       generationConfig: {
-        responseModalities: ['IMAGE', 'TEXT']
+        responseModalities: ['IMAGE', 'TEXT'],
+        ...(aspectRatio && { imageConfig: { aspectRatio } })
       }
     })
   });
@@ -71,6 +84,10 @@ export async function onRequestPost(context) {
     const prompt = String(body?.prompt || '').trim();
     if (!prompt) return jsonResponse({ error: '이미지 생성 프롬프트가 비어 있습니다.' }, 400);
 
+    const references = readReferences(body?.references);
+    if (!references) return jsonResponse({ error: `참고 그림은 JPG, PNG, WebP로 ${MAX_REFERENCES}장까지 넣을 수 있습니다.` }, 400);
+    const aspectRatio = ASPECT_RATIOS.includes(body?.aspectRatio) ? body.aspectRatio : '';
+
     const apiKey = (body?.userApiKey || context.env?.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return jsonResponse({ error: '서버에 GEMINI_API_KEY가 설정되어 있지 않습니다.' }, 503);
@@ -80,18 +97,21 @@ export async function onRequestPost(context) {
     let lastErr = null;
     for (const m of candidates) {
       try {
-        const out = await callGeminiImageModel(apiKey, m, prompt);
+        const out = await callGeminiImageModel(apiKey, m, prompt, references, aspectRatio);
         return jsonResponse(out, 200);
       } catch (err) {
         lastErr = err;
       }
     }
 
-    try {
-      const out = await callImagen3(apiKey, prompt);
-      return jsonResponse(out, 200);
-    } catch (err) {
-      lastErr = err;
+    // Imagen cannot look at reference pictures, so it would draw somebody else
+    if (!references.length) {
+      try {
+        const out = await callImagen3(apiKey, prompt);
+        return jsonResponse(out, 200);
+      } catch (err) {
+        lastErr = err;
+      }
     }
 
     return jsonResponse({ error: lastErr?.message || 'AI 초상화 생성에 실패했습니다.' }, 502);
