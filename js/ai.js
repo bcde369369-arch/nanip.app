@@ -95,10 +95,10 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
     } catch {
       res = { ok: false, status: 502 };
     }
-    if (!res.ok && [502, 503, 504].includes(res.status)) {
+    if (!res.ok && [500, 502, 503, 504].includes(res.status)) {
       res = await callEndpoint(BACKUP_TURN_URL);
     }
-    if (!res.ok && [502, 503, 504].includes(res.status)) {
+    if (!res.ok && [500, 502, 503, 504].includes(res.status)) {
       res = await callEndpoint(BACKUP_TURN_URL, 'fast');
     }
     if (!res.ok) {

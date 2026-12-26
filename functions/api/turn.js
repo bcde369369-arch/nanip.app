@@ -12,6 +12,9 @@ function jsonRes(data, status = 200) {
   return Response.json(data, { status, headers: CORS_HEADERS });
 }
 
+// Cloudflare hides the body of a 502, and with it the reason, so a refusal of the AI provider goes out as 500
+const UPSTREAM_FAILED = 500;
+
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
@@ -173,7 +176,7 @@ export async function onRequestPost(context) {
       const models = resolveGeminiModelChain(tier, task, model, '');
       out = await callGemini({ apiKey: userApiKey, models, systemPrompt, userPrompt, jsonMode, task });
     }
-    if (!out.ok) return jsonRes({ error: out.error }, 502);
+    if (!out.ok) return jsonRes({ error: out.error }, UPSTREAM_FAILED);
     return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
   }
 
@@ -191,7 +194,7 @@ export async function onRequestPost(context) {
     const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode, task });
     if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider });
     if (!env.OPENAI_API_KEY && !env.ANTHROPIC_API_KEY) {
-      return jsonRes({ error: out.error }, 502);
+      return jsonRes({ error: out.error }, UPSTREAM_FAILED);
     }
   }
   if (env.ANTHROPIC_API_KEY) {
