@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.53.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.54.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -404,6 +404,31 @@
       <button type="button" class="mgtab open-world-only" data-gtab="npc10k">🌐 10K NPC</button>
     </nav>
     <aside class="sidebar">
+      <div class="panel">
+        <button type="button" id="heroPortrait" class="hero-portrait hidden" title="크게 보기"></button>
+        <div class="panel-title">
+          <span>캐릭터 상태</span>
+          <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
+        </div>
+        <div class="open-world-only" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <span id="playerRealmBadge" class="dna-tag" style="font-size:0.7rem;">⚖️ 15단계 · E급 (삼류 5성)</span>
+          <button id="playerBreakthroughBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 8px; font-size:0.69rem;" title="D20 천겁·경지 돌파 판정에 도전해 상위 경지로 승급">⚡ 대경지 돌파</button>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
+          <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
+        </div>
+        <div id="powerRows" class="power-rows hidden"></div>
+        <div class="stat-row" id="mpRow">
+          <div class="stat-head"><span id="mpName">에너지</span><span id="mpVal">100 / 100</span></div>
+          <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-head"><span>경험치 (XP)</span><span id="xpVal">0 / 100</span></div>
+          <div class="bar-track"><div id="xpBar" class="bar-fill" style="width: 0%"></div></div>
+        </div>
+      </div>
+
       <div class="panel divergence-box">
         <div class="panel-title">
           <span>원작 이탈률</span>
@@ -431,30 +456,6 @@
       <div id="earthNotesPanel" class="panel hidden">
         <div class="panel-title"><span>수첩</span></div>
         <div id="earthNotes" class="earth-notes"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">
-          <span>캐릭터 상태</span>
-          <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
-        </div>
-        <div class="open-world-only" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-          <span id="playerRealmBadge" class="dna-tag" style="font-size:0.7rem;">⚖️ 15단계 · E급 (삼류 5성)</span>
-          <button id="playerBreakthroughBtn" type="button" class="rewrite-btn active-ai" style="padding:2px 8px; font-size:0.69rem;" title="D20 천겁·경지 돌파 판정에 도전해 상위 경지로 승급">⚡ 대경지 돌파</button>
-        </div>
-        <div class="stat-row">
-          <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
-          <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
-        </div>
-        <div id="powerRows" class="power-rows hidden"></div>
-        <div class="stat-row" id="mpRow">
-          <div class="stat-head"><span id="mpName">에너지</span><span id="mpVal">100 / 100</span></div>
-          <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-head"><span>경험치 (XP)</span><span id="xpVal">0 / 100</span></div>
-          <div class="bar-track"><div id="xpBar" class="bar-fill" style="width: 0%"></div></div>
-        </div>
       </div>
 
       <div class="panel">
@@ -1549,6 +1550,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.72.0"></script>
+  <script type="module" src="./js/app.js?v=7.73.0"></script>
 </body>
 </html>

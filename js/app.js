@@ -213,6 +213,7 @@ import { openPrologue, soulRollShown } from './prologue.js?v=1.22.0';
 import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.18.0';
 import { formCost, formNote, formsOf, strengthOf } from './core/forms.js?v=1.15.0';
 import { canPay, powerName, powerRows, usesInner, withPowers } from './core/powers.js?v=1.0.0';
+import { portraitOf } from './core/heroPortrait.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.2.0';
 import { changeArt, setBeyond, strainOf, vesselOf } from './core/heartRules.js?v=1.15.0';
@@ -3440,6 +3441,7 @@ function renderGame() {
     $('playerBreakthroughBtn').textContent = btInfo.eventName;
     $('playerBreakthroughBtn').disabled = isBusy || pStage >= 100;
   }
+  renderHero(s);
   $('hpVal').textContent = `${s.hp} / ${maxHp}`;
   $('hpBar').style.width = `${Math.round((s.hp / maxHp) * 100)}%`;
   const powers = powerRows(s);
@@ -3761,6 +3763,22 @@ function renderEarth(s, roams) {
   if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onStall: !isBusy && !inEncounter(s) && stallHere(s) ? showStall : null, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml, hasVault); }) });
 }
 
+/** The hero's picture on top of the status. It is only drawn anew when it changes, so that it does not flicker every turn. */
+function renderHero(state) {
+  const box = $('heroPortrait');
+  const hero = portraitOf(state);
+  box.classList.toggle('hidden', !hero);
+  if (!hero) { box.dataset.id = ''; return; }
+  if (box.dataset.id !== hero.id) {
+    box.dataset.id = hero.id;
+    box.innerHTML = `<img src="${hero.src}" alt="${escapeHtml(hero.alt)}" width="1000" height="750"><span><b>윤대성</b><small></small></span>`;
+  }
+  box.querySelector('small').textContent = [hero.called && `‘${hero.called}’`, hero.now].filter(Boolean).join(' · ');
+}
+const showHero = () => {
+  const hero = portraitOf(currentState);
+  if (hero) showEarthModal('윤대성', body => { body.innerHTML = `<img class="hero-large" src="${hero.src}" alt="${escapeHtml(hero.alt)}" width="1000" height="750">`; });
+};
 function showEarthModal(title, fill) {
   $('earthTitle').textContent = title;
   fill($('earthBody'));
@@ -7607,6 +7625,7 @@ function initEvents() {
     $('soulBookModal').classList.add('hidden');
     workPanel.open({ show: { work: workId, group: 'skills', id: workSkill } });
   });
+  $('heroPortrait').addEventListener('click', showHero);
   $('closeEarth').addEventListener('click', () => $('earthModal').classList.add('hidden'));
   $('closeLiving').addEventListener('click', () => $('livingModal').classList.add('hidden'));
   $('closeHeartCalc').addEventListener('click', () => $('heartCalcModal').classList.add('hidden'));

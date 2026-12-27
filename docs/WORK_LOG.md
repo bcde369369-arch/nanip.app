@@ -20,11 +20,14 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**상태창의 주인공 그림 6장** (Claude, 2026-12-27)
-- 목표: 체력과 걸어온 길에 따라 바뀌는 윤대성 그림을 ‘캐릭터 상태’ 맨 위에 넣는다.
-- [ ] 그림 `assets/hero/*.webp`, 고르는 규칙 `js/core/heroPortrait.js`, 화면, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 상태창의 주인공 그림 (Claude)
+- 그림 `assets/hero/{calm,hurt,fading,savior,conqueror,watcher}.webp`(1000x750). `/api/image`에 사용자가 준 윤대성 그림을 참고로 넣어 한 번 그려 저장했다. 바꾸면 `heroPortrait.js`의 `?v=`를 올린다.
+- 고르는 규칙은 `js/core/heroPortrait.js`의 `portraitOf(state)`, 화면은 `js/app.js`의 `renderHero`. 자유 모험에서만 나온다.
+- 테스트 502개 통과.
 
 ### 2026-12-27 · 비급 거래 2단계 (Claude)
 - 새 파일 `js/core/bookHunt.js`: 소문 `trade.word`(0~10), 조짐 `trade.sign`, 추격자 `HUNTERS`, 부탁 `ERRANDS`와 `trade.errand`. 숫자는 `HUNT`와 `ERRAND`에 모여 있다.

@@ -6416,3 +6416,16 @@ body:not(.library-open):not(.library-admin) .library-only {
 .carve-sum dd { margin: 0; }
 .carve-gifts { margin: 8px 0 0; padding-left: 18px; }
 .carve-sum .btn-primary small { color: inherit; opacity: 0.8; }
+
+/* The hero on top of the status panel */
+.hero-portrait { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; margin: 0 0 14px; padding: 0; border: 1px solid var(--border-gold); border-radius: 12px; overflow: hidden; background: #0c0c11; cursor: zoom-in; text-align: left; }
+.hero-portrait.hidden { display: none; }
+.hero-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; animation: hero-in 0.7s ease both; }
+.hero-portrait span { position: absolute; inset: auto 0 0; padding: 34px 14px 11px; background: linear-gradient(transparent, rgba(8, 8, 12, 0.92)); }
+.hero-portrait b { display: block; color: #fff; font-size: 1.05rem; }
+.hero-portrait small { color: var(--gold-bright); font-size: 0.82rem; }
+.hero-portrait:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.hero-large { display: block; width: 100%; height: auto; border-radius: 12px; }
+@keyframes hero-in { from { opacity: 0; } }
+@media (max-width: 900px) { .hero-portrait { aspect-ratio: 16 / 9; } }
+@media (prefers-reduced-motion: reduce) { .hero-portrait img { animation: none; } }
