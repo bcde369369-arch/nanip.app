@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.98.0';
+} from './engine.js?v=1.99.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -127,8 +127,8 @@ import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.4
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.4.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.53.0';
-import { openLiving } from './livingPanel.js?v=1.59.0';
+import { openMapEngine } from './mapPanel.js?v=1.54.0';
+import { openLiving } from './livingPanel.js?v=1.60.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.60.0';
 import {
   CODEX_RELATION_TYPES,
@@ -234,10 +234,10 @@ import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection }
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.18.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.1.0';
-import { trialScene } from './core/styleTrial.js?v=1.65.0';
-import { createCastEditor } from './castEditor.js?v=1.75.0';
+import { trialScene } from './core/styleTrial.js?v=1.66.0';
+import { createCastEditor } from './castEditor.js?v=1.76.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.98.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.99.0';
 import {
   chapterBrief,
   chapterLength,
@@ -4210,6 +4210,7 @@ async function takeExchange(stance) {
 }
 
 async function handleAction(actionText, choiceMeta = null) {
+  const offered = Boolean(choiceMeta);
   if (isBusy || !actionText.trim()) return;
   if (inEncounter(currentState)) {
     showToast(nearSoul(currentState) ? '먼저 다가온 영혼을 맞이해 주세요.' : '먼저 지금의 대결을 마쳐 주세요.');
@@ -4227,7 +4228,7 @@ async function handleAction(actionText, choiceMeta = null) {
   }
 
   // Constraint validation (e.g. dead NPC protection)
-  const check = preValidateAction(currentState, actionText);
+  const check = preValidateAction(currentState, actionText, offered);
   if (!check.ok) {
     showToast(check.reason);
     return;

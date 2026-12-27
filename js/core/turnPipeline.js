@@ -682,6 +682,8 @@ export function restAtLocation(state, world) {
   return { ok: true, state: next };
 }
 
-export function preValidateAction(state, actionText) {
+/** Whether these words can be done. What the game itself offered (`offered`) always can: a dead man may well have left a shadow. */
+export function preValidateAction(state, actionText, offered = false) {
+  if (offered) return { ok: true };
   return validateNpcConstraints(state.npcs || [], actionText);
 }

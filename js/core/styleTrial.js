@@ -2,7 +2,7 @@
 // Pure: no DOM, no network, no storage.
 import { CITIES } from './earthAtlas.js?v=1.1.0';
 import { adventureWorld, newOpenGame } from './adventure.js?v=1.79.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from './turnPipeline.js?v=2.92.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from './turnPipeline.js?v=2.93.0';
 import { drink } from './soulBinding.js?v=1.35.0';
 import { readAct, syncCast, trialAt } from './openWorld.js?v=1.75.0';
 import { checkCast } from './worldCast.js?v=1.17.0';

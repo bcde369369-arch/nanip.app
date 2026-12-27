@@ -8,7 +8,7 @@ import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.82
 import { autoMeeting, bindingStatus } from './soulBinding.js?v=1.35.0';
 import { addFortune, rollAction } from './contest.js?v=1.84.0';
 import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.91.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.92.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.93.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];

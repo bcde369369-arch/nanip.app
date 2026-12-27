@@ -6,7 +6,7 @@ import { PEOPLE } from './earthStory.js?v=1.3.0';
 import { dayAlone, trialAt } from './openWorld.js?v=1.75.0';
 import { drink } from './soulBinding.js?v=1.35.0';
 import { getStoryEpilogue } from './storyArc.js?v=1.91.0';
-import { createCampaignState, settleGift } from './turnPipeline.js?v=2.92.0';
+import { createCampaignState, settleGift } from './turnPipeline.js?v=2.93.0';
 
 export const TRIAL = { number: 1, days: 30, stability: 50, help: false };
 

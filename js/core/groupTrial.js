@@ -1,9 +1,9 @@
 // Group Trial: a player who builds a house of money, by the very rules of the game, in one of several ways. No AI, and no game is touched.
 import { FIRMS } from './chaebol.js?v=1.7.0';
 import { ALLY, alliesIn } from './houseAlly.js?v=1.5.0';
-import { chanceAt } from './sectTrial.js?v=1.15.0';
+import { chanceAt } from './sectTrial.js?v=1.16.0';
 import { settleIntrigue } from './intrigue.js?v=1.11.0';
-import { newWorld } from './livingTrial.js?v=1.55.0';
+import { newWorld } from './livingTrial.js?v=1.56.0';
 import { dayAlone, spotOf, spotsIn } from './openWorld.js?v=1.75.0';
 import { groupAct, groupOf, groupRank, groupStatus, judgeGroup, ownFirms, settleGroup } from './ownHouse.js?v=1.7.0';
 import { TRADES, judgeVenture, settleVenture, ventureAct } from './venture.js?v=1.13.0';

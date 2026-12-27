@@ -55,6 +55,8 @@ test('Unusable reference pictures are refused before any model is called', async
 test('A model that cannot see the reference pictures is not used instead', async t => {
   const models = [];
   t.mock.method(globalThis, 'fetch', async url => { models.push(String(url)); return Response.json({}, { status: 503 }); });
-  assert.equal((await ask({ prompt: 'scene', references: ['data:image/png;base64,YWJj'] })).status, 502);
+  const refused = await ask({ prompt: 'scene', references: ['data:image/png;base64,YWJj'] });
+  assert.equal(refused.status, 500); // a 502 would lose the reason on the way
+  assert.ok((await refused.json()).error);
   assert.ok(models.length && !models.some(url => url.includes('imagen')));
 });

@@ -114,7 +114,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    return jsonResponse({ error: lastErr?.message || 'AI 초상화 생성에 실패했습니다.' }, 502);
+    return jsonResponse({ error: lastErr?.message || 'AI 초상화 생성에 실패했습니다.' }, 500) // Cloudflare hides the body of a 502, and with it the reason;
   } catch (err) {
     return jsonResponse({ error: err?.message || '이미지 생성 요청 처리 오류' }, 500);
   }
