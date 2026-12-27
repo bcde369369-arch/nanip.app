@@ -1,6 +1,7 @@
 // Game Brain: Authoritative D20, Level/XP, Gold, Usable Items & Turn Idempotency
 
 import { STAT_DEFS } from '../worlds.js';
+import { fillPowers, hasPowers, levelPowers } from './powers.js?v=1.0.0';
 
 export const ITEM_EFFECTS = {
   '금창약': { hp: 30, desc: '체력 +30 회복' },
@@ -90,10 +91,10 @@ export function applyXpAndLevel(state, xpGain) {
     state.xp -= need;
     state.level = (state.level || 1) + 1;
     state.maxHp = (state.maxHp || 100) + 10;
-    state.maxMp = (state.maxMp || 100) + 10;
+    if (!hasPowers(state)) state.maxMp = (state.maxMp || 100) + 10;
     state.hp = state.maxHp;
-    state.mp = state.maxMp;
-    notices.push(`레벨 업! Lv.${state.level} (최대 체력·에너지 +10, 완전 회복)`);
+    if (hasPowers(state)) levelPowers(state); else state.mp = state.maxMp;
+    notices.push(`레벨 업! Lv.${state.level} (최대 체력${hasPowers(state) ? '과 열린 힘' : '·에너지'} +10, 완전 회복)`);
     need = getXpToNextLevel(state.level);
   }
   return notices;
@@ -113,7 +114,8 @@ export function useInventoryItem(state, itemName) {
     next.hp = clamp(next.hp + effect.hp, 0, next.maxHp || 100);
     deltas.push({ label: `체력 +${next.hp - before}`, kind: 'pos' });
   }
-  if (effect.mp) {
+  if (effect.mp && hasPowers(next)) deltas.push(...fillPowers(next, effect.mp));
+  else if (effect.mp) {
     const before = next.mp;
     next.mp = clamp(next.mp + effect.mp, 0, next.maxMp || 100);
     deltas.push({ label: `에너지 +${next.mp - before}`, kind: 'pos' });

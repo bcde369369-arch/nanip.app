@@ -1,9 +1,10 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
-import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.1.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.0.0';
-import { heirWords } from './heirs.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.5.0';
+import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.1.0';
+import { heirWords } from './heirs.js?v=1.1.0';
+import { openPower, powerDirective } from './powers.js?v=1.0.0';
+import { seeded } from './soulEngine.js?v=1.6.0';
 
 const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
 const LEVEL = Object.fromEntries(Object.keys(ART_GRADES).map((id, i) => [id, i])); // 0 for the lowest grade, 4 for the highest
@@ -264,7 +265,7 @@ export function rulesOf(art, n = art.stages) {
 export function strainOf(state, cost) {
   if (!isOpen(state) || !cost) return null;
   const art = mainArt(state);
-  if ((state.mp - cost) / (state.maxMp || 100) >= (art ? EDGE.art : EDGE.none)) return null;
+  if ((state.mp - cost) / (state.maxMp || 1) >= (art ? EDGE.art : EDGE.none)) return null;
   const upTo = art ? Math.max(1, HURT_UP_TO.arts[LEVEL[art.grade]] - (stageOf(state, art).isDone ? 1 : 0)) + Math.ceil(vesselOf(state).short / 2) : HURT_UP_TO.none;
   return { upTo, chance: upTo / 20 };
 }
@@ -332,6 +333,7 @@ function learn(state, art) {
   const hearts = state.story.hearts;
   hearts.known.push(art.id);
   if (!hearts.main) hearts.main = art.id;
+  openPower(state, 'inner'); // The first art is where 공력 begins
 }
 
 /**
@@ -517,7 +519,7 @@ function vesselWords(state) {
 export function heartDirective(state) {
   if (!isOpen(state)) return '';
   const art = mainArt(state);
-  return `능력을 쓰는 힘은 ‘공력’이라고 부른다. ${art
+  return `${powerDirective(state) || '능력을 쓰는 힘은 ‘공력’이라고 부른다.'} ${art
     ? `주인공이 익힌 심법은 ‘${art.name}’이고, 이번 행동 전까지 ${art.stages}성 가운데 ${stageOf(state, art).n}성이었다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.${vesselWords(state)}${engravingWords(state, art)}`
     : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'} 성이 오르는 일과 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
 }

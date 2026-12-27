@@ -1,8 +1,9 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.12.0';
-import { ART_GRADES } from './heartArts.js?v=1.1.0';
-import { seeded } from './soulEngine.js?v=1.5.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.13.0';
+import { usesInner } from './powers.js?v=1.0.0';
+import { ART_GRADES } from './heartArts.js?v=1.2.0';
+import { seeded } from './soulEngine.js?v=1.6.0';
 
 /** The four forms. `from`: the 성 that opens it. `by`: change to the roll. `cost`: how much more 공력. */
 export const FORMS = [
@@ -51,6 +52,8 @@ export function formOf(skill, index) {
   return { ...form, index, order, title, text: `${element}의 기운. ${DOES[form.id]}.` };
 }
 
+/** Magic and spirits owe nothing to a heart art: their forms open with practice. */
+const BY_USES = [0, 5, 15, 40];
 const openedBy = n => FORMS.filter(f => f.from <= n).length;
 const depthStage = state => { const art = mainArt(state); return art ? stageOf(state, art).n : 1; };
 
@@ -59,10 +62,12 @@ export function formsOf(state) {
   const gift = giftOf(state);
   if (!gift) return { open: [], next: null };
   const count = Math.max(1, state.story.hearts?.forms || 1);
+  const forms = FORMS.slice(0, count).map((f, i) => formOf(gift, i));
+  if (!usesInner(gift)) return { open: forms.map(f => ({ ...f, isShallow: false })), next: FORMS[count] ? { ...formOf(gift, count), more: Math.max(1, BY_USES[count] - (gift.uses || 0)), isBeyond: false } : null };
   const n = depthStage(state);
   const art = mainArt(state);
   return {
-    open: FORMS.slice(0, count).map((f, i) => ({ ...formOf(gift, i), isShallow: f.from > n })),
+    open: forms.map(f => ({ ...f, isShallow: f.from > n })),
     next: FORMS[count] ? { ...formOf(gift, count), isBeyond: Boolean(art) && FORMS[count].from > art.stages } : null
   };
 }
@@ -78,7 +83,7 @@ export function depthBonus(state) {
 }
 
 /** All that the art and going beyond its limit add, whatever form is used. */
-export const strengthOf = state => depthBonus(state) + (vesselOf(state)?.by || 0);
+export const strengthOf = (state, skill) => (skill && !usesInner(skill) ? 0 : depthBonus(state) + (vesselOf(state)?.by || 0));
 
 const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
 
@@ -86,10 +91,11 @@ const chosen = (state, meta) => { const gift = giftOf(state); return gift && met
 export function pressOf(state, meta) {
   if (!isOpen(state) || !meta?.skillId) return [];
   const form = chosen(state, meta);
-  const depth = depthBonus(state);
+  const isInner = usesInner(state.skills?.find(s => s.id === meta.skillId));
+  const depth = isInner ? depthBonus(state) : 0;
   return [
     { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
-    { label: '한계를 넘은 힘', by: vesselOf(state)?.by || 0 },
+    { label: '한계를 넘은 힘', by: isInner && vesselOf(state)?.by || 0 },
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
     { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 }
   ].filter(r => r.by);
@@ -99,6 +105,7 @@ export function pressOf(state, meta) {
 export function formNote(state) {
   const { open, next } = formsOf(state);
   if (!open.length) return '';
+  if (next?.more) return `${next.order}${next.order.endsWith('단계') ? '는' : '은'} 이 힘을 ${next.more}번 더 쓰면 열립니다.`;
   const depth = depthBonus(state);
   const subject = next && `${next.order}${next.order.endsWith('단계') ? '는' : '은'}`;
   return [
@@ -110,7 +117,7 @@ export function formNote(state) {
 }
 
 /** What a form really costs. */
-export const formCost = (state, skill, form) => costOf(state, Math.round(skill.mpCost * (form?.cost || 1)));
+export const formCost = (state, skill, form) => (usesInner(skill) ? costOf(state, Math.round(skill.mpCost * (form?.cost || 1))) : Math.round(skill.mpCost * (form?.cost || 1)));
 
 /** A wound taken while guarding is halved. Returns the new wound. */
 export const guarded = (state, meta, hpDelta) => (hpDelta < 0 && chosen(state, meta)?.id === 'guard' ? Math.ceil(hpDelta / 2) : hpDelta);
@@ -130,9 +137,9 @@ const OPENED = {
 /** Opens what the art has grown deep enough for. Changes `state`; returns { deltas, text }. */
 export function openForms(state) {
   const gift = giftOf(state);
-  if (!gift || !mainArt(state)) return { deltas: [], text: '' };
+  if (!gift || !state.story.hearts || (usesInner(gift) && !mainArt(state))) return { deltas: [], text: '' };
   const had = Math.max(1, state.story.hearts.forms || 1);
-  const has = openedBy(depthStage(state));
+  const has = usesInner(gift) ? openedBy(depthStage(state)) : BY_USES.filter(uses => uses <= (gift.uses || 0)).length;
   if (has <= had) return { deltas: [], text: '' };
   state.story.hearts.forms = has;
   const fresh = FORMS.slice(had, has).map((f, i) => formOf(gift, had + i));
@@ -146,9 +153,12 @@ export function openForms(state) {
 export function formDirective(state, meta) {
   if (!isOpen(state) || !meta?.skillId) return '';
   const form = chosen(state, meta);
+  const naming = `${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}`;
+  const last = `성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
+  if (!usesInner(state.skills?.find(s => s.id === meta.skillId))) return `${naming}${last}`;
   const depth = depthBonus(state);
   const how = depth < 0 || form?.isShallow ? '겉모습은 갖추었지만 속이 비어 있다. 힘이 제대로 실리지 않는 느낌을 보여 준다'
     : depth >= 2 ? '움직임은 단순하고 작지만 그 안에 실린 힘은 깊고 무겁다. 요란하게 꾸미지 않는다'
       : '겉모습과 속의 힘이 막 맞아 들기 시작한다';
-  return `${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}능력의 겉모습은 형식이고, 심법은 거기에 담기는 힘이다. 지금은 ${how}. 성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
+  return `${naming}능력의 겉모습은 형식이고, 심법은 거기에 담기는 힘이다. 지금은 ${how}. ${last}`;
 }

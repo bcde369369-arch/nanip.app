@@ -1,8 +1,8 @@
 // Engraving: an art of 공력 is a piece cut out of the one who made it. One engraving is held by one person at a time.
 // The maker's memories come up as the art is learned; the red market sells what can be sold. Pure: nothing here changes a state.
-import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.1.0';
+import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.2.0';
 import { FEELINGS, MAKERS, MAKING, OTHERS } from './artMakers.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.5.0';
+import { seeded } from './soulEngine.js?v=1.6.0';
 
 const GRADES = Object.keys(ART_GRADES);
 const levelOf = art => GRADES.indexOf(art.grade);

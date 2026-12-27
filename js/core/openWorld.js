@@ -2,23 +2,24 @@
 // The engine decides where everybody is, what an act brings and how time passes. The AI only tells it.
 // Every function that changes a state changes the one it is given; the caller hands over a copy.
 import { clamp, inferStatFromText } from './gameBrain.js';
-import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
+import { makeAbility, seeded } from './soulEngine.js?v=1.6.0';
+import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.0.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.16.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.17.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
-import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.2.0';
-import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.5.0';
-import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.2.0';
-import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.2.0';
-import { formLine } from './forms.js?v=1.12.0';
-import { COLOR, losesDay } from './coloring.js?v=1.0.0';
-import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.0.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.3.0';
-import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.0.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.12.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.7.0';
+import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.3.0';
+import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
+import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
+import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
+import { formLine } from './forms.js?v=1.13.0';
+import { COLOR, losesDay } from './coloring.js?v=1.1.0';
+import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.1.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.4.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.1.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.13.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.8.0';
 
 export const DAUGHTER = 'sujeong';
 export const MAX_HEAT = 5;
@@ -898,12 +899,11 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.base) { open.base = fx.base; badge('돌아올 곳이 생겼다', 1); }
   if (fx.band) { open.band = { name: fx.band, day: clockOf(open.hours).day }; state.factions.push({ id: 'mine', name: fx.band, rep: 50 }); badge(`‘${fx.band}’ 세움`, 1); }
   if (fx.rest) {
-    const [hp, mp] = { full: [state.maxHp, state.maxMp], half: [Math.round(state.maxHp * 0.45), Math.round(state.maxMp * 0.6)], little: [8, 15] }[fx.rest];
+    const [hp, by, part] = { full: [state.maxHp, 1, true], half: [Math.round(state.maxHp * 0.45), 0.6, true], little: [8, 15, false] }[fx.rest];
     const healed = Math.min(state.maxHp - state.hp, hp);
-    const calmed = Math.min(state.maxMp - state.mp, mp);
-    state.hp += healed; state.mp += calmed;
+    state.hp += healed;
     if (healed) badge(`체력 +${healed}`, 1);
-    if (calmed) badge(`${world.mpLabel} +${calmed}`, 1);
+    for (const { label } of fillPowers(state, by, { part })) badge(label, 1);
   }
 
   // The war, and what the world says about it
@@ -973,6 +973,8 @@ export function applyOpen(state, world, verdict, told, paths) {
     : fx.soul && !open.event ? meetInScene(state, { soul: seeded(open.seed, 230000 + state.turn) < 0.6 })
       : fx.look && spotBefore.gate && !open.event ? meetStray(state) : null;
   if (near) deltas.push(near);
+  // The other side leaks through, and magic drinks it
+  if (spotBefore.gate && !fx.rest && isOpened(state, 'mana')) { const by = changePower(state, 'mana', POWER_START.gate); if (by) badge(`마력 +${by} · 게이트에서 새어 나온 기운`, 1); }
 
   open.log = [...open.log, { at: `${getCity(spotBefore.city).name} ${spotBefore.name}`, did: verdict.did, ok: verdict.rolled ? success : null, result: verdict.tell.replace(/\s+/g, ' ').slice(0, 110) }].slice(-10);
   refresh(state);
@@ -1474,7 +1476,11 @@ function learnFromVault(state, teacher, badge, texts) {
     ...base, id: `vault-${number + 1}`, soul: true, level: 1, uses: 0, name: power.name, desc: power.desc, owner: teacher?.name || power.owner || state.playerName, kindName: power.kind, ...(read.tag === 'custom' ? {} : { stat: read.stat }),
     win: `${withParticle(power.name, '이')} 몸에서 깨어난다. ${power.desc} 막혀 있던 길이 열린다.`, lose: `${withParticle(power.name, '이')} 반쯤 모습을 갖추다 흩어진다. 아직 손에 익지 않았다.`
   });
+  const mine = state.skills.at(-1);
+  fitSkill(state, mine, KIND_OF[power.kind] ? null : 'inner');
   badge(`새 힘: ${power.name}`, 1);
+  const isNew = openPower(state, mine.power);
+  if (isNew) badge(isNew.label, 0);
   texts.push(`── 새 힘 ──\n\n${teacher ? `${withParticle(teacher.name, '이')} 당신을 한참 바라보다가 입을 연다. “이제 보여 줘도 되겠군요.”` : ['무기', '도구'].includes(power.kind) ? '일을 마치고 돌아서는데 발끝에 무언가 걸린다. 누가 두고 간 것이 아니다. 당신을 기다린 것이다.' : '일을 마치고 돌아서는 길, 손바닥의 문양이 천천히 뜨거워진다. 배운 적 없는 것을 몸이 먼저 기억해 낸다.'}\n\n✦ ${power.kind} ‘${power.name}’\n${power.desc}`);
 }
 
@@ -1647,6 +1653,7 @@ export function beginOpen(state, world) {
   };
   state.factions = FACTION_IDS.map(id => ({ id, name: FACTIONS[id].name, rep: 0 }));
   state.quests = [];
+  beginPowers(state);
   refresh(state);
 }
 

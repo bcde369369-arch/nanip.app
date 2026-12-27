@@ -1,6 +1,7 @@
 // Soul Engine: meeting a soul, the die that decides its rank, and what becomes of it.
 // The result comes from a seed kept in the save, so reloading the page never gives another draw.
 import { clamp } from './gameBrain.js';
+import { amountOf, changePower, hasPowers, powerOf } from './powers.js?v=1.0.0';
 import { SOUL_ABILITIES, SOUL_ELEMENTS, SOUL_KINDS, SOUL_MOMENTS, SOUL_PRICES, SOUL_WAYS } from './soulBook.js?v=1.1.0';
 
 export const SOUL_SLOTS = 7;
@@ -155,8 +156,8 @@ export function answerSoul(state, answer) {
 const MOMENT_CHECKS = {
   hurt: s => s.hp < s.maxHp / 2,
   unhurt: s => s.hp >= s.maxHp * 0.8,
-  drained: s => s.mp < s.maxMp / 2,
-  brimming: s => s.mp >= s.maxMp * 0.8,
+  drained: (s, foe, k) => amountOf(s, powerOf(k)).now < amountOf(s, powerOf(k)).max / 2,
+  brimming: (s, foe, k) => amountOf(s, powerOf(k)).now >= amountOf(s, powerOf(k)).max * 0.8,
   again: s => s.story.tries > 0,
   against: (s, foe) => Boolean(foe),
   alone: (s, foe) => !foe,
@@ -172,7 +173,7 @@ const boundSkill = (state, skillId) => (skillId ? (state.skills || []).find(s =>
 /** The extra bonus of a bound soul whose moment has come. `foe` is the id of whoever the action is against. */
 export function momentBonus(state, skillId, foe) {
   const skill = boundSkill(state, skillId);
-  return skill && MOMENT_CHECKS[skill.when](state, foe) ? MOMENT_BONUS + (skill.momentMore || 0) : 0;
+  return skill && MOMENT_CHECKS[skill.when](state, foe, skill) ? MOMENT_BONUS + (skill.momentMore || 0) : 0;
 }
 
 /** Takes the price of a bound soul's ability when the turn is recorded. Changes the given state; returns badges. */
@@ -181,7 +182,7 @@ export function settleSoulPrice(state, skillId) {
   if (!skill || !Object.values(skill.price).some(Boolean)) return [];
   const { hp = 0, mp = 0, bond = 0, stability = 0 } = skill.price;
   if (hp) state.hp = Math.max(Math.min(1, state.hp), state.hp - hp); // The price itself never kills
-  if (mp) state.mp = Math.max(0, state.mp - mp);
+  if (mp) changePower(state, powerOf(skill), -mp);
   if (bond) state.story.bond = Math.max(0, state.story.bond - bond);
   if (stability) state.story.stability = Math.max(0, state.story.stability - stability);
   return [{ label: `치른 대가: ${skill.priceText}`, kind: 'neg' }];
@@ -201,7 +202,7 @@ export function soulDirective(state, skillId) {
   if (!soulsOf(state)) return '';
   const skill = boundSkill(state, skillId);
   return [
-    `주인공의 능력은 모두 ${state.story.adventure ? '경전' : '칠혼기록경'}으로 묶은 영혼에게서 빌린 것이다. 공력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.`,
+    `주인공의 능력은 모두 ${state.story.adventure ? '경전' : '칠혼기록경'}으로 묶은 영혼에게서 빌린 것이다.${hasPowers(state) ? '' : ' 공력은 영혼을 부르고 붙드는 데만 쓰이고, 주인공의 몸을 스스로 강하게 만들지 않는다.'}`,
     skill ? `이번 행동은 묶어 둔 영혼(${skill.owner})을 불러 ‘${skill.name}’을 쓰는 것이다. ${skill.desc} 쓰고 나면 대가로 ${skill.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '새 영혼을 만나거나 묶는 장면은 시스템이 따로 보여 준다. 미리 쓰지 마라.'
   ].join('\n');
 }

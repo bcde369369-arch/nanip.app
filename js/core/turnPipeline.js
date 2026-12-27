@@ -19,12 +19,13 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.40.0';
-import { guarded, openForms } from './forms.js?v=1.12.0';
-import { settleFortune, settleReels } from './fateReels.js?v=1.4.0';
-import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.16.0';
-import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.5.0';
-import { marginOf } from './contest.js?v=1.42.0';
+import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.0.0';
+import { settlePrice } from './closeCall.js?v=1.41.0';
+import { guarded, openForms } from './forms.js?v=1.13.0';
+import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.17.0';
+import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
+import { marginOf } from './contest.js?v=1.43.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -33,11 +34,11 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.43.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.34.0';
-import { settleColor } from './coloring.js?v=1.0.0';
-import { settleCarving } from './carving.js?v=1.3.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.12.0';
+} from './questBrain.js?v=2.44.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.35.0';
+import { settleColor } from './coloring.js?v=1.1.0';
+import { settleCarving } from './carving.js?v=1.4.0';
+import { isAtWall, settleHearts } from './heartRules.js?v=1.13.0';
 import {
   createStoryState,
   placeInScene,
@@ -49,7 +50,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.49.0';
+} from './storyArc.js?v=1.50.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -346,7 +347,10 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     return { state, duplicate: true };
   }
 
+  state = withPowers(state);
   const outcome = withIntegerDeltas(rawOutcome);
+  const paidWith = choiceMeta?.skillId ? state.skills?.find(s => s.id === choiceMeta.skillId) : null;
+  const innerCost = paidWith && usesInner(paidWith) ? -outcome.mpDelta : 0; // Only 공력 has to do with a heart art
   const next = structuredClone(state);
   if (!Array.isArray(next.processedTurnIds)) next.processedTurnIds = [];
   if (turnId) {
@@ -377,7 +381,11 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     next.hp = clamp(next.hp + outcome.hpDelta, 0, next.maxHp || 100);
     deltas.push({ label: `체력 ${outcome.hpDelta > 0 ? '+' : ''}${outcome.hpDelta}`, kind: outcome.hpDelta > 0 ? 'pos' : 'neg' });
   }
-  if (outcome.mpDelta) {
+  if (outcome.mpDelta && hasPowers(next)) {
+    const id = powerOf(paidWith);
+    const by = changePower(next, id, outcome.mpDelta);
+    if (by) deltas.push({ label: `${POWERS[id].name} ${by > 0 ? '+' : ''}${by}`, kind: by > 0 ? 'pos' : 'neg' });
+  } else if (outcome.mpDelta) {
     next.mp = clamp(next.mp + outcome.mpDelta, 0, next.maxMp || 100);
     deltas.push({ label: `${world.mpLabel} ${outcome.mpDelta > 0 ? '+' : ''}${outcome.mpDelta}`, kind: outcome.mpDelta > 0 ? 'pos' : 'neg' });
   }
@@ -494,10 +502,10 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   }
   if (storyResult) deltas.push(...storyResult.deltas);
   const hearts = isOpen(next) && !storyResult?.ending
-    ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: choiceMeta?.skillId ? -outcome.mpDelta : 0 }) : { deltas: [], text: '' };
+    ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: innerCost }) : { deltas: [], text: '' };
   if (isOpen(next) && !storyResult?.ending) {
     const carving = settleCarving(state, next, { verdict, skillId: choiceMeta?.skillId });
-    const color = settleColor(state, next, { verdict, cost: choiceMeta?.skillId ? -outcome.mpDelta : 0 });
+    const color = settleColor(state, next, { verdict, cost: innerCost });
     hearts.deltas.push(...carving.deltas, ...color.deltas);
     hearts.text = [hearts.text, carving.text, color.text].filter(Boolean).join('\n\n');
     const forms = openForms(next);
@@ -584,7 +592,8 @@ export function restAtLocation(state, world) {
   }
   const next = structuredClone(state);
   const hpHeal = Math.min(next.maxHp - next.hp, 30);
-  const mpHeal = Math.min(next.maxMp - next.mp, 35);
+  const filled = hasPowers(next) ? fillPowers(next, 35) : null;
+  const mpHeal = filled ? 0 : Math.min(next.maxMp - next.mp, 35);
   next.hp += hpHeal;
   next.mp += mpHeal;
   next.worldTime = advanceWorldTime(next.worldTime || createInitialWorldTime(), 1);
@@ -593,7 +602,7 @@ export function restAtLocation(state, world) {
     deltas: [
       { label: `${loc.name} 휴식`, kind: 'div' },
       { label: `체력 +${hpHeal}`, kind: 'pos' },
-      { label: `에너지 +${mpHeal}`, kind: 'pos' }
+      ...(filled || [{ label: `에너지 +${mpHeal}`, kind: 'pos' }])
     ]
   });
   return { ok: true, state: next };

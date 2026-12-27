@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.51.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.52.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -446,7 +446,8 @@
           <div class="stat-head"><span>체력</span><span id="hpVal">100 / 100</span></div>
           <div class="bar-track"><div id="hpBar" class="bar-fill hp" style="width: 100%"></div></div>
         </div>
-        <div class="stat-row">
+        <div id="powerRows" class="power-rows hidden"></div>
+        <div class="stat-row" id="mpRow">
           <div class="stat-head"><span id="mpName">에너지</span><span id="mpVal">100 / 100</span></div>
           <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
         </div>
@@ -1547,6 +1548,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=7.67.0"></script>
+  <script type="module" src="./js/app.js?v=7.68.0"></script>
 </body>
 </html>

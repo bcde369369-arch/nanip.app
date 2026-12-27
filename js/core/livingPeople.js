@@ -2,7 +2,7 @@
 // Each has fear, hope and a grudge that move every day. When one of them runs over there is first a sign, then it happens.
 // Rules only: nothing here reads the clock, the screen or an AI. Where people can go is told by the caller.
 import { clamp } from './gameBrain.js';
-import { seeded } from './soulEngine.js?v=1.5.0';
+import { seeded } from './soulEngine.js?v=1.6.0';
 import { LETTERS, NEWS_OF, WRAITH_WAYS } from './livingWords.js?v=1.0.0';
 
 export const SIGN_DAYS = 2; // From the sign to what it brings

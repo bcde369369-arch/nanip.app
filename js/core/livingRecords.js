@@ -1,6 +1,6 @@
 // Living Records: what each person lived through, day by day, how it ends for them, and the story of the whole world.
 // It only reads what the living people and factions wrote down. Nothing here changes a game.
-import { seeded } from './soulEngine.js?v=1.5.0';
+import { seeded } from './soulEngine.js?v=1.6.0';
 
 /** One line of a life. {w} is the place or the side it was about. */
 export const RECORD_WORDS = {

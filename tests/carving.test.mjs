@@ -27,6 +27,7 @@ function together(...arts) {
   Object.assign(state.story.open, { spot: 'dongseong', event: null, quiet: 9, hours: 40, companions: ['minjae'] });
   state.npcs.find(n => n.id === 'minjae').trust = 80;
   state.hp = state.maxHp = 200;
+  state.mp = state.maxMp = Math.max(75, state.maxMp);
   const main = HEART_ARTS.find(a => a.grade === 'low' && a.line === 'do');
   state.story.hearts = { main: main.id, known: [main.id, ...arts.map(a => a.id)], used: 0, taken: 0, grown: 0, taught: [], tries: 0, stages: Object.fromEntries(arts.map(a => [a.id, { n: a.stages, points: 0 }])) };
   O.refresh(state);

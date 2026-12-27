@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.56.0';
+} from './engine.js?v=1.57.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.58.0';
+} from './ai.js?v=5.59.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,11 +122,11 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.20.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.6.0';
-import { openMapEngine } from './mapPanel.js?v=1.9.0';
-import { openLiving } from './livingPanel.js?v=1.12.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.18.0';
+} from './core/engineRegistry.js?v=7.21.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.7.0';
+import { openMapEngine } from './mapPanel.js?v=1.10.0';
+import { openLiving } from './livingPanel.js?v=1.13.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.19.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -200,30 +200,31 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.49.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.40.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.40.0';
-import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.5.0';
-import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.16.0';
-import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.1.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.35.0';
-import { dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.34.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.38.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.18.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.13.0';
-import { formCost, formNote, formsOf, strengthOf } from './core/forms.js?v=1.12.0';
-import { changeArt, setBeyond, strainOf, vesselOf } from './core/heartRules.js?v=1.12.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.20.0';
-import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.4.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.42.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.46.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.50.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.41.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, playExchange, stanceChance, startDuel } from './core/duel.js?v=1.41.0';
+import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.6.0';
+import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.17.0';
+import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.2.0';
+import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.36.0';
+import { dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt } from './core/openWorld.js?v=1.35.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.39.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.19.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.14.0';
+import { formCost, formNote, formsOf, strengthOf } from './core/forms.js?v=1.13.0';
+import { canPay, powerName, powerRows, usesInner, withPowers } from './core/powers.js?v=1.0.0';
+import { changeArt, setBeyond, strainOf, vesselOf } from './core/heartRules.js?v=1.13.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.21.0';
+import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.5.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.43.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.47.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
-import { castDocId, loadLiveCast } from './castStore.js?v=1.8.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.9.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
-import { trialScene } from './core/styleTrial.js?v=1.23.0';
-import { createCastEditor } from './castEditor.js?v=1.33.0';
+import { trialScene } from './core/styleTrial.js?v=1.24.0';
+import { createCastEditor } from './castEditor.js?v=1.34.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.55.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.56.0';
 import {
   chapterBrief,
   chapterLength,
@@ -233,7 +234,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.39.0';
+} from './core/scenarioChapters.js?v=1.40.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -2530,7 +2531,7 @@ function enterGame(world, state) {
   stopViewerActiveTools();
   world = worldForState(world, state);
   currentWorld = world;
-  currentState = state;
+  currentState = withPowers(state); // A game from before the three powers
   document.body.setAttribute('data-theme', world.theme);
   $('lobbyView').classList.add('hidden');
   $('viewerView').classList.add('hidden');
@@ -3439,6 +3440,13 @@ function renderGame() {
   }
   $('hpVal').textContent = `${s.hp} / ${maxHp}`;
   $('hpBar').style.width = `${Math.round((s.hp / maxHp) * 100)}%`;
+  const powers = powerRows(s);
+  $('powerRows').classList.toggle('hidden', !powers);
+  $('mpRow').classList.toggle('hidden', Boolean(powers));
+  if (powers) $('powerRows').innerHTML = powers.map(p => `<div class="stat-row${p.note ? ' power-closed' : ''}" data-power="${p.id}">
+      <div class="stat-head"><span>${p.name} <small>${p.use}</small></span><span>${p.note ? `0 · ${p.note}` : `${p.now} / ${p.max}`}</span></div>
+      <div class="bar-track"><div class="bar-fill power-${p.id}" style="width: ${p.max ? Math.round((p.now / p.max) * 100) : 0}%"></div></div>
+    </div>`).join('');
   $('mpName').textContent = w.mpLabel;
   $('mpVal').textContent = `${s.mp} / ${maxMp}`;
   $('mpBar').style.width = `${Math.round((s.mp / maxMp) * 100)}%`;
@@ -3666,10 +3674,11 @@ function renderGame() {
     for (const { sk, form } of (s.skills || []).flatMap(sk => (sk.gift && forms.open.length ? forms.open.map(form => ({ sk, form })) : [{ sk, form: null }]))) {
       const extra = form?.index ? form : null;
       const bonus = getSkillBonus(sk);
-      const shown = bonus + (sk.soul ? strengthOf(s) : 0) + (form?.by || 0) - (form?.isShallow ? 2 : 0);
+      const shown = bonus + (sk.soul ? strengthOf(s, sk) : 0) + (form?.by || 0) - (form?.isShallow ? 2 : 0);
       const cost = formCost(s, sk, form);
-      const strain = strainOf(s, cost);
-      const canAfford = (s.mp || 0) >= cost;
+      const strain = usesInner(sk) ? strainOf(s, cost) : null;
+      const canAfford = canPay(s, sk, cost);
+      const payWith = s.powers ? `${powerName(sk)} ` : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-btn';
@@ -3678,7 +3687,7 @@ function renderGame() {
       const action = extra ? `[${form.order} 발동: ${form.title}] ${form.text}` : `[스킬 발동: ${sk.name}] ${sk.desc}`;
       const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: cost, ...(extra ? { form: form.index } : {}) };
       const odds = s.story ? ` · ${oddsLabel(w, s, action, meta).split(' · ').at(-1)}` : '';
-      btn.innerHTML = `${extra ? `<small>${form.order}</small> ${escapeHtml(form.title)}` : `⚡ ${escapeHtml(sk.name)} Lv.${sk.level}`} <span class="skill-cost">${extra ? `${form.name}${form.isShallow ? ' · 심법이 얕음' : ''} · ` : ''}${sk.stat}${shown < 0 ? '' : '+'}${shown} · -${cost}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}${vesselOf(s)?.risk ? ` · 역류 ${Math.round(vesselOf(s).risk * 100)}%` : ''}</span>`;
+      btn.innerHTML = `${extra ? `<small>${form.order}</small> ${escapeHtml(form.title)}` : `⚡ ${escapeHtml(sk.name)} Lv.${sk.level}`} <span class="skill-cost">${extra ? `${form.name}${form.isShallow ? ' · 심법이 얕음' : ''} · ` : ''}${sk.stat}${shown < 0 ? '' : '+'}${shown} · ${payWith}-${cost}${canAfford ? '' : ' 모자람'}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}${usesInner(sk) && vesselOf(s)?.risk ? ` · 역류 ${Math.round(vesselOf(s).risk * 100)}%` : ''}</span>`;
       if (strain) btn.title += ` 공력을 바닥까지 써서 ${Math.round(strain.chance * 100)}% 확률로 몸이 상합니다.`;
       btn.addEventListener('click', () => handleAction(action, meta));
       skillBar.appendChild(btn);
@@ -7688,7 +7697,7 @@ async function loadCloudSave(slot) {
     }
     if (!confirm(`이 기기의 ${previous.turn}턴 기록을 ${cloudSlotName(slot)}의 ${cloudState.turn}턴 기록으로 교체할까요? 기존 기록은 이 기기에 백업됩니다.`)) return;
     localStorage.setItem('nanip_pre_restore_' + previous.worldId, JSON.stringify(previous));
-    currentState = cloudState;
+    currentState = withPowers(cloudState);
     const stored = saveWorldState(currentState);
     $('cloudModal').classList.add('hidden');
     renderGame();

@@ -1,10 +1,11 @@
 // Soul Panel: what the player sees when a soul comes near, and the ability book (이능력 도감).
 import { STAT_DEFS } from './worlds.js?v=5.16.0';
+import { powerName } from './core/powers.js?v=1.0.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
-import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.5.0';
+import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.6.0';
 
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.16.0';
-import { reelIcon } from './reelFx.js?v=1.1.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, weighBinding } from './core/soulBinding.js?v=1.17.0';
+import { reelIcon } from './reelFx.js?v=1.2.0';
 
 const KEY = 'nanip_ability_book_v1';
 
@@ -55,7 +56,7 @@ export function renderSoulMeeting(box, { offer, number, mayRefuse }, { busy, esc
     <p>${escapeHtml(offer.desc)}</p>
     <dl class="soul-facts">
       <div><dt>보정</dt><dd>${STAT_DEFS.find(d => d.key === offer.stat).name} +${offer.bonus}</dd></div>
-      <div><dt>공력</dt><dd>-${offer.mpCost}</dd></div>
+      <div><dt>${powerName(offer)}</dt><dd>-${offer.mpCost}</dd></div>
       <div><dt>대가</dt><dd>${escapeHtml(offer.priceText)}</dd></div>
       <div><dt>더 강할 때</dt><dd>${escapeHtml(offer.whenText)} +${MOMENT_BONUS}</dd></div>
     </dl>
@@ -65,7 +66,7 @@ export function renderSoulMeeting(box, { offer, number, mayRefuse }, { busy, esc
 
 const abilityFacts = (offer, escapeHtml) => `<dl class="soul-facts">
       <div><dt>보정</dt><dd>${STAT_DEFS.find(d => d.key === offer.stat).name} +${offer.bonus}</dd></div>
-      <div><dt>공력</dt><dd>-${offer.mpCost}</dd></div>
+      <div><dt>${powerName(offer)}</dt><dd>-${offer.mpCost}</dd></div>
       <div><dt>대가</dt><dd>${escapeHtml(offer.priceText)}</dd></div>
       <div><dt>더 강할 때</dt><dd>${escapeHtml(offer.whenText)} +${MOMENT_BONUS + (offer.momentMore || 0)}</dd></div>
     </dl>`;

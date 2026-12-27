@@ -72,6 +72,16 @@ export const NANIP_ENGINES = [
     tool: 'heart'
   },
   {
+    id: 'three-powers',
+    category: 'game',
+    name: '세 가지 힘 엔진 (귀력 · 공력 · 마력)',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/powers.js'],
+    summary: '종·소환수·퇴마술은 귀력, 무공·신체 능력은 공력, 마법·초능력은 마력을 쓴다. 귀력 100, 공력 0, 마력 0으로 시작하고, 이능력이나 심법을 처음 얻으면 맞는 힘이 50으로 열린다. 레벨이 오르면 열린 힘만 10씩 커진다.',
+    nextUpdate: '귀력으로 종을 불러 두는 시간, 마법을 배우는 길'
+  },
+  {
     id: 'engraving',
     category: 'game',
     name: '각인무공 엔진',

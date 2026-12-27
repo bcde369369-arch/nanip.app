@@ -1,5 +1,6 @@
 // Fate Reels: three symbols that turn built-up resolve into a finishing move.
 // The odds are fixed and shown. Nothing here can be bought, and no pull is ever wasted.
+import { fillPowers } from './powers.js?v=1.0.0';
 export const RESOLVE_FULL = 100;
 const GAIN = { crit_fail: 50, fail: 35, wounded: 10 };
 const OPENS_AT_ACT = 1; // From the awakening on
@@ -55,7 +56,7 @@ export function spinSymbols(paths, rng = Math.random) {
 // ----- Fortune: at the great moments the die says whether, and the symbols say how well. They never make anything worse. -----
 const FORTUNE = { triple: { hp: 15, mp: 20, bond: 3 }, pair: { mp: 10 }, mixed: {} };
 export const FORTUNE_TEXT = {
-  win: { triple: '체력 +15, 공력 +20, 유대 +3', pair: '공력 +10', mixed: '덤 없음' },
+  win: { triple: '체력 +15, 힘 +20, 유대 +3', pair: '힘 +10', mixed: '덤 없음' },
   lose: { triple: '다치지 않음', pair: '상처가 절반', mixed: '그대로' }
 };
 
@@ -66,7 +67,7 @@ export function settleFortune(state, { fortune, won, hpDelta }) {
   if (!won) return { hpDelta: hpDelta < 0 ? (kind === 'triple' ? 0 : kind === 'pair' ? Math.ceil(hpDelta / 2) : hpDelta) : hpDelta, deltas: kind === 'mixed' || hpDelta >= 0 ? [] : [{ label: `세 문양: ${FORTUNE_TEXT.lose[kind]}`, kind: 'pos' }] };
   const { hp = 0, mp = 0, bond = 0 } = FORTUNE[kind];
   state.hp = Math.min(state.maxHp, state.hp + hp);
-  state.mp = Math.min(state.maxMp, state.mp + mp);
+  fillPowers(state, mp);
   state.story.bond = Math.min(100, state.story.bond + bond);
   return { hpDelta, deltas: kind === 'mixed' ? [] : [{ label: `세 문양: ${FORTUNE_TEXT.win[kind]}`, kind: 'div' }] };
 }

@@ -690,6 +690,13 @@ button, input, select, textarea {
 
 .bar-fill.hp { background: linear-gradient(90deg, #e11d48, #fb7185); }
 .bar-fill.mp { background: linear-gradient(90deg, #6366f1, #a78bfa); }
+.bar-fill.power-ghost { background: linear-gradient(90deg, #7c3aed, #c4b5fd); }
+.bar-fill.power-inner { background: linear-gradient(90deg, #b45309, #fbbf24); }
+.bar-fill.power-mana { background: linear-gradient(90deg, #0369a1, #38bdf8); }
+.power-rows { margin-bottom: 10px; }
+.power-rows .stat-head { gap: 8px; }
+.power-rows .stat-head small { opacity: 0.7; font-size: 0.85em; }
+.power-closed { opacity: 0.62; }
 .bar-fill.npc { background: linear-gradient(90deg, #10b981, #34d399); }
 
 .stat-row {
