@@ -23,12 +23,12 @@ import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPow
 import { settleHunt } from './bookHunt.js?v=1.0.0';
 import { settleTrade } from './bookTrade.js?v=1.1.0';
 import { settleMagic } from './magic.js?v=1.2.0';
-import { settlePrice } from './closeCall.js?v=1.47.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.17.0';
+import { settlePrice } from './closeCall.js?v=1.50.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.20.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
-import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.22.0';
+import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.25.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
-import { marginOf } from './contest.js?v=1.49.0';
+import { marginOf } from './contest.js?v=1.52.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -37,8 +37,8 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.50.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.41.0';
+} from './questBrain.js?v=2.53.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.44.0';
 import { settleColor } from './coloring.js?v=1.3.0';
 import { settleCarving } from './carving.js?v=1.8.0';
 import { isAtWall, settleHearts } from './heartRules.js?v=1.17.0';
@@ -53,7 +53,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.56.0';
+} from './storyArc.js?v=1.59.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };

@@ -6439,3 +6439,9 @@ body:not(.library-open):not(.library-admin) .library-only {
 .load-picker small { color: var(--text-soft); }
 .duel-hold { border-style: dashed; }
 .duel-hold[aria-pressed="true"] { border-style: solid; border-color: var(--gold); background: rgba(223, 192, 138, 0.14); }
+
+/* How an art and an ability go together */
+.fit { margin: 6px 0; font-size: 0.88rem; color: var(--text-soft); }
+:is(#heartArtPanel, #earthBody) .fit-born { color: var(--gold-bright); font-weight: 700; }
+:is(#heartArtPanel, #earthBody) .fit-good { color: #8fd6b0; }
+:is(#heartArtPanel, #earthBody) .fit-clash { color: #f0a08c; }

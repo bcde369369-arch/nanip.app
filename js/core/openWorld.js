@@ -5,7 +5,7 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.6.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.0.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.22.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.25.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
@@ -13,7 +13,7 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
-import { formLine } from './forms.js?v=1.17.0';
+import { formLine } from './forms.js?v=1.20.0';
 import { COLOR, losesDay } from './coloring.js?v=1.3.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.3.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.0.0';

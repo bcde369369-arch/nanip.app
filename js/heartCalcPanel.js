@@ -1,9 +1,11 @@
 // The engine page for arts, forms and abilities: how they hang together, the numbers, and a calculator for two cases side by side.
-import { FORMS } from './core/forms.js?v=1.17.0';
-import { ART_GRADES, HEART_ARTS } from './core/heartArts.js?v=1.2.0';
+import { FORMS } from './core/forms.js?v=1.20.0';
+import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS } from './core/heartArts.js?v=1.2.0';
 import { limitOf } from './core/heartRules.js?v=1.17.0';
+import { STAT_DEFS } from './worlds.js';
+import { ENERGIES, FITS, LINE_FITS, SOURCE_FITS, TAMED, fitLabel } from './core/affinity.js?v=1.0.0';
 import { ALL_STEPS, HOLD, HOLLOW, LOADS, MASTERY } from './core/pour.js?v=1.0.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.25.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.28.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.6.0';
 
 export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -25,6 +27,9 @@ const tablesHtml = () => tableHtml('심법 등급', ['등급', '끝 성', '한�
   + tableHtml('초식', ['초식', '열리는 성', '보정', '드는 공력', '쓰임'], FORMS.map((f, i) => [`${i + 1}초식 ${f.name}`, `${f.from}성`, signed(f.by), `${f.cost}배`, f.about]))
   + tableHtml('공력 싣기 (두 배나 전부는 실패해도 상처가 절반)', ['싣는 만큼', '드는 공력', '보정'], [[LOADS.once.name, '1배', '0'], [LOADS.twice.name, `${LOADS.twice.times}배`, signed(LOADS.twice.by)], [LOADS.all.name, '남은 공력 모두', ALL_STEPS.map(([times, by]) => `${times}배부터 ${signed(by)}`).join(', ')], ['빈 초식 (절반 이상 남음)', '남은 공력 모두', signed(HOLLOW.half)], ['빈 초식 (절반도 없음)', '남은 공력 모두', signed(HOLLOW.less)]])
   + tableHtml('초식 숙련', ['숙련', '쓴 횟수', '드는 공력', '보정'], MASTERY.map(m => [m.name, `${m.from}번부터`, m.saving ? `-${m.saving}%` : '-', signed(m.by)]))
+  + tableHtml('궁합 (심법과 무공)', ['궁합', '되는 때', '보정', '드는 공력'], [[FITS.born.name, '기운도 맞고 능력치도 맞음', signed(FITS.born.by), `${FITS.born.cost}%`], [FITS.good.name, '둘 가운데 하나가 맞음', signed(FITS.good.by), `${FITS.good.cost}%`], [FITS.plain.name, '맞지도 부딪치지도 않음', '0', '-'], [FITS.clash.name, '기운이 부딪침', `${signed(TAMED[0])}, 능숙하면 ${TAMED[2]}, 통달하면 ${signed(TAMED[3])}`, `+${FITS.clash.cost}%`]])
+  + tableHtml('심법의 계열과 무공의 기운', ['계열', '반기는 기운', '부딪치는 기운'], Object.entries(LINE_FITS).map(([id, f]) => [ART_LINES[id].name, f.good.map(e => ENERGIES[e]).join(', '), f.bad.map(e => ENERGIES[e]).join(', ') || '-']))
+  + tableHtml('심법의 원천과 능력치', ['원천', '살리는 능력치'], Object.entries(SOURCE_FITS).map(([id, keys]) => [ART_SOURCES[id].name, keys.map(k => STAT_DEFS.find(d => d.key === k).name).join(', ')]))
   + tableHtml('대결에서 초식 펼치기', ['규칙', '값'], [['드는 공력', '합마다 1초식 한 번만큼'], ['보정', `${signed(HOLD.by)}에 심법의 깊이와 숙련을 더함 (최소 +1, 최대 ${signed(HOLD.most)})`], ['공력이 모자라면', '초식이 꺼지고 맨몸으로 싸움']])
   + tableHtml('한계를 넘었을 때 (내구가 넉넉한 몸)', ['넘은 정도', '위력 보정', '역류 확률', '역류하면'], overTable().map(o => [`${o.percent}%`, signed(o.by), percent(o.risk), SEVERITY[o.severity]]));
 
@@ -55,6 +60,7 @@ function resultHtml(r, i) {
   ].filter(Boolean);
   return `<section><h5>${'가나'[i]} · ${r.art ? `${esc(r.art.name)} ${r.given.n}성` : '심법 없음'}</h5><p class="hc-big">성공 ${percent(r.chance)}</p>
     <dl><dt>보정</dt><dd>${r.parts.map(p => `${p.label} ${signed(p.by)}`).join(', ')} = ${signed(r.bonus)}</dd>
+    ${r.fit && r.given.energy ? `<dt>궁합</dt><dd>${fitLabel(r.fit).replace('궁합 ', '')}. ${r.fit.why}</dd>` : ''}
     <dt>드는 공력</dt><dd>${r.cost} (지금 공력으로 ${r.uses}번)</dd>
     <dt>몸이 상할 확률</dt><dd>${percent(r.strain)}</dd>
     <dt>역류 확률</dt><dd>${percent(r.backlash)}${r.severity ? ` · ${SEVERITY[r.severity]}` : ''}</dd>
@@ -74,6 +80,7 @@ export function openHeartCalc(root) {
     <h4>계산기</h4><p class="field-help">두 경우를 나란히 견줍니다. 게임에는 아무 영향이 없습니다.</p>
     <form class="hc-form"><fieldset data-shared><legend>같은 조건</legend>
       ${field('무공 등급', `<select name="rank">${options(SOUL_RANKS.map(r => [r.id, r.name]), DEFAULTS.rank)}</select>`)}
+      ${field('무공의 기운', `<select name="energy">${options([['', '따지지 않음'], ...Object.entries(ENERGIES)], '')}</select>`)}${field('무공이 쓰는 능력', `<select name="key">${options([['', '따지지 않음'], ...STAT_DEFS.map(d => [d.key, d.name])], '')}</select>`)}
       ${numberField('무공 숙련', 'level', DEFAULTS.level, 1, 5)}${numberField('쓰는 능력치', 'stat', DEFAULTS.stat, 1, 20)}${numberField('난이도', 'dc', DEFAULTS.dc, 5, 25)}
       ${numberField('지금 공력', 'mp', DEFAULTS.mp, 0, 500)}${numberField('최대 공력', 'maxMp', DEFAULTS.maxMp, 20, 500)}</fieldset>
       ${START.map(caseHtml).join('')}</form>

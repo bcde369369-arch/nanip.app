@@ -20,11 +20,14 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**심법과 무공의 궁합** (Claude, 2026-12-27)
-- 목표: 심법의 계열과 무공의 기운, 심법의 원천과 능력치로 궁합을 정한다. 상극은 숙련으로 이겨 낸다. 심법 칸, 뒷방, 계산기에 보여 준다.
-- [ ] `js/core/affinity.js`와 `forms.js`, 화면, 계산기, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 심법과 무공의 궁합 (Claude)
+- 표와 숫자는 `js/core/affinity.js`(LINE_FITS, SOURCE_FITS, FITS, TAMED). 쓰는 곳은 `forms.js`의 `fitOf`, `giftFit`, `strengthOf`, `formCost`.
+- 저장되는 값은 없다. 지금 쓰는 심법과 이능력의 `path`, `stat`, 초식 숙련으로 그때그때 셈한다. 마력과 귀력을 쓰는 능력, 고정 시나리오에는 없다.
+- 테스트 518개 통과.
 
 ### 2026-12-27 · 초식 숙련과 공력 싣기 (Claude)
 - 숫자는 `js/core/pour.js`(LOADS, HOLLOW, HOLD, MASTERY), 쓰는 곳은 `forms.js`의 `payOf`, `paidFor`, `settleMastery`, `holdOf`.

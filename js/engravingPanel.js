@@ -7,12 +7,13 @@ import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.1.0';
 import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.3.0';
 import { BOOK_BACK, BOOK_PRICES, LUMPS, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.1.0';
+import { fitLabel } from './core/affinity.js?v=1.0.0';
 import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.22.0';
+import { SOUL_SIZES } from './core/soulBinding.js?v=1.25.0';
 import { SPELL_GRADES } from './core/spells.js?v=1.0.0';
 import { limitOf, rulesOf } from './core/heartRules.js?v=1.17.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.25.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.28.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -29,7 +30,7 @@ export function memoriesHtml(art, seen = 0) {
 // ----- The stall -----
 
 /** `stall` is from stallHere. `choice(how, id, give)` gives the act or null, `odds` its chance in words. */
-export function openStall(body, stall, { gold, choice, odds, onDeal }) {
+export function openStall(body, stall, { gold, choice, odds, onDeal, fitWith = () => null }) {
   const picked = new Set(); // What lies on the scale
   const worth = () => stall.offers.filter(o => picked.has(o.key)).reduce((sum, o) => sum + o.worth, 0);
   const button = (how, id, label, className = 'pill-btn') => {
@@ -46,9 +47,11 @@ export function openStall(body, stall, { gold, choice, odds, onDeal }) {
   };
   const artHtml = ({ art, price, full, heard, tried }) => {
     const r = rulesOf(art);
+    const fit = fitWith(art);
     const deal = buy('buy', art.id, price, full);
     return `<article class="stall-item"><h4>${esc(art.name)} <small>${tags(art)}${isOnly(art) ? ' · 세상에 하나' : ''}</small></h4>
         <p>${esc(art.mean)}. ${esc(art.fill)}. 무공을 쓸 때 공력 ${r.saving}% 아낌. 한계 ${limitOf(art)?.toLocaleString('ko-KR') ?? '끝없음'}, 알맞은 내구 ${r.vit}.</p>
+        ${fit ? `<p class="fit fit-${fit.id}">내 무공과 ${esc(fitLabel(fit))}</p>` : ''}
         <p class="stall-cost">대가: ${esc(art.cost)}.</p>
         ${heard ? `<p class="stall-heard">${esc(art.text.split('. ')[0].replace(/\.$/, ''))}. 새기고 나서 ${esc(makerOf(art).lost)}.</p>` : ''}
         ${deal.note}<div class="stall-buttons">${deal.button}${tried ? '' : `${button('ask', art.id, '사연을 묻는다')}${button('steal', art.id, '훔친다')}`}</div></article>`;

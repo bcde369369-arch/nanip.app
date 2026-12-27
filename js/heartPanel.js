@@ -2,8 +2,10 @@
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
 import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.17.0';
 import { knowsTrade } from './core/bookTrade.js?v=1.1.0';
+import { fitLabel } from './core/affinity.js?v=1.0.0';
+import { giftFit } from './core/forms.js?v=1.20.0';
 import { carveBlocked } from './core/carving.js?v=1.8.0';
-import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.13.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.16.0';
 import { makerOf } from './core/engraving.js?v=1.3.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.2.0';
 
@@ -90,6 +92,14 @@ function vesselHtml(state, stuck, busy, odds) {
       <button type="button" class="pill-btn" data-harden ${busy || harden.blocked ? 'disabled' : ''}>몸 단련하기</button><p>${harden.blocked ? esc(harden.blocked) : `${esc(odds(harden))} · 단련 ${done}/${need}, 다 차면 내구 +1. 수련과 합쳐 하루에 한 번입니다.`}</p>` : ''}</div>`;
 }
 
+/** How the ability from the bottle goes with this art; nothing when it uses another power. */
+function fitHtml(state, art, isShort = false) {
+  const fit = giftFit(state, art);
+  if (!fit) return '';
+  const how = isShort ? '' : `. ${fit.why}.${fit.id === 'clash' && !fit.isTamed ? ' 초식을 8번 써서 능숙해지면 부딪침이 사라지고, 18번 써서 통달하면 오히려 힘이 됩니다.' : ''}`;
+  return `<p class="fit fit-${fit.id}">${esc(fitLabel(fit))}${esc(how)}</p>`;
+}
+
 /** The art in use and the others that are known, under the servants. */
 export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, onBeyond, onCarve }) {
   panel.classList.toggle('hidden', !state.story?.open);
@@ -101,6 +111,7 @@ export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, 
   const stuck = busy || Boolean(state.story.open.event);
   panel.innerHTML = art
     ? `<summary><strong>심법</strong> ${esc(art.name)} ${at.n}성 · 공력 ${rulesOf(art, at.n).saving}% 아낌${others.length ? ` · 다른 심법 ${others.length}` : ''}</summary>
+      ${fitHtml(state, art)}
       <div class="ha-train"><div><b>${at.n}성</b> / ${at.most}성 <span>${at.isDone ? '끝까지 익혔습니다' : at.atWall ? '벽에 닿았습니다. 넘으면 다음 성으로 오릅니다' : `다음 성까지 ${at.points} / ${at.need}`}</span></div>
         <div class="bar-track"><div class="bar-fill" style="width:${at.isDone ? 100 : Math.round(at.points / at.need * 100)}%"></div></div>
         <button type="button" class="pill-btn" data-train ${busy || train.blocked ? 'disabled' : ''}>${at.atWall ? `${at.n}성 벽 넘기` : at.isDone ? '공력 쌓기' : '수련하기'}</button>
@@ -109,7 +120,7 @@ export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, 
       ${colorHtml(state)}
       <div class="ha-train"><button type="button" class="pill-btn" data-carve ${busy || carveBlocked(state) ? 'disabled' : ''}>남에게 새겨 주기</button><p>${esc(carveBlocked(state) || '내 공력과 기억을 떼어 동료나 종에게 무공을 새깁니다.')}</p>${giftsHtml(state)}</div>
       <div class="ha-list"><small>${tags(art)}</small><dl>${rulesHtml(art, at.n)}</dl>${memoriesHtml(art, memoriesOf(state, art))}</div>
-      ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span>${memoriesHtml(a, memoriesOf(state, a))}</div>
+      ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span>${memoriesHtml(a, memoriesOf(state, a))}${fitHtml(state, a, true)}</div>
         <button type="button" class="pill-btn" data-art="${a.id}" ${stuck ? 'disabled' : ''}>바꾸기</button></li>`).join('')}</ul><p>바꾸면 지금 공력의 절반과 쌓은 공력의 20%가 흩어지고, 새 심법의 한계를 넘는 만큼도 사라집니다. 올린 성은 그대로 남습니다.${state.story.open.event ? ' 눈앞의 일이 끝난 뒤에 바꿀 수 있습니다.' : ''}</p>` : ''}`
     : `<summary><strong>심법</strong> 아직 없음</summary>
       <p>심법은 공력을 모으고 쓰는 방법입니다. ${knowsTrade(state) ? '가장 하찮은 비급도 1억 원이 넘고, 붉은 시장(대구 서문시장, 도시마다 있는 붉은 시장의 뒷가게)의 뒷방에서만 몰래 거래됩니다. 괴수를 물리치거나 위험한 곳을 살펴보면 나오기도 하고, 깊이 믿어 주는 사람에게 배울 수도 있습니다.' : '세상에는 알려지지 않았습니다. 당신도 아직 그런 것이 전해진다는 말을 듣지 못했습니다. 괴수가 나오는 위험한 곳에 가거나, 당신을 믿는 사람의 이야기를 들어 보세요.'}</p>

@@ -42,7 +42,7 @@ test('the calculator says the same as a real game', () => {
     const cost = formCost(state, gift, formsOf(state).open[form]);
     const real = weighAction(adventureWorld(WORLDS[0], state), state, '힘', { skillId: gift.id, stat: gift.stat, dc: 13, tag: 'fight', path: gift.path, skillBonus: getSkillBonus(gift), form });
     const rank = 'middle';
-    const got = C.reckon({ artId: art.id, n, stored, vit: 9, form, rank, stat: state.stats[gift.stat], dc: 13, mp: 20, maxMp: 100 });
+    const got = C.reckon({ artId: art.id, n, stored, vit: 9, form, rank, energy: gift.path, key: gift.stat, stat: state.stats[gift.stat], dc: 13, mp: 20, maxMp: 100 });
     assert.equal(got.bonus - got.parts.find(p => p.label === '이능력').by, real.bonus + Math.floor((state.stats[gift.stat] - 10) / 2) - getSkillBonus(gift), `${grade} ${form}`);
     assert.equal(got.cost, cost);
     assert.equal(got.strain, strainOf(state, cost)?.chance || 0);

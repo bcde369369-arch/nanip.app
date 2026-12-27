@@ -1,6 +1,7 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
 import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.17.0';
+import { affinityOf, FIT_WORDS } from './affinity.js?v=1.0.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.0.0';
 import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.0.0';
 import { ART_GRADES } from './heartArts.js?v=1.2.0';
@@ -83,8 +84,13 @@ export function depthBonus(state) {
   return Math.floor(((n - 1) / (most - 1)) * (1 + level) + 1e-9);
 }
 
-/** All that the art and going beyond its limit add, whatever form is used. */
-export const strengthOf = (state, skill) => (skill && !usesInner(skill) ? 0 : depthBonus(state) + (vesselOf(state)?.by || 0));
+/** How well an ability goes with the art in use, or with another one: see affinity.js. Null when it owes nothing to an art. */
+export const fitOf = (state, skill, index = 0, art = mainArt(state)) => (isOpen(state) && skill && usesInner(skill) ? affinityOf(art, skill, masteryOf(skill, index).level) : null);
+/** The same for the ability from the bottle, for looking at an art before it is chosen. */
+export const giftFit = (state, art) => fitOf(state, giftOf(state), 0, art);
+
+/** All that the art, how well it fits and going beyond its limit add. `index`: the form. */
+export const strengthOf = (state, skill, index = 0) => (skill && !usesInner(skill) ? 0 : depthBonus(state) + (fitOf(state, skill, index)?.by || 0) + (vesselOf(state)?.by || 0));
 
 const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
 
@@ -99,6 +105,7 @@ export function pressOf(state, meta) {
   const depth = isInner ? depthBonus(state) : 0;
   return [
     { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
+    { label: '궁합', by: fitOf(state, skill, form?.index)?.by || 0 },
     { label: '한계를 넘은 힘', by: isInner && vesselOf(state)?.by || 0 },
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
     { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 },
@@ -126,7 +133,7 @@ export function formNote(state) {
 export function formCost(state, skill, form) {
   const { saving } = isOpen(state) ? masteryOf(skill, form?.index) : MASTERY[0];
   const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100)));
-  return usesInner(skill) ? costOf(state, price) : price;
+  return usesInner(skill) ? Math.max(1, Math.round(costOf(state, price) * (1 + (fitOf(state, skill, form?.index)?.cost || 0) / 100))) : price;
 }
 /** The same with more power poured in, or with too little left: { cost, by, isHollow, canUse, load }. */
 export const payOf = (state, skill, form, load) => pour(formCost(state, skill, form), amountOf(state, powerOf(skill)).now, load);
@@ -197,8 +204,10 @@ export function formDirective(state, meta) {
   const last = `성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
   if (!usesInner(state.skills?.find(s => s.id === meta.skillId))) return `${naming}${last}`;
   const depth = depthBonus(state);
+  const fit = fitOf(state, state.skills?.find(s => s.id === meta.skillId), form?.index);
+  const together = fit ? FIT_WORDS[fit.isTamed ? 'tamed' : fit.id] : '';
   const how = depth < 0 || form?.isShallow ? '겉모습은 갖추었지만 속이 비어 있다. 힘이 제대로 실리지 않는 느낌을 보여 준다'
     : depth >= 2 ? '움직임은 단순하고 작지만 그 안에 실린 힘은 깊고 무겁다. 요란하게 꾸미지 않는다'
       : '겉모습과 속의 힘이 막 맞아 들기 시작한다';
-  return `${naming}능력의 겉모습은 형식이고, 심법은 거기에 담기는 힘이다. 지금은 ${how}. ${last}`;
+  return `${naming}능력의 겉모습은 형식이고, 심법은 거기에 담기는 힘이다. 지금은 ${how}. ${together}${last}`;
 }
