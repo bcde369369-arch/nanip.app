@@ -33,7 +33,8 @@ test('nobody ever wakes a servant the 귀력 is not there for', () => {
 
 test('no book for less than its price, and betrayal calls the hunters', () => {
   const cheapest = BOOK_PRICES.low * (1 - BOOK_SPREAD.low);
-  for (const t of worlds(T.tradeTrial, { way: 'money', income: 300 })) assert.equal(t.counts.books, 0, '한 달 품삯으로는 살 수 없다');
+  for (const t of worlds(T.tradeTrial, { way: 'money', income: 300, days: 30 })) assert.equal(t.counts.books, 0, '한 달 품삯으로는 살 수 없다');
+  for (const way of Object.keys(T.BUYERS)) assert.ok(mean(worlds(T.tradeTrial, { way, days: 30 }), t => t.counts.books) <= 1.5, `${way}: 한 달에 한 권 남짓`);
   for (const way of Object.keys(T.BUYERS)) for (const t of worlds(T.tradeTrial, { way, income: 3000 })) {
     assert.ok(t.counts.spent === 0 || t.counts.spent >= cheapest);
     assert.ok(t.gold >= 0 && t.most <= HUNT.MOST && t.counts.lost <= t.counts.hunters);
@@ -44,7 +45,7 @@ test('no book for less than its price, and betrayal calls the hunters', () => {
 });
 
 test('magic grows only by what the rules say', () => {
-  const by = Object.fromEntries(Object.keys(T.MAGES).map(way => [way, worlds(T.magicTrial, { way })]));
+  const by = Object.fromEntries(Object.keys(T.MAGES).map(way => [way, worlds(T.magicTrial, { way, book: true })]));
   for (const t of by.read) assert.ok([0, 50].includes(t.max));
   assert.ok(mean(by.both, t => t.max) > mean(by.gather, t => t.max) && mean(by.gather, t => t.max) > mean(by.read, t => t.max));
   for (const t of worlds(T.magicTrial, { way: 'both', days: 60 })) {

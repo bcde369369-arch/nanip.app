@@ -1,12 +1,12 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.18.0';
-import { knowsTrade } from './core/bookTrade.js?v=1.1.0';
+import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.19.0';
+import { knowsTrade } from './core/bookTrade.js?v=1.2.0';
 import { fitLabel } from './core/affinity.js?v=1.0.0';
-import { giftFit } from './core/forms.js?v=1.23.0';
-import { carveBlocked } from './core/carving.js?v=1.9.0';
-import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.23.0';
-import { makerOf } from './core/engraving.js?v=1.3.0';
+import { giftFit } from './core/forms.js?v=1.24.0';
+import { carveBlocked } from './core/carving.js?v=1.10.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.24.0';
+import { makerOf } from './core/engraving.js?v=1.4.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.2.0';
 
 const KEY = 'nanip_heart_book_v1';
@@ -43,7 +43,7 @@ export function openHeartArts(root, { seesAll, otherNames = [] }) {
   let shown = PAGE;
   root.innerHTML = `
     <p class="field-help">공력은 무공과 신체 능력을 쓰는 힘의 양이고, 심법은 그 힘을 모으고 쓰는 방법입니다. 좋은 심법일수록 공력이 빨리 늘고 덜 들지만 대가도 큽니다.</p>
-    <p class="field-help">괴수를 물리치거나 위험한 곳을 살펴보면 비급이 나옵니다. 나를 깊이 믿는 사람이 가르쳐 주기도 합니다. 가장 하찮은 것도 1억 원이 넘어 아는 사람끼리만 몰래 거래합니다. 얻은 심법은 수련해서 성을 올립니다.</p>
+    <p class="field-help">비급은 아주 구하기 힘듭니다. 괴수를 물리치거나 위험한 곳을 수십 번 살펴야 한 권 나올까 말까 하고, 목숨처럼 믿어 주는 사람만 가르쳐 줍니다. 가장 하찮은 것도 1억 원이 넘어 아는 사람끼리만 몰래 거래합니다. 얻은 심법은 수련해서 성을 올립니다.</p>
     <h4>지금까지 ${learned.size.toLocaleString('ko-KR')} / ${HEART_ARTS.length.toLocaleString('ko-KR')}</h4>
     ${seesAll ? '<p class="field-help">관리자라서 모든 심법이 보입니다. 게임하는 사람에게는 얻은 심법만 보이고 나머지는 이름이 가려집니다.</p>' : ''}
     ${alike.length ? `<details class="fate-odds" data-alike><summary>추출한 작품과 이름이 비슷한 심법 ${alike.length}개</summary><ul>${alike.map(({ art, name }) => `<li>${esc(art.name)} · 추출한 이름 ‘${esc(name)}’</li>`).join('')}</ul><p>알려 주시면 다른 이름으로 바꾸겠습니다.</p></details>` : ''}
@@ -123,7 +123,7 @@ export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, 
       ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span>${memoriesHtml(a, memoriesOf(state, a))}${fitHtml(state, a, true)}</div>
         <button type="button" class="pill-btn" data-art="${a.id}" ${stuck ? 'disabled' : ''}>바꾸기</button></li>`).join('')}</ul><p>바꾸면 지금 공력의 절반과 쌓은 공력의 20%가 흩어지고, 새 심법의 한계를 넘는 만큼도 사라집니다. 올린 성은 그대로 남습니다.${state.story.open.event ? ' 눈앞의 일이 끝난 뒤에 바꿀 수 있습니다.' : ''}</p>` : ''}`
     : `<summary><strong>심법</strong> 아직 없음</summary>
-      <p>심법은 공력을 모으고 쓰는 방법입니다. ${knowsTrade(state) ? '가장 하찮은 비급도 1억 원이 넘고, 붉은 시장(대구 서문시장, 도시마다 있는 붉은 시장의 뒷가게)의 뒷방에서만 몰래 거래됩니다. 괴수를 물리치거나 위험한 곳을 살펴보면 나오기도 하고, 깊이 믿어 주는 사람에게 배울 수도 있습니다.' : '세상에는 알려지지 않았습니다. 당신도 아직 그런 것이 전해진다는 말을 듣지 못했습니다. 괴수가 나오는 위험한 곳에 가거나, 당신을 믿는 사람의 이야기를 들어 보세요.'}</p>
+      <p>심법은 공력을 모으고 쓰는 방법입니다. ${knowsTrade(state) ? '가장 하찮은 비급도 1억 원이 넘고, 붉은 시장(대구 서문시장, 도시마다 있는 붉은 시장의 뒷가게)의 뒷방에서만 몰래 거래됩니다. 그 방도 비어 있는 날이 더 많습니다. 괴수를 물리치거나 위험한 곳을 살피다 아주 드물게 만나고, 목숨처럼 믿어 주는 사람에게 배울 수도 있습니다.' : '세상에는 알려지지 않았습니다. 당신도 아직 그런 것이 전해진다는 말을 듣지 못했습니다. 괴수가 나오는 위험한 곳에 가거나, 당신을 믿는 사람의 이야기를 들어 보세요.'}</p>
       <p>${state.powers && !state.maxMp ? '첫 심법을 익히면 공력이 열립니다.' : '심법이 없으면 공력을 바닥까지 쓸 때 몸이 상할 수 있습니다.'}</p>`;
   panel.querySelector('[data-carve]')?.addEventListener('click', onCarve);
   panel.querySelector('[data-harden]')?.addEventListener('click', () => onTrain(hardenChoice(state)));

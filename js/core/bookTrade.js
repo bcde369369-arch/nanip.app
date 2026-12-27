@@ -8,6 +8,12 @@ import { moneyText } from './money.js?v=1.0.0';
 /** In 만 원. Nobody sells the highest grades for money. `spread`: how far a price may be from the middle. */
 export const BOOK_PRICES = { low: 20000, mid: 100000, high: 1000000, peak: 0, sole: 0 };
 export const BOOK_SPREAD = { low: 0.5, mid: 0.2, high: 0.2 };
+/**
+ * How hard it is to come by any book, of 심법 or of magic. The first one: `FIRST` and `STEP` more with every place searched and every
+ * creature beaten in vain, up to `MOST`. Every later one: `LATER`. Somebody who teaches has to trust the player almost wholly.
+ */
+export const RARE = { FIRST: 0.01, STEP: 0.003, MOST: 0.08, LATER: 0.01, TRUST: 90, TOLD: 0.3, TOLD_AGAIN: 0.1 };
+export const findOdds = (tries, hasOne) => (hasOne ? RARE.LATER : Math.min(RARE.MOST, RARE.FIRST + tries * RARE.STEP));
 /** What the market gives for a book, in money or on the scale, as a part of its price. */
 export const BOOK_BACK = 0.3;
 const PEAK_WORTH = 900000;
@@ -139,5 +145,5 @@ export function settleTrade(before, after, { verdict, text = '', spot }) {
 /** Tells the AI what people know, so that nobody hands out or talks of such books. */
 export function tradeDirective(state) {
   if (!state.story?.open) return '';
-  return `심법서, 무공서, 마법서는 가장 하찮은 것도 1억 원이 넘고, 보통 사람은 그런 책이 있는 줄도 모른다. 모르는 사람은 꾸며낸 이야기로 여긴다. 누가 그런 책을 거저 주거나 길에서 파는 장면을 지어내지 마라. ${knowsTrade(state) ? '주인공은 붉은 시장 천막 뒤의 방에서 몰래 거래된다는 것을 안다. 드러내 놓고 말하지 않는다.' : '주인공도 아직 그런 거래가 있는 줄 모른다. 뒷방 이야기를 꺼내지 마라.'}`;
+  return `심법서, 무공서, 마법서는 가장 하찮은 것도 1억 원이 넘고, 보통 사람은 그런 책이 있는 줄도 모른다. 모르는 사람은 꾸며낸 이야기로 여긴다. 누가 그런 책을 거저 주거나 길에서 파는 장면을 지어내지 마라. 목숨을 걸어도 몇 달에 한 권 만날까 말까 하다. ${knowsTrade(state) ? '주인공은 붉은 시장 천막 뒤의 방에서 몰래 거래된다는 것을 안다. 드러내 놓고 말하지 않는다.' : '주인공도 아직 그런 거래가 있는 줄 모른다. 뒷방 이야기를 꺼내지 마라.'}`;
 }

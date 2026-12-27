@@ -25,6 +25,8 @@ const turn = (state, meta, roll = WIN) => {
   const used = meta.roll === false ? null : roll;
   return executeTurnCommit(state, world, { turnId: `t${state.turn}`, actionText: meta.text, roll: used, outcome: generateOfflineOutcome(world, state, meta.text, meta, used), choiceMeta: meta }).state;
 };
+/** The market asks seldom. These are days in which it does. */
+const asking = s => { for (s.story.open.seed = 1; !O.stallHere(s).errand;) s.story.open.seed += 1; return calm(s); };
 const said = state => state.log.filter(l => l.type === 'system').at(-1)?.deltas.map(d => d.label).join(' | ') || '';
 const calm = s => { s.story.open.event = null; s.story.open.quiet = 9; O.refresh(s); return s; };
 const move = (s, spot) => { s.story.open.spot = spot; return calm(s); };
@@ -49,7 +51,7 @@ function followed(word = 8) {
 }
 
 test('an errand is taken in the back room, done in two steps and paid with a book', () => {
-  const start = at('seomun');
+  const start = asking(at('seomun'));
   const offer = O.stallHere(start).errand;
   assert.ok(offer.ask.includes(offer.place) && offer.pay && !offer.ask.includes('{'));
   let s = calm(turn(start, O.dealAt(start, 'errand', offer.id)));
@@ -68,23 +70,27 @@ test('an errand is taken in the back room, done in two steps and paid with a boo
   assert.equal(books(s), before + 1);
   assert.ok(rep(s) > was && !s.story.trade.errand && s.story.trade.errands === 1);
   assert.equal(O.stallHere(calm(s)).errand, null, 'not another one in the same days');
+  const later = days => { const x = structuredClone(s); x.story.open.hours += 24 * days; let n = 0; for (let seed = 1; seed <= 60; seed++) { x.story.open.seed = seed; if (O.stallHere(x).errand) n += 1; } return n; };
+  assert.equal(later(K.ERRAND.EVERY - 5), 0, 'nor for weeks');
+  assert.ok(later(K.ERRAND.EVERY + 1) > 0);
 });
 
 test('nothing wild guards a box in a house of a faction, and the other side is only at a gate', () => {
   let seen = 0;
-  for (let seed = 5; seed < 45; seed++) {
-    const s = at('seomun', seed);
+  const s = at('seomun');
+  for (let seed = 1; seed <= 200; seed++) {
+    s.story.open.seed = seed;
     const offer = O.stallHere(s).errand;
     if (!offer) continue;
     seen += 1;
     const place = O.spotOf(s.story.open, offer.spot);
     assert.ok(!place.safe && !(offer.id === 'courier' && place.faction) && !(offer.id === 'inside' && !place.gate), `${offer.id} ${place.name}`);
   }
-  assert.ok(seen > 30);
+  assert.ok(seen > 20 && seen < 100, 'seldom');
 });
 
 test('the box can be kept: a deeper book, and the market never forgets', () => {
-  let s = at('seomun');
+  let s = asking(at('seomun'));
   const offer = O.stallHere(s).errand;
   s = move(turn(s, O.dealAt(s, 'errand', offer.id)), offer.spot);
   for (const _ of [1, 2]) s = calm(turn(s, errandAct(s, 'step')));
@@ -96,12 +102,12 @@ test('the box can be kept: a deeper book, and the market never forgets', () => {
   assert.ok(next.story.trade.word >= 6 && next.story.trade.sign);
 });
 
-test('three failures or too many days end an errand', () => {
-  let s = at('seomun');
+test('too many failures or too many days end an errand', () => {
+  let s = asking(at('seomun'));
   const offer = O.stallHere(s).errand;
   s = move(turn(s, O.dealAt(s, 'errand', offer.id)), offer.spot);
   const late = structuredClone(s);
-  for (let i = 0; i < 3; i++) s = move(turn(s, errandAct(s, 'step'), LOSS), offer.spot);
+  for (let i = 0; i < K.ERRAND.FAILS; i++) s = move(turn(s, errandAct(s, 'step'), LOSS), offer.spot);
   assert.ok(!s.story.trade.errand && rep(s) < rep(late));
   late.story.open.hours += 24 * (K.ERRAND.DAYS + 1);
   const over = turn(calm(late), wait);

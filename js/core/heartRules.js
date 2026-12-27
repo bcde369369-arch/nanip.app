@@ -1,9 +1,9 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
 import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { knowsTrade, loseArt } from './bookTrade.js?v=1.1.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.3.0';
-import { heirWords } from './heirs.js?v=1.3.0';
+import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.2.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.4.0';
+import { heirWords } from './heirs.js?v=1.4.0';
 import { HOLLOW } from './pour.js?v=1.1.0';
 import { openPower, powerDirective } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -288,7 +288,6 @@ function draw(state, { depth, lines, number }) {
   return list[Math.floor(number(3) * list.length)] || null;
 }
 
-const MASTER_TRUST = 60;
 const subject = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return `${word}${code >= 0 && code < 11172 && code % 28 ? '이' : '가'}`; };
 
 function found(c) {
@@ -298,10 +297,10 @@ function found(c) {
   const number = n => seeded(open.seed, 500000 + before.turn * 10 + n);
   const depth = Math.floor(open.clues.length / 2);
   // Somebody who trusts the player and happens to know one
-  const master = type(c, 'talk', 'join') && c.success && after.npcs.find(n => n.id === act.who && n.isAlive && !n.young && n.id !== 'sujeong' && n.trust >= MASTER_TRUST && !hearts.taught.includes(n.id));
+  const master = type(c, 'talk', 'join') && c.success && after.npcs.find(n => n.id === act.who && n.isAlive && !n.young && n.id !== 'sujeong' && n.trust >= RARE.TRUST && !hearts.taught.includes(n.id));
   if (master) {
     hearts.taught.push(master.id);
-    if (!hearts.known.length || number(4) < 0.5) {
+    if (number(4) < (hearts.known.length ? RARE.TOLD_AGAIN : RARE.TOLD)) {
       const art = draw(after, { depth: depth + 1, lines: ['jeong', 'do', 'bul', 'jeong', 'gwi'], number });
       if (art) return { art, isTold: true, how: `${subject(master.name)} 당신의 숨소리를 한참 듣는다. “힘은 있는데 길이 없군요. 그러다 몸이 먼저 무너집니다.” 그리고 자기가 배운 숨 쉬는 법을 처음부터 끝까지 천천히 보여 준다.${isOnly(art) ? ' 다 보여 주고 나서 손끝이 떨린다. 이제 그 숨은 그 사람에게 없다. “하나뿐인 것이라서요. 제게는 충분히 오래 있었습니다.”' : ''}` };
     }
@@ -310,9 +309,7 @@ function found(c) {
   const looked = type(c, 'search') && c.success && (spot.gate || spot.danger >= 2); // Nobody leaves such a book lying where people live
   if (!foughtOff && !looked) return null;
   hearts.tries += 1;
-  // The first one comes soon; later ones are rarer
-  const odds = hearts.known.length ? (looked ? 0.04 : 0.1) : looked ? 0.3 + hearts.tries * 0.1 : 1;
-  if (number(5) >= odds) return null;
+  if (number(5) >= findOdds(hearts.tries, hearts.known.length > 0)) return null;
   const level = before.story.open.event?.level || 0;
   const lines = spot.gate || fx.eventEnd === 'siege' ? ['igye', 'igye', 'gwi', ...LINES[c.path || 'human']] : LINES[c.path || 'human'];
   const art = draw(after, { depth: depth + (level >= 4 ? 1 : 0), lines, number });

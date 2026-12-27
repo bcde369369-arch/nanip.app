@@ -1,13 +1,14 @@
 // The engine pages of what the player uses and learns: the three powers, the hidden trade in books, and magic.
-import { ERRAND, HUNT } from './core/bookHunt.js?v=1.0.0';
-import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.1.0';
-import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.2.0';
+import { ERRAND, HUNT } from './core/bookHunt.js?v=1.1.0';
+import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.2.0';
+import { MARKET } from './core/engraving.js?v=1.4.0';
+import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.3.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.0.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.1.0';
 import { POWERS, POWER_START } from './core/powers.js?v=1.0.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.28.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.35.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.0.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.29.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.36.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.1.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;
@@ -53,7 +54,7 @@ const PAGES = {
       ['책을 얻는 길', [['뒷방을 안다', '믿는 사람의 말, 손에 넣은 책, 시장의 믿음'], ['값을 모은다', '돈, 괴수의 응어리, 묶은 종, 쓰지 않는 책'], ['저울에 올린다', '모자란 만큼만 돈으로 낸다'], ['또는 부탁을 맡는다', `${ERRAND.DAYS}일 안에 끝내면 책이 보수다`]]],
       ['소문이 추격자를 부르는 길', [['소문', `사면 ${signed(HUNT.WORD.buy)}, 상자를 찾으면 ${signed(HUNT.WORD.box)}, 가로채면 ${signed(HUNT.WORD.keep)}`], [`${HUNT.FROM}이 넘으면`, '뒤를 밟는 사람이 보인다'], [`${HUNT.SIGN_HOURS}시간 뒤부터`, '앞을 막아설 수 있다'], ['진다', '가장 비싼 것을 빼앗긴다'], ['식는다', `날마다 ${HUNT.DAY}씩`]]]
     ],
-    note: '뒷방을 막 알게 된 사람이 빈손으로 첫 책을 얻기까지를 돌립니다. 괴수는 하루걸러 잡아 응어리를 저울에 올립니다. 가장 싼 마법서부터 사고, 얻은 마법서는 읽습니다. 쫓기는 동안에는 하루에 세 번까지 마주칠 수 있습니다.',
+    note: '뒷방을 막 알게 된 사람이 빈손으로 첫 책을 얻기까지를 돌립니다. 괴수는 하루걸러 잡아 응어리를 저울에 올립니다. 서문시장 한 곳만 날마다 들러 가장 싼 책부터 사고, 얻은 마법서는 읽습니다. 쫓기는 동안에는 하루에 세 번까지 마주칠 수 있습니다.',
     field: selectHtml('skill', '일이 성공할 확률', SKILLS, T.skill) + selectHtml('income', '일하는 날 버는 돈', [300, 1000, 3000].map(n => [String(n), moneyText(n)]), T.income),
     read: e => ({ skill: Number(e.skill.value), income: Number(e.income.value) }),
     trial: T, one: buyers,
@@ -63,7 +64,8 @@ const PAGES = {
         + trials.map(t => logHtml(`${BUYERS[t.way]}: 날마다의 기록`, t.log)).join('');
     },
     average: (all, opts) => tableHtml(captionOf(opts), ['방법', '첫 책 (얻은 세계)', '얻은 책', '배운 마법', '추격자', '빼앗김', '가장 큰 소문'], Object.entries(BUYERS).map(([, name], i) => { const mean = meanOf(all, i); return [name, firstOf(all, i), `${once(mean(t => t.counts.books))}권`, `${once(mean(t => t.counts.learnt))}개`, `${once(mean(t => t.counts.hunters))}번`, `${once(mean(t => t.counts.lost))}번`, once(mean(t => t.most))]; })),
-    tables: () => tableHtml('책값', ['등급', '값', '시장에 되팔 때'], [...Object.entries(GRADE_NAMES).map(([id, name]) => [name, range(id), moneyText(BOOK_PRICES[id] * BOOK_BACK)]), ['최상급부터', '돈으로 살 수 없다', '-']])
+    tables: () => tableHtml('책을 만날 확률', ['길', '확률'], [['괴수를 이기거나 위험한 곳을 뒤질 때, 첫 책', `${percent(RARE.FIRST)}에서 허탕마다 ${once(RARE.STEP * 100)}%씩 올라 ${percent(RARE.MOST)}까지`], ['책을 가진 뒤', percent(RARE.LATER)], ['뒷방의 심법서', `${MARKET.DAYS}일마다 자리 넷에 ${MARKET.SHOWN.map(percent).join(', ')}`], ['뒷방의 마법서', `${MARKET.DAYS}일마다 자리 둘에 ${M.ON_SALE.map(percent).join(', ')}`], ['시장의 부탁', `${ERRAND.EVERY}일에 한 번까지, 그때마다 ${percent(ERRAND.CHANCE)}`], ['가르쳐 주는 사람', `신뢰 ${RARE.TRUST}부터, 한 사람에 한 번`]])
+      + tableHtml('책값', ['등급', '값', '시장에 되팔 때'], [...Object.entries(GRADE_NAMES).map(([id, name]) => [name, range(id), moneyText(BOOK_PRICES[id] * BOOK_BACK)]), ['최상급부터', '돈으로 살 수 없다', '-']])
       + tableHtml('저울에 올릴 수 있는 것', ['것', '값'], [...LUMPS.map(l => [l.name, moneyText(l.worth)]), ...Object.entries(SERVANT_WORTH).map(([id, worth]) => [`묶은 종 · ${SOUL_SIZES[id].name}`, moneyText(worth)])])
       + tableHtml('시장의 부탁과 추격자', ['규칙', '값'], [['뒷방이 보이는 시장의 평판', TRADE.REP], ['부탁의 날짜', `${ERRAND.DAYS}일, ${ERRAND.FAILS}번 그르치면 끝`], ['끝내면', `평판 ${signed(ERRAND.REP)}`], ['상자를 가로채면', `평판 ${signed(ERRAND.KEPT)}, 소문 ${signed(HUNT.WORD.keep)}`], ['추격자가 막아설 확률', `${percent(HUNT.CHANCE)}에 소문 1마다 ${percent(HUNT.MORE)}`], ['책이 없을 때 지면', `가진 돈의 ${percent(HUNT.GOLD)}`]])
   },
@@ -74,9 +76,9 @@ const PAGES = {
       ['마법을 배우는 길', [['책을 얻는다', '게이트 수색, 괴수, 뒷방, 믿는 사람'], ['소리 내어 읽는다', `하루에 한 번, ${M.HOURS}시간`], ['실패하면', `체력 -${M.HURT}, 다음에는 ${M.TRIED}만큼 쉽다`], ['배운다', '첫 마법이 마력을 연다']]],
       ['마력이 커지는 길', [['게이트 앞에서 모은다', `하루에 한 번, 최대 마력 ${signed(M.GATHER)}`], ['마법을 쓴다', `${M.EVERY}번마다 최대 마력 ${signed(M.CAST)}`], ['높은 책이 읽힌다', SPELL_GRADES.slice(1).map(g => `${g.name} ${g.need}`).join(', ')], ['끝', `최대 ${M.MOST}`]]]
     ],
-    note: `날마다 게이트를 한 번 뒤져 책을 찾고, 찾은 책을 읽는 사람을 돌립니다. 마법은 하루에 ${T.casts}번까지 쓰고, 밤마다 마력이 가득 찹니다. 책은 사지 않습니다.`,
-    field: selectHtml('arc', '이능 능력치', [8, 10, 12, 14, 16].map(n => [String(n), String(n)]), T.arc) + selectHtml('skill', '게이트 수색이 성공할 확률', SKILLS, T.skill),
-    read: e => ({ arc: Number(e.arc.value), skill: Number(e.skill.value) }),
+    note: `날마다 게이트를 한 번 뒤져 책을 찾고, 찾은 책을 읽는 사람을 돌립니다. 마법은 하루에 ${T.casts}번까지 쓰고, 밤마다 마력이 가득 찹니다. 책은 사지 않습니다. 책이 아주 드물어서, 마력이 커지는 모습만 보려면 처음부터 한 권을 가진 것으로 고르세요.`,
+    field: selectHtml('arc', '이능 능력치', [8, 10, 12, 14, 16].map(n => [String(n), String(n)]), T.arc) + selectHtml('skill', '게이트 수색이 성공할 확률', SKILLS, T.skill) + selectHtml('book', '처음에', [['', '빈손으로 시작'], ['1', '하급 마법서 한 권을 가짐']], ''),
+    read: e => ({ arc: Number(e.arc.value), skill: Number(e.skill.value), book: Boolean(e.book.value) }),
     trial: T, one: mages,
     result: opts => {
       const trials = mages(opts);

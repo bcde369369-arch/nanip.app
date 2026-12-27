@@ -7,6 +7,7 @@ import { drink } from '../js/core/soulBinding.js';
 import { HEART_ARTS } from '../js/core/heartArts.js';
 import { moneyText } from '../js/core/money.js';
 import * as T from '../js/core/bookTrade.js';
+import * as E from '../js/core/engraving.js';
 import * as O from '../js/core/openWorld.js';
 
 const WIN = { outcome: 'success', outcomeLabel: '판정 성공', statKey: 'INF', d20: 15, modifier: 0, total: 15, dc: 10 };
@@ -29,6 +30,8 @@ const told = state => state.log.filter(l => l.type === 'narrator' && l.turn === 
 const calm = s => { s.story.open.event = null; s.story.open.quiet = 9; return s; };
 const talk = (who, text = '말을 건다.') => ({ text, tag: 'open', act: { type: 'talk', who, press: true }, roll: true, stat: 'INF', dc: 10, path: 'human', foe: null, duel: null });
 const low = HEART_ARTS.filter(a => a.grade === 'low');
+/** Most weeks the back room is empty. This is one with a book of 심법 in it. */
+const stocked = state => { const { open } = state.story; for (open.seed = 1; !E.goodsAt(open.seed, 'seomun', E.periodOf(open)).length;) open.seed += 1; O.refresh(state); return state; };
 const knowing = state => { state.story.trade = { heard: 'dusik' }; return state; };
 const servant = (id, size) => ({ id, name: `혼 ${id}`, size, awake: false, loyal: false, story: '', skill: { name: '힘', mpCost: 5 } });
 
@@ -37,7 +40,7 @@ test('money is told in 억 and 만', () => {
 });
 
 test('the back room is not there for somebody who does not know of it', () => {
-  const state = at('seomun');
+  const state = stocked(at('seomun'));
   state.gold = 9999999;
   assert.ok(!T.knowsTrade(state));
   assert.equal(O.stallHere(state), null);
@@ -76,7 +79,7 @@ test('things on the scale count, money fills up, and nothing false or missing pa
 });
 
 test('paying with a servant, a lump, an art and a book takes them away, and the one in use stays', () => {
-  const state = knowing(at('seomun'));
+  const state = knowing(stocked(at('seomun')));
   state.gold = 50000;
   state.story.trade.lumps = { 2: 2 };
   state.story.hearts = { main: low[0].id, known: [low[0].id, low[1].id], used: 0, taken: 0, grown: 0, taught: [], tries: 0, stages: { [low[1].id]: { n: 3, points: 0 } } };
@@ -96,7 +99,7 @@ test('paying with a servant, a lump, an art and a book takes them away, and the 
 });
 
 test('an act that names things the player does not have buys nothing', () => {
-  const state = knowing(at('seomun'));
+  const state = knowing(stocked(at('seomun')));
   state.gold = 10;
   const { art } = O.stallHere(state).goods[0];
   const next = turn(state, { text: '산다.', tag: 'open', act: { type: 'deal', how: 'buy', art: art.id, give: ['lump:4:0'] }, roll: false, path: null, foe: null, duel: null });
@@ -108,6 +111,13 @@ test('selling an art brings much money and people who heard of it', () => {
   state.story.hearts = { main: low[0].id, known: [low[0].id, low[1].id], used: 0, taken: 0, grown: 0, taught: [], tries: 0 };
   const next = turn(state, O.dealAt(state, 'sell', low[1].id));
   assert.ok(next.gold >= 6000 && next.story.open.heat >= state.story.open.heat + 2);
+});
+
+test('the first book takes many tries, and a later one is rarer still', () => {
+  const tries = Array.from({ length: 300 }, (_, i) => i);
+  const never = tries.slice(0, 10).reduce((p, i) => p * (1 - T.findOdds(i, false)), 1);
+  assert.ok(never > 0.75, 'ten tries mostly bring nothing');
+  assert.ok(tries.every(i => T.findOdds(i, false) <= T.RARE.MOST) && T.findOdds(99, true) === T.RARE.LATER);
 });
 
 test('what comes through a gate leaves a lump behind when it is beaten', () => {

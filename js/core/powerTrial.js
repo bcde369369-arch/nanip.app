@@ -1,16 +1,17 @@
 // Power Trial: what the three powers, the trade in books and magic bring to a player over some weeks, by the very rules of the game.
 // No AI, and no game is touched.
-import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.0.0';
-import { settleTrade } from './bookTrade.js?v=1.1.0';
-import { rollAction } from './contest.js?v=1.59.0';
-import { newWorld } from './livingTrial.js?v=1.29.0';
-import { MAGIC_RULES, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.2.0';
-import { offersOf } from './bookTrade.js?v=1.1.0';
-import { spotOf, spotsIn } from './openWorld.js?v=1.51.0';
+import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.1.0';
+import { rollAction } from './contest.js?v=1.60.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.4.0';
+import { settleHearts } from './heartRules.js?v=1.19.0';
+import { newWorld } from './livingTrial.js?v=1.30.0';
+import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.3.0';
+import { offersOf, settleTrade } from './bookTrade.js?v=1.2.0';
+import { spotOf, spotsIn } from './openWorld.js?v=1.52.0';
 import { amountOf, canPay, changePower, fillPowers, levelPowers } from './powers.js?v=1.0.0';
-import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.28.0';
+import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.29.0';
 
-export const POWER_TRIAL = { number: 1, days: 30, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
+export const POWER_TRIAL = { number: 1, days: 60, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
 
 // ----- 귀력: how long servants can stay -----
 
@@ -55,6 +56,7 @@ function settle(state, before, verdict, { spot = null, skill = null } = {}) {
   const { fx } = verdict;
   state.gold = Math.max(0, state.gold + (fx.gold || 0));
   for (const [id, by] of Object.entries(fx.rep || {})) { const f = state.factions.find(x => x.id === id); f.rep = Math.max(-100, Math.min(100, f.rep + by)); }
+  if (spot) settleHearts(before, state, { verdict, roll: null, text: '', spot }); // The books of 심법: bought, found or handed over
   settleMagic(before, state, { verdict, skill, spot });
   settleTrade(before, state, { verdict, spot });
   settleHunt(before, state, { verdict });
@@ -81,14 +83,23 @@ export function tradeTrial(options = {}) {
   let first = null;
   let most = 0;
   const seen = [];
+  const had = new Set();
   for (let i = 1; i <= days; i++) {
     const before = glance(state);
     open.hours += 24;
     settle(state, before, verdictOf({ type: 'wait' }, {}));
     const day = i;
     const write = text => log.push({ day, text });
-    const does = (act, fx, success = true, spot = stall) => settle(state, glance(state), verdictOf(act, fx, success), { spot });
-    const gotBook = name => { counts.books += 1; first ??= day; write(`‘${name}’ 책을 얻었다`); };
+    const look = () => { // Whatever way a book came in
+      for (const book of [...(state.story.hearts?.known || []).map(id => ({ kind: 'art', id })), ...(state.story.magic?.books || []).map(b => ({ kind: 'spell', id: b.id }))]) {
+        if (had.has(book.id)) continue;
+        had.add(book.id);
+        counts.books += 1;
+        first ??= day;
+        write(`${book.kind === 'art' ? '심법서' : '마법서'}를 얻었다: ${bookName(book)}`);
+      }
+    };
+    const does = (act, fx, success = true, spot = stall, was = glance(state)) => { settle(state, was, verdictOf(act, fx, success), { spot }); look(); };
 
     // The day's work
     const errand = (way === 'errand' || way === 'keep') && (errandNow(state) || errandOffer(state, stall, spots));
@@ -101,36 +112,26 @@ export function tradeTrial(options = {}) {
       const ok = act.how !== 'step' || wins();
       const { fx } = judgeErrand(state, act, ok, spot, spots);
       does(act, fx, ok, spot);
-      if (act.how !== 'step') {
-        if (act.how === 'keep') write('시장의 상자를 가로챘다');
-        if (fx.deal) { // An art as pay. What is done with it later is not looked at here
-          const hearts = state.story.hearts ||= { known: [], main: null, stages: {} };
-          hearts.known.push(fx.deal.art);
-          hearts.main ||= fx.deal.art;
-        }
-        gotBook(fx.deal ? bookName({ kind: 'art', id: fx.deal.art }) : spellById(fx.magic.got).name);
-      } else if (!errandNow(state)) write('부탁을 그르쳤다');
+      if (act.how === 'keep') write('시장의 상자를 가로챘다');
+      else if (act.how === 'step' && !errandNow(state)) write('부탁을 그르쳤다');
     } else if (way === 'scale' && i % 2 === 0) {
       open.event = { type: 'creature', level: stall.danger + 1 };
       const at = glance(state);
       open.event = null;
       const ok = wins();
-      const had = state.story.magic?.books.length || 0;
-      settle(state, at, verdictOf({ type: 'event' }, ok ? { eventEnd: 'creature' } : {}, ok), { spot: stall });
-      if ((state.story.magic?.books.length || 0) > had) gotBook(spellById(state.story.magic.books.at(-1).id).name);
+      does({ type: 'event' }, ok ? { eventEnd: 'creature' } : {}, ok, stall, at);
     } else state.gold += income;
 
     // The market, the cheapest first
-    const sale = [...(booksOnSale(state, stall) || [])].sort((a, b) => a.price - b.price)[0];
+    const sale = [...(booksOnSale(state, stall) || []), ...(stallOf(state, stall)?.goods || [])].sort((a, b) => a.price - b.price)[0];
     if (sale) {
       const give = [];
       let worth = 0;
       for (const o of way === 'money' ? [] : offersOf(state).filter(x => x.kind === 'lump').sort((a, b) => b.worth - a.worth)) if (worth < sale.price) { give.push(o.key); worth += o.worth; }
-      const choice = buyChoice(state, stall, sale.spell.id, give);
-      if (!choice.blocked) {
-        does(choice.act, judgeMagic(state, choice.act, null, stall).fx);
+      const choice = sale.art ? dealChoice(state, stall, 'buy', sale.art.id, give) : buyChoice(state, stall, sale.spell.id, give);
+      if (choice && !choice.blocked) {
+        does(choice.act, (sale.art ? judgeDeal(state, stall, choice.act, true) : judgeMagic(state, choice.act, null, stall)).fx);
         counts.spent += sale.price;
-        gotBook(sale.spell.name);
       }
     }
     const read = readChoice(state);
@@ -157,11 +158,12 @@ export function tradeTrial(options = {}) {
 
 export const MAGES = { read: '책만 읽는다', gather: '마력을 모은다', cast: '마법을 쓴다', both: '모으고 쓴다' };
 export function magicTrial(options = {}) {
-  const { number, days, skill, arc, casts, way } = { ...POWER_TRIAL, way: 'both', ...options };
+  const { number, days, skill, arc, casts, way, book: starts } = { ...POWER_TRIAL, way: 'both', book: false, ...options };
   const { state, world, dice } = newWorld({ number });
   const { open } = state.story;
   const gate = { id: 'trial-gate', gate: true, danger: 1 };
   state.stats.ARC = arc;
+  if (starts) state.story.magic = { books: [{ id: SPELLS[0].id }], taught: [], casts: 0, looks: 0 };
   const log = [];
   const seen = [];
   let first = null;

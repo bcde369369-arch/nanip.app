@@ -3,12 +3,12 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.6.0';
-import { helpAtLast } from './soulBinding.js?v=1.28.0';
+import { helpAtLast } from './soulBinding.js?v=1.29.0';
 import { spinSymbols } from './fateReels.js?v=1.5.0';
-import { colorPress } from './coloring.js?v=1.3.0';
-import { pressOf } from './forms.js?v=1.23.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.51.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.66.0';
+import { colorPress } from './coloring.js?v=1.4.0';
+import { pressOf } from './forms.js?v=1.24.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.52.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.67.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };

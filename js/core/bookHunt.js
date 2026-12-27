@@ -1,8 +1,8 @@
 // Those who come after a book, and the errands of the red market that are paid with one.
 // Word of a book spreads with every deal. First somebody is seen following, and only later do they come. All numbers are decided here.
 import { HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.1.0';
-import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.3.0';
+import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.2.0';
+import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.4.0';
 import { SPELLS, spellById } from './spells.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -13,7 +13,7 @@ export const HUNT = {
   /** What is left of it after a hunter: by the way it went. */
   AFTER: { demon: -4, watcher: -3, human: -6, angel: -5, lost: -5 }
 };
-export const ERRAND = { DAYS: 4, FAILS: 3, REP: 10, LATE: -8, KEPT: -40, DEEPER_FROM: 2, DC: [12, 14] };
+export const ERRAND = { EVERY: 30, CHANCE: 0.25, DAYS: 4, FAILS: 2, REP: 10, LATE: -8, KEPT: -40, DEEPER_FROM: 2, DC: [14, 16] };
 
 const START_HOUR = 22; // as in openWorld.js
 const dayOf = open => Math.floor((START_HOUR + open.hours) / 24) + 1;
@@ -119,11 +119,13 @@ export const errandDaysLeft = state => Math.max(0, errandNow(state).until - dayO
 /** What the back room asks in these days: { id, title, ask, spot, place, pay, cargo, level }, or null. One at a time, `spots` are those of this city. */
 export function errandOffer(state, spot, spots) {
   const stall = state.story?.open && !isBusy(state.story.open) && isStall(spot) ? stallOf(state, spot) : null;
-  const { errand, asked, errands = 0 } = tradeOf(state);
+  const { errand, asked, askedDay, errands = 0 } = tradeOf(state);
   if (!stall || stall.closed || errand || asked === stall.key) return null;
   const { open } = state.story;
+  if (askedDay && dayOf(open) - askedDay < ERRAND.EVERY) return null;
   const key = [...spot.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
   const number = n => seeded(open.seed, 760000 + key * 7 + periodOf(open) * 101 + n);
+  if (number(20) >= ERRAND.CHANCE) return null; // The market asks strangers only when nobody else is left
   const places = spots.filter(s => !s.safe && !s.isNest && s.id !== spot.id && s.faction !== 'market');
   const most = Math.max(...places.map(s => s.danger || 0));
   const near = places.filter(s => (s.danger || 0) >= Math.min(2, most));
@@ -192,6 +194,7 @@ export function settleHunt(before, after, { verdict }) {
     const { id, title, spot, place, pay, cargo, level } = step.take;
     trade.errand = { id, title, spot, place, pay, cargo, level, step: 0, fails: 0, box: false, until: dayOf(open) + ERRAND.DAYS };
     trade.asked = stallOf(before, { id: before.story.open.spot, faction: 'market' })?.key;
+    trade.askedDay = dayOf(open);
     deltas.push({ label: `시장의 부탁을 맡음 · ${ERRAND.DAYS}일 안에`, kind: 'div' });
   } else if (step && trade.errand) {
     if (step.step) { trade.errand.step = 1; deltas.push({ label: '시장의 부탁 1/3', kind: 'pos' }); }

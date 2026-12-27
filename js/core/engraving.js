@@ -2,7 +2,7 @@
 // The maker's memories come up as the art is learned; the red market sells what can be sold. Pure: nothing here changes a state.
 import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.2.0';
 import { FEELINGS, MAKERS, MAKING, OTHERS } from './artMakers.js?v=1.1.0';
-import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.1.0';
+import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.2.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -47,10 +47,10 @@ export const isTaken = (state, id) => (heartsOf(state).known || []).includes(id)
 // ----- The red market -----
 
 export const MARKET = {
-  DAYS: 3, GOODS: 4, SELL: BOOK_BACK, HEARD: 0.7, FRIEND: 0.9, FRIEND_FROM: 20, FOE_FROM: -30,
-  /** Out of 100 for each place on the stall and each grade. The two highest grades are never sold. */
+  DAYS: 7, SHOWN: [0.1, 0.06, 0.04, 0.02], SELL: BOOK_BACK, HEARD: 0.7, FRIEND: 0.9, FRIEND_FROM: 20, FOE_FROM: -30,
+  /** `SHOWN`: how likely there is anything at all in each place of the stall. ODDS: out of 100 for each place on the stall and each grade. The two highest grades are never sold. */
   ODDS: [[100, 0, 0, 0], [70, 30, 0, 0], [20, 80, 0, 0], [0, 50, 50, 0]],
-  ASK_DC: 12, STEAL_DC: 15, STOLEN: 3, HATED: -25, SOLD_HEAT: 2
+  ASK_DC: 12, STEAL_DC: 18, STOLEN: 3, HATED: -25, SOLD_HEAT: 2
 };
 const text2number = text => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7);
 const dayOf = open => Math.floor((START_HOUR + open.hours) / 24) + 1;
@@ -64,6 +64,7 @@ export function goodsAt(seed, place, period) {
   const goods = [];
   MARKET.ODDS.forEach((odds, i) => {
     const number = n => seeded(seed, base * 10 + i * 4 + n);
+    if (number(3) >= MARKET.SHOWN[i]) return;
     let left = number(0) * 100;
     const level = Math.max(0, odds.findIndex(o => (left -= o) < 0));
     const list = SOLD[level].filter(a => !goods.some(g => g.id === a.id));

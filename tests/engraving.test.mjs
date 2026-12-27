@@ -19,7 +19,9 @@ function turn(state, meta, roll = WIN) {
   const used = meta.roll === false ? null : roll;
   return executeTurnCommit(state, world, { turnId: `t${state.turn}`, actionText: meta.text, roll: used, outcome: generateOfflineOutcome(world, state, meta.text, meta, used), choiceMeta: meta }).state;
 }
-/** Somebody standing at the stall of 서문시장. */
+/** Most weeks the back room is empty. This is a week with at least so many books of 심법 in it. */
+const stocked = (state, count = 1) => { const { open } = state.story; for (open.seed = 1; E.goodsAt(open.seed, 'seomun', E.periodOf(open)).length < count;) open.seed += 1; O.refresh(state); return state; };
+/** Somebody standing at the stall of 서문시장, with two books on it. */
 function atMarket(seed = 5, gold = 5000000) {
   const rng = rngOf(seed);
   const world = newOpenGame(WORLDS[0], rng);
@@ -29,8 +31,7 @@ function atMarket(seed = 5, gold = 5000000) {
   Object.assign(state.story.open, { spot: 'seomun', event: null, quiet: 9, hours: 40 });
   state.gold = gold;
   state.story.trade = { heard: "dusik" };
-  O.refresh(state);
-  return state;
+  return stocked(state, 2);
 }
 const said = state => state.log.filter(l => l.type === 'system').at(-1)?.deltas.map(d => d.label).join(' | ') || '';
 const artOf = id => HEART_ARTS.find(a => a.id === id);
@@ -68,14 +69,16 @@ test('a memory comes up in the game once, also in a game from before there were 
   assert.doesNotMatch(said(turn(clean(structuredClone(next)), O.plainChoice('기다린다', 'wait'))), /새겨진 기억/);
 });
 
-test('the stall is the same for the same days, sells no art for a single heir, and nothing twice', () => {
-  for (let seed = 1; seed <= 60; seed++) for (const period of [0, 1, 7]) {
+test('the stall is mostly empty, the same for the same days, sells no art for a single heir, and nothing twice', () => {
+  let all = 0;
+  for (let seed = 1; seed <= 400; seed++) for (const period of [0, 1, 7]) {
     const goods = E.goodsAt(seed, 'seomun', period);
     assert.deepEqual(goods, E.goodsAt(seed, 'seomun', period));
-    assert.equal(new Set(goods.map(g => g.id)).size, E.MARKET.GOODS);
+    assert.equal(new Set(goods.map(g => g.id)).size, goods.length);
+    all += goods.length;
     assert.ok(goods.every(g => g.price > 0 && !['peak', 'sole'].includes(artOf(g.id).grade) && g.price >= 10000));
   }
-  assert.notDeepEqual(E.goodsAt(1, 'seomun', 1), E.goodsAt(1, 'seomun', 2));
+  assert.ok(all > 0 && all / 1200 < 0.3, 'less than one in three weeks');
 });
 
 test('buying takes the money, brings the art and leaves an empty book', () => {
@@ -129,14 +132,14 @@ test('an engraving that is given away is gone with all that was reached, and the
 });
 
 test('what is sold for never pays for buying it again', () => {
-  for (let seed = 1; seed <= 40; seed++) for (const { id, price } of E.goodsAt(seed, 'seomun', 3)) assert.ok(price * E.MARKET.HEARD * E.MARKET.FRIEND > BOOK_PRICES[artOf(id).grade] * E.MARKET.SELL);
+  for (let seed = 1; seed <= 400; seed++) for (const { id, price } of E.goodsAt(seed, 'seomun', 3)) assert.ok(price * E.MARKET.HEARD * E.MARKET.FRIEND > BOOK_PRICES[artOf(id).grade] * E.MARKET.SELL);
 });
 
 test('the only one left lying on the stall is bought by somebody else', () => {
   let found = null;
-  for (let hours = 30; !found && hours < 3000; hours += 72) {
-    const state = atMarket();
-    state.story.open.hours = hours;
+  const state = atMarket();
+  for (let seed = 1; !found && seed < 5000; seed++) {
+    state.story.open.seed = seed;
     const only = O.stallHere(state)?.goods.find(g => E.isOnly(g.art));
     if (only) found = { state, only };
   }

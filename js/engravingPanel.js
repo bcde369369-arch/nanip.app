@@ -1,19 +1,20 @@
 // The stall of the red market in the game, the memories engraved in an art, and the page of this engine for the admin.
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.2.0';
-import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.3.0';
-import { HEIR, heirTrial } from './core/heirs.js?v=1.3.0';
-import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.9.0';
+import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.4.0';
+import { HEIR, heirTrial } from './core/heirs.js?v=1.4.0';
+import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.10.0';
 import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.1.0';
-import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.3.0';
-import { BOOK_BACK, BOOK_PRICES, LUMPS, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.1.0';
+import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.4.0';
+import { BOOK_BACK, BOOK_PRICES, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.2.0';
 import { fitLabel } from './core/affinity.js?v=1.0.0';
-import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.0.0';
+import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.1.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.28.0';
+import { SOUL_SIZES } from './core/soulBinding.js?v=1.29.0';
 import { SPELL_GRADES } from './core/spells.js?v=1.0.0';
-import { limitOf, rulesOf } from './core/heartRules.js?v=1.18.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.35.0';
+import { MAGIC_RULES } from './core/magic.js?v=1.3.0';
+import { limitOf, rulesOf } from './core/heartRules.js?v=1.19.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.36.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -70,7 +71,7 @@ export function openStall(body, stall, { gold, choice, odds, onDeal, fitWith = (
       <p class="stall-cost">보수: ${stall.errand.level ? '중급' : '하급'} ${stall.errand.pay.kind === 'spell' ? '마법서' : '심법서'} ‘${esc(bookName(stall.errand.pay))}’. ${ERRAND.DAYS}일 안에 가져와야 하고, ${ERRAND.FAILS}번 실패하면 끝납니다. 상자를 들고 있으면 노리는 자가 생깁니다.</p>
       <div class="stall-buttons">${button('errand', stall.errand.id, '부탁을 맡는다', 'btn btn-primary')}</div></article>` : stall.hunt.errand ? `<p class="field-help">맡은 부탁: ${esc(stall.hunt.errand.title)}. ${esc(stall.hunt.errand.step)} (${esc(stall.hunt.errand.at)})</p>` : ''}
     ${stall.hunt.word ? `<p class="field-help">비급을 가졌다는 소문 <b>${stall.hunt.word}/${HUNT.MOST}</b>. 사고팔거나 훔칠 때마다 퍼지고 하루에 ${HUNT.DAY}씩 잦아듭니다. ${HUNT.FROM}부터는 노리는 사람이 뒤를 밟습니다.</p>` : ''}
-    <div class="stall-list">${[...stall.goods.map(artHtml), ...stall.books.map(bookHtml)].join('') || '<p>방이 비었습니다.</p>'}</div>
+    <div class="stall-list">${[...stall.goods.map(artHtml), ...stall.books.map(bookHtml)].join('') || `<p>오늘은 책이 한 권도 없습니다. 점원이 빈 선반을 닦고 있습니다. “몇 주에 한 권 들어올까 말까 합니다. ${stall.days}일 뒤에 다시 보십시오.”</p>`}</div>
     <p class="field-help">심법서는 사연을 물어 들으면 값이 ${percent(1 - MARKET.HEARD)} 내립니다. 훔치면 크게 쫓기고 시장의 미움을 삽니다. 묻기와 훔치기는 물건마다 한 번입니다. 최상급부터는 돈으로 살 수 없습니다.</p>
     ${stall.sells.length ? `<h4>내 심법 팔기</h4><p class="field-help">쓰지 않는 심법만 팔 수 있습니다. 팔면 올린 성도 함께 사라지고, 큰돈이 생겼다는 소문에 쫓기는 정도가 ${MARKET.SOLD_HEAT} 오릅니다. 상급부터는 하나뿐이라 다시 얻을 수 없습니다.</p>
       <ul class="stall-sells">${stall.sells.map(({ art, price }) => `<li><span><b>${esc(art.name)}</b> <small>${tags(art)}</small></span>${button('sell', art.id, `${moneyText(price)}에 판다`)}</li>`).join('')}</ul>` : ''}`}`;
@@ -180,9 +181,9 @@ export function openEngraving(root, titleBox) {
     ${tableHtml('돈 대신 올리는 것', ['무엇', '값으로 치는 만큼'], [...LUMPS.map(l => [l.name, moneyText(l.worth)]), ...Object.entries(SERVANT_WORTH).map(([size, w]) => [`종 (${SOUL_SIZES[size].name})`, moneyText(w)]), ['심법, 마법서', `시장 값의 ${percent(BOOK_BACK)}`]])}
     ${tableHtml('소문', ['하는 일', '소문'], [['뒷방에서 삼', `+${HUNT.WORD.buy}`], ['심법을 팖', `+${HUNT.WORD.sell}`], ['훔침', `+${HUNT.WORD.steal}`], ['괴수에게서 책을 얻음', `+${HUNT.WORD.found}`], ['시장의 상자를 손에 넣음', `+${HUNT.WORD.box}`], ['상자를 가로챔', `+${HUNT.WORD.keep}`], ['하루가 지남', -HUNT.DAY], ['추격자를 속여 보냄', HUNT.AFTER.human], ['쓰러뜨림', HUNT.AFTER.demon], ['달아남', HUNT.AFTER.watcher], ['달라는 것을 내줌', '모두 사라짐']])}
     ${tableHtml('추격자', ['이름', '누구', '언제'], HUNTERS.map(h => [h.name, h.role, h.wants === 'art' ? '심법을 지녔을 때' : h.wants === 'spell' ? '마법이나 마법서를 지녔을 때' : '언제나']))}
-    ${tableHtml('시장의 부탁', ['규칙', '값'], [['기한', `${ERRAND.DAYS}일`], ['보수', `하급 책 한 권. ${ERRAND.DEEPER_FROM}번 끝낸 뒤에는 중급`], ['끝내면', `시장의 평판 +${ERRAND.REP}`], ['그르치거나 늦으면', `평판 ${ERRAND.LATE}`], ['상자를 가로채면', `보수보다 한 등급 깊은 책, 평판 ${ERRAND.KEPT}`], ['추격자가 나오는 때', `소문 ${HUNT.FROM}부터, 조짐이 보이고 ${HUNT.SIGN_HOURS}시간 뒤. 한 턴에 ${percent(HUNT.CHANCE + HUNT.MORE * HUNT.FROM)}부터 ${percent(HUNT.CHANCE + HUNT.MORE * HUNT.MOST)}`]])}
+    ${tableHtml('시장의 부탁', ['규칙', '값'], [['나오는 때', `${ERRAND.EVERY}일에 한 번까지, 물건이 바뀔 때마다 ${percent(ERRAND.CHANCE)}`], ['기한', `${ERRAND.DAYS}일, ${ERRAND.FAILS}번 실패하면 끝`], ['보수', `하급 책 한 권. ${ERRAND.DEEPER_FROM}번 끝낸 뒤에는 중급`], ['끝내면', `시장의 평판 +${ERRAND.REP}`], ['그르치거나 늦으면', `평판 ${ERRAND.LATE}`], ['상자를 가로채면', `보수보다 한 등급 깊은 책, 평판 ${ERRAND.KEPT}`], ['추격자가 나오는 때', `소문 ${HUNT.FROM}부터, 조짐이 보이고 ${HUNT.SIGN_HOURS}시간 뒤. 한 턴에 ${percent(HUNT.CHANCE + HUNT.MORE * HUNT.FROM)}부터 ${percent(HUNT.CHANCE + HUNT.MORE * HUNT.MOST)}`]])}
     ${tableHtml('뒷방을 아는 길', ['길', '조건'], [['비급을 손에 넣음', '심법, 마법서 어느 것이든'], ['아는 사람에게 들음', `신뢰 ${TRADE.TRUST}부터. 곽두식은 언제든`], ['시장이 믿음', `평판 ${TRADE.REP}부터`], ['엿들음', `${TRADE.LONG_WITHOUT}턴이 지나도록 모르면`]])}
-    ${tableHtml('시장', ['규칙', '값'], [['물건이 바뀌는 날', `${MARKET.DAYS}일마다 ${MARKET.GOODS}개`], ['사연을 들으면', `값 ${percent(1 - MARKET.HEARD)} 내림 (매력, 난이도 ${MARKET.ASK_DC}부터)`], ['훔치기', `민첩, 난이도 ${MARKET.STEAL_DC}부터. 성공해도 쫓기고 미움을 산다`], ['시장이 나를 좋아하면', `평판 ${MARKET.FRIEND_FROM}부터 ${percent(1 - MARKET.FRIEND)} 내림`], ['시장이 나를 미워하면', `평판 ${MARKET.FOE_FROM}부터 거래 거절`], ['내 각인을 넘길 때', `기준 값의 ${percent(MARKET.SELL)}`], ['상급 이상이 팔리지 않고 날이 바뀌면', '다른 사람에게 새겨져 사라진다']])}`;
+    ${tableHtml('시장', ['규칙', '값'], [['물건이 바뀌는 날', `${MARKET.DAYS}일마다. 심법서는 자리마다 ${MARKET.SHOWN.map(percent).join(', ')}, 마법서는 ${MAGIC_RULES.ON_SALE.map(percent).join(', ')} 확률로만 놓인다`], ['괴수나 위험한 곳에서 찾을 확률', `첫 책은 ${percent(RARE.FIRST)}에서 허탕마다 ${(RARE.STEP * 100).toFixed(1)}%씩 올라 ${percent(RARE.MOST)}까지. 그 뒤로는 ${percent(RARE.LATER)}`], ['가르쳐 주는 사람', `신뢰 ${RARE.TRUST}부터, 한 사람에 한 번`], ['사연을 들으면', `값 ${percent(1 - MARKET.HEARD)} 내림 (매력, 난이도 ${MARKET.ASK_DC}부터)`], ['훔치기', `민첩, 난이도 ${MARKET.STEAL_DC}부터. 성공해도 쫓기고 미움을 산다`], ['시장이 나를 좋아하면', `평판 ${MARKET.FRIEND_FROM}부터 ${percent(1 - MARKET.FRIEND)} 내림`], ['시장이 나를 미워하면', `평판 ${MARKET.FOE_FROM}부터 거래 거절`], ['내 각인을 넘길 때', `기준 값의 ${percent(MARKET.SELL)}`], ['상급 이상이 팔리지 않고 날이 바뀌면', '다른 사람에게 새겨져 사라진다']])}`;
   const [artForm, stallForm] = root.querySelectorAll('form');
   const field = artForm.elements;
   const list = () => { const found = findArts({ query: field.query.value, grade: field.grade.value }).slice(0, 200); field.art.innerHTML = found.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('') || '<option value="">맞는 심법이 없습니다</option>'; };

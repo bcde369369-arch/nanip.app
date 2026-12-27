@@ -1,15 +1,15 @@
 // Magic: spells out of books. The first one opens 마력, and using it, or gathering it where the other side leaks through, makes it grow.
 // The rules decide every number here. The words are the author's.
 import { SPELLS, SPELL_GRADES, spellById } from './spells.js?v=1.0.0';
-import { knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.1.0';
-import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.3.0';
+import { RARE, findOdds, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.2.0';
+import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.4.0';
 import { amountOf, changePower, hasPowers, isOpened, openPower, powerOf, widenPower } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
 export { SPELLS, SPELL_GRADES, spellById };
 
 const START_HOUR = 22; // as in openWorld.js
-export const MAGIC_RULES = { HOURS: 4, GATHER: 5, GREAT: 8, POOR: 2, FILL: 20, EVERY: 3, CAST: 2, MOST: 300, NOTED: 3, TRIED: 2, GATHER_DC: 10, TRUST: 60, WISE: 14, ON_SALE: 2, HURT: 5 };
+export const MAGIC_RULES = { HOURS: 4, GATHER: 5, GREAT: 8, POOR: 2, FILL: 20, EVERY: 3, CAST: 2, MOST: 300, NOTED: 3, TRIED: 2, GATHER_DC: 10, TRUST: RARE.TRUST, WISE: 14, ON_SALE: [0.06, 0.03], HURT: 5 };
 
 const isOpen = state => Boolean(state.story?.open) && hasPowers(state);
 const magicOf = state => state.story.magic || { books: [], taught: [], casts: 0, looks: 0 };
@@ -72,8 +72,8 @@ export function booksOnSale(state, spot) {
   const key = [...spot.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
   const number = n => seeded(open.seed, 700000 + key * 10 + periodOf(open) * 131 + n);
   const forSale = SPELLS.filter(s => s.grade < 3);
-  const first = SPELLS[Math.floor(number(0) * 6)]; // There is always one for a beginner
-  const list = [first, ...Array.from({ length: MAGIC_RULES.ON_SALE - 1 }, (_, i) => forSale[6 + Math.floor(number(i + 1) * (forSale.length - 6))])];
+  const list = [SPELLS[Math.floor(number(0) * 6)], forSale[6 + Math.floor(number(1) * (forSale.length - 6))]] // One for a beginner, one deeper
+    .filter((_, i) => number(60 + i) < MAGIC_RULES.ON_SALE[i]); // Most of the time there is none
   return list.filter(s => !hasIt(state, s.id)).map(spell => ({ spell, price: priceNear(['low', 'mid', 'high'][spell.grade], number(20 + SPELLS.indexOf(spell))) }));
 }
 
@@ -128,9 +128,7 @@ function foundBook(before, after, { act, fx, success }, spot) {
   const fought = success && ['creature', 'siege'].includes(fx.eventEnd) && !fx.left;
   if (!(searched && spot?.gate) && !fought) return null;
   magic.looks += 1;
-  // Whoever has no magic yet comes by the first book soon
-  const odds = max ? 0.08 : 0.25 + magic.looks * 0.1;
-  if (number(0) >= odds) return null;
+  if (number(0) >= findOdds(magic.looks, max > 0 || magic.books.length > 0)) return null;
   return { id: draw(), how: fought ? '쓰러진 것이 재가 되어 흩어진 자리에 책 한 권이 남아 있다. 저쪽에서 넘어온 것이다. 표지의 글자가 스스로 자리를 바꾼다.' : '금 가까이, 타다 만 나무 밑에 책이 한 권 떨어져 있다. 불에 그을렸는데 종이는 차갑다. 저쪽의 책이다.' };
 }
 

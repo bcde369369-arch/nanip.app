@@ -1,8 +1,8 @@
 // The common frame of the engine pages that run a trial: the rules, a form, what one world gives, and the average of ten others.
-import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.35.0';
-import { recordHtml } from './earthPanel.js?v=1.52.0';
+import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.36.0';
+import { recordHtml } from './earthPanel.js?v=1.53.0';
 
-const DAYS = [['10', '10일'], ['20', '20일'], ['30', '30일'], ['60', '60일']];
+const DAYS = [['10', '10일'], ['20', '20일'], ['30', '30일'], ['60', '60일'], ['120', '120일']];
 export const NO_COST = '실제 게임에는 아무 영향이 없고 AI 비용도 들지 않습니다.';
 export const selectHtml = (name, label, list, chosen) => `<label><span>${label}</span><select name="${name}">${options(list, String(chosen))}</select></label>`;
 export const logHtml = (title, log, more = '', none = '적을 만한 일이 없었습니다.') => `<details><summary>${title}</summary>${log.length ? recordHtml(log, esc) : `<p class="field-help">${none}</p>`}${more}</details>`;

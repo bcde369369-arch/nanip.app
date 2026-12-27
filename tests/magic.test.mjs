@@ -88,13 +88,17 @@ test('마력 grows by gathering once a day at a gate, and by use', () => {
   assert.equal(P.amountOf(s, 'mana').max, max + M.MAGIC_RULES.CAST + (s.level - level) * 10);
 });
 
-test('the red market sells books for money, never the highest, and always one for a beginner', () => {
+test('the red market seldom has a book for money, and never the highest', () => {
   const state = at('seomun');
   assert.equal(M.booksOnSale(state, here(state)), null, 'nobody who does not know sees them');
   state.story.trade = { heard: 'dusik' };
   state.gold = 5000000;
+  const { open } = state.story;
+  let weeks = 0;
+  for (open.seed = 1; open.seed <= 400; open.seed++) weeks += M.booksOnSale(state, here(state)).length > 0;
+  assert.ok(weeks > 0 && weeks < 80, `${weeks} of 400`);
+  for (open.seed = 1; M.booksOnSale(state, here(state)).length < 2;) open.seed += 1;
   const sale = M.booksOnSale(state, here(state));
-  assert.equal(sale.length, M.MAGIC_RULES.ON_SALE);
   assert.equal(sale[0].spell.grade, 0);
   assert.ok(sale.every(b => b.price >= 10000));
   const next = turn(state, M.buyChoice(state, here(state), sale[0].spell.id));
@@ -106,11 +110,11 @@ test('the red market sells books for money, never the highest, and always one fo
   assert.ok(M.buyChoice(at('home'), { id: 'home' }, 'm1').blocked);
 });
 
-test('looking around a gate soon brings the first book, one that can be read', () => {
+test('looking around a gate brings the first book after many days, one that can be read', () => {
   let s = at('dongseong');
   let i = 0;
-  for (; i < 12 && !s.story.magic?.books.length; i++) s = turn(calm(s), { text: '둘레를 천천히 살펴본다.', tag: 'open', act: { type: 'search' }, roll: true, stat: 'SNS', dc: 11, path: 'human', foe: null, duel: null });
-  assert.ok(i < 12);
+  for (; i < 90 && !s.story.magic?.books.length; i++) s = turn(calm(s), { text: '둘레를 천천히 살펴본다.', tag: 'open', act: { type: 'search' }, roll: true, stat: 'SNS', dc: 11, path: 'human', foe: null, duel: null });
+  assert.ok(i >= 5 && i < 90, `${i}`);
   assert.equal(M.spellById(s.story.magic.books[0].id).grade, 0);
 });
 
@@ -136,8 +140,10 @@ test('the AI hears only of the spells that were learned', () => {
 test('somebody wise who trusts the hero hands over a book with notes, once', () => {
   let state = at('home');
   const wise = state.npcs.find(n => n.isAlive && !n.young && (n.stats?.ARC || 0) >= M.MAGIC_RULES.WISE && n.id !== 'sujeong');
-  wise.trust = 80;
+  wise.trust = M.MAGIC_RULES.TRUST - 10;
   const talk = { text: `${wise.name}에게 말을 건다.`, tag: 'open', act: { type: 'talk', who: wise.id, press: true }, roll: true, stat: 'INF', dc: 10, path: 'human', foe: null, duel: null };
+  assert.equal(turn(state, talk).story.magic.books.length, 0, 'not to a mere friend');
+  wise.trust = M.MAGIC_RULES.TRUST;
   state = turn(state, talk);
   assert.equal(state.story.magic.books.length, 1);
   assert.ok(state.story.magic.books[0].noted);

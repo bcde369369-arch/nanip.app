@@ -1,6 +1,6 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.18.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.19.0';
 import { affinityOf, FIT_WORDS } from './affinity.js?v=1.0.0';
 import { matchOf, SHAPES, shapeOf } from './matchup.js?v=1.0.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';

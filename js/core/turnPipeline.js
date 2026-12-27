@@ -20,17 +20,17 @@ import {
   applyXpAndLevel
 } from './gameBrain.js';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.0.0';
-import { settleVenture } from './venture.js?v=1.0.0';
-import { settleIntrigue } from './intrigue.js?v=1.1.0';
-import { settleHunt } from './bookHunt.js?v=1.0.0';
-import { settleTrade } from './bookTrade.js?v=1.1.0';
-import { settleMagic } from './magic.js?v=1.2.0';
-import { settlePrice } from './closeCall.js?v=1.57.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.23.0';
+import { settleVenture } from './venture.js?v=1.1.0';
+import { settleIntrigue } from './intrigue.js?v=1.2.0';
+import { settleHunt } from './bookHunt.js?v=1.1.0';
+import { settleTrade } from './bookTrade.js?v=1.2.0';
+import { settleMagic } from './magic.js?v=1.3.0';
+import { settlePrice } from './closeCall.js?v=1.58.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.24.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
-import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.28.0';
+import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.29.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
-import { marginOf } from './contest.js?v=1.59.0';
+import { marginOf } from './contest.js?v=1.60.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -39,11 +39,11 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.60.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.51.0';
-import { settleColor } from './coloring.js?v=1.3.0';
-import { settleCarving } from './carving.js?v=1.9.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.18.0';
+} from './questBrain.js?v=2.61.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.52.0';
+import { settleColor } from './coloring.js?v=1.4.0';
+import { settleCarving } from './carving.js?v=1.10.0';
+import { isAtWall, settleHearts } from './heartRules.js?v=1.19.0';
 import {
   createStoryState,
   placeInScene,
@@ -55,7 +55,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.66.0';
+} from './storyArc.js?v=1.67.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
