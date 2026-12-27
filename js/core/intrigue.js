@@ -1,6 +1,6 @@
 // Intrigue: the player steps into the quarrels of the great houses. Work for one house, what the bound souls know, and the grudge of the other.
 // All pay is named before the work is taken and nothing is drawn. What a document does to a house is decided here, never by the AI.
-import { FIRMS, HOUSES, houseOf, nudge } from './chaebol.js?v=1.2.0';
+import { FIRMS, HOUSES, countryOf, houseOf, nudge } from './chaebol.js?v=1.3.0';
 import { fill } from './particles.js?v=1.0.0';
 import { SOUL_SIZES, awakeServants } from './soulBinding.js?v=1.29.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -54,11 +54,11 @@ function stakesOf(open) {
   const c = open.chaebol;
   const ids = standing(open);
   const tie = (a, b) => c.ties[[a, b].sort().join('|')];
-  const worst = id => ids.filter(x => x !== id).sort((x, y) => tie(id, x) - tie(id, y))[0];
+  const worst = id => ids.filter(x => x !== id && tie(id, x) !== undefined).sort((x, y) => tie(id, x) - tie(id, y))[0];
   const list = c.bids.flatMap(b => [{ kind: 'guard', client: b.from, target: b.by, firm: b.firm }, { kind: 'steal', client: b.by, target: b.from, firm: b.firm }]);
-  if (c.quarrel) c.f[c.quarrel.house].heirs.forEach((who, heir) => list.push({ kind: 'heir', client: c.quarrel.house, target: worst(c.quarrel.house), who, heir }));
+  if (c.quarrel && worst(c.quarrel.house)) c.f[c.quarrel.house].heirs.forEach((who, heir) => list.push({ kind: 'heir', client: c.quarrel.house, target: worst(c.quarrel.house), who, heir }));
   for (const d of c.debts) list.push({ kind: 'debt', client: d.to, target: d.from });
-  for (const id of ids) if (tie(id, worst(id)) < -20) list.push({ kind: 'smear', client: id, target: worst(id) });
+  for (const id of ids) if (worst(id) && tie(id, worst(id)) < -20) list.push({ kind: 'smear', client: id, target: worst(id) });
   return list;
 }
 const RANK = { heir: 0, guard: 1, steal: 1, debt: 2, smear: 3 };
@@ -78,10 +78,11 @@ export function offersFrom(state, city, spots) {
   const number = name => seeded(open.seed, codeOf(`work-${period}-${city}-${name}`));
   const places = spots.filter(s => !s.safe && !s.isNest && !s.gate && s.faction !== 'market');
   if (!places.length) return [];
+  const isFar = s => Number(countryOf(houseOf(s.client).city) !== countryOf(city)); // Those of this country call first
   const seen = new Set();
   return stakesOf(open).filter(s => grudgeOf(open, s.client) < GRUDGE.SIGN)
     .map(s => ({ s, key: [s.kind, s.client, s.target, s.firm || s.heir || ''].join('/') }))
-    .sort((x, y) => RANK[x.s.kind] - RANK[y.s.kind] || number(x.key) - number(y.key))
+    .sort((x, y) => RANK[x.s.kind] - RANK[y.s.kind] || isFar(x.s) - isFar(y.s) || number(x.key) - number(y.key))
     .filter(({ s }) => { const stake = s.firm || s.kind + s.client; return !seen.has(stake) && seen.add(stake); }) // Not both sides of one quarrel at once
     .slice(0, WORK.MOST).map(({ s, key }) => {
       const place = pick(places, number(`place-${key}`));
@@ -221,7 +222,16 @@ export const MEN = {
   manjo: '젖은 밧줄 냄새가 난다. 어깨에 닻을 새긴 사람들이 말없이 원을 좁힌다. 바다는 여기서 먼데, 그들의 신발은 모두 젖어 있다.',
   nujair: '거리의 불이 한꺼번에 꺼진다. 한 사람의 손바닥에서 푸른 돌이 켜진다. “가문에서 인사를 전하랍니다. 밝은 곳에서는 못 할 인사라서요.”',
   rantapur: '구급차가 사이렌 없이 선다. 하얀 옷 두 사람이 들것을 내린다. 들것은 비어 있다. “환자분 성함이 맞으시죠?” 그들은 당신의 이름을 안다.',
-  montecerro: '트럭이 길을 가로로 막는다. 챙 넓은 모자를 쓴 사람이 천천히 내린다. 낫은 오래 갈아서 얇다. “수확철이라 바쁩니다. 빨리 끝내지요.”'
+  montecerro: '트럭이 길을 가로로 막는다. 챙 넓은 모자를 쓴 사람이 천천히 내린다. 낫은 오래 갈아서 얇다. “수확철이라 바쁩니다. 빨리 끝내지요.”',
+  seokryeong: '골목 앞뒤로 공사 중 표지판이 놓인다. 안전모를 쓴 사람들이 삽을 들고 천천히 걸어온다. 바닥에는 이미 분필로 사람 하나 크기의 네모가 그려져 있다. “여기 곧 메울 겁니다.”',
+  heukmoru: '휴대전화의 신호가 사라진다. 가로등도, 신호등도, 멀리 있는 간판도 하나씩 꺼진다. 검은 장갑을 낀 사람이 작은 기계를 주머니에 넣는다. “십 분이면 됩니다. 십 분 동안은 아무도 모릅니다.”',
+  neoul: '쇠사슬 끄는 소리가 먼저 온다. 용접 자국이 팔에 가득한 사람들이 길을 막는다. 가운데 선 사람이 모자를 벗어 인사한다. “배 한 척 값을 물게 하셨더군요. 저희 식구가 삼백 명입니다.”',
+  datsaejang: '배송 트럭 세 대가 나란히 선다. 상자가 하나 내려진다. 받는 사람 칸에 당신의 이름이 있다. 상자는 비어 있고, 사람이 들어갈 만큼 크다. “서명해 주시겠어요?”',
+  bongsudae: '카메라의 붉은 불이 하나 켜진다. 또 하나. 골목 양쪽에서 렌즈가 당신을 본다. 마이크를 든 사람이 웃는다. “내일 첫 기사 제목은 정해졌습니다. 내용만 만들면 됩니다.”',
+  eunchimdang: '소독약 냄새가 난다. 하얀 장갑을 낀 사람들이 소리 없이 다가선다. 손가락 사이에서 긴 은침이 빛난다. “움직이지 않으시면 아프지 않습니다. 저희는 그 점을 자랑으로 여깁니다.”',
+  ssaldok: '됫박을 든 노인이 길 한가운데 앉아 있다. 뒤에 선 사람들이 자루를 편다. 노인이 됫박을 뒤집어 바닥을 두드린다. “꾸어 간 것은 한 되인데, 갚을 것은 한 말이올시다.”',
+  nurukjae: '길에 장독이 줄지어 놓여 있다. 앞치마를 두른 사람들이 뚜껑을 하나씩 연다. 독 하나는 비어 있다. “밥값을 못 하게 하셨으니, 품으로 갚으셔야지요.” 말투는 끝까지 다정하다.',
+  horanggasi: '등에 가시 무늬를 새긴 각성자 넷이 네 방향에서 걸어온다. 걸음이 똑같다. 맨 앞사람이 시계를 본다. “계약 시간은 오 분입니다. 저희는 늦은 적이 없습니다.”'
 };
 const SIGNS = '길 건너에 같은 차가 사흘째 서 있다. 창문은 검고, 시동은 꺼진 적이 없다. 번호판 밑에 {b}의 작은 표식이 있다.';
 const FROZEN = '현금 인출기가 카드를 삼키고 돌려주지 않는다. 은행 직원이 화면을 보다가 고개를 든다. “{b}에서 요청이… 아닙니다. 확인 중이라고만 말씀드릴게요.”';

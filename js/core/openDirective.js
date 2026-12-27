@@ -1,20 +1,20 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.28.0';
-import { chaebolStatus } from './chaebol.js?v=1.2.0';
+import { rulerHere } from './powerMap.js?v=1.29.0';
+import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.3.0';
 import { lifeWords } from './livingPeople.js?v=1.6.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.67.0';
+import { STORY_PATHS } from './storyArc.js?v=1.68.0';
 import { formDirective } from './forms.js?v=1.24.0';
 import { colorWords } from './coloring.js?v=1.4.0';
 import { carvingWords } from './carving.js?v=1.10.0';
-import { ventureDirective } from './venture.js?v=1.1.0';
-import { intrigueDirective } from './intrigue.js?v=1.2.0';
+import { ventureDirective } from './venture.js?v=1.2.0';
+import { intrigueDirective } from './intrigue.js?v=1.3.0';
 import { huntDirective } from './bookHunt.js?v=1.1.0';
 import { tradeDirective } from './bookTrade.js?v=1.2.0';
 import { magicDirective } from './magic.js?v=1.3.0';
 import { heartDirective } from './heartRules.js?v=1.19.0';
 import { bindingDirective } from './soulBinding.js?v=1.29.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.52.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.53.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -77,12 +77,13 @@ function houseLine(state) {
   const { isOutside, city } = openStatus(state);
   if (!isOutside || !open.chaebol) return '';
   const list = chaebolStatus(open);
-  const here = list.find(h => h.city === city.id);
+  const here = list.filter(h => h.city === city.id);
+  const isHome = h => h.country === countryOf(city.id);
   const nameOf = id => list.find(h => h.id === id).name;
-  const busy = list.filter(h => /다툼|쓰러졌다|인수|끊겼다/.test(h.now)).slice(0, 3);
+  const busy = list.filter(h => /다툼|쓰러졌다|인수|끊겼다/.test(h.now)).sort((x, y) => isHome(y) - isHome(x)).slice(0, 3);
   return [
-    here ? `이 도시에는 ${here.name}의 본사가 있다(${here.trade}). ${here.about} ${here.gone ? `지금은 무너져 ${nameOf(here.gone.by)}의 것이 되었다.` : `지금: ${here.now}. 총수 ${here.head}.`} 간판, 직원, 소문으로만 비친다.` : '',
-    busy.length || here ? `재벌들의 사정(누가 무엇을 사고 누가 무너지는지는 시스템이 정한다. 지어내지 마라. 뉴스나 사람들의 말로만 짧게 비친다): ${busy.map(h => `${h.name} — ${h.now}`).join(' / ') || '큰 다툼은 없다'}` : ''
+    ...here.map(h => `이 도시에는 ${h.name}의 본사가 있다(${h.trade}). ${h.about} ${h.gone ? `지금은 무너져 ${nameOf(h.gone.by)}의 것이 되었다.` : `지금: ${h.now}. 총수 ${h.head}.`} 간판, 직원, 소문으로만 비친다.`),
+    busy.length || here.length ? `재벌들의 사정(누가 무엇을 사고 누가 무너지는지는 시스템이 정한다. 지어내지 마라. 뉴스나 사람들의 말로만 짧게 비친다): ${busy.map(h => `${h.name} — ${h.now}`).join(' / ') || '큰 다툼은 없다'}` : ''
   ].filter(Boolean).join('\n');
 }
 

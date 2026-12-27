@@ -1,7 +1,7 @@
 // The page of the player's own money in the book of houses: shares, small companies, and money for rebuilding or ruin.
 import { moneyText } from './core/money.js?v=1.0.0';
-import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.1.0';
-import { recordHtml } from './earthPanel.js?v=1.53.0';
+import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.2.0';
+import { recordHtml } from './earthPanel.js?v=1.54.0';
 
 const signed = (n, tail = '') => `${n > 0 ? '+' : ''}${n}${tail}`;
 const tone = n => (n > 0 ? 'is-up' : n < 0 ? 'is-down' : '');
@@ -26,7 +26,7 @@ export function moneyHtml(m, { esc, choice, odds, canAct }) {
       <div class="house-uses">${button('squeeze', 'fight', '찾아가 따진다')}${button('squeeze', 'pay', `${moneyText(m.squeeze.pay)} 주고 지킨다`)}${button('squeeze', 'sell', `${moneyText(m.squeeze.price)}에 넘긴다`)}</div></article>` : ''}
     <h4>주식</h4><p class="earth-none">뽑기가 아닙니다. 값은 재벌의 자금과 평판, 벌어진 일로만 바뀝니다. 인수에 성공하거나 빚을 갚거나 새 총수가 정해지면 오릅니다. 인수가 실패하거나 빚에 뺏기면 내립니다. 한 번 뛴 값은 날마다 조금씩 제자리로 돌아옵니다. 팔 때 ${Math.round(MARKET.FEE * 100)}%를 냅니다.</p>
     ${near.length ? near.map(firm).join('') : '<p class="earth-none">지금은 뚜렷한 징조가 없습니다.</p>'}
-    <details class="house-past"><summary>징조가 없는 회사 ${rest.length}</summary>${rest.map(firm).join('')}</details>
+    ${[['우리나라의', true], ['세계의', false]].map(([where, isHome]) => { const list = rest.filter(f => f.isHome === isHome); return `<details class="house-past"><summary>징조가 없는 ${where} 회사 ${list.length}</summary>${list.map(firm).join('')}</details>`; }).join('')}
     <h4>내 회사 ${m.own.length}/${OWN.MOST}</h4>
     ${m.own.map(o => `<article class="house-offer"><h5>${esc(o.name)} <small>${esc(o.cityName)}</small></h5><p>${o.isShut ? `<span class="earth-short">문을 닫았습니다.${o.until ? ` ${o.until}일째에 다시 엽니다.` : ' 도시를 되찾아야 합니다.'}</span>` : `하루 ${o.day ? moneyText(o.day) : '벌이 없음'}`} · ${esc(o.gift)}</p>
       ${o.id === 'press' ? `<p>${m.printIn ? `다음 기사는 ${m.printIn}일 뒤에 낼 수 있습니다.` : `기사를 낼 집을 고릅니다. 평판 -${OWN.PRINT_FAME}, 나에 대한 원한 +${OWN.PRINT_GRUDGE}.`}</p>${m.printIn ? '' : `<div class="house-uses">${m.targets.map(t => button('print', t.id, esc(t.name))).join('')}</div>`}` : ''}

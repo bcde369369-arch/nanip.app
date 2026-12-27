@@ -10,10 +10,12 @@ const R = C.CHAEBOL_RULES;
 const live = (seed, days, world = {}, from = 1) => { const open = { seed }; const all = []; for (let d = from; d < from + days; d++) all.push(...C.chaebolDay(open, d, world).map(e => ({ ...e, day: d }))); return { open, all }; };
 const many = (n, days, world) => Array.from({ length: n }, (_, i) => live(i * 7919 + 3, days, world));
 
-test('eight houses, made up, each in a real city with three companies and a weakness', () => {
-  assert.equal(C.HOUSES.length, 8);
-  assert.equal(Object.keys(C.FIRMS).length, 24);
-  assert.equal(new Set(C.HOUSES.map(h => h.city)).size, 8);
+test('ten houses in Korea and seven elsewhere, made up, each in a real city with three companies and a weakness', () => {
+  assert.equal(C.HOUSES.filter(h => C.countryOf(h.city) === 'KR').length, 10);
+  assert.equal(C.HOUSES.length, 17);
+  assert.equal(Object.keys(C.FIRMS).length, 51);
+  for (const key of ['id', 'name', 'head', 'trade', 'about']) assert.equal(new Set(C.HOUSES.map(h => h[key])).size, 17, key);
+  assert.equal(new Set(C.HOUSES.flatMap(h => [h.head, ...h.heirs])).size, 51);
   for (const h of C.HOUSES) assert.ok(getCity(h.city) && C.WEAK[h.weak] && h.heirs.length === 2, h.id);
 });
 
@@ -29,7 +31,7 @@ test('the same world lives the same, another one does not, and it survives being
 test('nothing moves in the first days, and looking changes nothing', () => {
   const { open, all } = live(9, R.START - 1);
   assert.equal(all.length, 0);
-  assert.equal(C.chaebolStatus(open).length, 8);
+  assert.equal(C.chaebolStatus(open).length, C.HOUSES.length);
   assert.equal(open.chaebol, undefined);
 });
 
@@ -40,10 +42,11 @@ test('an old game begins with nobody already in arrears', () => {
 test('every company always has one standing owner, and numbers stay in bounds', () => {
   for (const { open } of many(40, 90, { fell: 2, lost: c => c === 'CN1' })) {
     const c = open.chaebol;
-    assert.equal(Object.keys(c.firms).length, 24);
+    assert.equal(Object.keys(c.firms).length, 51);
     for (const owner of Object.values(c.firms)) assert.equal(c.f[owner].gone, null);
     for (const f of Object.values(c.f)) assert.ok(f.cash >= 0 && f.cash <= 120 && f.fame >= 1 && f.fame <= 100);
-    assert.ok(Object.values(c.f).filter(f => f.gone).length <= R.MOST_FALLEN);
+    const gone = wide => C.HOUSES.filter(h => Boolean(h.wide) === wide && c.f[h.id].gone).length;
+    assert.ok(gone(true) <= R.MOST_FALLEN && gone(false) <= R.HOME_FALLEN);
     for (const h of C.chaebolStatus(open)) assert.equal(Boolean(h.gone), h.firms.length === 0);
   }
 });
@@ -97,4 +100,38 @@ test('the AI is told whose city this is and not to invent a new owner', () => {
   const text = openDirective(world, state, { did: '걷는다', tell: '걷는다.', path: 'human', fx: {}, act: { text: '걷는다' }, kind: 'free' }, { text: '걷는다' });
   assert.match(text, /이 도시에는 노바렌 그룹의 본사가 있다/);
   assert.match(text, /지어내지 마라/);
+  assert.match(text, /봉수대 방송그룹의 본사가 있다/);
+});
+
+test('houses fight only within their circle, and Korea is as lively as the world', () => {
+  const n = { wide: 0, home: 0 };
+  for (const { all } of many(30, 60)) for (const e of all) if (['rumour', 'deal', 'smear', 'probe', 'pact'].includes(e.kind)) {
+    const [a, b] = [C.houseOf(e.a), C.houseOf(e.b)];
+    assert.ok((a.wide && b.wide) || C.countryOf(a.city) === C.countryOf(b.city), `${e.a} ${e.b}`);
+    n[a.wide && b.wide ? 'wide' : 'home'] += 1;
+  }
+  assert.ok(n.home > n.wide * 0.7 && n.home < n.wide * 1.4, JSON.stringify(n));
+});
+
+test('a game from before the nine houses lets them in and keeps what was there', () => {
+  const { state } = runTrial({ number: 3, days: 20 });
+  const { open } = state.story;
+  const old = structuredClone(state);
+  const c = old.story.open.chaebol;
+  for (const h of C.HOUSES.filter(x => !x.wide)) { delete c.f[h.id]; h.firms.forEach((_, i) => delete c.firms[`${h.id}-${i}`]); for (const key of Object.keys(c.ties)) if (key.split('|').includes(h.id)) delete c.ties[key]; }
+  for (const key of ['bids', 'debts']) c[key] = c[key].filter(x => Object.values(x).every(v => typeof v !== 'string' || !C.houseOf(v) || C.houseOf(v).wide));
+  Object.assign(c, { quarrel: null, ill: null, pacts: [] });
+  for (const id of Object.keys(c.firms)) if (!c.f[c.firms[id]]) c.firms[id] = 'manjo';
+  const before = structuredClone(old);
+  const next = C.withHouses(old);
+  assert.deepEqual(old, before, 'the given state is untouched');
+  assert.equal(C.withHouses(next), next);
+  const now = next.story.open.chaebol;
+  assert.equal(Object.keys(now.f).length, 17);
+  for (const id of Object.keys(c.f)) assert.deepEqual(now.f[id], c.f[id]);
+  for (const id of Object.keys(c.firms)) assert.equal(now.firms[id], c.firms[id]);
+  assert.equal(C.chaebolStatus(old.story.open).length, 17, 'also before it was let in');
+  assert.ok(now.debts.every(d => d.due > 20));
+  for (let d = 30; d < 60; d++) C.chaebolDay(next.story.open, d);
+  assert.ok(open.chaebol.log.length);
 });

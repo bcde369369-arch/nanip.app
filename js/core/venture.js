@@ -1,10 +1,10 @@
 // Venture: what the player's own money does. Shares in the companies of the great houses, a few small companies of one's own, and money for rebuilding or ruin.
 // There is no draw: a price is only what the houses are worth today and what has just happened to them, and all of that is announced by signs.
 // Pure rules on `open.venture`. Money is counted in 만 원.
-import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf } from './chaebol.js?v=1.2.0';
+import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf } from './chaebol.js?v=1.3.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { isBesieged, isHeld } from './earthWar.js?v=1.3.0';
-import { grudgeOf } from './intrigue.js?v=1.2.0';
+import { grudgeOf } from './intrigue.js?v=1.3.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -282,7 +282,7 @@ export function ventureStatus(state, { city, safe }) {
   const firms = Object.keys(FIRMS).map(id => {
     const price = priceOf(open, id);
     const stake = v.stakes[id] || null;
-    return { id, name: FIRMS[id].name, owner: nameOf(open.chaebol.firms[id]), price, change: v.last[id] ? Math.round((price / v.last[id] - 1) * 100) : 0, signs: signsOf(open, id), stake: stake && { ...stake, worth: worthOf(open, id) } };
+    return { id, name: FIRMS[id].name, owner: nameOf(open.chaebol.firms[id]), isHome: countryOf(houseOf(FIRMS[id].home).city) === 'KR', price, change: v.last[id] ? Math.round((price / v.last[id] - 1) * 100) : 0, signs: signsOf(open, id), stake: stake && { ...stake, worth: worthOf(open, id) } };
   });
   const besieged = Object.keys(open.war?.cities || {}).filter(id => isBesieged(open.war, id)).sort((a, b) => Number(b === city) - Number(a === city)).slice(0, 4);
   return {

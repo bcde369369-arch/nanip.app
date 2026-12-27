@@ -1,15 +1,16 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.52.0';
+import { fill, houseText } from './core/openWorld.js?v=1.53.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.6.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.3.0';
-import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.2.0';
+import { getCity } from './core/earthAtlas.js?v=1.1.0';
+import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.3.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.3.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.30.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.2.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.1.0';
-import { recordHtml } from './earthPanel.js?v=1.53.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.36.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.31.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.3.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.2.0';
+import { recordHtml } from './earthPanel.js?v=1.54.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.37.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -53,14 +54,14 @@ const PAGES = {
   },
   houses: {
     title: '재벌 1단계 · 재벌 전쟁 엔진',
-    about: '여덟 재벌이 회사 스물네 곳을 두고 스스로 싸웁니다. 큰일 전에는 반드시 징조가 있습니다. 플레이어가 끼어드는 규칙은 2단계와 3단계에 있습니다.',
+    about: '재벌 열일곱 집이 회사 쉰한 곳을 두고 스스로 싸웁니다. 세계의 큰 집 여덟은 저희끼리, 우리나라의 열 집은 우리나라 안에서 다툽니다. 노바렌은 두 싸움에 모두 낍니다. 큰일 전에는 반드시 징조가 있습니다. 플레이어가 끼어드는 규칙은 2단계와 3단계에 있습니다.',
     flows: [
       CHAIN,
-      ['회사를 뺏는 길', [['암투', '폭로는 평판을, 조사는 자금을 깎는다'], ['소문', `감정 ${C.HATE} 이하면 주식을 사들인다`], [`${C.BID_DAYS}일 뒤`, '자금, 평판, 동맹의 돈을 견준다'], ['결판', '이기면 회사가 넘어온다'], ['몰락', `회사가 하나도 없으면. 한 게임에 ${C.MOST_FALLEN}곳까지`]]],
-      ['빚이 목줄이 되는 길', [['돈이 마름', `자금 ${C.POOR}조 아래`], ['빌림', `자금 ${C.RICH}조 넘는 가장 큰 집에서`], ['징조', `갚는 날 ${C.WARN_DAYS}일 전`], [`${C.DUE_DAYS}일째`, '갚거나, 회사를 내놓는다']]],
+      ['회사를 뺏는 길', [['암투', '폭로는 평판을, 조사는 자금을 깎는다'], ['소문', `감정 ${C.HATE} 이하면 주식을 사들인다`], [`${C.BID_DAYS}일 뒤`, '자금, 평판, 동맹의 돈을 견준다'], ['결판', '이기면 회사가 넘어온다'], ['몰락', `회사가 하나도 없으면. 한 게임에 세계 ${C.MOST_FALLEN}곳, 우리나라 ${C.HOME_FALLEN}곳까지`]]],
+      ['빚이 목줄이 되는 길', [['돈이 마름', `자금 ${C.POOR}조 아래`], ['빌림', `자금 ${C.RICH}조 넘는 가까운 집에서`], ['징조', `갚는 날 ${C.WARN_DAYS}일 전`], [`${C.DUE_DAYS}일째`, '갚거나, 회사를 내놓는다']]],
       ['후계 다툼', [['징조', '총수가 쓰러졌다'], [`${C.ILL_DAYS}일 뒤`, '자식들이 갈라선다. 그동안 힘이 약하다'], [`${C.QUARREL_DAYS}일 뒤`, '새 총수'], ['뒤끝', '밀려난 쪽이 회사를 앙숙에게 넘기기도 한다']]]
     ],
-    tables: () => tableHtml('여덟 집', ['이름', '하는 일', '첫 자금', '평판', '약점', '도시가 넘어가면'], HOUSES.map(h => [h.name, h.trade, `${h.cash}조`, h.fame, WEAK[h.weak].name, h.ruin > 0 ? '번다' : '잃는다']))
+    tables: () => tableHtml(`재벌 ${HOUSES.length}집`, ['이름', '본사', '하는 일', '첫 자금', '평판', '약점', '도시가 넘어가면'], HOUSES.map(h => [h.name, getCity(h.city).name, h.trade, `${h.cash}조`, h.fame, WEAK[h.weak].name, h.ruin > 0 ? '번다' : '잃는다']))
       + tableHtml('약점이 하는 일', ['약점', '두 배로 아픈 일'], [['소문', '신문 폭로'], ['장부', '세무와 검찰 조사'], ['후계', '총수가 쓰러질 확률, 다툼의 상처'], ['빚', '갚을 돈이 더 크다. 처음부터 빚이 있다'], ['돈길', '본사 도시가 넘어갔을 때의 손해']])
       + tableHtml('돈의 규칙', ['규칙', '값'], [['회사 하나가 하루에 버는 돈', `${C.INCOME}조 (${C.LARGE}곳까지)`], ['집을 꾸리는 돈', `하루 ${C.LIVING}조`], ['본사 도시가 넘어가면', `하루 -${C.LOST_HOME}조`], ['인수에 드는 돈', `성공 ${C.PRICE.won}조, 실패 ${C.PRICE.lost}조, 막는 쪽 ${C.PRICE.held}조`], ['인수가 될 확률', `${percent(C.ODDS[0])}~${percent(C.ODDS[1])}`], ['동맹이 보태는 돈', percent(C.ALLY)], ['빌린 돈의 이자', percent(C.FEE - 1)], ['전쟁 덕과 손해', `세계마다 ${C.LUCK[0]}~${C.LUCK[1]}배로 다르다`], ['움직이기 시작하는 날', `${C.START}일째`]])
   },
