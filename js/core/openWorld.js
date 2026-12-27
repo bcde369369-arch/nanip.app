@@ -15,7 +15,7 @@ import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } fr
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { darkResult } from './darkScenes.js?v=1.0.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.2.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.3.0';
 import { frontOf, settleFigures } from './warFigures.js?v=1.0.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.0.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
@@ -28,13 +28,14 @@ import { formLine } from './forms.js?v=1.32.0';
 import { COLOR, losesDay } from './coloring.js?v=1.9.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.7.0';
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.6.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
-import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.0.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.7.0';
+import { rumorDay, rumorsOf } from './sectRumors.js?v=1.0.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.1.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.1.0';
-import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.0.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.3.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.4.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.2.0';
+import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.1.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.4.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.5.0';
 import { offersOf } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.6.0';
@@ -1418,6 +1419,10 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
   peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
   heirDay(state, day, texts);
+  for (const r of rumorDay(open, day, { here: cityOf(open).id, shut: id => ['held', 'siege'].includes(open.war?.cities[id]?.state) })) {
+    report(open, { d: day, k: 'rumor', c: r.c, t: r.t });
+    if (!isAway && r.isNew) texts.push(`── 이상한 소문 ──\n\n${r.t}`);
+  }
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   // The world finds its level again, a lower one the more of it is lost
   const level = clamp(78 - (open.war ? warStatus(open.war).held.length / 3 : 0) - (open.settled ? 0 : 6), 15, 85);
@@ -1955,6 +1960,8 @@ function choicesNow(state) {
   const sect = sectStatus(state).list.find(x => x.isKnown && x.isMet && !x.isOver && x.seat !== spot.id); // First somebody of theirs comes with an offer
   if (sect && sect.city === spot.city) add(`${withParticle(SECTS[sect.id].place, '으로')} 간다.`, { type: 'go', spot: sect.seat }, { roll: false, note: `숨은 세력 · ${sect.name}` });
   else if (sect && list.length < 3 && state.turn % 3 === 0) list.push({ ...tripChoice(state, sect.city, sect.seat), note: `${sect.name}의 근거지 · ${tripNote(tripTo(state, sect.city))}` });
+  const talk = rumorsOf(open).find(r => r.city !== spot.city);
+  if (talk && list.length < 3 && state.turn % 3 === 1) list.push({ ...tripChoice(state, talk.city), note: `이상한 소문 · ${tripNote(tripTo(state, talk.city))}` });
   const heir = heirNow(state);
   if (heirHere(state)) add(`‘${heir.art.name}’의 숨소리를 따라간다.`, { type: 'heir' }, { roll: false, note: `일인전승 · 시험 ${heir.step + 1}/3` });
   else if (heir && heir.spot !== spot.id && heir.rest !== clockOf(open.hours).day) {

@@ -173,6 +173,10 @@ export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }
         disc(p, small + 3 + wave * 15, '', war.rise ? '#fff' : RACE_COLORS[war.by], 2);
         ctx.globalAlpha = 1;
       }
+      if (info.rumors?.().has(id)) {
+        disc(p, 9, 'rgba(16, 18, 22, 0.85)', '#d9e2a0', 1.5);
+        ctx.fillStyle = '#d9e2a0'; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', p.x, p.y + 4.5);
+      }
       const flare = flares.get(id);
       if (flare) {
         const gone = (performance.now() - flare.at) / 2600;

@@ -1,14 +1,14 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive } from './livePanel.js?v=1.0.0';
+import { openLive } from './livePanel.js?v=1.1.0';
 import { figureStatus } from './core/warFigures.js?v=1.0.0';
-import { factionName, liveFeed } from './core/openWorld.js?v=1.80.0';
+import { factionName, liveFeed } from './core/openWorld.js?v=1.81.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.7.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.2.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.3.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
 const TABS = [['live', '관전'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '전사자']];

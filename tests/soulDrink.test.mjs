@@ -122,15 +122,21 @@ test('souls never run out: once all of the road are met, the beasts themselves s
 });
 
 test('in play: a beaten creature feeds the hero in the same turn, also in an old save', () => {
-  let s = begin(9);
-  while (s.story.open.piece !== null) s = act(s, s.choices[0]);
-  s.story.souls.now = null;
-  delete s.story.souls.drunk;
+  const fresh = seed => {
+    let x = begin(seed);
+    while (x.story.open.piece !== null) x = act(x, x.choices[0]);
+    x.story.souls.now = null;
+    delete x.story.souls.drunk;
+    return x;
+  };
+  let seed = 9;
+  let s = fresh(seed);
   let fights = 0;
   for (let i = 0; i < 400 && !fights; i++) {
+    if (!s.choices.length) s = fresh(seed += 2); // This walk came to the end of its story before it met a creature
     if (bindingStatus(s)) { s = actOnSoul(s, bindingActions(s).some(a => a.id === 'release') ? 'release' : 'spill').state; continue; }
     const isBeast = s.story.open.event?.type === 'creature' && !s.story.open.event.wraith;
-    const c = (isBeast && s.choices.find(x => x.path === 'demon')) || s.choices[i % s.choices.length];
+    const c = (isBeast && s.choices.find(x => x.path === 'demon')) || s.choices[(i * 5 + (i >> 2)) % s.choices.length];
     const isKill = isBeast && c.path === 'demon';
     s = act(s, c);
     if (isKill && !s.story.open.event) { fights += 1; assert.ok(s.log.filter(l => l.deltas).slice(-2).some(l => l.deltas.some(d => /^흡수한 혼 \+\d+ · /.test(d.label)))); }

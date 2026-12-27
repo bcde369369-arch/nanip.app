@@ -4,6 +4,7 @@ import { getCity } from './earthAtlas.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { fitSkill, isOpened, openPower, widenPower } from './powers.js?v=1.2.0';
 import { SECTS, SECT_IDS } from './sectStory.js?v=1.3.0';
+import { RUMORS, rumorText, rumorsOf, seeRumor } from './sectRumors.js?v=1.0.0';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 
 export { SECTS, SECT_IDS };
@@ -191,7 +192,7 @@ function learnArt(state, id, day) {
 }
 
 /** Signs, names, prices and ends. Runs last of all, since it may call somebody back from death. Changes `after`; returns { deltas, text }. */
-export function settleSects(before, after, { verdict }) {
+export function settleSects(before, after, { verdict, city = null }) {
   const deltas = [];
   const texts = [];
   if (verdict?.kind !== 'open' || !after.story?.open) return { deltas, text: '' };
@@ -255,10 +256,14 @@ export function settleSects(before, after, { verdict }) {
   }
 
   const moment = !open.event && !open.finale && open.piece === null ? momentOf(verdict) : null;
-  const id = did ? null : signNow(open, moment, before.turn);
+  // Where word went round there is something to see, whatever the player came for
+  const isCalm = !did && !open.event && !open.finale && open.piece === null;
+  const sight = isCalm && city ? seeRumor(open, city) : null;
+  const id = did ? null : sight ? sight.sect : signNow(open, moment, before.turn);
   if (id) {
     const s = all[id] = { ...blank(), ...all[id] };
-    texts.push(`── 이상한 것 ──\n\n${SECTS[id].signs[s.signs].text}`);
+    texts.push(sight ? `── ${sight.city}의 소문 ──\n\n${sight.text}` : `── 이상한 것 ──\n\n${SECTS[id].signs[s.signs].text}`);
+    if (sight) s.saw = sight.n; else delete s.saw;
     s.signs += 1;
     s.day = day;
     badge(`이름 모를 흔적 ${s.signs}/${SECT.SIGNS}`, 'div');
@@ -290,7 +295,7 @@ export function settleSects(before, after, { verdict }) {
     bond(-OFFER.hyeolgyo.back);
     texts.push('── 피의 약속 ──\n\n멎었던 심장이 남의 박자로 다시 뛴다. 흘린 피가 바닥에서 되돌아온다. 당신은 숨을 들이쉰다. 살았다. 그런데 수정이가 처음 걸은 날이 떠오르지 않는다. 멀리 바위 속에서, 누군가 그날을 떠올리며 웃고 있을 것이다.');
   }
-  return { deltas, text: texts.join('\n\n') };
+  return { deltas, text: texts.join('\n\n'), picture: sight?.picture ? { src: sight.picture, name: `${sight.city}의 소문`, words: '아직 이름을 아는 사람이 없다' } : null };
 
   function take(id, s) {
     s.took = true;
@@ -398,7 +403,7 @@ export function sectStatus(state) {
   const list = SECT_IDS.filter(id => sectOf(open, id).signs).map(id => {
     const s = sectOf(open, id);
     const sect = SECTS[id];
-    if (!s.known) return { id, isKnown: false, name: '이름 모를 흔적', about: sect.signs[s.signs - 1].text.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'), now: `흔적 ${s.signs}/${SECT.SIGNS}`, next: '' };
+    if (!s.known) return { id, isKnown: false, name: '이름 모를 흔적', about: (s.saw === undefined ? sect.signs[s.signs - 1].text : RUMORS[id][s.saw][1].replace(/\n+/g, ' ')).split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'), now: `흔적 ${s.signs}/${SECT.SIGNS}`, next: '' };
     const canSeek = s.met > 0 || dayOf(open) - s.known >= SECT.SEEK; // Somebody of theirs comes first, unless that takes too long
     const now = s.end ? END_WORDS[s.end] : [s.took ? tookWords(id, s) : '', s.learnt ? '약점을 들었다' : '', isWeak(open, id) ? '싸움에 져서 약해졌다' : '', hasHeard(open, id) ? '당신의 말을 들은 적이 있다' : ''].filter(Boolean).join(', ') || '아직 손을 잡지 않았다';
     return { id, isKnown: true, name: sect.name, about: sect.about, now, next: s.end ? '' : !canSeek ? '그쪽에서도 당신을 알아본 것 같다. 곧 누군가 찾아올 것이다.' : `${getCity(sect.city).name} ${sect.place}에 근거지가 있다. 들어간 깊이 ${s.step}/3`, seat: seatId(id), city: sect.city, isMet: canSeek, isOver: Boolean(s.end) };
@@ -409,10 +414,12 @@ export function sectStatus(state) {
 export function sectDirective(state) {
   const { open } = state.story || {};
   if (!open?.sects) return '';
+  const talk = rumorsOf(open).map(rumorText);
   const known = knownSects(open);
   const lines = known.map(id => { const s = sectOf(open, id); const { name, place, about, city } = SECTS[id]; return `${name}(근거지 ${getCity(city).name} ${place}) — ${s.end ? `${END_WORDS[s.end]}.` : about}`; });
   return [
     lines.length ? `보통 사람은 모르는 숨은 세력: ${lines.join(' / ')} 소문과 흔적으로만 비친다. 그들과의 거래, 싸움, 끝은 시스템이 정하니 지어내지 마라. 실제 종교나 나라에 빗대지 마라.` : '',
+    talk.length ? `요즘 사람들 사이에 도는 소문: ${talk.join(' / ')} 누가 한 일인지 아무도 모른다. 사람들이 수군거리는 정도로만 비치고, 정체나 이름을 지어내지 마라.` : '',
     frozenDays(open) ? '주인공은 지금 가슴에 얼음을 품고 있다. 기쁨도 슬픔도 흐릿하다. 서술에서 감정을 말하지 않고, 본 것만 건조하게 적는다.' : ''
   ].filter(Boolean).join(' ');
 }
