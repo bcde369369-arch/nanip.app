@@ -64,11 +64,11 @@ export const NANIP_ENGINES = [
     id: 'chaebol',
     category: 'game',
     name: '재벌 엔진 · 돈의 전쟁',
-    version: 'v2.0.0',
+    version: 'v3.0.0',
     status: 'active',
-    files: ['js/core/chaebol.js', 'js/core/intrigue.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
-    summary: '여덟 재벌이 회사 스물네 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다. 플레이어는 경호, 문서, 증언의 일을 맡거나 묶은 영혼이 아는 비밀로 판을 바꾸고, 그만큼 원한을 산다.',
-    nextUpdate: '내 돈으로 투자하고 회사를 움직이기',
+    files: ['js/core/chaebol.js', 'js/core/intrigue.js', 'js/core/venture.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
+    summary: '여덟 재벌이 회사 스물네 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다. 플레이어는 경호, 문서, 증언의 일을 맡거나 묶은 영혼이 아는 비밀로 판을 바꾸고, 그만큼 원한을 산다. 플레이어의 돈으로 주식과 작은 회사를 사고, 재건이나 파멸에 돈을 댈 수 있다. 값은 뽑기가 아니라 벌어진 일로만 바뀐다.',
+    nextUpdate: '재벌과 손잡거나 재벌이 되는 길',
     tool: 'living-houses'
   },
   {

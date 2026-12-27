@@ -248,6 +248,7 @@ export function nudge(open, { kind, house, firm, push, index, to, from, fame = 0
   const c = open.chaebol;
   const bidOf = id => c.bids.find(b => b.firm === id);
   if (kind === 'bid' && bidOf(firm)) bidOf(firm).push = push;
+  if (kind === 'back' && bidOf(firm)) bidOf(firm).push = clamp((bidOf(firm).push || 0) + push, -0.45, 0.45);
   if (kind === 'heir' && c.quarrel?.house === house) c.quarrel.push = index;
   if (kind === 'debt') { const d = c.debts.find(x => x.to === to && x.from === from); c.debts = c.debts.filter(x => x !== d); }
   if (kind === 'blow' && !c.f[house].gone) { const f = c.f[house]; f.fame = clamp(f.fame + fame, 1, 100); f.cash = round(clamp(f.cash + cash, 0, 120)); }

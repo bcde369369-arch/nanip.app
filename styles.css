@@ -6480,3 +6480,11 @@ body:not(.library-open):not(.library-admin) .library-only {
 .house-uses { display: flex; flex-wrap: wrap; gap: 8px; }
 .house-uses .pill-btn, .house-offer .btn { min-height: 44px; }
 .house-past summary { padding: 10px 0; cursor: pointer; color: var(--text-soft); font-size: 0.88rem; }
+
+.house-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.house-tabs .pill-btn { flex: 1; min-height: 44px; justify-content: center; text-align: center; }
+.house-tabs [aria-selected="true"] { border-color: var(--gold); color: var(--gold); }
+.house-offer .share-price b { color: var(--text); font-size: 1rem; }
+.house-offer .share-sign { padding-left: 10px; border-left: 2px solid var(--gold); }
+.house-offer .is-up { color: #7fd6a4; }
+.house-offer .is-down { color: #f0938c; }

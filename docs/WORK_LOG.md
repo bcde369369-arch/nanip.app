@@ -20,13 +20,17 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**재벌 3단계 · 내 돈으로 움직이기 (Claude)** — 징조를 읽는 주식, 내 회사, 재건과 파멸에 대는 돈.
-1. `js/core/venture.js` 규칙(`open.venture`)과 테스트
-2. `openWorld.js`, `turnPipeline.js`, `openDirective.js` 연결
-3. ‘재벌’ 창에 내 돈 칸, 관리자 알고리즘 목록
-다음 한 단계: 1.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 재벌 3단계 (Claude)
+- 규칙은 `js/core/venture.js`(`open.venture`), 화면은 `js/venturePanel.js`(‘재벌’ 창의 ‘내 돈’ 탭). 행동은 `act.type === 'venture'`, 화면의 단추는 `houseChoice(state, 'v-…', id)`.
+- 주식 값은 뽑기가 없다. 재벌의 자금과 평판, 그날 벌어진 일(`MOVES`)로만 바뀌고 플레이어가 샀는지는 값에 영향이 없다.
+- 하루 정리는 `ventureDay`. `houseDay`가 돌려준 그날의 일을 받는다. 침략을 버틸 확률은 `holdHelp`, 해결사 난이도는 `guardHelp`로 들어간다.
+- 재벌의 원한, 도움, 인수 확률은 2단계의 `fx.house`와 `nudge`를 그대로 쓴다.
+- 모의실험 300판: 유리한 인수에 이틀 넣으면 평균 약 +18%, 후계 다툼 약 +15%, 불리한 인수 약 -9%, 아무거나 20일 묻어 두면 약 -7%. 테스트 565개.
+- 확인하지 못한 것: AI가 쓴 실제 글에서 내 회사와 주식이 어떻게 비치는지.
 
 ### 2026-12-27 · 재벌 2단계 (Claude)
 - 규칙은 `js/core/intrigue.js`(`open.intrigue`). 제안 `offersFrom`, 행동 `houseAct`, 결과 `judgeHouse`, 차례 뒤 정리 `settleIntrigue`. 행동 종류는 `act.type === 'house'`.
