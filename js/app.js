@@ -282,6 +282,7 @@ import {
   setSfxEnabled,
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
+import { playMephisto } from './mephistoFx.js?v=1.0.0';
 import { createPlanNote } from './planNote.js?v=1.1.0';
 import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
@@ -5599,22 +5600,8 @@ function initEvents() {
   if (heroRollBtn) {
     heroRollBtn.addEventListener('click', async () => {
       const n = Math.floor(Math.random() * 20) + 1;
-      const outcome = n === 20 ? 'crit_success' : n === 1 ? 'crit_fail' : n >= 12 ? 'success' : 'fail';
-      const outcomeLabel =
-        n === 20 ? '크리티컬 대성공!' : n === 1 ? '크리티컬 대실패!' : n >= 12 ? '상승 기류!' : '변수의 조짐';
-      await playD20RollAnimation(
-        { d20: n, mod: 0, total: n, outcome, outcomeLabel },
-        { title: '오늘의 난입 운명 주사위' }
-      );
-      const msg =
-        n === 20
-          ? '크리티컬 대성공! 오늘 어떤 세계관도 지배할 운명입니다.'
-          : n === 1
-          ? '크리티컬 대실패! 파란만장한 하드코어 전개가 기다립니다.'
-          : n >= 14
-          ? '상승 기류! 원작을 뒤틀기에 완벽한 타이밍입니다.'
-          : '변수의 조짐. 전략적인 선택이 운명을 가릅니다.';
-      $('heroDiceCaption').innerHTML = `<strong>D20 · ${n}</strong> ${msg}`;
+      const fate = await playMephisto(n);
+      $('heroDiceCaption').innerHTML = `<strong>D20 · ${n}</strong> “${fate.says}”`;
     });
   }
 
