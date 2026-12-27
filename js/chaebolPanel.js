@@ -1,11 +1,12 @@
 // The book of the great houses: who owns what, who is after whom, and what happened. It only reads the game.
+import { groupHtml, wireFounding } from './groupPanel.js?v=1.0.0';
 import { CHAEBOL_RULES, FIRMS, REGIONS, chaebolOf, countryOf, chaebolStatus, houseOf } from './core/chaebol.js?v=1.6.0';
 import { getCity, getCountry } from './core/earthAtlas.js?v=1.1.0';
 import { WORKS, WORK, houseWorkOf, workText } from './core/intrigue.js?v=1.6.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { houseText, housesHeard } from './core/openWorld.js?v=1.63.0';
-import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.12.0';
-import { recordHtml } from './earthPanel.js?v=1.64.0';
+import { houseText, housesHeard } from './core/openWorld.js?v=1.64.0';
+import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.13.0';
+import { recordHtml } from './earthPanel.js?v=1.65.0';
 
 const nameOf = id => houseOf(id).name;
 const BIG = /^(won|held|seized|betrayed|fall|quarrel|crowned|spite|pact|broken)$/;
@@ -89,8 +90,9 @@ export function openChaebol(body, state, tools, tab = 'houses') {
   const card = h => houseHtml(h, escapeHtml, houseWorkOf(state, h.id));
   const land = getCountry(countryOf(here.money?.city || 'KR0'));
   const local = land.code === 'KR' ? [] : all.filter(h => h.country === land.code);
-  const tabs = `<div class="house-tabs" role="tablist">${[['houses', '판도와 일'], ['ranks', '순위'], ['money', '내 돈']].map(([id, name]) => `<button type="button" role="tab" class="pill-btn" data-tab="${id}" aria-selected="${id === tab}">${name}</button>`).join('')}</div>`;
+  const tabs = `<div class="house-tabs" role="tablist">${[['houses', '판도와 일'], ['ranks', '순위'], ['money', '내 돈'], ['group', '내 그룹']].map(([id, name]) => `<button type="button" role="tab" class="pill-btn" data-tab="${id}" aria-selected="${id === tab}">${name}</button>`).join('')}</div>`;
   const pages = {
+    group: () => groupHtml(here.group, { esc: escapeHtml, choice, odds, canAct }),
     money: () => moneyHtml(here.money, { esc: escapeHtml, choice, odds, canAct }),
     ranks: () => ranksHtml(all, card, escapeHtml),
     houses: () => `<p class="earth-legend">세계의 재벌 ${all.length}집이 스스로 회사를 뺏고, 빚을 지우고, 손을 잡고 배신합니다. 여기에는 지금 있는 나라의 집, 세계 10위 안의 집, 나와 얽힌 집의 일만 보입니다. 이름을 누르면 속사정이 보입니다.</p>
@@ -102,6 +104,7 @@ export function openChaebol(body, state, tools, tab = 'houses') {
   };
   body.innerHTML = `<div class="house-book">${tabs}${pages[tab]()}</div>`;
   const book = body.querySelector('.house-book');
+  wireFounding(book, choice, onAct);
   book.addEventListener('change', event => {
     if (!event.target.matches('[data-part]')) return;
     part = event.target.value;

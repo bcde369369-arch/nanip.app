@@ -1,15 +1,18 @@
 // The engine pages of the player among the great houses: the work and the grudges, and the player's own money.
 import { CHAEBOL_RULES, FIRMS } from './core/chaebol.js?v=1.6.0';
-import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.12.0';
+import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.13.0';
+import { GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.0.0';
+import { GROUP, POLICIES, RISES } from './core/ownHouse.js?v=1.0.0';
+import { chanceAt } from './core/sectTrial.js?v=1.2.0';
 import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.6.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { SOUL_SIZES } from './core/soulBinding.js?v=1.31.0';
-import { FUND, MARKET, MOVES, OWN, TRADES, shareText } from './core/venture.js?v=1.5.0';
-import { logHtml, openTrialPage } from './trialPage.js?v=1.12.0';
-import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.47.0';
+import { FUND, MARKET, MOVES, OWN, TRADES, shareText } from './core/venture.js?v=1.7.0';
+import { logHtml, openTrialPage } from './trialPage.js?v=1.13.0';
+import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.48.0';
 
 /** How the three engines of the houses lead into one another. Stands on top of all three pages. */
-export const CHAIN = ['세 알고리즘이 이어지는 순서', [['1단계 · 재벌이 싸운다', '인수전, 빚, 후계 다툼'], ['징조가 보인다', '큰일 며칠 전에 소식이 온다'], ['2단계 · 끼어든다', '일을 맡거나 비밀을 쓴다'], ['3단계 · 돈을 넣는다', '주식, 내 회사, 한쪽에 대는 돈'], ['판이 바뀐다', '회사와 후계자의 주인이 달라진다'], ['돌아온다', '원한이나 이익']]];
+export const CHAIN = ['네 알고리즘이 이어지는 순서', [['1단계 · 재벌이 싸운다', '인수전, 빚, 후계 다툼'], ['징조가 보인다', '큰일 며칠 전에 소식이 온다'], ['2단계 · 끼어든다', '일을 맡거나 비밀을 쓴다'], ['3단계 · 돈을 넣는다', '주식, 내 회사, 한쪽에 대는 돈'], ['4단계 · 재벌이 된다', '그룹을 세우고 회사를 가져온다'], ['판이 바뀐다', '회사와 후계자의 주인이 달라진다'], ['돌아온다', '원한이나 이익']]];
 const C = CHAEBOL_RULES;
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const rate = n => `${signed(Math.round(n * 100))}%`;
@@ -70,5 +73,34 @@ Object.assign(PAGES.market, {
   average: (all, opts) => styleTable(captionOf(opts), all.flat(), opts.sum)
 });
 
-/** Opens the page of 'intrigue' or 'market'. */
-export const openMoneyTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], flows: [CHAIN, ...PAGES[kind].flows], trial: HOUSE_TRIAL });
+const KINDS = Object.values(GROUP.KINDS);
+const headsOf = opts => Object.keys(HEADS).map(head => groupTrial({ ...opts, head }));
+const rankText = n => (n ? `${n}위` : '순위 밖');
+PAGES.group = {
+  title: '재벌 4단계 · 재벌이 되는 길 엔진',
+  about: '플레이어가 작은 회사를 묶어 그룹을 세우고, 재벌의 회사를 가져오고, 되찾으러 온 집을 막습니다. 인수의 마지막은 뽑기가 아니라 주사위 판정이고, 실패해도 돈의 대부분이 돌아옵니다.',
+  flows: [
+    ['회사를 가져오는 길', [['그룹', `작은 회사 ${GROUP.SHOPS}곳과 ${moneyText(GROUP.FEE)}`], ['알린다', '돈을 묶어 둔다. 가진 주식만큼 싸다'], [`${GROUP.READY}일 뒤`, '주주들이 모인다'], ['표를 얻는다', '앞에 서서 말하거나 약점을 쓴다'], ['내 회사', `실패하면 ${percent(GROUP.BACK)}가 돌아온다`]]],
+    ['되찾으러 오는 길', [['원한', '가장 큰 원한을 품은 집'], ['징조', '누군가 주식을 모은다'], [`${GROUP.RAID_DAYS}일 안`, '모으거나, 부르거나, 돈을 쓰거나, 넘긴다'], ['답이 없으면', `넘어가고 값의 ${percent(GROUP.LEFT)}만 받는다`]]]
+  ],
+  note: `정한 돈을 들고 시작해, 다른 돈벌이 없이 회사만 늘리는 다섯 종류의 사람을 게임과 똑같은 규칙으로 돌립니다. 가진 돈으로 살 수 있는 회사 가운데 가장 얻기 쉬운 것부터 노립니다.`,
+  field: `<label><span>목표값 14를 넘을 확률</span><select name="skill">${options([['40', '40% (서툰 때)'], ['60', '60% (보통)'], ['80', '80% (능숙한 때)']], String(GROUP_TRIAL.skill))}</select></label><label><span>처음 가진 돈</span><select name="gold">${options([['50000', '5억 원'], ['100000', '10억 원'], ['200000', '20억 원'], ['500000', '50억 원']], String(GROUP_TRIAL.gold))}</select></label>`,
+  tables: () => tableHtml('회사의 값과 벌이', ['회사', '값', '하루 벌이', '본전을 찾는 날', '목표값', '한 번에 성공할 확률'], KINDS.map(k => [k.name, moneyText(k.cost), moneyText(k.day), `${Math.ceil(k.cost / k.day)}일`, GROUP.DC + k.dc, percent(chanceAt(GROUP_TRIAL.skill, GROUP.DC + k.dc))]))
+    + tableHtml('목표값이 낮아지는 때', ['그 집의 형편', '낮아지는 값'], [['총수가 쓰러졌거나 후계 다툼 중', `-${GROUP.ILL}`], ['돈이 말랐다', `-${GROUP.POOR}`], ['본사 도시를 잃었다', `-${GROUP.CUT}`], ['다른 집도 그 회사를 노린다', `-${GROUP.SOUGHT}`], ['내 그룹의 평판', `${GROUP.FAMED}마다 -1, 많아야 -${GROUP.FAMED_MOST}`], ['약점을 쓴다', `-${GROUP.DIRTY}. 평판 ${GROUP.WON.dirty}, 원한 +${GROUP.GRUDGE.dirty}`]])
+    + tableHtml('세 가지 방침', ['방침', '벌이', `${GROUP.EVERY}일마다`, '세상이 보는 눈'], Object.values(POLICIES).map(p => [p.name, percent(p.rate), p.stability ? `세계 안정 ${signed(p.stability)}, 평판 ${signed(p.fame)}` : '-', { savior: '구원자', conqueror: '정복자', watcher: '방관자' }[p.way]]))
+    + tableHtml('순위의 자리', ['자리', '평판'], RISES.map(r => [r.name, signed(r.fame)])),
+  read: e => ({ skill: Number(e.skill.value), gold: Number(e.gold.value) }), one: headsOf,
+  result: opts => {
+    const trials = headsOf(opts);
+    return tableHtml(`이 세계에서 ${opts.days}일 뒤`, ['어떤 사람', '세계 순위', '계열사', '가진 돈', '인수 성공', '인수 실패', '공격을 막음', '평판', '세계 안정'], trials.map(t => [HEADS[t.head].name, rankText(t.rank), `${t.firms.length}곳`, moneyText(t.gold), `${t.counts.won}번`, `${t.counts.lost}번`, `${t.counts.held}/${t.counts.raids}`, t.fame, signed(Math.round(t.stability))]))
+      + trials.map(t => logHtml(`${HEADS[t.head].name}: 날마다의 기록`, t.log, '', '아무 회사도 사지 못했습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`다른 세계 ${GROUP_TRIAL.worlds}개를 합쳐 (${opts.days}일) 평균`, ['어떤 사람', '계열사', '가진 돈', '100위 안에 든 세계', '10위 안에 든 세계', '세계 안정'], Object.keys(HEADS).map((head, i) => {
+    const mean = of => all.reduce((sum, w) => sum + of(w[i]), 0) / all.length;
+    const within = n => `${all.filter(w => w[i].days.some(d => d.rank && d.rank <= n)).length}/${all.length}`;
+    return [HEADS[head].name, `${once(mean(t => t.firms.length))}곳`, moneyText(Math.round(mean(t => t.gold))), within(100), within(10), signed(Math.round(mean(t => t.stability)))];
+  }))
+};
+
+/** Opens the page of 'intrigue', 'market' or 'group'. */
+export const openMoneyTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], flows: [CHAIN, ...PAGES[kind].flows], trial: kind === 'group' ? GROUP_TRIAL : HOUSE_TRIAL });

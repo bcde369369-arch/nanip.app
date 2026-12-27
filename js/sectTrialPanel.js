@@ -2,11 +2,11 @@
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.6.0';
 import { CLASH, CLASHES } from './core/sectClash.js?v=1.2.0';
-import { CLASH_WAYS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.1.0';
+import { CLASH_WAYS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.2.0';
 import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.12.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.47.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.13.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.48.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));

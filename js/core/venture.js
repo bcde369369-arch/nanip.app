@@ -34,13 +34,20 @@ const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.char
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const nameOf = id => houseOf(id).name;
 const isBusy = open => open.piece !== null || Boolean(open.event) || Boolean(open.finale);
-const ventureOf = open => open.venture || { stakes: {}, own: {}, shock: {}, last: {}, today: {}, help: {}, backed: [], squeeze: null, eased: 0, printed: -9, rebuilt: -9, gave: { build: 0, ruin: 0 }, made: 0, log: [] };
+/** Who owns what the player has taken from the houses. No house of `chaebol.js`: it moves only when the player does. */
+export const ME = 'me';
+/** What a company of one's own costs to enlarge, in parts of its price, and what it then brings. Only for those with a group. */
+export const GROW = { cost: [0, 0.6, 1], rate: [1, 1.7, 2.6] };
+const dayPay = (id, own) => Math.round(TRADES[id].day * GROW.rate[(own.level || 1) - 1]);
+const growCost = (id, own) => (GROW.cost[own.level || 1] ? TRADES[id].price * GROW.cost[own.level || 1] : null);
+const roomOf = v => (v.group ? Object.keys(TRADES).length : OWN.MOST);
+export const ventureOf = open => open.venture || { stakes: {}, own: {}, shock: {}, last: {}, today: {}, help: {}, backed: [], squeeze: null, eased: 0, printed: -9, rebuilt: -9, gave: { build: 0, ruin: 0 }, made: 0, log: [] };
 
 // ----- Shares -----
 
 /** What one share of a company costs now, in 만 원. */
 export function priceOf(open, firm) {
-  const owner = open.chaebol.f[open.chaebol.firms[firm]];
+  const owner = open.chaebol.f[open.chaebol.firms[firm]] || { cash: 45, fame: ventureOf(open).group?.fame || 0 };
   const base = MARKET.BASE[0] + seeded(open.seed, codeOf(`share-${firm}`)) * (MARKET.BASE[1] - MARKET.BASE[0]);
   return Math.max(0.5, Math.round(base * (0.55 + owner.cash / 200 + owner.fame / 250) * (ventureOf(open).shock[firm] || 1) * 10) / 10);
 }
@@ -51,6 +58,7 @@ const worthOf = (open, firm) => Math.floor((ventureOf(open).stakes[firm]?.n || 0
 export function signsOf(open, firm) {
   const c = open.chaebol;
   const id = c.firms[firm];
+  if (id === ME) return [];
   const day = dayOf(open);
   const left = n => (n <= 0 ? '오늘' : `${n}일 뒤`);
   const bid = c.bids.find(b => b.firm === firm);
@@ -85,7 +93,7 @@ export function ventureAct(state, how, id, { city, safe }) {
   if (how === 'buy') {
     const [firm, sum] = String(id).split(':');
     const n = Math.floor(Number(sum) / (FIRMS[firm] ? priceOf(open, firm) : 1));
-    if (!FIRMS[firm] || !MARKET.SUMS.includes(Number(sum)) || Number(sum) > gold || n < 1 || (v.stakes[firm]?.paid || 0) + Number(sum) > MARKET.MOST) return null;
+    if (!FIRMS[firm] || c.firms[firm] === ME || !MARKET.SUMS.includes(Number(sum)) || Number(sum) > gold || n < 1 || (v.stakes[firm]?.paid || 0) + Number(sum) > MARKET.MOST) return null;
     return make(`${FIRMS[firm].name} 주식을 ${n.toLocaleString('ko-KR')}주 산다.`);
   }
   if (how === 'sell' || how === 'half') {
@@ -93,7 +101,8 @@ export function ventureAct(state, how, id, { city, safe }) {
     if (!n || (how === 'half' && n < 2)) return null;
     return make(`${FIRMS[id].name} 주식을 ${how === 'half' ? '절반' : '모두'} 판다.`);
   }
-  if (how === 'own') return TRADES[id] && !v.own[id] && Object.keys(v.own).length < OWN.MOST && gold >= TRADES[id].price && !isHeld(open.war, city) ? make(`${getCity(city).name}의 작은 ${withParticle(TRADES[id].name, '을')} 산다.`) : null;
+  if (how === 'own') return TRADES[id] && !v.own[id] && Object.keys(v.own).length < roomOf(v) && gold >= TRADES[id].price && !isHeld(open.war, city) ? make(`${getCity(city).name}의 작은 ${withParticle(TRADES[id].name, '을')} 산다.`) : null;
+  if (how === 'grow') { const cost = v.group && v.own[id] && !isShut(open, v.own[id]) ? growCost(id, v.own[id]) : null; return cost && gold >= cost ? make(`${withParticle(TRADES[id].name, '을')} 키운다.`) : null; }
   if (how === 'drop') return v.own[id] && v.squeeze?.id !== id && !isHeld(open.war, v.own[id].city) ? make(`${withParticle(TRADES[id].name, '을')} 정리한다.`) : null;
   if (how === 'print') return v.own.press && !isShut(open, v.own.press) && c.f[id] && !c.f[id].gone && day - v.printed >= OWN.PRINT_DAYS ? make(`내 신문 첫 면에 ${nameOf(id)}의 기사를 싣는다.`) : null;
   if (how === 'hold' || how === 'break') {
@@ -151,6 +160,7 @@ export function judgeVenture(state, wanted, success, where) {
     return { tell: got >= paid ? '숫자가 한 번 깜박이고 당신의 것이 된다. 직원이 봉투를 권한다. 당신은 봉투를 받지 않는다. 무거워 보이면 곤란하다.' : '숫자가 한 번 깜박인다. 들어갈 때보다 작은 숫자다. 직원은 위로하지 않는다. 이 창구에서는 흔한 표정이라서.', fx: { hours: 1, gold: got, venture: { sell: { firm: id, n, paid, got } } } };
   }
   if (how === 'own') return { tell: TRADES[id].text, fx: { hours: 2, gold: -TRADES[id].price, venture: { own: id, city: where.city, note: `${getCity(where.city).name}의 ${withParticle(TRADES[id].name, '을')} 샀다` } } };
+  if (how === 'grow') return { tell: '옆 건물의 벽을 튼다. 먼지가 가라앉자 두 배로 넓어진 바닥이 보인다. 직원들이 새 책상에 앉아 본다. 누구는 창가를 고르고, 누구는 원래 자리로 돌아간다.', fx: { hours: 2, gold: -growCost(id, v.own[id]), venture: { grow: id, note: `${withParticle(TRADES[id].name, '을')} 키웠다` } } };
   if (how === 'drop') return { tell: `직원들은 짐을 싸면서 서로의 새 일자리를 묻는다. 마지막 사람이 당신에게 열쇠를 돌려준다. 새 주인에게 줄 열쇠다.`, fx: { hours: 1, gold: TRADES[id].price * OWN.RESALE, venture: { drop: id, note: `${withParticle(TRADES[id].name, '을')} 정리했다` } } };
   if (how === 'print') {
     const b = nameOf(id);
@@ -204,6 +214,7 @@ export function settleVenture(after, { verdict }) {
     badge(`${got >= paid ? '번 돈 +' : '잃은 돈 -'}${moneyText(Math.abs(got - paid))}`, got >= paid ? 'pos' : 'neg');
   }
   if (did.own) { v.own[did.own] = { city: did.city, day, shut: 0 }; badge(`내 회사: ${TRADES[did.own].name}`, 'pos'); }
+  if (did.grow) { v.own[did.grow].level = (v.own[did.grow].level || 1) + 1; badge(`${TRADES[did.grow].name} ${v.own[did.grow].level}단계`, 'pos'); }
   if (did.drop) delete v.own[did.drop];
   if (did.print) v.printed = day;
   if (did.help && isBesieged(open.war, did.help)) { v.help[did.help] = did.by; badge(`${getCity(did.help).name} 버틸 확률 ${did.by > 0 ? '+' : ''}${Math.round(did.by * 100)}%`, 'div'); }
@@ -241,7 +252,7 @@ export function ventureDay(state, day, events, { gauge, badge, tell }) {
     if (isHeld(open.war, own.city) && !own.lost) { own.lost = true; tell('멈춘 회사', `${withParticle(getCity(own.city).name, '이')} 넘어갔다. 당신의 ${TRADES[id].name}에서 전화가 온다. 받으면 아무 말이 없다. 도시를 되찾으면 다시 문을 열 수 있다.`); }
     if (!isHeld(open.war, own.city)) own.lost = false;
     if (isShut(open, own, day)) continue;
-    earned += TRADES[id].day;
+    earned += dayPay(id, own);
     if (id === 'press' && open.heat) open.heat -= 1;
     if (id === 'clinic' && day % 2 === 0) gauge('stability', '세계 안정', 1);
   }
@@ -279,7 +290,7 @@ export function ventureStatus(state, { city, safe }) {
   const v = ventureOf(open);
   if (!open.chaebol) return null;
   const day = dayOf(open);
-  const firms = Object.keys(FIRMS).map(id => {
+  const firms = Object.keys(FIRMS).filter(id => open.chaebol.firms[id] !== ME).map(id => {
     const price = priceOf(open, id);
     const stake = v.stakes[id] || null;
     return { id, name: FIRMS[id].name, owner: nameOf(open.chaebol.firms[id]), isSmall: Boolean(houseOf(FIRMS[id].home).small), region: countryOf(houseOf(FIRMS[id].home).city) === 'KR' ? 'home' : regionOf(houseOf(FIRMS[id].home).city), price, change: v.last[id] ? Math.round((price / v.last[id] - 1) * 100) : 0, signs: signsOf(open, id), stake: stake && { ...stake, worth: worthOf(open, id) } };
@@ -288,8 +299,8 @@ export function ventureStatus(state, { city, safe }) {
   const besieged = Object.keys(open.war?.cities || {}).filter(id => isBesieged(open.war, id)).sort((a, b) => Number(b === city) - Number(a === city)).slice(0, 4);
   return {
     gold: state.gold, city, cityName: getCity(city).name, firms, made: v.made, gave: v.gave, log: v.log,
-    own: Object.entries(v.own).map(([id, own]) => ({ id, ...TRADES[id], cityName: getCity(own.city).name, isShut: isShut(open, own, day), until: own.shut > day ? own.shut : null })),
-    shops: Object.entries(TRADES).filter(([id]) => !v.own[id]).map(([id, t]) => ({ id, ...t })), hasRoom: Object.keys(v.own).length < OWN.MOST,
+    own: Object.entries(v.own).map(([id, own]) => ({ id, ...TRADES[id], day: dayPay(id, own), level: own.level || 1, grow: v.group ? growCost(id, own) : null, cityName: getCity(own.city).name, isShut: isShut(open, own, day), until: own.shut > day ? own.shut : null })),
+    shops: Object.entries(TRADES).filter(([id]) => !v.own[id]).map(([id, t]) => ({ id, ...t })), room: roomOf(v), hasRoom: Object.keys(v.own).length < roomOf(v),
     squeeze: v.squeeze && { ...v.squeeze, house: nameOf(v.squeeze.house), name: TRADES[v.squeeze.id].name, left: Math.max(0, v.squeeze.until - day), pay: TRADES[v.squeeze.id].price * OWN.SETTLE, price: TRADES[v.squeeze.id].price },
     targets: v.own.press ? HOUSES.filter(h => !open.chaebol.f[h.id].gone && (countryOf(h.city) === countryOf(city) || top.has(h.id) || grudgeOf(open, h.id) > 0)).map(h => ({ id: h.id, name: h.name })) : [], printIn: Math.max(0, OWN.PRINT_DAYS - (day - v.printed)),
     bids: open.chaebol.bids.map(b => ({ firm: b.firm, name: FIRMS[b.firm].name, by: nameOf(b.by), from: nameOf(b.from), isBacked: v.backed.includes(`${b.firm}-${b.by}`) })),

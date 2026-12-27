@@ -14,7 +14,8 @@ import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } fr
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.8.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.6.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.5.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.0.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.7.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.6.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.26.0';
@@ -568,6 +569,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const house = judgeHouse(state, act, success, spot, spotsIn(open, spot.city));
     Object.assign(fx, house.fx);
     tell = house.tell;
+  } else if (act.type === 'group') {
+    const group = judgeGroup(state, act, success);
+    Object.assign(fx, group.fx);
+    tell = group.tell;
   } else if (act.type === 'venture') {
     const venture = judgeVenture(state, act, success, moneyPlace(open));
     Object.assign(fx, venture.fx);
@@ -1273,7 +1278,9 @@ function newDay(state, day, badge, gauge, texts, called) {
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
   const went = warNews(state, day, gauge, texts, called);
   factionDay(state, day, texts, gauge);
-  ventureDay(state, day, houseDay(state, day, went, texts, gauge), { gauge, badge, tell: (title, text) => texts.push(`── ${title} ──\n\n${text}`) });
+  const tools = { gauge, badge, tell: (title, text) => texts.push(`── ${title} ──\n\n${text}`), way: (way, by) => callWay(state, way, by) };
+  ventureDay(state, day, houseDay(state, day, went, texts, gauge), tools);
+  groupDay(state, day, tools);
   peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
   heirDay(state, day, texts);
@@ -1694,7 +1701,7 @@ function choicesNow(state) {
   const NOTES = { pay: j => `받을 돈 ${moneyText(j.pay)}`, sell: j => `받을 돈 ${moneyText(sellPay(j))} · 배신`, press: () => '두 집의 원한 · 세상이 안다' };
   const work = jobNow(state);
   list.push(...workChoices(state, spot).map(c => (NOTES[c.note] ? { ...c, note: NOTES[c.note](work) } : c)));
-  list.push(...squeezeChoices(state, moneyPlace(open)));
+  list.push(...squeezeChoices(state, moneyPlace(open)), ...groupChoices(state));
   if (work && !work.has && work.spot !== spot.id && spotOf(open, work.spot).city === spot.city) add(`${withParticle(work.place, '으로')} 간다.`, { type: 'go', spot: work.spot }, { roll: false, note: '재벌의 일' });
   if (isBesieged(open.war, spot.city)) add('사이렌이 울리는 방어선으로 간다.', { type: 'front' }, { roll: false, note: `침략 · ${raceIn(open, spot.city).name}` });
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
@@ -1778,11 +1785,12 @@ export function stallHere(state) {
 export function housesHere(state) {
   const open = openOf(state);
   const spot = spotOf(open, open.spot);
-  return { ...intrigueStatus(state), offers: offersFrom(state, spot.city, spotsIn(open, spot.city)), money: ventureStatus(state, moneyPlace(open)) };
+  return { ...intrigueStatus(state), offers: offersFrom(state, spot.city, spotsIn(open, spot.city)), money: ventureStatus(state, moneyPlace(open)), group: groupStatus(state) };
 }
 /** 'v-buy' and the like are for the player's own money. */
 export function houseChoice(state, how, id) {
   const open = openOf(state);
+  if (how.startsWith('g-')) return groupAct(state, how.slice(2), id);
   if (how.startsWith('v-')) return ventureAct(state, how.slice(2), id, moneyPlace(open));
   const spot = spotOf(open, open.spot);
   return houseAct(state, how, id, spotsIn(open, spot.city), spot.city);
@@ -1889,7 +1897,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : [])], hunt: huntStatus(state), sects: { ...withRule(open, sectStatus(state)), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : []), ...groupJobs(state)], hunt: huntStatus(state), sects: { ...withRule(open, sectStatus(state)), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };
@@ -1947,7 +1955,7 @@ export function openEpilogue(state, cityState, soulText) {
   index = index * 3 + FATE_ORDER.indexOf(place);
   return {
     chronicle: chronicleOf(open, { nameOf: id => factionName(open, id), met: open.met }),
-    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open, ruleAfter)}${houseAfter(open)}${ventureAfter(open)}` },
+    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open, ruleAfter)}${houseAfter(open)}${ventureAfter(open)}${groupAfter(open)}` },
     souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
   };
 }

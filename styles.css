@@ -6508,3 +6508,5 @@ body:not(.library-open):not(.library-admin) .library-only {
 .house-offer .share-sign { padding-left: 10px; border-left: 2px solid var(--gold); }
 .house-offer .is-up { color: #7fd6a4; }
 .house-offer .is-down { color: #f0938c; }
+.house-part input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border, rgba(255,255,255,.18)); border-radius: 10px; background: rgba(255,255,255,.06); color: inherit; font: inherit; }
+.house-part input:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }

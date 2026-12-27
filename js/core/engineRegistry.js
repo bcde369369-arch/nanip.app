@@ -123,8 +123,19 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/venture.js', 'js/venturePanel.js', 'js/core/houseTrial.js', 'js/houseTrialPanel.js'],
     summary: '재벌 회사의 주식을 사고팔고, 작은 회사를 세 곳까지 갖고, 재건이나 파멸에 돈을 댄다. 값은 뽑기가 아니라 재벌의 형편과 벌어진 일로만 바뀐다. 재벌이 내 회사를 넘기라고 요구하기도 한다.',
-    nextUpdate: '내 회사 키우기',
+    nextUpdate: '주식으로 의결권 갖기',
     tool: 'living-market'
+  },
+  {
+    id: 'house-group',
+    category: 'game',
+    name: '재벌 4단계 · 재벌이 되는 길 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/ownHouse.js', 'js/groupPanel.js', 'js/core/groupTrial.js', 'js/houseTrialPanel.js'],
+    summary: '작은 회사를 묶어 그룹을 세우고, 재벌의 회사를 사들이고, 인수 공격을 막으며 세계 재벌 순위를 오른다. 방침(사람, 그대로, 돈)이 벌이와 세계 안정, 세상이 보는 눈을 바꾼다. 다섯 종류의 사람을 돌려 본다.',
+    nextUpdate: '다른 재벌과 동맹 맺기',
+    tool: 'living-group'
   },
   {
     id: 'heart-forms',

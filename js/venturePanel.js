@@ -1,8 +1,8 @@
 // The page of the player's own money in the book of houses: shares, small companies, and money for rebuilding or ruin.
 import { REGIONS } from './core/houseList.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.5.0';
-import { recordHtml } from './earthPanel.js?v=1.64.0';
+import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.7.0';
+import { recordHtml } from './earthPanel.js?v=1.65.0';
 
 const signed = (n, tail = '') => `${n > 0 ? '+' : ''}${n}${tail}`;
 const tone = n => (n > 0 ? 'is-up' : n < 0 ? 'is-down' : '');
@@ -45,10 +45,10 @@ export function moneyHtml(m, tools) {
     ${later.length ? `<details class="house-past"><summary>징조가 있는 다른 회사 ${later.length}</summary>${later.map(firm).join('')}</details>` : ''}
     <h5 class="firm-parts">징조가 없는 회사</h5>
     ${Object.entries(PARTS).map(([id, p]) => `<details class="house-past" data-firms="${id}"><summary>${esc(p.name)} ${m.firms.filter(f => !isLoud(f) && f.region === id).length}</summary></details>`).join('')}
-    <h4>내 회사 ${m.own.length}/${OWN.MOST}</h4>
-    ${m.own.map(o => `<article class="house-offer"><h5>${esc(o.name)} <small>${esc(o.cityName)}</small></h5><p>${o.isShut ? `<span class="earth-short">문을 닫았습니다.${o.until ? ` ${o.until}일째에 다시 엽니다.` : ' 도시를 되찾아야 합니다.'}</span>` : `하루 ${o.day ? moneyText(o.day) : '벌이 없음'}`} · ${esc(o.gift)}</p>
+    <h4>내 회사 ${m.own.length}/${m.room}</h4>
+    ${m.own.map(o => `<article class="house-offer"><h5>${esc(o.name)} <small>${esc(o.cityName)}${o.level > 1 ? ` · ${o.level}단계` : ''}</small></h5><p>${o.isShut ? `<span class="earth-short">문을 닫았습니다.${o.until ? ` ${o.until}일째에 다시 엽니다.` : ' 도시를 되찾아야 합니다.'}</span>` : `하루 ${o.day ? moneyText(o.day) : '벌이 없음'}`} · ${esc(o.gift)}</p>
       ${o.id === 'press' ? `<p>${m.printIn ? `다음 기사는 ${m.printIn}일 뒤에 낼 수 있습니다.` : `기사를 낼 집을 고릅니다. 평판 -${OWN.PRINT_FAME}, 나에 대한 원한 +${OWN.PRINT_GRUDGE}.`}</p>${m.printIn ? '' : `<div class="house-uses">${m.targets.map(t => button('print', t.id, esc(t.name))).join('')}</div>`}` : ''}
-      <div class="house-uses">${button('drop', o.id, `${moneyText(o.price * OWN.RESALE)}에 정리한다`)}</div></article>`).join('')}
+      <div class="house-uses">${o.grow ? button('grow', o.id, `${moneyText(o.grow)} 들여 키운다`) : ''}${button('drop', o.id, `${moneyText(o.price * OWN.RESALE)}에 정리한다`)}</div></article>`).join('')}
     ${m.hasRoom ? `<details class="house-past"${m.own.length ? '' : ' open'}><summary>${esc(m.cityName)}에서 살 수 있는 회사 ${m.shops.length}</summary>${m.shops.map(t => `<article class="house-offer"><h5>${esc(t.name)} <small>${moneyText(t.price)}</small></h5><p>하루 ${t.day ? moneyText(t.day) : '벌이 없음'} · ${esc(t.gift)}</p>${button('own', t.id, '산다', 'btn btn-primary')}</article>`).join('')}</details>` : ''}
     <h4>세상에 대는 돈</h4>
     <article class="house-offer"><h5>재건 <small>${moneyText(FUND.HOME)}</small></h5><p>무너진 동네를 다시 짓습니다. 세계 안정이 오릅니다.${m.buildIn ? ` ${m.buildIn}일 뒤에 다시 낼 수 있습니다.` : ''}</p><div class="house-uses">${button('build', 'home', '다시 짓는다')}</div></article>

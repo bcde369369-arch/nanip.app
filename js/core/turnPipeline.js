@@ -21,18 +21,18 @@ import {
 } from './gameBrain.js';
 import { withHouses } from './chaebol.js?v=1.6.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.2.0';
-import { settleVenture } from './venture.js?v=1.5.0';
+import { settleVenture } from './venture.js?v=1.7.0';
 import { settleIntrigue } from './intrigue.js?v=1.6.0';
 import { settleSects } from './hiddenSects.js?v=1.6.0';
 import { settleHunt } from './bookHunt.js?v=1.3.0';
 import { settleTrade } from './bookTrade.js?v=1.4.0';
 import { settleMagic } from './magic.js?v=1.5.0';
-import { settlePrice } from './closeCall.js?v=1.69.0';
+import { settlePrice } from './closeCall.js?v=1.70.0';
 import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.26.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
 import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.31.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
-import { marginOf } from './contest.js?v=1.71.0';
+import { marginOf } from './contest.js?v=1.72.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -41,10 +41,11 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.72.0';
+} from './questBrain.js?v=2.73.0';
+import { settleGroup } from './ownHouse.js?v=1.0.0';
 import { settleRule } from './sectRule.js?v=1.0.0';
 import { settleClash } from './sectClash.js?v=1.2.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.63.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.64.0';
 import { settleColor } from './coloring.js?v=1.6.0';
 import { settleCarving } from './carving.js?v=1.12.0';
 import { isTrial, settleHearts } from './heartRules.js?v=1.21.0';
@@ -59,7 +60,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.78.0';
+} from './storyArc.js?v=1.79.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -541,6 +542,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     hearts.deltas.push(...intrigue.deltas);
     hearts.text = [hearts.text, intrigue.text].filter(Boolean).join('\n\n');
     hearts.deltas.push(...settleVenture(next, { verdict }).deltas);
+    const group = settleGroup(next, { verdict });
+    hearts.deltas.push(...group.deltas);
+    hearts.text = [hearts.text, group.text].filter(Boolean).join('\n\n');
     const sects = settleSects(state, next, { verdict }); // The last to touch the bond, and the one that may call back from death
     hearts.deltas.push(...sects.deltas);
     hearts.text = [hearts.text, sects.text].filter(Boolean).join('\n\n');
