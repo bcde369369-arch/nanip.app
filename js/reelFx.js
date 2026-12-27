@@ -1,6 +1,6 @@
 // The three turning symbols, drawn. What they stop on is decided and saved before anything turns.
 import { REEL_PATHS, ULTIMATES } from './core/fateReels.js?v=1.7.0';
-import { playOutcomeChime } from './diceFx.js?v=1.4.0';
+import { playOutcomeChime } from './diceFx.js?v=1.5.0';
 
 const REEL_ICONS = {
   angel: '<path d="M12 19V9"/><path d="M12 10C10 5 6 3 2 3c0 3 1 5 3 6-1 0-1 0-2 0 1 3 3 4 5 4-1 1-1 1-2 1 1 2 4 3 6 2"/><path d="M12 10c2-5 6-7 10-7 0 3-1 5-3 6 1 0 1 0 2 0-1 3-3 4-5 4 1 1 1 1 2 1-1 2-4 3-6 2"/>',

@@ -9,7 +9,7 @@ import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingS
 import { payOf } from './core/forms.js?v=1.32.0';
 import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.4.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.3.0';
-import { reelIcon } from './reelFx.js?v=1.4.0';
+import { reelIcon } from './reelFx.js?v=1.5.0';
 
 const KEY = 'nanip_ability_book_v1';
 

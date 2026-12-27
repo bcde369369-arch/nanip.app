@@ -269,7 +269,7 @@ export function chaebolDay(open, day, { lost = () => false, fell = 0, kept = () 
       const { house: id, push } = c.quarrel;
       const h = c.f[id];
       const [won, other] = number('crown') < (push === undefined ? 0.5 : push ? 1 - BACKED : BACKED) ? h.heirs : [...h.heirs].reverse();
-      h.head = won; h.heirs = [];
+      h.head = won; h.heirs = []; h.since = day;
       c.quarrel = null;
       const rival = near(id).sort((x, y) => c.ties[pairOf(id, x)] - c.ties[pairOf(id, y)])[0];
       tell('crowned', id, null, { who: won, big: true });

@@ -3,14 +3,16 @@
 // `open.tides` = one sample a day of who holds how much, thinned out as it grows older, so that twenty years fit into a save.
 // Pure: whoever calls brings the time.
 import { dawnOf } from './realClock.js?v=1.1.0';
+import { followOf, followsOf, keep } from './follow.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const WIRE = { KEEP: 220, BIG: 160, SAMPLES: 140, FRESH: 40, MISSED: 5 };
 export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', dead: '전사', front: '중계', rumor: '소문', world: '세계' };
 /** Adds a line. Without an hour it is given one of its day later on, by `spread`. */
 export function report(open, line) {
-  const { d, h = null, m = null, k = 'world', b = false, t, c = null } = line;
-  open.wire = [...(open.wire || []), { d, h, m, k, t, ...(b ? { b: 1 } : {}), ...(c ? { c } : {}) }];
+  const { d, h = null, m = null, k = 'world', b = false, t, c = null, a = null } = line;
+  open.wire = [...(open.wire || []), { d, h, m, k, t, ...(b ? { b: 1 } : {}), ...(c ? { c } : {}), ...(a ? { a } : {}) }];
+  if (h !== null) keep(open, open.wire.at(-1));
   if (open.wire.length <= WIRE.KEEP) return;
   // The large things stay longer than the small ones: that is the history of this world
   const old = open.wire.slice(0, -WIRE.KEEP + WIRE.BIG / 2);
@@ -21,14 +23,26 @@ export function report(open, line) {
 export function spread(open, seed, day) {
   const bare = (open.wire || []).filter(x => x.h === null);
   const times = bare.map((x, i) => Math.floor(seeded(seed, 560000 + day * 50 + i) * 1440)).sort((a, b) => a - b);
-  bare.forEach((x, i) => { x.h = Math.floor(times[i] / 60); x.m = times[i] % 60; });
+  bare.forEach((x, i) => { x.h = Math.floor(times[i] / 60); x.m = times[i] % 60; keep(open, x); });
 }
 /** Gives what the player just caused the hour it is now. */
-export function stamp(open, hour) { for (const x of open.wire || []) if (x.h === null) { x.h = hour; x.m = open.real?.minute || 0; } }
+export function stamp(open, hour) { for (const x of open.wire || []) if (x.h === null) { x.h = hour; x.m = open.real?.minute || 0; keep(open, x); } }
+
 /** In hours of the game, with the minutes as a part. */
 export const timeOf = x => dawnOf(x.d) + (x.h ?? 0) + (x.m ?? 0) / 60;
 /** What has come in by now, the newest first. `now`: hours of the game, with the minutes as a part. */
 export const heardBy = (open, now) => (open.wire || []).filter(x => timeOf(x) <= now).sort((a, b) => timeOf(b) - timeOf(a));
+/** What breaks into whatever somebody is reading: how much each kind weighs. Every one has a picture, assets/news/<kind>.webp. */
+export const ALERTS = { split: 9, head: 8, ruin: 7, crown: 6, champ: 6, war: 5, cap: 4, freed: 3, fell: 3, rose: 2 };
+export const ALERT_NAMES = { split: '세력이 갈라지다', head: '우두머리의 죽음', ruin: '무너진 이름', crown: '새 주인', champ: '쓰러진 선봉장', war: '세력 전쟁', cap: '쓰러진 대장', freed: '해방', fell: '함락', rose: '봉기' };
+/** The one thing between two hours that is worth breaking in for, or null. Whoever is followed comes first. */
+export function alertOf(open, since, now) {
+  const list = heardBy(open, now).filter(x => timeOf(x) > since).map(x => ({ x, star: followOf(open, x) }));
+  const loud = list.filter(({ x, star }) => x.a || (star && ['war', 'dead'].includes(x.k))).map(({ x, star }) => ({ ...x, a: x.a || (x.k === 'dead' ? 'cap' : 'fell'), star: star?.name || '', weight: (ALERTS[x.a] || 1) + (star ? 10 : 0) }));
+  return loud.sort((p, q) => q.weight - p.weight || timeOf(q) - timeOf(p))[0] || null;
+}
+/** What the followed lived through since an hour, in the order it happened: [{ d, h, m, t, name }], one or two of each. */
+export const starredSince = (open, since) => followsOf(open).flatMap(f => f.log.filter(x => timeOf(x) > since).slice(-2).map(x => ({ ...x, name: f.name }))).filter((x, i, all) => all.findIndex(y => y.t === x.t) === i).sort((p, q) => timeOf(p) - timeOf(q)).slice(-6);
 /** The largest things since an hour, the newest first. */
 export function missedSince(open, since, now, most = WIRE.MISSED) {
   const list = heardBy(open, now).filter(x => timeOf(x) > since);

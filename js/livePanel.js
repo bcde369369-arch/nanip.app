@@ -1,12 +1,13 @@
 // The world watched as it goes: the map with the cities that are fought over, the fight for one of them, and what comes in, line by line.
 // Only draws, and asks again every few seconds. What happens is decided in core/earthWar.js, core/warFigures.js and told by core/frontLine.js.
-import { cityOf, frontNow, liveFeed, openStatus, tripChoice, tripTo } from './core/openWorld.js?v=1.81.0';
+import { cityOf, frontNow, liveFeed, openStatus, tripChoice, tripTo } from './core/openWorld.js?v=1.82.0';
 import { RACES } from './core/earthWar.js?v=1.8.0';
 import { rumorAt, rumorText, rumorsOf } from './core/sectRumors.js?v=1.0.0';
+import { followOf, isFollowed } from './core/follow.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS } from './core/newsWire.js?v=1.3.0';
-import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.1.0';
+import { WIRE_KINDS } from './core/newsWire.js?v=1.4.0';
+import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.6.0';
 
 const EVERY = 3000; // Milliseconds between two looks
 const BACK = 2; // Hours of the game that stand there when the window opens
@@ -14,8 +15,10 @@ const MOST = 60;
 const two = n => String(n).padStart(2, '0');
 const leftWords = hours => { const real = hours / RATE; return real < 0.1 ? '곧 결판' : real < 1 ? `현실로 약 ${Math.ceil(real * 6) * 10}분 뒤 결판` : `현실로 약 ${Math.round(real)}시간 뒤 결판`; };
 
+/** The star beside a name. The window that holds it listens for the click. */
+export const starHtml = (open, x, escapeHtml) => { const isOn = isFollowed(open, x); return `<button type="button" class="star${isOn ? ' is-on' : ''}" data-star="${escapeHtml(JSON.stringify(x))}" aria-pressed="${isOn}" aria-label="${escapeHtml(x.name)} 따라가기" title="따라가기">${isOn ? '★' : '☆'}</button>`; };
 /** `stateOf()` and `nowOf()` give the game and its hour as they are at that moment. */
-export function openLive(box, { stateOf, nowOf, escapeHtml, canGo, onGo }) {
+export function openLive(box, { stateOf, nowOf, escapeHtml, canGo, onGo, city = null }) {
   const open = () => stateOf().story.open;
   if (!open().war) { box.innerHTML = '<p class="earth-none">하늘의 금이 넓어지면 여기에서 세계를 지켜볼 수 있습니다. 게임 속 이틀째부터입니다.</p>'; return; }
   box.innerHTML = `<div class="live-grid"><div class="live-main">${frameHtml()}
@@ -46,20 +49,21 @@ export function openLive(box, { stateOf, nowOf, escapeHtml, canGo, onGo }) {
     const goes = !isHere && canGo() && openStatus(stateOf()).canLeave;
     const rumor = rumorAt(open(), chosen);
     const trip = goes && tripTo(stateOf(), chosen);
+    const star = x => starHtml(open(), x, escapeHtml);
     const said = liveFeed(stateOf(), now - 6, now, chosen).slice(-3).reverse();
     const next = list[(list.findIndex(x => x.id === chosen) + 1) % list.length]?.id;
     card.style.setProperty('--race', RACE_COLORS[at?.by] || '#a9c4e8');
-    card.innerHTML = `<header><b>${escapeHtml(city.name)}</b><span>${front ? `${front.isRising ? '봉기 · ' : ''}${leftWords(front.left)}` : at?.state === 'held' ? `${escapeHtml(RACES[at.by].name)}의 도시` : at ? '지켜 낸 도시' : '아직 조용한 도시'}</span></header>
+    card.innerHTML = `<header><b>${escapeHtml(city.name)}</b>${star({ kind: 'city', name: city.name, c: chosen, role: '도시' })}<span>${front ? `${front.isRising ? '봉기 · ' : ''}${leftWords(front.left)}` : at?.state === 'held' ? `${escapeHtml(RACES[at.by].name)}의 도시` : at ? '지켜 낸 도시' : '아직 조용한 도시'}</span></header>
       ${front ? `<div class="front-bar" role="img" aria-label="지키는 쪽 ${front.gauge}, 침략자 ${100 - front.gauge}"><i style="width:${front.gauge}%"></i></div>
-      <div class="front-sides"><p><small>${escapeHtml(front.cap.role)}</small><b>${escapeHtml(front.cap.name)}</b>${front.cap.wins ? `<small>${front.cap.wins}번 지켜 냄</small>` : ''}</p><p><small>${escapeHtml(front.raceName)}</small><b>${escapeHtml(front.champ.name)}</b>${front.champ.took ? `<small>무너뜨린 도시 ${front.champ.took}곳</small>` : ''}</p></div>
-      ${front.avenger ? `<p class="front-avenger">${escapeHtml(front.avenger.name)} · ${escapeHtml(front.avenger.tie)}. 선봉장을 쫓아 이 도시에 와 있다.</p>` : ''}` : ''}
+      <div class="front-sides"><p><small>${escapeHtml(front.cap.role)}</small><b>${escapeHtml(front.cap.name)}${star({ kind: 'name', name: front.cap.name, role: `${city.name} ${front.cap.role}`, c: chosen })}</b>${front.cap.wins ? `<small>${front.cap.wins}번 지켜 냄</small>` : ''}</p><p><small>${escapeHtml(front.raceName)}</small><b>${star({ kind: 'name', name: front.champ.name, role: `${front.raceName}의 선봉장` })}${escapeHtml(front.champ.name)}</b>${front.champ.took ? `<small>무너뜨린 도시 ${front.champ.took}곳</small>` : ''}</p></div>
+      ${front.avenger ? `<p class="front-avenger">${escapeHtml(front.avenger.name)}${star({ kind: 'name', name: front.avenger.name, role: front.avenger.tie, w: front.champ.name })} · ${escapeHtml(front.avenger.tie)}. 선봉장을 쫓아 이 도시에 와 있다.</p>` : ''}` : ''}
       ${rumor && !said.some(x => x.k === 'rumor') ? `<p class="front-rumor">${escapeHtml(rumorText(rumor))}</p>` : ''}
       ${said.map(x => `<p class="front-said"><time>${two(x.h)}:${two(x.m)}</time> ${escapeHtml(x.t)}</p>`).join('')}
       <footer>${isHere ? '<span>당신이 있는 도시입니다.</span>' : goes ? `<button type="button" class="btn btn-primary" data-go>${trip.short ? '몰래 타고 그곳으로 간다' : '그곳으로 간다'}</button><span>${trip.km.toLocaleString('ko-KR')}km${trip.short ? ' · 돈이 모자랍니다' : ''}</span>` : '<span>지금은 떠날 수 없습니다. 눈앞의 일이 먼저입니다.</span>'}${next && next !== chosen ? '<button type="button" class="pill-btn" data-next>다음 싸움</button>' : ''}</footer>`;
     card.querySelector('[data-go]')?.addEventListener('click', () => onGo(tripChoice(stateOf(), chosen)));
     card.querySelector('[data-next]')?.addEventListener('click', () => { chosen = next; isPicked = true; showCard(); map.flare(chosen, '#dfc08a'); });
   }
-  const lineHtml = x => `<p class="wire-line${x.b ? ' is-big' : ''} is-${x.k}"${x.c ? ` data-city="${x.c}"` : ''}><time>${two(x.h)}:${two(x.m)}</time><span>${x.city ? `<b>${escapeHtml(x.city)}</b> ` : `<b class="wire-kind">${WIRE_KINDS[x.k] || '세계'}</b> `}${escapeHtml(x.t)}</span></p>`;
+  const lineHtml = x => `<p class="wire-line${x.b ? ' is-big' : ''} is-${x.k}${followOf(open(), x) ? ' is-star' : ''}"${x.c ? ` data-city="${x.c}"` : ''}><time>${two(x.h)}:${two(x.m)}</time><span>${x.city ? `<b>${escapeHtml(x.city)}</b> ` : `<b class="wire-kind">${WIRE_KINDS[x.k] || '세계'}</b> `}${escapeHtml(x.t)}</span></p>`;
   /** What has come in since the last look goes on top. */
   function look() {
     const now = nowOf();
@@ -70,6 +74,10 @@ export function openLive(box, { stateOf, nowOf, escapeHtml, canGo, onGo }) {
       feed.insertAdjacentHTML('afterbegin', lineHtml(x));
       if (feed.childElementCount > MOST) feed.lastElementChild.remove();
     }
+    // What is large takes the map with it, unless somebody is looking at a city of their own choice
+    const loud = fresh.findLast(x => x.a && x.c);
+    if (loud && was.isOpen) { if (!isPicked) { chosen = loud.c; map.focus(getCity(loud.c), 150); showCard(); } map.flare(loud.c, '#f43f5e'); }
+    was.isOpen = true;
     const { cities } = open().war;
     for (const [id, c] of Object.entries(cities)) {
       const key = `${c.state}-${c.by}-${c.rise ? 1 : 0}`;
@@ -92,10 +100,12 @@ export function openLive(box, { stateOf, nowOf, escapeHtml, canGo, onGo }) {
   feed.addEventListener('click', event => { const id = event.target.closest('[data-city]')?.dataset.city; if (id) { chosen = id; isPicked = true; showCard(); map.flare(id, '#dfc08a'); card.scrollIntoView({ block: 'nearest' }); } });
   box.querySelector('.live-rumors').addEventListener('click', event => { const id = event.target.closest('[data-rumor]')?.dataset.rumor; if (id) { chosen = id; isPicked = true; showCard(); map.flare(id, '#d9e2a0'); card.scrollIntoView({ block: 'nearest' }); } });
   let turn = 0;
+  if (city) { chosen = city; isPicked = true; showCard(); map.focus(getCity(city), 150); map.flare(city, '#f43f5e'); }
   const timer = setInterval(() => {
     if (!box.isConnected || box.closest('.hidden')) { clearInterval(timer); return; }
     if (document.hidden) return;
     turn += 1;
     if (look() || turn % 4 === 0) if (!card.contains(document.activeElement)) showCard();
   }, EVERY);
+  return { redraw: showCard };
 }

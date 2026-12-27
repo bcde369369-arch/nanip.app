@@ -4,6 +4,7 @@ import { RISE_DAYS, SIEGE_DAYS, endOf } from './earthWar.js?v=1.8.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { dawnOf } from './realClock.js?v=1.1.0';
+import { MORE } from './frontWords.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const FRONT = { STEP: 0.15, LOW: 25, HIGH: 72, TURN: 5 }; // STEP: hours of the game between two lines of one city
@@ -37,6 +38,8 @@ export const LINES = {
   swarm: ['{p}에서 울음소리가 난다. 달려간 사람은 돌아오지 않았다.', '{p}의 사람들이 신발을 벗었다. 발소리가 그것들을 부른다.', '{n:이} {p:을} 지나간다. 지나가는 데 십칠 분이 걸렸다.', '{p} 쪽 하늘에서 날개 소리가 난다. 구름이 낮아진다.']
 };
 const RISES = ['{p}의 벽마다 같은 말이 적혔다. ‘오늘.’', '{r} {k:이} {p}에서 손을 들었다. 창문마다 사람이 나온다.', '{p} 근처의 가게들이 문을 부수어 땔감으로 내놓는다.', '{n}의 순찰이 {p}에서 돌아오지 않는다.', '부엌칼과 대걸레 자루가 {p}에 줄을 선다.', '{p}에서 빼앗긴 깃발을 되찾았다. 피 대신 페인트로 다시 칠한다.', '{x:이} {p}에 불을 놓으라고 했다. 불을 든 쪽이 먼저 돌아선다.', '{p} 밑의 하수도에서 사람들이 올라온다. 몇 달 만의 하늘이다.'];
+
+for (const [kind, more] of Object.entries(MORE)) (kind === 'rises' ? RISES : LINES[kind]).push(...more);
 
 const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));

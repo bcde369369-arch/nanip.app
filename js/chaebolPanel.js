@@ -1,12 +1,12 @@
 // The book of the great houses: who owns what, who is after whom, and what happened. It only reads the game.
-import { groupHtml, wireFounding } from './groupPanel.js?v=1.12.0';
-import { CHAEBOL_RULES, FIRMS, REGIONS, chaebolOf, countryOf, chaebolStatus, houseOf } from './core/chaebol.js?v=1.7.0';
+import { groupHtml, wireFounding } from './groupPanel.js?v=1.13.0';
+import { CHAEBOL_RULES, FIRMS, REGIONS, chaebolOf, countryOf, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { getCity, getCountry } from './core/earthAtlas.js?v=1.1.0';
-import { WORKS, WORK, houseWorkOf, workText } from './core/intrigue.js?v=1.15.0';
+import { WORKS, WORK, houseWorkOf, workText } from './core/intrigue.js?v=1.16.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { houseText, housesHeard } from './core/openWorld.js?v=1.81.0';
-import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.31.0';
-import { recordHtml } from './earthPanel.js?v=1.83.0';
+import { houseText, housesHeard } from './core/openWorld.js?v=1.82.0';
+import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.32.0';
+import { recordHtml } from './earthPanel.js?v=1.84.0';
 
 const nameOf = id => houseOf(id).name;
 const BIG = /^(won|held|seized|betrayed|fall|quarrel|crowned|spite|pact|broken)$/;

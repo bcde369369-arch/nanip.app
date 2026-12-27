@@ -63,6 +63,27 @@ export function playDiceClatter() {
   }
 }
 
+/** Two low strokes, for the news that breaks in. */
+export function playAlarm() {
+  if (!isSfxEnabled() || !navigator.userActivation?.hasBeenActive) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  for (const [delay, freq] of [[0, 196], [0.32, 147]]) {
+    const at = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, at);
+    gain.gain.setValueAtTime(0.001, at);
+    gain.gain.linearRampToValueAtTime(0.09, at + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0008, at + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.62);
+  }
+}
+
 export function playOutcomeChime(outcome) {
   if (!isSfxEnabled()) return;
   const ctx = getAudioCtx();

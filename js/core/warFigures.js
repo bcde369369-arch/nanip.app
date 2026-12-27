@@ -99,7 +99,7 @@ export function settleFigures(open, move, at, mine = '') {
   const key = `${city}-${at.day}-${kind}`;
   const roll = what => luck(open, `${what}-${key}`);
   const out = [];
-  const say = (t, more, b = false, k = 'dead') => out.push({ t: fill(t, more), k, b, c: city });
+  const say = (t, more, b = false, k = 'dead', a = null) => out.push({ t: fill(t, more), k, b, c: city, a });
   if (['besieged', 'near', 'rose'].includes(kind)) { all.fronts[city] = meet(open, all, city, by, at.day, kind === 'rose'); return out; }
 
   const bury = (name, role, side, w) => { all.dead = [...all.dead, { d: at.day, h: at.hour, m: at.minute, n: name, r: role, s: side, c: city, w }].slice(-FIGURES.DEAD); };
@@ -138,11 +138,11 @@ export function settleFigures(open, move, at, mine = '') {
     if (roll('foe') < risk) {
       const how = mine ? 'mine' : avenger ? 'avenger' : 'cap';
       bury(champ.name, roleOf(champ, by), 'foe', `${mine || (avenger ? avenger.name : cap.name)}에게`);
-      say(`${pick(FELLED[how], roll('felled'))} ${heir(champ, by)}`, { ...who, ...(mine ? { k: mine } : {}) }, champ.took >= FIGURES.GREAT || how !== 'cap');
+      say(`${pick(FELLED[how], roll('felled'))} ${heir(champ, by)}`, { ...who, ...(mine ? { k: mine } : {}) }, champ.took >= FIGURES.GREAT || how !== 'cap', 'dead', champ.took >= FIGURES.GREAT ? 'champ' : null);
     } else if (!mine && kind === 'held' && roll('cap') < 0.07) {
       delete all.caps[city];
       bury(cap.name, `${c} ${cap.role}`, 'man', `${champ.name}에게`);
-      say(DEATHS.held[0], who, cap.wins >= FIGURES.GREAT);
+      say(DEATHS.held[0], who, cap.wins >= FIGURES.GREAT, 'dead', cap.wins >= FIGURES.GREAT ? 'cap' : null);
     }
     return out;
   }
@@ -153,7 +153,7 @@ export function settleFigures(open, move, at, mine = '') {
   const fate = roll('fate');
   if (fate < FIGURES.DIES) {
     bury(cap.name, `${c} ${cap.role}`, 'man', `${champ.name}에게`);
-    say(pick(DEATHS[kind], roll('death')), who, cap.wins >= FIGURES.GREAT);
+    say(pick(DEATHS[kind], roll('death')), who, cap.wins >= FIGURES.GREAT, 'dead', cap.wins >= FIGURES.GREAT ? 'cap' : null);
     if (roll('tie') < 0.55) {
       const born = { ...humanOf(open, city, `avenger-${key}`), for: cap.name, tie: `${cap.name}${pick(TIES, roll('kin'))}`, champ: champ.id, day: at.day };
       if (born.name !== cap.name) { all.owed = [...all.owed, born].slice(-FIGURES.OWED); if (roll('told') < 0.5) say('{e} {a:이} {x}의 이름을 칼집에 새겼다. 어디에 있는지 묻고 다닌다고 한다.', { ...who, a: born.name, e: born.tie }, false, 'people'); }
@@ -177,6 +177,7 @@ export function figureStatus(open) {
   return {
     dead: [...all.dead].reverse().map(x => ({ ...x, city: getCity(x.c).name })),
     champs: RACE_IDS.flatMap(race => all.champs[race].map(c => ({ ...c, raceName: RACES[race].name, hunters: all.owed.filter(o => o.champ === c.id) }))).sort((a, b) => b.took - a.took),
-    caps: Object.entries(all.caps).map(([city, c]) => ({ ...c, city: getCity(city).name })).filter(c => c.wins > 0).sort((a, b) => b.wins - a.wins)
+    avengers: all.owed.map(o => ({ ...o, prey: RACE_IDS.flatMap(r => all.champs[r]).find(c => c.id === o.champ)?.name || '' })).reverse(),
+    caps: Object.entries(all.caps).map(([city, c]) => ({ ...c, id: city, city: getCity(city).name })).filter(c => c.wins > 0).sort((a, b) => b.wins - a.wins)
   };
 }

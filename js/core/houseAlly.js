@@ -1,12 +1,12 @@
 // House Allies: the player's group joins hands with a great house. They stand together against takeovers, ask things of each other, and part.
 // Trust decides everything, and the player sees it. Nobody turns on the player without days of warning.
 // Pure rules on `open.venture.group`: `allies` { id: { day, trust, head, asked, gift, lent, turn } }, `plea` { house, kind, until, … }, `past` [id], `refused` { id: day }. Money is counted in 만 원.
-import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf } from './chaebol.js?v=1.7.0';
-import { grudgeOf } from './intrigue.js?v=1.15.0';
+import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf } from './chaebol.js?v=1.8.0';
+import { grudgeOf } from './intrigue.js?v=1.16.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
-import { ME } from './venture.js?v=1.18.0';
+import { ME } from './venture.js?v=1.19.0';
 
 /** `KINDS`: what the promise costs, what the trade brings a day, what one help costs, and how much harder the house is to win. */
 export const ALLY = {

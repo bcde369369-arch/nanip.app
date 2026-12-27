@@ -12,17 +12,17 @@ import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEO
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.3.0';
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.8.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
-import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
+import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { darkResult } from './darkScenes.js?v=1.0.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.3.0';
-import { frontOf, settleFigures } from './warFigures.js?v=1.0.0';
-import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.0.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.4.0';
+import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.1.0';
+import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.1.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.15.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.12.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.18.0';
-import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.7.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.16.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.13.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.19.0';
+import { HOUSES, CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.8.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.32.0';
 import { COLOR, losesDay } from './coloring.js?v=1.9.0';
@@ -30,6 +30,9 @@ import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, hei
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.6.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.7.0';
 import { rumorDay, rumorsOf } from './sectRumors.js?v=1.0.0';
+import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
+import { endFollows } from './follow.js?v=1.0.0';
+import { seatsOf } from './powerMap.js?v=1.58.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.1.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.2.0';
@@ -61,7 +64,7 @@ const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8
 
 const openOf = state => state.story?.open || null;
 /** The factions that came later: brought by the player, or sent into every game by the author. */
-const houses = open => [...(open.guests?.factions || []), ...(open.cast?.factions || [])];
+const houses = open => [...(open.guests?.factions || []), ...(open.cast?.factions || []), ...bornPowers(open)];
 /** A faction of this world, or one the player brought along from the vault. */
 export const factionName = (open, id) => FACTIONS[id]?.name || SECTS[id]?.name || houses(open).find(f => f.id === id)?.name || '';
 export const isOpen = state => Boolean(openOf(state));
@@ -1143,10 +1146,10 @@ export function applyOpen(state, world, verdict, told, paths) {
 }
 
 /** `isLasting`: whether it belongs to the history of this world, and not only to the day. */
-function addNews(open, text, big = false, kind = 'world', isLasting = big) {
+function addNews(open, text, big = false, kind = 'world', isLasting = big, more = {}) {
   const { day } = clockOf(open.hours);
   open.news = [{ day, text, big }, ...open.news].slice(0, 16);
-  if (kind) report(open, { d: day, k: kind, b: isLasting, t: text });
+  if (kind) report(open, { d: day, k: kind, b: isLasting, t: text, ...more });
 }
 /** The hidden plan of those who took the daughter takes its next step. */
 function planGoesOn(open, gauge, texts) {
@@ -1178,7 +1181,8 @@ const CALLED = {
 const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(state.story.open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85) + holdHelp(state.story.open, id);
 /** What the war did, for those who have a name: who fell, and who comes after them. */
 function tellFigures(open, move, at, mine = '') {
-  for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t });
+  for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t, a: x.a });
+  endFollows(open);
 }
 /** A city that is fought over right now: { cap, champ, avenger, isRising, raceName, gauge, from, to, left }, or null. `now`: hours with the minutes as a part. */
 export function frontNow(state, cityId, now) {
@@ -1220,7 +1224,7 @@ function warNews(state, day, gauge, texts, called, { from = 0, to = 24 } = {}) {
   for (const m of went.moves) {
     const words = { c: getCity(m.city).name, n: RACES[m.by].name, f: m.from ? RACES[m.from].name : '' };
     const minute = Math.floor(chance(open, `minute-${m.city}-${day}`) * 60);
-    report(open, { d: day, h: m.hour, m: minute, k: 'war', b: m.kind === 'near' || (['fell', 'freed'].includes(m.kind) && m.city === here), c: m.city, t: fill(pick(WAR_WORDS[m.kind], chance(open, `war-${m.city}-${day}`)), words) });
+    report(open, { d: day, h: m.hour, m: minute, k: 'war', b: m.kind === 'near' || (['fell', 'freed'].includes(m.kind) && m.city === here), c: m.city, a: ['fell', 'freed', 'rose'].includes(m.kind) && getCity(m.city).country === getCity(here).country ? m.kind : null, t: fill(pick(WAR_WORDS[m.kind], chance(open, `war-${m.city}-${day}`)), words) });
     tellFigures(open, m, { day, hour: m.hour, minute: Math.min(59, minute + 1) });
   }
   const cityNames = ids => ids.slice(0, 2).map(id => getCity(id).name).join(', ');
@@ -1323,7 +1327,7 @@ function factionDay(state, day, texts, gauge) {
   for (const e of moves) {
     const words = { a: factionName(open, e.a), b: factionName(open, e.b), c: e.city ? getCity(e.city).name : '' };
     const text = fill(pick(POWER_NEWS[e.kind], chance(open, `say-${e.kind}-${day}`)), words);
-    addNews(open, text, Boolean(e.big), 'power', ['war', 'fall', 'pact', 'broken'].includes(e.kind));
+    addNews(open, text, Boolean(e.big), 'power', ['war', 'fall', 'pact', 'broken'].includes(e.kind), { a: { war: 'war', fall: 'ruin' }[e.kind] || null, c: e.city || null });
     if (e.big) texts.push(`── 세력 소식 ──\n\n${text}`);
     if (e.kind === 'war') {
       gauge('stability', '세계 안정', -2);
@@ -1335,6 +1339,48 @@ function factionDay(state, day, texts, gauge) {
       if (lives(open, npc)) note(open, npc, day, 'orphaned', words.b);
       if (lives(open, npc)) feel(open, npc, 0, { fear: 12, hope: -15, grudge: 15 });
     }
+  }
+}
+/** Who sits at the head of the powers and of the great houses, and who dies there. */
+function headDay(state, day) {
+  const { open } = state.story;
+  if (open.piece !== null || !open.powers) return;
+  const born = new Set(bornPowers(open).map(b => b.id));
+  const c = open.chaebol;
+  const hears = housesHeard(open);
+  const tie = (a, b) => open.powers.ties[[a, b].sort().join('|')] ?? 0;
+  const truth = truthOf(open).faction;
+  const { lines, dead } = headsDay(open, day, {
+    nameOf: id => factionName(open, id), isUp: id => Boolean(open.powers.f[id]) && !isGone(open, id), kept: id => id === truth && !open.settled?.ok, beaten: open.settled?.ok ? truth : null,
+    ids: Object.keys(open.powers.f), tie, sway: (id, by) => sway(open, id, by), warm: (a, b, by) => warm(open, a, b, by),
+    /** The house of a power, or with `n` another of its houses that nobody who broke away has taken. */
+    seat(id, n = 0) {
+      const rift = bornPowers(open).find(b => b.id === id);
+      if (rift && !n) return rift.city;
+      const all = seatsOf(open, powerIds(open).filter(x => !born.has(x) && !SECTS[x])).filter(s => s.id === (rift?.root || id)).map(s => s.city.id);
+      return (n ? all.slice(1).find(c => !bornPowers(open).some(b => b.city === c)) : all[0]) || all[0] || cityOf(open).id;
+    },
+    join(power) {
+      if (!state.factions.some(f => f.id === power.id)) state.factions.push({ id: power.id, name: power.name, rep: 0 });
+      powersOf(open, powerIds(open));
+      open.powers.f[power.id].power = 30;
+      warm(open, power.id, power.of, -60);
+    },
+    houses: c ? {
+      c, list: HOUSES.filter(h => !h.small).map(h => ({ id: h.id, name: h.name, city: h.city, first: { head: h.head, heirs: h.heirs }, isHeard: hears(h.id) })),
+      foe(id) {
+        const key = Object.keys(c.ties).filter(k => k.split('|').includes(id) && k.split('|').every(x => !c.f[x].gone)).sort((x, y) => c.ties[x] - c.ties[y])[0];
+        if (!key || c.ties[key] > -15) return null;
+        const by = key.split('|').find(x => x !== id);
+        return { name: houseOf(by).name, hate: () => { c.ties[key] = Math.max(-100, c.ties[key] - 50); } };
+      }
+    } : null
+  });
+  for (const x of lines) addNews(open, x.t, x.b, x.k, x.b, { a: x.a, c: x.c });
+  if (dead.length) {
+    const all = legendsOf(open, true);
+    dead.forEach((x, i) => { all.dead = [...all.dead, { d: day, h: Math.floor(chance(open, `head-dead-${day}-${i}`) * 24), m: 0, n: x.n, r: x.r, s: 'head', c: x.c, w: x.w }].slice(-FIGURES.DEAD); });
+    endFollows(open);
   }
 }
 // ----- The houses of money -----
@@ -1368,7 +1414,7 @@ function houseDay(state, day, went, texts, gauge) {
     const hears = [e.a, e.b].filter(Boolean).some(isHeard);
     events.push(e);
     const text = houseText(open, e, day);
-    if ((e.big || HOUSE_HEARD.test(e.kind)) && hears) addNews(open, text, Boolean(e.big), 'money', ['won', 'fall', 'betrayed', 'crowned', 'spite'].includes(e.kind));
+    if ((e.big || HOUSE_HEARD.test(e.kind)) && hears) addNews(open, text, Boolean(e.big), 'money', ['won', 'fall', 'betrayed', 'crowned', 'spite'].includes(e.kind), { a: e.kind === 'fall' && !houseOf(e.b).small ? 'ruin' : e.kind === 'crowned' ? 'crown' : null, c: houseOf(e.kind === 'fall' ? e.b : e.a).city });
     if (e.kind === 'fall' && (hears || !houseOf(e.b).small)) { texts.push(`── 경제 속보 ──\n\n${text}`); if (!houseOf(e.b).small) gauge('stability', '세계 안정', houseOf(e.b).wide ? -2 : -1); }
     // A house that is also a power grows and shrinks with its companies
     if (e.firm && /^(won|seized|betrayed|spite)$/.test(e.kind)) {
@@ -1414,6 +1460,7 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
   const went = told || warNews(state, day, gauge, texts, called);
   factionDay(state, day, texts, gauge);
   const tools = { gauge, badge, tell: (title, text) => texts.push(`── ${title} ──\n\n${text}`), way: (way, by) => callWay(state, way, by) };
+  headDay(state, day);
   ventureDay(state, day, houseDay(state, day, went, texts, gauge), tools);
   if (!isAway) groupDay(state, day, tools);
   peopleDay(state, day, went, texts);
