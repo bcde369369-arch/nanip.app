@@ -1,8 +1,8 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.9.0';
-import { carveBlocked } from './core/carving.js?v=1.0.0';
-import { giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.3.0';
+import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.12.0';
+import { carveBlocked } from './core/carving.js?v=1.3.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.6.0';
 import { makerOf } from './core/engraving.js?v=1.0.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.1.0';
 
@@ -105,6 +105,7 @@ export function renderHeartPanel(panel, state, { busy, odds, onChange, onTrain, 
         <button type="button" class="pill-btn" data-train ${busy || train.blocked ? 'disabled' : ''}>${at.atWall ? `${at.n}성 벽 넘기` : at.isDone ? '공력 쌓기' : '수련하기'}</button>
         <p>${train.blocked ? esc(train.blocked) : `${esc(odds(train))} · ${train.note.replace(/^[^·]+· /, '')}. ${at.atWall ? '주사위와 세 문양으로 정해집니다. 실패하면 다치고 쌓은 수련이 줄어듭니다.' : '하루에 한 번이 알맞습니다. 이능력을 쓰거나 공력이 찰 때도 조금씩 쌓입니다.'}`}</p></div>
       ${vesselHtml(state, stuck, busy, odds)}
+      ${colorHtml(state)}
       <div class="ha-train"><button type="button" class="pill-btn" data-carve ${busy || carveBlocked(state) ? 'disabled' : ''}>남에게 새겨 주기</button><p>${esc(carveBlocked(state) || '내 공력과 기억을 떼어 동료나 종에게 무공을 새깁니다.')}</p>${giftsHtml(state)}</div>
       <div class="ha-list"><small>${tags(art)}</small><dl>${rulesHtml(art, at.n)}</dl>${memoriesHtml(art, memoriesOf(state, art))}</div>
       ${others.length ? `<ul>${others.map(a => `<li><div><b>${esc(a.name)}</b> <small>${stageOf(state, a).n}성 · ${tags(a)}</small><br><span>${rulesOf(a, stageOf(state, a).n).fill} 공력 +${rulesOf(a, stageOf(state, a).n).amount} · ${rulesOf(a, stageOf(state, a).n).saving}% 아낌 · 한계 ${limitOf(a)?.toLocaleString('ko-KR') ?? '끝없음'}</span>${memoriesHtml(a, memoriesOf(state, a))}</div>

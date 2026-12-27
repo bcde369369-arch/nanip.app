@@ -5,7 +5,7 @@ import { COUNTRIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { FACTIONS } from './earthStory.js?v=1.3.0';
 import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.0.0';
 import { isHeld } from './earthWar.js?v=1.2.0';
-import { factionName, powerIds } from './openWorld.js?v=1.31.0';
+import { factionName, powerIds } from './openWorld.js?v=1.34.0';
 import { seeded } from './soulEngine.js?v=1.5.0';
 
 const SEATS = 3;

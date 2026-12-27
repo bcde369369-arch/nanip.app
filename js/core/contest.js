@@ -3,11 +3,12 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.5.0';
-import { helpAtLast } from './soulBinding.js?v=1.13.0';
+import { helpAtLast } from './soulBinding.js?v=1.16.0';
 import { spinSymbols } from './fateReels.js?v=1.4.0';
-import { pressOf } from './forms.js?v=1.9.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.31.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.46.0';
+import { colorPress } from './coloring.js?v=1.0.0';
+import { pressOf } from './forms.js?v=1.12.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.34.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.49.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -56,7 +57,7 @@ export function weighAction(world, state, actionText, meta) {
   // Looking around never uses up a finishing move
   const charge = meta?.tag !== 'explore' && state.story?.charge || null;
   const moment = momentBonus(state, meta?.skillId, foe?.npc?.id);
-  const press = pressOf(state, meta);
+  const press = [...pressOf(state, meta), ...colorPress(state, meta)];
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
     const help = meta?.path && !meta.skillId && world.story && getScene(world, state.story).isFinale ? helpAtLast(state) : null;

@@ -75,11 +75,11 @@ export const NANIP_ENGINES = [
     id: 'engraving',
     category: 'game',
     name: '각인무공 엔진',
-    version: 'v1.1.0',
+    version: 'v1.2.0',
     status: 'active',
-    files: ['js/core/engraving.js', 'js/core/carving.js', 'js/core/artMakers.js'],
-    summary: '심법마다 만든 사람과 새겨진 기억 세 장면이 있다. 각인은 한 사람에게만 머물고, 상급부터는 세상에 하나뿐이다. 붉은 시장의 좌판에서 보고 사거나, 사연을 묻거나, 훔치거나, 내 것을 넘긴다. 내 공력과 기억을 떼어 동료와 종에게 새겨 주고, 맡긴 기억을 돌려받는다.',
-    nextUpdate: '일인전승 무공을 얻는 큰 사건, 만든 사람의 기억에 물드는 규칙',
+    files: ['js/core/engraving.js', 'js/core/carving.js', 'js/core/heirs.js', 'js/core/coloring.js', 'js/core/artMakers.js'],
+    summary: '심법마다 만든 사람과 새겨진 기억 세 장면이 있다. 각인은 한 사람에게만 머물고, 상급부터는 세상에 하나뿐이다. 붉은 시장의 좌판에서 보고 사거나, 사연을 묻거나, 훔치거나, 내 것을 넘긴다. 내 공력과 기억을 떼어 동료와 종에게 새겨 주고, 맡긴 기억을 돌려받는다. 일인전승은 소문을 따라가 세 번의 시험을 넘어야 이어받고, 깊은 심법을 오래 쓰면 만든 사람에게 물든다.',
+    nextUpdate: '심법과 무공의 궁합',
     tool: 'engraving'
   },
   {

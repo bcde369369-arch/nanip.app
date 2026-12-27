@@ -4,7 +4,7 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.13.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.16.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
@@ -12,10 +12,12 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.5.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.2.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.2.0';
-import { formLine } from './forms.js?v=1.9.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.0.0';
+import { formLine } from './forms.js?v=1.12.0';
+import { COLOR, losesDay } from './coloring.js?v=1.0.0';
+import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.0.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.3.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.0.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.9.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.12.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.7.0';
 
 export const DAUGHTER = 'sujeong';
@@ -28,7 +30,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -515,6 +517,9 @@ export function judgeOpen(world, state, text, meta, roll) {
     Object.assign(fx, success ? { gold } : { heat: 1 });
     if (npc) { fx.trust[npc.id] = success ? -3 : -20; remember(npc.id, success ? '당신이 다녀간 뒤 물건이 없어졌다' : '당신이 훔치려다 들켰다'); }
     tell = success ? '손이 들어갔다 나온다. 아무도 보지 못했다. 본 사람이 있다면 못 본 척한 것이다.' : '손목이 잡힌다. “도둑이야!” 고개들이 한꺼번에 돌아온다.';
+  } else if (act.type === 'heir') {
+    if (heirHere(state)) { fx.event = heirTrial(heirNow(state).art, heirNow(state).step || 0); tell = '낮은 숨소리가 들린다. 당신이 멈추면 함께 멈춘다. 소리가 나는 쪽으로 걷는다. 뒤를 돌아보면 온 길이 보이지 않는다.'; }
+    else tell = '귀를 기울이지만 아무 소리도 나지 않는다. 오늘은 여기까지다.';
   } else if (act.type === 'carve') {
     const carving = judgeCarving(state, act, success);
     Object.assign(fx, carving.fx);
@@ -593,6 +598,7 @@ export function judgeOpen(world, state, text, meta, roll) {
 
   // Trouble that comes by itself, never twice in a row and never where one can sleep
   if (!fx.event && !fx.eventStay && !fx.finale && !fx.spot && !open.event && act.type !== 'refuse') fx.event = troubleAt(state, spot, act, fx);
+  if (!fx.finale && losesDay(state, act)) { fx.lostDay = true; fx.extraHours = (fx.extraHours || 0) + COLOR.HOURS; }
   if (skill) tell = formLine(state, meta) + tell;
   return { kind: 'open', scene: open.scene, success, act, did: text.slice(0, 80), path: roll || act.type === 'event' ? plan.path : null, skill, rolled: Boolean(roll), tell, reveal, fx };
 }
@@ -762,6 +768,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'creature') return success
     ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.level >= 4 ? 2 : 1 } }
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
+  if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
   if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
   if (event.type === 'feud') return judgeFeud(open, way, plan, success, end, words);
   if (event.type === 'siege') return judgeSiege(open, state, way, plan, success, end, words);
@@ -933,6 +940,7 @@ export function applyOpen(state, world, verdict, told, paths) {
 
   // Moving
   if (fx.made) { const own = open.made.filter(s => s.guest); open.made = [...own, ...[...open.made.filter(s => !s.guest), fx.made].slice(-60)]; }
+  if (fx.heir && open.heir) Object.assign(open.heir, fx.heir.got ? { got: fx.heir.got } : fx.heir.failed ? { rest: clockOf(open.hours).day } : { step: fx.heir.step });
   if (fx.thrown) open.spot = HAND_CITIES.has(spotBefore.city) ? spotsIn(open, spotBefore.city).find(s => s.safe).id : `${spotBefore.city}:center`;
   if (fx.spot) open.spot = fx.spot;
   const now = spotOf(open, open.spot);
@@ -1125,10 +1133,32 @@ function newDay(state, day, badge, gauge, texts, called) {
   factionDay(state, day, texts, gauge);
   peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
+  heirDay(state, day, texts);
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   if (!open.settled && day % 2 === 0) gauge('stability', '세계 안정', -1);
   if (open.band) { const by = alliesOf(state).length * 3; state.gold += by; if (by) badge(`‘${open.band.name}’에서 온 돈 +${by}만 원`, 1); }
 }
+
+/** Word of an art for a single heir begins, and ends when nobody came. */
+function heirDay(state, day, texts) {
+  const { open } = state.story;
+  const heir = heirNow(state);
+  if (heir && heirDays(heir, day) <= 0 && open.event?.type !== 'heir') {
+    addNews(open, heirGone(heir.art), true);
+    open.heir = { ...open.heir, over: day };
+    state.story.hearts.gone = [...new Set([...(state.story.hearts.gone || []), heir.art.id])];
+  } else if (heirDue(state, day)) {
+    const art = heirArt(state, seeded(open.seed, 440000 + day), calledNow(open.war)?.way);
+    if (!art) return;
+    const spot = homeFor(open, heirPlace(open));
+    open.heir = { art: art.id, spot: spot.id, day, step: 0 };
+    const news = heirNews(art, `${getCity(spot.city).name} ${spot.name}`);
+    addNews(open, news, true);
+    texts.push(`── 숨의 소문 ──\n\n${news}\n\n손등의 각인이 한 번 뜨거워진다. 당신을 부르는 것 같다.`);
+  }
+}
+/** Whether the breath can be followed here and now. */
+const heirHere = state => { const open = openOf(state); const heir = heirNow(state); return Boolean(heir) && heir.spot === open.spot && heir.rest !== clockOf(open.hours).day; };
 
 /** One day of the world with nobody playing, by the same rules as the game. For the engine pages. Returns the day. */
 export function dayAlone(state) {
@@ -1405,6 +1435,8 @@ function rumoursOf(state) {
     ...state.npcs.filter(n => n.isAlive && n.away?.spot && open.met.includes(n.id)).map(n => ({ name: n.name, what: troubleOf(open, n) === 'missing' ? '실종 · 보았다는 사람이 있음' : '피난 중', city: at(n.away.spot).city, at: at(n.away.spot).text })),
     ...(open.wraiths || []).map(w => ({ name: w.name, what: '떠나지 못한 사람', city: w.city, at: getCity(w.city).name }))
   ];
+  const heir = heirNow(state);
+  if (heir) own.unshift({ name: heir.art.name, what: `일인전승의 숨 · 시험 ${heir.step}/3 · ${heirDays(heir, clockOf(open.hours).day)}일 남음`, city: at(heir.spot).city, at: at(heir.spot).text });
   if (!open.cast) return own;
   return [
     ...own,
@@ -1512,6 +1544,13 @@ function choicesNow(state) {
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   const worried = hereIn(state).find(n => troubleOf(open, n));
   if (worried) add(`${worried.name}의 곁에 앉아 이야기를 끝까지 듣는다.`, { type: 'talk', who: worried.id, comfort: true }, { path: 'human', stat: 'INF', dc: 11, foe: worried.id, note: '위태로운 사람' });
+  const heir = heirNow(state);
+  if (heirHere(state)) add(`‘${heir.art.name}’의 숨소리를 따라간다.`, { type: 'heir' }, { roll: false, note: `일인전승 · 시험 ${heir.step + 1}/3` });
+  else if (heir && heir.spot !== spot.id && heir.rest !== clockOf(open.hours).day) {
+    const to = spotOf(open, heir.spot);
+    if (to.city === spot.city) add(`숨소리가 들린다는 ${withParticle(to.name, '으로')} 간다.`, { type: 'go', spot: to.id }, { roll: false, note: '일인전승의 소문' });
+    else if (list.length < 3 && state.turn % 2) list.push({ ...tripChoice(state, to.city, heir.spot), note: `일인전승의 소문 · ${tripNote(tripTo(state, to.city))}` });
+  }
   const lost = state.npcs.find(n => n.isAlive && n.away?.spot && n.away.spot !== spot.id && troubleOf(open, n) === 'missing' && spotOf(open, n.away.spot).city === spot.city);
   if (lost) add(`${withParticle(lost.name, '을')} 보았다는 ${withParticle(spotOf(open, lost.away.spot).name, '으로')} 간다.`, { type: 'go', spot: lost.away.spot }, { roll: false, note: '사라진 사람' });
   for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `괴수 · 위험 ${'★'.repeat(beast.level)}` });

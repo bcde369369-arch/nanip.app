@@ -2,6 +2,7 @@
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
 import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.1.0';
 import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.0.0';
+import { heirWords } from './heirs.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.5.0';
 
 const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
@@ -392,6 +393,12 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
   }
   if (trained.art || trained.body !== undefined) hearts.trained = dayOf(before);
 
+  if (c.fx.heir?.got) {
+    const line = artById(c.fx.heir.got);
+    learn(after, line);
+    deltas.push({ label: `일인전승을 이어받음: ${line.name}`, kind: 'div' });
+    texts.push(`── 일인전승 ──\n\n${heirWords(line)}`);
+  }
   if (c.fx.deal) lookAt(after, spot, periodOf(before.story.open));
   if (c.fx.deal) settleDeal(after, c.fx.deal, deltas, texts);
   const now = mainArt(after);
@@ -491,6 +498,7 @@ export function changeArt(state, id) {
   const next = structuredClone(state);
   next.story.hearts.main = id;
   next.story.hearts.used = 0;
+  next.story.hearts.color = Math.round((hearts.color || 0) / 2);
   const { stored } = vesselOf(state);
   const kept = Math.min(limitOf(artById(id)) ?? Infinity, Math.round(stored * KEPT));
   Object.assign(next.story.hearts, { stored: kept, beyond: null, full: null });

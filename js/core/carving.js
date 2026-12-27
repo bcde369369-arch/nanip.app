@@ -3,7 +3,7 @@
 import { ART_GRADES } from './heartArts.js?v=1.1.0';
 import { isOnly, object } from './engraving.js?v=1.0.0';
 import { YOUNG } from './earthStory.js?v=1.3.0';
-import { TRAIN_STAT, knownArts, mainArt, stageOf } from './heartRules.js?v=1.9.0';
+import { TRAIN_STAT, knownArts, mainArt, stageOf } from './heartRules.js?v=1.12.0';
 
 const GRADES = Object.keys(ART_GRADES);
 const levelOf = art => GRADES.indexOf(art.grade);

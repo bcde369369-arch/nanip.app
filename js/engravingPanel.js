@@ -1,11 +1,13 @@
 // The stall of the red market in the game, the memories engraved in an art, and the page of this engine for the admin.
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.1.0';
-import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.0.0';
+import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.0.0';
+import { HEIR, heirTrial } from './core/heirs.js?v=1.0.0';
+import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.3.0';
 import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.0.0';
 import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.0.0';
-import { limitOf, rulesOf } from './core/heartRules.js?v=1.9.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.15.0';
+import { limitOf, rulesOf } from './core/heartRules.js?v=1.12.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.18.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -49,6 +51,18 @@ export function openStall(body, stall, { gold, choice, odds, onDeal }) {
     const act = choice(btn.dataset.how, btn.dataset.id);
     if (act) onDeal(act);
   };
+}
+
+// ----- Being coloured by the one who made it -----
+
+/** How far the player is coloured, for the panel of the arts. Empty for the lighter arts. */
+export function colorHtml(state) {
+  const color = colorOf(state);
+  if (!color) return '';
+  const rolls = color.level ? `${PATH_NAMES[color.lean]} 판정 +${color.bonus}${color.malus ? `, ${PATH_NAMES[color.against]} 판정 ${color.malus}` : ''}. ` : '';
+  return `<div class="ha-train"><div>물듦 <b>${color.n}</b> / 100 <span>${color.name} · ${color.feelingName}</span></div>
+    <div class="bar-track"><div class="bar-fill${color.level > 1 ? ' ha-over' : ''}" style="width:${color.n}%"></div></div>
+    <p>${rolls}이 심법을 쓰고 수련할수록 만든 사람에게 물듭니다. ${color.level === 3 ? '100이 되면 하루의 일부를 잃습니다. ' : ''}믿는 사람과 이야기하거나, 딸과의 유대가 오르거나, 집에서 쉬면 옅어집니다.</p></div>`;
 }
 
 // ----- Engraving in others -----
@@ -103,6 +117,8 @@ export function openEngraving(root, titleBox) {
     ${flowHtml(['각인이 사람을 옮겨 다니는 길', [['새김', '만든 사람이 공력과 기억을 떼어 새긴다'], ['책', '각인이 머무는 곳'], ['익힘', '각인이 옮겨 오고 책은 비워진다'], ['넘김', '손등에서 새 책으로 빠져나간다'], ['사라짐', '상급부터는 남의 것이 되면 다시 얻을 수 없다']]])}
     ${flowHtml(['기억이 떠오르는 길', [['2성', '만든 사람의 하루'], ['열에 여섯', '그 사람의 아픈 일'], ['마음', '원한, 그리움, 후회, 평온이 나에게 옮는다'], ['마지막 성', '새기던 순간'], ['풀림', '마음이 풀리고 얻는 것이 있다']]])}
     ${flowHtml(['내가 남에게 새기는 길', [['고르기', `신뢰 ${CARVE_RULES.TRUST} 이상인 동료나 종, 열에 여섯까지 익힌 심법`], ['판정', '심법에 맞는 능력으로 주사위'], ['새김', '체력, 공력, 기억이 떨어져 나간다'], ['도움', '동료의 도움과 종의 힘이 세진다'], ['돌아옴', '그 사람이 내가 잊은 날을 들려준다']]])}
+    ${flowHtml(['일인전승을 이어받는 길', [['부름', `${HEIR.FROM_DAY}일째부터, 두 번째 기억까지 본 사람에게 소문이 온다`], ['찾아감', `${HEIR.STAYS}일 안에 그 도시로 간다`], ['몸', '첫 시험. 문을 넘는다'], ['마음', '만든 사람의 하루를 산다'], ['물음', '남은 숨이 묻는다'], ['이어받음', '한 삶에 한 맥뿐이다']]])}
+    ${flowHtml(['만든 사람에게 물드는 길', [['쓰기와 수련', '상급부터 물든다'], [`${COLOR.HABIT}`, '모르는 버릇이 섞인다'], [`${COLOR.HEART}`, '선택이 한쪽으로 기운다'], [`${COLOR.SIGN}`, '경고가 온다'], [`${COLOR.FULL}`, `${COLOR.HOURS}시간을 잃는다`], ['돌아오기', '가까운 사람, 딸, 집']]])}
     <h4>심법 하나 들여다보기</h4>
     <form class="hc-form"><fieldset data-shared><legend>심법</legend><label><span>이름으로 찾기</span><input name="query" type="search" placeholder="예: 묘지기, 청산, 마공" autocomplete="off"></label>
       <label><span>등급</span><select name="grade"><option value="">모든 등급</option>${grades.map(g => `<option value="${g}">${ART_GRADES[g].name}</option>`).join('')}</select></label>
@@ -115,6 +131,10 @@ export function openEngraving(root, titleBox) {
     ${tableHtml('만드는 값', ['등급', '만든 사람이 잃은 것', '세상에 있는 수', '시장 값', '심법 수'], grades.map(g => [ART_GRADES[g].name, MAKING[g].lost, MAKING[g].copies, MAKING[g].price ? `${MAKING[g].price}만 원 안팎` : '팔지 않는다', HEART_ARTS.filter(a => a.grade === g).length]))}
     ${tableHtml('내가 새길 때', ['등급', '체력', '최대 공력 (영구)', '기억', '내 심법', '받는 이의 힘'], grades.map(g => [ART_GRADES[g].name, `-${CARVE[g].hp}`, CARVE[g].maxMp ? `-${CARVE[g].maxMp}` : '그대로', CARVE[g].memory ? '꼭 하나' : '골라서', CARVE[g].whole ? `통째로 넘어간다${CARVE[g].last ? '. 다시는 못 새긴다' : ''}` : '남는다', `+${CARVE[g].by}`]))}
     ${tableHtml('떼어 줄 수 있는 기억', ['기억', '내용', '잃는 것', '더해지는 힘'], Object.values(MEMORIES).map(m => [m.name, m.about, `${m.label} -${m.cost}`, m.by ? `+${m.by}` : '없음']))}
+    ${tableHtml('일인전승의 시험', ['시험', '난이도', '실패하면'], ['몸', '마음', '물음'].map((name, i) => [name, i === 2 ? `${HEIR.DC[i]}. 만든 사람의 마음에 맞는 답은 ${HEIR.DC[i] - HEIR.EASIER}` : HEIR.DC[i], '두 번 실패하면 내일 다시. 넘은 시험은 남는다']))}
+    ${tableHtml('물듦', ['등급', '이능력을 쓸 때', '수련에 성공할 때', '마지막 기억을 본 뒤'], Object.entries(COLOR.GRADES).map(([g, w]) => [ART_GRADES[g].name, `+${COLOR.USE * w}`, `+${COLOR.TRAIN * w}`, '절반']))}
+    ${tableHtml('옅어지는 길', ['하는 일', '물듦'], [[`신뢰 ${COLOR.TRUST} 이상인 사람과 이야기하기 (하루 한 번)`, COLOR.TALK], ['딸과의 유대가 오름', COLOR.BOND], ['집이나 본거지에서 쉬기', COLOR.HOME], ['떼어 준 기억이 돌아옴', COLOR.BACK], ['하급이나 중급으로 바꿈', `절반으로, 그 뒤 한 턴에 ${COLOR.LIGHT}`]])}
+    ${tableHtml('마음마다 기우는 쪽', ['마음', '기우는 길', `${LEVELS[1]} (${COLOR.HABIT}부터)`, `${LEVELS[2]} (${COLOR.HEART}부터)`], Object.entries(LEANS).map(([f, path]) => [FEELINGS[f].name, PATH_NAMES[path], '판정 +1', '판정 +2, 반대쪽 -2']))}
     ${tableHtml('남은 마음', ['마음', '뜻', '두 번째 기억', '마지막 기억', '심법 수'], Object.entries(FEELINGS).map(([id, f]) => [f.name, f.about, `${f.label} ${f.second > 0 ? '+' : ''}${f.second}`, `${f.label} +${f.last}`, HEART_ARTS.filter(a => makerOf(a).feeling === id).length]))}
     ${tableHtml('시장', ['규칙', '값'], [['물건이 바뀌는 날', `${MARKET.DAYS}일마다 ${MARKET.GOODS}개`], ['사연을 들으면', `값 ${percent(1 - MARKET.HEARD)} 내림 (매력, 난이도 ${MARKET.ASK_DC}부터)`], ['훔치기', `민첩, 난이도 ${MARKET.STEAL_DC}부터. 성공해도 쫓기고 미움을 산다`], ['시장이 나를 좋아하면', `평판 ${MARKET.FRIEND_FROM}부터 ${percent(1 - MARKET.FRIEND)} 내림`], ['시장이 나를 미워하면', `평판 ${MARKET.FOE_FROM}부터 거래 거절`], ['내 각인을 넘길 때', `기준 값의 ${percent(MARKET.SELL)}`], ['상급 이상이 팔리지 않고 날이 바뀌면', '다른 사람에게 새겨져 사라진다']])}`;
   const [artForm, stallForm] = root.querySelectorAll('form');
@@ -126,7 +146,7 @@ export function openEngraving(root, titleBox) {
     if (!art) { box.innerHTML = '<p class="hc-note">맞는 심법이 없습니다.</p>'; return; }
     const maker = makerOf(art);
     box.innerHTML = `<div class="hc-results"><section><h5>${esc(art.name)}</h5><dl><dt>종류</dt><dd>${tags(art)}</dd><dt>내력</dt><dd>${esc(art.text)}</dd><dt>잃은 것</dt><dd>${maker.lost}</dd><dt>남은 마음</dt><dd>${FEELINGS[maker.feeling].name}. ${FEELINGS[maker.feeling].about}</dd></dl></section></div>
-      ${maker.memories.map((m, i) => `<blockquote class="ha-memory"><b>${memoryStages(art)[i]}성</b>${paragraphs(m)}</blockquote>`).join('')}`;
+      ${maker.memories.map((m, i) => `<blockquote class="ha-memory"><b>${memoryStages(art)[i]}성</b>${paragraphs(m)}</blockquote>`).join('')}${art.grade === 'sole' ? `<h5>이어받는 시험</h5>${[0, 1, 2].map(i => heirTrial(art, i)).map(t => `<details class="sb-entry"><summary><strong>${esc(t.title)}</strong></summary>${paragraphs(t.text)}<ul>${t.ways.map(w => `<li>${esc(w.text)} <small>${PATH_NAMES[w.path]} · ${statName(w.stat)} · 난이도 ${w.dc}</small></li>`).join('')}</ul></details>`).join('')}` : ''}`;
   };
   const showStall = () => {
     const seed = Math.min(99999, Math.max(1, Math.round(Number(stallForm.elements.seed.value) || 1)));
