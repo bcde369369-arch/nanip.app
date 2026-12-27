@@ -129,3 +129,15 @@ test('the AI hears only of the spells that were learned', () => {
   assert.match(M.magicDirective(state), /아직 없다/);
   assert.match(M.magicDirective(turn(state, M.readChoice(state))), /‘불씨 던지기’뿐이다/);
 });
+
+test('somebody wise who trusts the hero hands over a book with notes, once', () => {
+  let state = at('home');
+  const wise = state.npcs.find(n => n.isAlive && !n.young && (n.stats?.ARC || 0) >= M.MAGIC_RULES.WISE && n.id !== 'sujeong');
+  wise.trust = 80;
+  const talk = { text: `${wise.name}에게 말을 건다.`, tag: 'open', act: { type: 'talk', who: wise.id, press: true }, roll: true, stat: 'INF', dc: 10, path: 'human', foe: null, duel: null };
+  state = turn(state, talk);
+  assert.equal(state.story.magic.books.length, 1);
+  assert.ok(state.story.magic.books[0].noted);
+  assert.ok(state.log.some(l => l.text?.includes(`${wise.name}의 책이다`)));
+  assert.equal(turn(calm(state), talk).story.magic.books.length, 1);
+});
