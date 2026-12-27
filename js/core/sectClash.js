@@ -3,7 +3,7 @@
 import { seeded } from './soulEngine.js?v=1.8.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { CLASHES, CLASH_LOSE, TRACES } from './clashStory.js?v=1.0.0';
-import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.5.0';
+import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.6.0';
 import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.8.0';
 
 export { CLASHES };

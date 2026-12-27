@@ -35,7 +35,7 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/hiddenSects.js', 'js/core/sectStory.js', 'js/core/sectTrial.js'],
     summary: '보통 사람은 모르는 일곱 세력(마교, 혈교, 북해빙궁, 성전의 빛, 역성단, 오독교, 남만야수궁)이 흔적으로만 비치다가 이름을 드러낸다. 힘을 주고 마음, 기억, 온기, 세계의 안정을 가져가는 유혹이 한 번 오고, 땅끝의 근거지에서 끝낼지, 가질지, 돌려놓을지, 떠날지를 정한다. 정복자, 구원자, 묻는 사람, 방관자를 돌려 본다.',
-    nextUpdate: '세력의 주인이 된 뒤의 일',
+    nextUpdate: '세력마다 다른 두 번째 만남',
     tool: 'living-sects'
   },
   {
@@ -46,8 +46,19 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/sectClash.js', 'js/core/clashStory.js', 'js/core/sectTrial.js'],
     summary: '숨은 세력 둘이 맞붙는다. 조짐, 마주침, 다섯 가지 선택(이쪽 편, 저쪽 편, 구한다, 멈춘다, 지켜본다)을 거쳐 평판과 힘, 근거지의 난도가 바뀐다. 만나지 못하면 저희끼리 끝난다. 다섯 가지로 맞는 사람을 돌려 본다.',
-    nextUpdate: '세력의 주인이 된 뒤의 싸움',
+    nextUpdate: '내가 가진 세력이 싸움에 나서는 일',
     tool: 'living-clash'
+  },
+  {
+    id: 'sect-rule',
+    category: 'game',
+    name: '세력의 주인 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/sectRule.js', 'js/core/ruleStory.js', 'js/core/sectTrial.js'],
+    summary: '근거지를 가진 세력에 명령(찾아라, 지켜라, 거둬라, 쳐라)을 내린다. 세력마다 반기는 일과 싫어하는 일이 있고, 충성이 떨어지면 조짐이 보인 뒤에 돌아선다. 누르거나, 들어 주거나, 놓아준다. 여섯 종류의 주인을 돌려 본다.',
+    nextUpdate: '세력에 남겨 둘 사람 고르기',
+    tool: 'living-rule'
   },
   {
     id: 'living-people',

@@ -56,7 +56,7 @@ export const frozenDays = open => Math.max(0, (open?.sects?.frozen || 0) - dayOf
 /** Which kind of moment a turn was: 'people', 'fight', 'still' or null. */
 export function momentOf(verdict) {
   const { act, fx = {}, success } = verdict;
-  if (fx.eventEnd) return ['creature', 'ambush', 'feud', 'siege', 'patrol', 'hunter', 'houseMen', 'sent', 'clash'].includes(fx.eventEnd) && success ? 'fight' : null;
+  if (fx.eventEnd) return ['creature', 'ambush', 'feud', 'siege', 'patrol', 'hunter', 'houseMen', 'sent', 'clash', 'sectRise'].includes(fx.eventEnd) && success ? 'fight' : null;
   if (fx.event || fx.eventStay) return null;
   if (act.type === 'fight') return 'fight';
   if (['talk', 'work', 'take', 'case', 'deal'].includes(act.type)) return 'people';
@@ -417,6 +417,6 @@ export function sectDirective(state) {
   ].filter(Boolean).join(' ');
 }
 /** What became of them, for the last page. */
-export const sectAfter = open => { const text = SECT_IDS.map(id => sectOf(open, id).end && SECTS[id].after[sectOf(open, id).end]).filter(Boolean).join(' '); return text && `\n\n${text}`; };
+export const sectAfter = (open, more = () => null) => { const text = SECT_IDS.map(id => sectOf(open, id).end && (more(open, id) || SECTS[id].after[sectOf(open, id).end])).filter(Boolean).join(' '); return text && `\n\n${text}`; };
 /** Who takes over when a sect is broken: a power that still stands. */
 export const sectHeir = (id, stands) => [{ magyo: 'clan', hyeolgyo: 'agency', bingung: 'keeper', light: 'agency', yeok: 'keeper', odok: 'market', yasu: 'clan' }[id], 'agency', 'clan', 'keeper', 'corp', 'market', 'demon', 'cult'].find(stands) || null;

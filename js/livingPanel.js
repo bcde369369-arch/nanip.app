@@ -1,17 +1,17 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.62.0';
+import { fill, houseText } from './core/openWorld.js?v=1.63.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.8.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.6.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.40.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.12.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.0.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.11.0';
-import { recordHtml } from './earthPanel.js?v=1.63.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.46.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.41.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.13.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.1.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.12.0';
+import { recordHtml } from './earthPanel.js?v=1.64.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.47.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -159,7 +159,7 @@ function lastHtml(ending, id) {
     <div class="lv-pair"><section><h5>원래 뒷이야기</h5><p>${esc(c.written)}</p></section><section><h5>살아온 일이 바꾼 뒷이야기</h5><p>${isSame ? '바뀌지 않았습니다.' : esc(c.text)}</p></section></div>`;
 }
 
-/** Opens the page of one engine: 'people', 'factions', 'records', 'houses', 'intrigue' and 'market' of the player's part among the houses, 'powers', 'trade' and 'magic', or 'sects' and 'clash'. */
+/** Opens the page of one engine: 'people', 'factions', 'records', 'houses', 'intrigue' and 'market' of the player's part among the houses, 'powers', 'trade' and 'magic', or 'sects', 'clash' and 'rule'. */
 export function openLiving(root, titleBox, kind) {
   if (!PAGES[kind]) { (SECT_KINDS.includes(kind) ? openSectTrial : POWER_KINDS.includes(kind) ? openPowerTrial : openMoneyTrial)(root, titleBox, kind); return; }
   const page = PAGES[kind];

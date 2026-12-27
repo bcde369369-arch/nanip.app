@@ -21,8 +21,9 @@ import { formLine } from './forms.js?v=1.26.0';
 import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.5.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.1.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.0.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.2.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
@@ -42,7 +43,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, errand: 2, sect: 2, carve: 4, spell: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, errand: 2, sect: 2, rule: 1, carve: 4, spell: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const openOf = state => state.story?.open || null;
 /** The factions that came later: brought by the player, or sent into every game by the author. */
@@ -216,6 +217,21 @@ function cluesHere(state) {
   return list;
 }
 
+/** What the people of a sect could still find out: never the last piece, which the player has to find alone. */
+const clueForThem = open => { const index = nextClue(open); return !open.found && index >= 0 && index < 4 && open.clues.length >= KNOWN_BEFORE[index] ? index : null; };
+/** Something new about the child, found by others. Changes `state`; returns its text, or null. */
+export function findClue(state, by) {
+  const open = openOf(state);
+  const index = clueForThem(open);
+  if (index === null) return null;
+  open.clues.push(index);
+  open.found_at.push({ index, by, day: clockOf(open.hours).day });
+  state.story.tries = 0;
+  if (index >= 3) state.story.marks = [...state.story.marks, { npc: 'boss', by: 1, label: '그들의 약한 고리' }];
+  return truthOf(open).clues[index].text;
+}
+/** What the world thinks of the player after an order was carried out. */
+export const callWay = (state, way, by) => { const { war } = openOf(state); if (war) markWay(war, way, by); };
 const nextClue = open => truthOf(open).clues.findIndex((_, i) => !open.clues.includes(i));
 
 /** What the player is after now, and the nearest place where it may be found. */
@@ -544,6 +560,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const { core, ...rest } = step.fx;
     Object.assign(fx, rest, core ? { event: sectWithFoe(coreEvent(state, core), SECTS[core].name) } : {});
     tell = step.tell;
+  } else if (act.type === 'rule') {
+    const isFree = ruleOf(open, act.id) && !open.event;
+    if (isFree) fx.event = orderEvent(state, act.id, clueForThem(open) !== null);
+    tell = isFree ? '짧은 전갈을 보낸다. 대답은 생각보다 빨리 온다.' : '전갈을 보냈지만 아무도 오지 않는다.';
   } else if (act.type === 'house') {
     const house = judgeHouse(state, act, success, spot, spotsIn(open, spot.city));
     Object.assign(fx, house.fx);
@@ -751,6 +771,8 @@ function troubleAt(state, spot, act, fx) {
   if (isHunted(state, seeded(open.seed, 215000 + state.turn))) return huntEvent(state);
   if (areMenSent(state, seeded(open.seed, 216000 + state.turn))) return houseMenEvent(state);
   if (isClashing(open, seeded(open.seed, 218000 + state.turn))) return clashOf(open);
+  const rising = risingNow(open, seeded(open.seed, 219000 + state.turn));
+  if (rising) { const event = riseEvent(open, rising); return { ...event, foe: withFoe(event.foe, SECTS[rising].name) }; }
   const sect = sectNow(state, seeded(open.seed, 217000 + state.turn));
   if (sect) return sectWithFoe(sectEvent(state, sect), SECTS[sect].name);
   if (isBesieged(open.war, spot.city) && other < 0.3) return siegeEvent(open, spot.city);
@@ -824,6 +846,8 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'sect') return { ...end, ...judgeSect(state, { event, way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'sectCore') return { ...end, ...judgeCore(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
+  if (event.type === 'sectOrder') return { ...end, ...judgeOrder(event, { way, path: plan.path, success }) };
+  if (event.type === 'sectRise') return { ...end, ...judgeRise(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: riseLost(words) }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
   if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
   if (event.type === 'feud') return judgeFeud(open, way, plan, success, end, words);
@@ -1676,7 +1700,7 @@ function choicesNow(state) {
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   const worried = hereIn(state).find(n => troubleOf(open, n));
   if (worried) add(`${worried.name}의 곁에 앉아 이야기를 끝까지 듣는다.`, { type: 'talk', who: worried.id, comfort: true }, { path: 'human', stat: 'INF', dc: 11, foe: worried.id, note: '위태로운 사람' });
-  list.push(...sectChoices(state, spot));
+  list.push(...sectChoices(state, spot), ...ruleChoices(state, spot));
   const sect = sectStatus(state).list.find(x => x.isKnown && x.isMet && !x.isOver && x.seat !== spot.id); // First somebody of theirs comes with an offer
   if (sect && sect.city === spot.city) add(`${withParticle(SECTS[sect.id].place, '으로')} 간다.`, { type: 'go', spot: sect.seat }, { roll: false, note: `숨은 세력 · ${sect.name}` });
   else if (sect && list.length < 3 && state.turn % 3 === 0) list.push({ ...tripChoice(state, sect.city, sect.seat), note: `${sect.name}의 근거지 · ${tripNote(tripTo(state, sect.city))}` });
@@ -1857,6 +1881,7 @@ function livesNow(state) {
     .sort((a, b) => Number(b.isWorry) - Number(a.isWorry) || Number(Boolean(b.now)) - Number(Boolean(a.now))).slice(0, 14);
 }
 
+const withRule = (open, status) => ({ ...status, list: status.list.map(x => ({ ...x, ...(ruleWords(open, x.id) || {}) })) });
 export function openStatus(state) {
   const open = openOf(state);
   const spot = spotOf(open, open.spot);
@@ -1864,7 +1889,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : [])], hunt: huntStatus(state), sects: { ...sectStatus(state), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : [])], hunt: huntStatus(state), sects: { ...withRule(open, sectStatus(state)), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };
@@ -1922,7 +1947,7 @@ export function openEpilogue(state, cityState, soulText) {
   index = index * 3 + FATE_ORDER.indexOf(place);
   return {
     chronicle: chronicleOf(open, { nameOf: id => factionName(open, id), met: open.met }),
-    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open)}${houseAfter(open)}${ventureAfter(open)}` },
+    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open, ruleAfter)}${houseAfter(open)}${ventureAfter(open)}` },
     souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
   };
 }

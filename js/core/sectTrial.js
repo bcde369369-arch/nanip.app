@@ -1,11 +1,12 @@
 // Sect Trial: four kinds of players among the hidden sects, and five ways to meet a clash, in worlds that run by the very rules of the game.
 // Only the walking about is made simpler: so many steps a day, half of them where somebody can be met. No AI, and no game is touched.
-import { successChance } from './contest.js?v=1.70.0';
-import { SECTS, SECT_IDS, SECT_RULES, coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectChoices, sectEvent, sectNow, sectOf, seatOf, settleSects } from './hiddenSects.js?v=1.5.0';
-import { newWorld } from './livingTrial.js?v=1.40.0';
+import { successChance } from './contest.js?v=1.71.0';
+import { SECTS, SECT_IDS, SECT_RULES, coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectChoices, sectEvent, sectNow, sectOf, seatOf, settleSects } from './hiddenSects.js?v=1.6.0';
+import { newWorld } from './livingTrial.js?v=1.41.0';
 import { isGone } from './livingFactions.js?v=1.8.0';
-import { dayAlone, powerIds } from './openWorld.js?v=1.62.0';
-import { CLASH, CLASHES, clashEvent, clashNow, isClashing, judgeClash, settleClash } from './sectClash.js?v=1.1.0';
+import { dayAlone, powerIds } from './openWorld.js?v=1.63.0';
+import { ORDERS, RULERS, RULE, judgeOrder, judgeRise, orderEvent, riseEvent, risingNow, ruleOf, settleRule, waiting } from './sectRule.js?v=1.0.0';
+import { CLASH, CLASHES, clashEvent, clashNow, isClashing, judgeClash, settleClash } from './sectClash.js?v=1.2.0';
 
 export const SECT_TRIAL = { number: 1, days: 30, skill: 60, worlds: 10, steps: 8, outside: 0.5, quiet: 3, tries: 2, bond: 60, stability: 60 };
 /** What each kind of player does when tempted, and at the end. */
@@ -165,3 +166,61 @@ export function clashTrial(options = {}) {
   return { way: chosen, counts, up: reps.filter(r => r > 0).reduce((a, b) => a + b, 0), down: reps.filter(r => r < 0).reduce((a, b) => a + b, 0), gap: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null, stability: world.stability, log };
 }
 export const CLASH_RULES = CLASH;
+
+/** What each kind of master tells them to do. `likes` stands for whatever the sect likes, `hates` for what it hates. */
+export const MASTERS = { likes: '반기는 일만 시킨다', guard: '늘 지키라고 한다', gather: '늘 거두라고 한다', strike: '늘 치라고 한다', kind: '거두게 하고, 흔들리면 나눈다', idle: '아무 말도 하지 않는다' };
+/** One master of one sect in one world, from the day after the last room. Whoever revolts is put down or heard as the master is. */
+export function ruleTrial(options = {}) {
+  const { number, days, skill, master, sect: id } = { ...SECT_TRIAL, master: 'likes', sect: 'magyo', ...options };
+  const { state, dice } = trialWorld(number);
+  const { open } = state.story;
+  Object.assign(open.sects, { [id]: { signs: 3, known: 1, met: 1, last: 1, step: 3, rest: 0, took: false, learnt: false, end: 'mine' } });
+  state.factions.push({ id, name: SECTS[id].name, rep: 80 });
+  open.found = true; // The clues are left out: only the world and the money are looked at
+  const log = [];
+  const seen = [];
+  const counts = { orders: 0, done: 0, rose: 0, kept: 0 };
+  const start = state.gold;
+  const steady = state.story.stability;
+  let added = 0;
+  const run = (fx, day) => {
+    if (fx.gold) state.gold = Math.max(0, state.gold + fx.gold);
+    for (const [key, by] of [['stability', fx.stability || 0]]) state.story[key] = Math.max(0, Math.min(100, state.story[key] + by));
+    const { deltas } = settleRule(state, state, { verdict: { kind: 'open', act: { type: 'wait' }, fx }, powerIds });
+    for (const { label } of deltas) {
+      if (label.endsWith('완수')) counts.done += 1;
+      if (/주인|명령|흔들린다|가라앉|잃었|놓아|무너/.test(label)) log.push({ day, kind: /실패|잃었|무너|흔들/.test(label) ? 'missing' : 'mine', text: label });
+    }
+    state.turn += 1;
+  };
+  for (let i = 0; i < days; i++) {
+    const day = dayAlone(state);
+    const was = state.story.stability;
+    for (let n = 0; n < SECT_TRIAL.steps; n++) {
+      const rising = dice() < SECT_TRIAL.outside ? risingNow(open, dice()) : null;
+      if (rising) {
+        const event = riseEvent(open, id);
+        const way = event.ways.find(w => w.how === (master === 'gather' || master === 'strike' ? 'crush' : 'hear'));
+        let success = false;
+        for (let t = 0; t < SECT_TRIAL.tries && !success; t++) success = dice() < chanceAt(skill, way.dc);
+        counts.rose += 1;
+        if (success) counts.kept += 1;
+        log.push({ day, kind: success ? 'mine' : 'missing', text: `반란: ${success ? { crush: '힘으로 눌렀다', hear: '말을 들어 주었다' }[way.how] : '막지 못했다'}` });
+        run(judgeRise(event, { way, path: way.path, success }), day);
+      } else if (master !== 'idle' && waiting(open) === id) {
+        const event = orderEvent(state, id, false);
+        const { loyal } = ruleOf(open, id);
+        const share = master === 'kind' && loyal < RULE.START && event.ways.find(w => w.how === 'share');
+        const kind = master === 'likes' ? RULERS[id].likes : master === 'kind' ? 'gather' : master;
+        const way = share || event.ways.find(w => w.how === kind) || event.ways.at(-1);
+        if (ORDERS[way.how]) counts.orders += 1;
+        run(judgeOrder(event, { way, path: way.path, success: true }), day);
+      } else run({}, day);
+    }
+    added += state.story.stability - was;
+    seen.push({ day, loyal: ruleOf(open, id)?.loyal ?? null });
+  }
+  const { over = null } = open.sects[id].rule;
+  const lastDay = over ? open.sects[id].rule.ended : null;
+  return { master, sect: id, counts, days: seen, over, lastDay, loyal: ruleOf(open, id)?.loyal ?? null, gold: state.gold - start, stability: added, steady, log };
+}

@@ -1,10 +1,12 @@
 // The engine pages of the hidden sects: finding and ending them, and the days when two of them meet.
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.5.0';
-import { CLASH, CLASHES } from './core/sectClash.js?v=1.1.0';
-import { CLASH_WAYS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, sectTrial } from './core/sectTrial.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.11.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.46.0';
+import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.6.0';
+import { CLASH, CLASHES } from './core/sectClash.js?v=1.2.0';
+import { CLASH_WAYS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.1.0';
+import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.0.0';
+import { moneyText } from './core/money.js?v=1.0.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.12.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.47.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));
@@ -60,6 +62,26 @@ const PAGES = {
   }
 };
 
+Object.assign(PAGES, {
+  rule: {
+    title: '세력의 주인 엔진',
+    about: '근거지를 가진 뒤의 일입니다. 명령을 내리면 이틀 뒤에 결과가 오고, 충성이 떨어지면 조짐이 먼저 보인 뒤에 돌아섭니다.',
+    flows: [
+      ['명령이 이루어지는 길', [['부른다', '안전한 곳에서 불러들인다'], ['명령', '찾아라, 지켜라, 거둬라, 쳐라'], [`${RULE.DAYS}일 뒤`, `충성이 높을수록 잘 이루어진다`], ['충성이 바뀐다', '세력마다 반기는 일과 싫어하는 일이 하나씩 있다'], [`${RULE.REST}일 쉰다`, `${RULE.PATIENCE}일 넘게 내버려 두면 날마다 ${RULE.IDLE}`]]],
+      ['배신으로 가는 길', [['충성이 떨어진다', `${RULE.SIGN} 아래`], ['조짐', '돌아서는 발소리'], [`${RULE.WAIT}일 뒤부터`, '안전하지 않은 곳에서 막아선다'], ['세 갈래', '누른다, 들어 준다, 놓아준다'], ['만나지 못하면', `${RULE.STAY}일째에 조용히 떠난다`]]]
+    ],
+    note: '한 세력을 가진 여섯 종류의 주인을 게임과 똑같은 규칙으로 돌립니다. 딸을 찾은 뒤로 치고, 실마리는 빼고 봅니다. 반란이 나면 거두거나 치는 주인은 힘으로 누르고, 나머지는 말을 들어 줍니다.',
+    field: SKILL + selectHtml('sect', '어느 세력', SECT_IDS.map(id => [id, SECTS[id].name]), 'magyo'),
+    tables: () => tableHtml('네 가지 명령', ['명령', '이루어지면', '세상이 보는 눈'], [
+        ['찾아라', '딸의 실마리 하나(세력마다 한 번), 없으면 세계 안정 +2', '-'],
+        ['지켜라', `세계 안정 ${signed(ORDERS.guard.stability)}`, '구원자'],
+        ['거둬라', `${moneyText(ORDERS.gather.gold[0] + ORDERS.gather.gold[1] * 40)} ~ ${moneyText(ORDERS.gather.gold[0] + ORDERS.gather.gold[1] * 80)}, 세계 안정 ${ORDERS.gather.stability}`, '정복자. 딸을 찾은 뒤에는 유대 -3'],
+        ['쳐라', `상대의 힘 ${ORDERS.strike.hit}, 평판 ${ORDERS.strike.rep}, 세계 안정 ${ORDERS.strike.stability}`, '정복자. 딸을 찾은 뒤에는 유대 -3']])
+      + tableHtml('일곱 세력이 반기는 일과 싫어하는 일', ['세력', '반긴다', '싫어한다', '첫날 이루어질 확률'], SECT_IDS.map(id => { const { likes, hates } = RULERS[id]; const at = kind => percent(orderChance({ loyal: RULE.START }, id, kind)); return [SECTS[id].name, ORDERS[likes].name, ORDERS[hates].name, `반기는 일 ${at(likes)}, 싫어하는 일 ${at(hates)}`]; }))
+      + tableHtml('충성이 바뀌는 폭', ['무슨 일', '충성'], [['처음', `${RULE.START} (유혹을 받았으면 ${RULE.START + RULE.TOOK})`], ['반기는 일을 마쳤다', signed(RULE.LOYAL.likes)], ['싫어하는 일을 마쳤다', RULE.LOYAL.hates], ['명령에 실패했다', RULE.LOYAL.failed], [`${moneyText(RULE.SHARE)}을 나누었다`, signed(RULE.LOYAL.share)], ['내버려 두었다', `${RULE.PATIENCE}일 뒤부터 하루 ${RULE.IDLE}`], ['원수 세력도 함께 가졌다', `하루 ${RULE.ENEMIES}`], ['힘으로 눌렀다', `${RULE.AFTER.crush}으로, 그 뒤로 누른 횟수마다 하루 ${RULE.FEAR}`], ['말을 들어 주었다', `${RULE.AFTER.hear}로`]])
+  }
+});
+
 const sectsOf = opts => KINDS.map(kind => sectTrial({ ...opts, kind }));
 const clashesOf = opts => WAYS.map(way => clashTrial({ ...opts, way }));
 const read = e => ({ skill: Number(e.skill.value) });
@@ -91,6 +113,19 @@ Object.assign(PAGES.clash, {
     + tableHtml('조짐이 나온 횟수마다 세계의 수', ['조짐', '세계의 수'], [...new Set(all.map(w => w[0].counts.signs))].sort((a, b) => a - b).map(n => [`${n}번`, `${all.filter(w => w[0].counts.signs === n).length}개`]))
 });
 
+const RULE_WAYS = Object.keys(MASTERS);
+const mastersOf = opts => RULE_WAYS.map(master => ruleTrial({ ...opts, master }));
+const endText = t => (t.over ? `${t.lastDay}일째에 ${{ lost: '떠났다', gone: '전쟁에서 무너졌다', freed: '놓아주었다' }[t.over]}` : `따른다 (충성 ${t.loyal})`);
+Object.assign(PAGES.rule, {
+  read: e => ({ skill: Number(e.skill.value), sect: e.sect.value }), one: mastersOf,
+  result: opts => {
+    const trials = mastersOf(opts);
+    return tableHtml(`${SECTS[opts.sect].name}의 주인이 된 지 ${opts.days}일 뒤`, ['어떤 주인', '마지막', '명령', '이루어짐', '반란', '번 돈', '세계 안정'], trials.map(t => [MASTERS[t.master], endText(t), `${t.counts.orders}번`, `${t.counts.done}번`, `${t.counts.rose}번`, moneyText(t.gold), whole(t.stability)]))
+      + trials.map(t => logHtml(`${MASTERS[t.master]}: 날마다의 기록`, t.log, '', '아무 일도 없었습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`${captionOf(opts)} 평균`, ['어떤 주인', '아직 따르는 세계', '반란', '번 돈', '세계 안정'], RULE_WAYS.map((master, i) => [MASTERS[master], `${all.filter(w => !w[i].over).length}/${all.length}`, `${once(meanOf(all, i, t => t.counts.rose))}번`, moneyText(Math.round(meanOf(all, i, t => t.gold))), whole(meanOf(all, i, t => t.stability))]))
+});
+
 export const SECT_KINDS = Object.keys(PAGES);
-/** Opens the page of 'sects' or 'clash'. */
+/** Opens the page of 'sects', 'clash' or 'rule'. */
 export const openSectTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], trial: SECT_TRIAL });
