@@ -263,7 +263,7 @@ export const NANIP_ENGINES = [
     version: 'v1.0.0',
     status: 'active',
     files: ['js/core/realClock.js', 'js/core/newsWire.js', 'js/core/openWorld.js', 'js/newsPanel.js', 'js/worldClock.js'],
-    summary: '세계의 시계가 한국 시간과 똑같이 간다. 접속하지 않은 시간은 다시 켤 때 한꺼번에 계산하고, 그동안 플레이어의 돈, 책, 동료, 약속한 날짜는 지킨다. 일어난 일을 시각과 함께 속보로 남기고 세력의 흥망성쇠를 날마다 적는다.',
+    summary: '현실 6시간에 게임 속 하루가 간다. 이동, 잠, 품팔이는 걸린 만큼 시계를 넘긴다. 접속하지 않은 시간은 다시 켤 때 한꺼번에 계산하고, 그동안 플레이어의 돈, 책, 동료, 약속한 날짜는 지킨다. 일어난 일을 시각과 함께 속보로 남기고 세력의 흥망성쇠를 날마다 적는다.',
     nextUpdate: '모두가 함께 쓰는 하나의 세계, 휴대폰 알림'
   },
   {

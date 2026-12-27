@@ -1,11 +1,11 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.47.0';
+import { rulerHere } from './powerMap.js?v=1.48.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.7.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.86.0';
+import { STORY_PATHS } from './storyArc.js?v=1.87.0';
 import { formDirective } from './forms.js?v=1.26.0';
-import { colorWords } from './coloring.js?v=1.7.0';
+import { colorWords } from './coloring.js?v=1.8.0';
 import { carvingWords } from './carving.js?v=1.12.0';
 import { ventureDirective } from './venture.js?v=1.10.0';
 import { intrigueDirective } from './intrigue.js?v=1.8.0';
@@ -19,9 +19,9 @@ import { leagueDirective } from './sectLeague.js?v=1.0.0';
 import { musterDirective } from './sectMuster.js?v=1.1.0';
 import { ruleDirective } from './sectRule.js?v=1.3.0';
 import { clashDirective } from './sectClash.js?v=1.4.0';
-import { hourOf, isReal } from './realClock.js?v=1.0.0';
+import { hourOf, isReal } from './realClock.js?v=1.1.0';
 import { bindingDirective } from './soulBinding.js?v=1.32.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.71.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.72.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -163,7 +163,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
   const lines = [
     moved ? `떠난 곳: ${spotOf(open, open.spot).name}. 아래는 도착한 곳이다. 가는 길은 짧게 쓰고 도착한 곳을 길게 쓴다.` : '',
     `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
-    isReal(open) ? `시각은 ${hourOf(open.hours)}시이다. 이 세계의 시간은 실제 시계와 똑같이 흐르고 행동해도 앞서가지 않는다. 몇 시간이 지났다거나 날이 바뀌었다고 쓰지 마라. 낮과 밤은 이 시각에 맞춘다.` : '',
+    isReal(open) ? `시각은 ${hourOf(open.hours)}시이다. 낮과 밤은 이 시각에 맞춘다. 결과에 적혀 있지 않으면 몇 시간이 지났다거나 날이 바뀌었다고 쓰지 마라.` : '',
     warLine(after),
     `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
     `이 자리에 있는 사람:\n${here.filter(n => n.id !== DAUGHTER).map(n => personLine(state, n)).join('\n') || '- 이름 있는 사람은 없다'}${with_.length ? `\n이 가운데 ${with_.join(', ')}은(는) 주인공과 함께 다니는 동료다. 말없이 사라지게 하지 말고 한 번은 움직이거나 말하게 한다.` : ''}`,

@@ -1,18 +1,20 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { factionName } from './core/openWorld.js?v=1.71.0';
+import { factionName } from './core/openWorld.js?v=1.72.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.7.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.7.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { dawnOf } from './core/realClock.js?v=1.0.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.0.0';
+import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.1.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
 const TABS = [['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠']];
 const two = n => String(n).padStart(2, '0');
 const clock = x => `${two(x.h ?? 0)}:${two(x.m ?? 0)}`;
-const leftWords = hours => (hours < 1 ? '곧 결판' : hours < 24 ? `약 ${Math.ceil(hours)}시간 뒤 결판` : `약 ${Math.floor(hours / 24)}일 ${Math.floor(hours % 24)}시간 뒤 결판`);
+/** In hours of the real world: that is what the player plans by. */
+const leftWords = hours => (hours < 1 ? '곧 결판' : hours / RATE < 1 ? `현실로 약 ${Math.ceil(hours / RATE * 6) * 10}분 뒤 결판` : `현실로 약 ${Math.round(hours / RATE)}시간 뒤 결판`);
+const realWords = hours => (hours / RATE < 24 ? `${Math.floor(hours / RATE)}시간` : `${Math.floor(hours / RATE / 24)}일`);
 
 let turning = null;
 /** The line over the story. `now`: hours of the game with the minutes as a part. */
@@ -49,7 +51,7 @@ export function digestOf(state, since, now) {
   const war = was === undefined || was === is ? '' : `빼앗긴 도시는 ${was}곳에서 ${is}곳이 되었다.`;
   const hours = Math.floor(now - since);
   const long = hours < 24 ? `${hours}시간` : `${Math.floor(hours / 24)}일`;
-  return { long, lines, war, text: `── 당신이 없던 ${long} ──\n\n${war ? `${war}\n\n` : ''}${lines.map(x => x.t).join('\n\n')}` };
+  return { long, real: realWords(hours), lines, war, text: `── 당신이 없던 ${long} ──\n\n${war ? `${war}\n\n` : ''}${lines.map(x => x.t).join('\n\n')}` };
 }
 
 const wireHtml = (list, today, escapeHtml) => {
@@ -73,6 +75,7 @@ function nowHtml(state, now, escapeHtml) {
   const bids = (open.chaebol?.bids || []).slice(0, 6);
   const name = id => escapeHtml(factionName(open, id));
   return `
+    <p class="earth-none">세계는 현실 6시간에 하루가 갑니다. 이동, 잠, 품팔이는 걸린 만큼 시계를 넘깁니다.</p>
     <div class="news-tiles">${tile('사람의 도시', s.total - s.held.length)}${tile('빼앗긴 도시', s.held.length)}${tile('싸우는 도시', s.besieged.length)}${tile('봉기한 도시', s.rising.length)}${tile('되찾은 횟수', s.freed)}${tile('세계 안정', state.story.stability)}</div>
     <h4>공격받는 도시</h4>${s.besieged.length ? `<ul>${cities(s.besieged, '의 공격')}</ul>` : '<p class="earth-none">지금은 없습니다.</p>'}
     <h4>봉기한 도시</h4>${s.rising.length ? `<ul>${cities(s.rising, '에 맞서는 중')}</ul>` : '<p class="earth-none">지금은 없습니다.</p>'}
@@ -171,7 +174,7 @@ export function openNews(body, state, { now, escapeHtml, tab = 'wire', digest = 
     const tides = which === 'tides' ? tidesHtml(state, size, escapeHtml) : null;
     body.innerHTML = `
       <div class="map-tabs news-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" class="pill-btn${id === which ? ' active' : ''}" role="tab" aria-selected="${id === which}" data-news="${id}">${name}</button>`).join('')}</div>
-      ${digest && which === 'wire' ? `<div class="news-digest"><h4>당신이 없던 ${digest.long}, 가장 큰일</h4>${digest.war ? `<p class="earth-next">${digest.war}</p>` : ''}${digest.lines.map(x => `<p class="wire-line"><time>${x.d === today ? '오늘' : `${x.d}일째`} ${clock(x)}</time><span>${escapeHtml(x.t)}</span></p>`).join('')}</div>` : ''}
+      ${digest && which === 'wire' ? `<div class="news-digest"><h4>당신이 없던 현실 ${digest.real}(게임 ${digest.long}), 가장 큰일</h4>${digest.war ? `<p class="earth-next">${digest.war}</p>` : ''}${digest.lines.map(x => `<p class="wire-line"><time>${x.d === today ? '오늘' : `${x.d}일째`} ${clock(x)}</time><span>${escapeHtml(x.t)}</span></p>`).join('')}</div>` : ''}
       ${which === 'wire' ? (list.length ? wireHtml(list.slice(0, 90), today, escapeHtml) : '<p class="earth-none">아직 들어온 소식이 없습니다. 세상은 지금도 움직이고 있습니다.</p>') : which === 'now' ? nowHtml(state, now, escapeHtml) : tides.html}`;
     for (const btn of body.querySelectorAll('[data-news]')) btn.addEventListener('click', () => draw(btn.dataset.news));
     if (tides?.lines) hover(body.querySelector('.rise-chart'), tides.lines, size, escapeHtml);

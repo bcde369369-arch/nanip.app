@@ -2,7 +2,7 @@
 import { REGIONS } from './core/houseList.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.10.0';
-import { recordHtml } from './earthPanel.js?v=1.72.0';
+import { recordHtml } from './earthPanel.js?v=1.73.0';
 
 const signed = (n, tail = '') => `${n > 0 ? '+' : ''}${n}${tail}`;
 const tone = n => (n > 0 ? 'is-up' : n < 0 ? 'is-down' : '');

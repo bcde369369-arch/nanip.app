@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.93.0';
+} from './engine.js?v=1.94.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.95.0';
+} from './ai.js?v=5.96.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,14 +122,14 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.57.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.43.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.0.0';
+} from './core/engineRegistry.js?v=7.58.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.44.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.1.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
-import { hourOf, hoursAt, isReal, lastActed, minuteOf, startReal } from './core/realClock.js?v=1.0.0';
-import { openMapEngine } from './mapPanel.js?v=1.47.0';
-import { openLiving } from './livingPanel.js?v=1.52.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.55.0';
+import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
+import { openMapEngine } from './mapPanel.js?v=1.48.0';
+import { openLiving } from './livingPanel.js?v=1.53.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.56.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -203,18 +203,18 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.86.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.77.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.77.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.87.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.78.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.78.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.32.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.4.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.72.0';
-import { openChaebol } from './chaebolPanel.js?v=1.22.0';
-import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.71.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.75.0';
+import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.73.0';
+import { openChaebol } from './chaebolPanel.js?v=1.23.0';
+import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.72.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.76.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.34.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.50.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.51.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.26.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.0.0';
@@ -227,15 +227,15 @@ import { renderMagicPanel } from './magicPanel.js?v=1.5.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.21.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.36.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.79.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.83.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.80.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.84.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.18.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.1.0';
-import { trialScene } from './core/styleTrial.js?v=1.60.0';
-import { createCastEditor } from './castEditor.js?v=1.70.0';
+import { trialScene } from './core/styleTrial.js?v=1.61.0';
+import { createCastEditor } from './castEditor.js?v=1.71.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.92.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.93.0';
 import {
   chapterBrief,
   chapterLength,
@@ -245,7 +245,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.76.0';
+} from './core/scenarioChapters.js?v=1.77.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3812,12 +3812,13 @@ const showHero = () => {
   if (hero) showEarthModal('윤대성', body => { body.innerHTML = `<img class="hero-large" src="${hero.src}" alt="${escapeHtml(hero.alt)}" width="1000" height="750">`; });
 };
 // ----- The clock of the world -----
-// The world keeps the time of the real one, whether anybody plays or not. Nothing runs while the page is closed: what went by is made up for on coming back.
-const AWAY_HOURS = 6; // From here on the largest things are told first
+// The world goes on whether anybody plays or not, a day of it in six hours. Nothing runs while the page is closed: what went by is made up for on coming back.
+const AWAY_HOURS = 24; // Hours of the game, six of the real world. From here on the largest things are told first
 const CATCH_UP = 24 * 40; // Hours made up for in one go, so that the page stays alive
-const clockLabel = s => { const now = serverNow(); return `${s.worldTime.day}일째 · ${String(hourOf(s.story.open.hours)).padStart(2, '0')}:${now === null ? '··' : String(minuteOf(now)).padStart(2, '0')}`; };
+const clockLabel = s => { const minute = worldMinute(s); return `${s.worldTime.day}일째 · ${String(hourOf(s.story.open.hours)).padStart(2, '0')}:${minute === null ? '··' : String(minute).padStart(2, '0')}`; };
+const worldMinute = s => (serverNow() === null || !isTied(s.story.open) ? null : minuteAt(s.story.open, serverNow()));
 /** The hour of the game with the minutes as a part. */
-const worldNow = s => s.story.open.hours + (serverNow() === null ? 0.99 : minuteOf(serverNow()) / 60);
+const worldNow = s => s.story.open.hours + (worldMinute(s) === null ? 0.99 : worldMinute(s) / 60);
 const newsWindow = (tab, digest = null) => showEarthModal('속보', body => openNews(body, currentState, { now: worldNow(currentState), escapeHtml, tab, digest }));
 const showTicker = () => renderTicker($('newsTicker'), currentState, { now: worldNow(currentState), escapeHtml, onOpen: () => newsWindow('wire') });
 
@@ -3833,7 +3834,7 @@ async function passWorldTime() {
     const now = serverNow();
     if (now === null || isBusy || !canPass()) return;
     let state = currentState;
-    if (!isReal(state.story.open)) { state = structuredClone(state); startReal(state.story.open, now); }
+    if (!isTied(state.story.open)) { state = structuredClone(state); startReal(state.story.open, now); }
     const to = hoursAt(state.story.open, now);
     const from = state.story.open.hours;
     if (state === currentState && to <= from) { $('worldTimeLabel').textContent = clockLabel(state); return; }
@@ -3850,13 +3851,15 @@ async function passWorldTime() {
       if (next < to) await new Promise(done => setTimeout(done, 0));
     }
     const digest = to - from >= AWAY_HOURS ? digestOf(state, Math.max(since, from), worldNow(state)) : null;
-    const own = digest ? texts.filter(t => /^── .*(문자|전갈|함락|해방|공습경보|봉기) ──|^당신이/.test(t)).slice(-3) : texts.slice(-4);
+    const own = digest ? texts.filter(t => /^── .*(문자|전갈|함락|해방|공습경보|봉기) ──|^당신이/.test(t)).slice(-3) : texts.slice(-3);
     for (const text of [digest?.text, ...own].filter(Boolean)) state.log.push({ type: 'narrator', turn: state.turn, text });
     if (state.log.length > 160) state.log = state.log.slice(-160);
     currentState = state;
     saveWorldState(state); // The turn is the same one, so the cloud keeps what it has until the next
     holds = isBusy = false;
+    const { scrollTop } = $('storyFeed');
     renderGame();
+    if (!digest && !own.length) $('storyFeed').scrollTop = scrollTop; // Nobody is torn from what they are reading
     if (digest) newsWindow('wire', digest);
   } catch (err) {
     console.error('world clock', err);
@@ -3910,7 +3913,7 @@ function renderShelter(box, s) {
   const { canRest, canBase } = openStatus(s);
   if (!canRest || s.isEnding) return;
   const act = (text, type) => () => handleAction(text, plainChoice(text, type));
-  smallButton(box, isReal(s.story.open) ? '⛺ 눈을 붙인다' : '⛺ 눈을 붙인다 (8시간)', act('문을 잠그고 눈을 붙인다.', 'rest'));
+  smallButton(box, '⛺ 눈을 붙인다 (8시간)', act('문을 잠그고 눈을 붙인다.', 'rest'));
   if (canBase) smallButton(box, '🏠 본거지로 삼기 (100만 원)', act('이곳을 본거지로 삼는다.', 'base'));
 }
 
@@ -4211,7 +4214,7 @@ async function handleAction(actionText, choiceMeta = null) {
 async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) {
   if (isBusy) return;
   isBusy = true;
-  if (isReal(currentState.story?.open) && serverNow() !== null) currentState.story.open.real.minute = minuteOf(serverNow());
+  if (isReal(currentState.story?.open)) currentState.story.open.real.minute = worldMinute(currentState) ?? 0;
   if (currentState.story?.open) currentState.story.open.dark = playerDarkness(); // Only how the written scenes are told
   renderGame();
 

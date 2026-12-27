@@ -35,48 +35,79 @@ function start(seed = 5, now = NOON) {
   assert.equal(state.story.open.piece, null);
   return { state, now };
 }
+/** Hours of the game. */
 function wait(game, hours) {
-  game.now += hours * HOUR;
+  game.now += hours * HOUR / C.RATE;
   game.state = structuredClone(game.state);
   return O.passHours(game.state, C.hoursAt(game.state.story.open, game.now));
 }
 const openOf = game => game.state.story.open;
 
-test('the clock of the game shows the hour it is in Korea, from the first moment on', () => {
-  for (const h of [0, 1, 5, 13, 14, 15, 23]) {
-    const now = NOON + h * HOUR;
-    const game = start(3, now);
-    assert.deepEqual([O.clockOf(openOf(game).hours).day, O.clockOf(openOf(game).hours).hour], [1, (12 + h) % 24]);
-    for (const by of [1, 7, 30]) { wait(game, by); assert.equal(O.clockOf(openOf(game).hours).hour, (new Date(game.now).getUTCHours() + 9) % 24); }
-  }
+test('a day of the game is six hours of the real world, and it begins in the evening of the first day', () => {
+  const game = start(3);
+  assert.deepEqual([O.clockOf(openOf(game).hours).day, O.clockOf(openOf(game).hours).hour], [1, 22]);
+  for (const real of [1, 6, 24]) { const was = openOf(game).hours; game.state = structuredClone(game.state); game.now += real * HOUR; O.passHours(game.state, C.hoursAt(openOf(game), game.now)); assert.equal(openOf(game).hours, was + real * 4); }
+  assert.equal(C.minuteAt(openOf(game), game.now + 5 * 60000), 20);
 });
 
-test('a game from before goes on from its day, less than a day ahead', () => {
+test('under the ground the world waits', () => {
+  const rng = rngOf(5);
+  const world = newOpenGame(base, rng);
+  const cls = world.origins[0].classes[0];
+  const state = settleGift(drink(createCampaignState(world, '', cls, { ...cls.stats }), 'sip', rng), world);
+  const { open } = state.story;
+  C.startReal(open, NOON);
+  O.passHours(state, C.hoursAt(open, NOON + 90 * HOUR));
+  assert.equal(open.hours, 0);
+  assert.equal(C.hoursAt(open, NOON + 90 * HOUR), 0);
+});
+
+test('games from before go on from their day and hour, also one that went by the hour of Korea', () => {
   const { state } = start();
   const { open } = state.story;
   delete open.real;
-  open.hours = 24 * 40 + 5;
+  open.hours = 965;
   assert.ok(C.startReal(open, NOON));
-  const ahead = C.hoursAt(open, NOON) - open.hours;
-  assert.ok(ahead >= 0 && ahead < 24);
-  assert.equal(C.hourOf(C.hoursAt(open, NOON)), 12);
+  assert.equal(C.hoursAt(open, NOON), 965);
   assert.ok(!C.startReal(open, NOON + HOUR), 'only once');
+  open.real = { base: Math.floor(NOON / HOUR) + 9 - 965, acted: 960 }; // As it was kept for one day
+  assert.ok(C.startReal(open, NOON + 3 * HOUR));
+  assert.equal(C.hoursAt(open, NOON + 3 * HOUR), 965 + 12);
+  assert.equal(C.lastActed(open), 960);
 });
 
-test('nothing the player does moves the clock, and deep sleep and work are counted by the day', () => {
+test('a road, a sleep and a day of work move the clock ahead, and the world with it. Talk and looking around do not', () => {
   const game = start();
-  const at = openOf(game).hours;
+  const open = openOf(game);
+  const hours = () => openOf(game).hours;
+  const does = (text, meta) => { openOf(game).event = null; game.state.hp = 60; game.state.gold = 5000; const was = hours(); game.state = act(game.state, text, meta); assert.equal(C.hoursAt(openOf(game), game.now), hours()); return hours() - was; };
   openOf(game).spot = 'home';
-  game.state.gold = 100;
-  game.state.hp = 5;
   O.refresh(game.state);
-  const healed = [];
-  for (let i = 0; i < 4; i++) { const hp = game.state.hp = 5; openOf(game).event = null; game.state = act(game.state, '잠을 잔다', { act: { type: 'rest' }, roll: false }); healed.push(game.state.hp - hp); }
-  assert.equal(openOf(game).hours, at);
-  assert.equal(C.leftToday(openOf(game), 'rest'), 0);
-  assert.ok(healed[2] > healed[3], 'the fourth sleep of a day is a light one');
-  wait(game, 24);
-  assert.equal(C.leftToday(openOf(game), 'rest'), C.DAILY.rest);
+  assert.equal(does('방을 살펴본다', { act: { type: 'free' }, roll: false }), 0);
+  assert.equal(does('잠을 잔다', { act: { type: 'rest' }, roll: false }), 8);
+  const far = CITIES.find(c => c.country === 'EG');
+  const trip = O.tripTo(game.state, far.id);
+  assert.ok(trip.hours > 6);
+  assert.equal(does('카이로로 간다', { act: { type: 'travel', city: far.id }, roll: false }), trip.hours);
+  assert.equal(does('일한다', { act: { type: 'work' }, roll: false }), 6);
+  for (let i = 0; i < 9; i++) does('잠을 잔다', { act: { type: 'rest' }, roll: false });
+  assert.ok(openOf(game).war, 'the war came while they slept');
+  assert.ok(open.hours <= hours());
+});
+
+test('nobody loses the line they stand on while they read', () => {
+  const game = start(6);
+  wait(game, 24 * 5);
+  const open = openOf(game);
+  const { day, hour } = O.clockOf(open.hours);
+  const { city } = O.openStatus(game.state);
+  open.real.acted = open.hours;
+  open.war.cities[city.id] = { by: 'horn', state: 'siege', day: day - 3, hour };
+  open.event = { type: 'siege', city: city.id, race: 'horn', title: '', text: '', ways: [], tries: 0, foe: null };
+  for (let i = 0; i < 4; i++) wait(game, 1);
+  assert.equal(openOf(game).event?.type, 'siege');
+  wait(game, 3);
+  assert.equal(openOf(game).event, null);
 });
 
 test('what is the player\'s own is still theirs after a long absence, and the world has gone on', () => {
