@@ -2,6 +2,7 @@
 // What is paid and what comes in is always told beforehand. The last step of a takeover is a check with dice, like any other, and most of the money comes back when it fails.
 // Pure rules on `open.venture.group`. Companies taken over belong to 'me' in `open.chaebol.firms`. Money is counted in 만 원.
 import { FIRMS, HOUSES, chaebolOf, houseOf } from './chaebol.js?v=1.6.0';
+import { ALLY, ALLY_HOWS, allyAct, allyAfter, allyChoices, allyDay, allyDirective, allyJobs, allyStatus, allyToCall, betrayal, guardAlly, isAlly, judgeAlly, settleAlly, voteHelp } from './houseAlly.js?v=1.0.0';
 import { isHeld } from './earthWar.js?v=1.5.0';
 import { grudgeOf } from './intrigue.js?v=1.7.0';
 import { moneyText } from './money.js?v=1.0.0';
@@ -82,13 +83,15 @@ export function voteOf(open, firm) {
   ease(f.cut ? GROUP.CUT : 0, '본사 도시를 잃었다');
   ease(c.bids.some(b => b.firm === firm) ? GROUP.SOUGHT : 0, '다른 집도 노린다');
   ease(Math.min(GROUP.FAMED_MOST, Math.floor((groupOf(open)?.fame || 0) / GROUP.FAMED)), '내 그룹의 평판');
+  ease(voteHelp(open, house), '동맹이 표를 보탠다');
+  if (isAlly(open, house)) why.push('이 집은 동맹이다. 알리는 순간 동맹이 깨진다');
   return { dc: Math.max(GROUP.LEAST, dc), why };
 }
 /** Whether a company can be taken at all. The last one of a house is not for sale. */
 export const canTake = (open, firm) => { const c = open.chaebol; const house = c?.firms[firm]; return Boolean(FIRMS[firm] && house && house !== ME && !c.f[house].gone && Object.values(c.firms).filter(x => x === house).length > 1); };
 
 const plain = { tag: 'open', path: null, foe: null, duel: null, roll: false };
-/** One thing to do as the head of a group, or null: found 'name' | policy 'id' | take 'firm' | vote 'fair|dirty' | raid 'fight|friend|pay|sell' | part 'firm' */
+/** One thing to do as the head of a group, or null: found 'name' | policy 'id' | take 'firm' | vote 'fair|dirty' | raid 'fight|ally|friend|pay|sell' | part 'firm' */
 export function groupAct(state, how, id) {
   const { open } = state.story;
   if (!open.chaebol || isBusy(open)) return null;
@@ -98,6 +101,7 @@ export function groupAct(state, how, id) {
   const make = (text, more = {}) => ({ ...plain, ...more, act: { type: 'group', how, id }, text });
   if (how === 'found') { const name = groupName(id); return !g && name && Object.keys(v.own).length >= GROUP.SHOPS && state.gold >= GROUP.FEE ? { ...make(`내 회사들을 묶어 ‘${name}’ 간판을 단다.`), act: { type: 'group', how, id: name } } : null; }
   if (!g) return null;
+  if (ALLY_HOWS.includes(how)) return allyAct(state, how, id);
   if (how === 'policy') return POLICIES[id] && g.policy !== id && day - g.turned >= GROUP.REST ? make(`${g.name}의 방침을 정한다. ${POLICIES[id].name}.`) : null;
   if (how === 'take') return !g.bid && canTake(open, id) && state.gold >= costOf(open, id) ? make(`${withParticle(FIRMS[id].name, '을')} 사들이겠다고 알린다.`) : null;
   if (how === 'vote' && g.bid && ['fair', 'dirty'].includes(id) && day - g.bid.day >= GROUP.READY && canTake(open, g.bid.firm)) {
@@ -110,7 +114,8 @@ export function groupAct(state, how, id) {
   if (how === 'raid' && g.raid) {
     const { firm, house } = g.raid;
     const { name } = FIRMS[firm];
-    if (id === 'fight') return make(`${name}의 직원들과 주주들을 모아 지켜 달라고 한다.`, { roll: true, path: 'human', stat: 'INF', dc: GROUP.RAID_DC - guardHelp(open) - (g.policy === 'people' ? 2 : 0) });
+    if (id === 'fight') return make(`${name}의 직원들과 주주들을 모아 지켜 달라고 한다.`, { roll: true, path: 'human', stat: 'INF', dc: GROUP.RAID_DC - guardHelp(open) - (g.policy === 'people' ? 2 : 0) - guardAlly(open, house) + (g.raid.inside ? ALLY.INSIDE : 0) });
+    if (id === 'ally') { const by = allyToCall(open, house); return by ? make(`동맹 ${nameOf(by)}에 전화해 함께 막아 달라고 한다.`) : null; }
     if (id === 'friend') { const by = friendOf(open, house); return by ? make(`${nameOf(by)}에 전화해 빚을 갚을 때라고 말한다.`) : null; }
     if (id === 'pay') { const sum = payOf(firm); return state.gold >= sum ? make(`돈을 풀어 ${name}의 주식을 되사들인다.`) : null; }
     if (id === 'sell') return make(`${withParticle(name, '을')} ${nameOf(house)}에 넘긴다.`);
@@ -130,8 +135,9 @@ export function groupChoices(state) {
   const of = (how, id, note) => { const choice = groupAct(state, how, id); return choice && { ...choice, note }; };
   const left = g.bid && GROUP.LAST - (day - g.bid.day);
   return [
-    ...(g.raid ? [of('raid', 'fight', `${g.name} · ${Math.max(0, g.raid.until - day)}일 남음`), of('raid', 'friend', '두 번의 신세를 돌려받는다'), of('raid', 'pay', `돈 -${moneyText(payOf(g.raid.firm))}`), of('raid', 'sell', `돈 +${moneyText(GROUP.KINDS[kindOf(g.raid.firm)].cost * GROUP.SELL)}`)] : []),
-    ...(g.bid && !g.raid ? [of('vote', 'fair', `인수의 마지막 날 · ${left}일 남음`), of('vote', 'dirty', '쉽지만 평판을 잃고 원한이 크다')] : [])
+    ...(g.raid ? [of('raid', 'fight', `${g.name} · ${Math.max(0, g.raid.until - day)}일 남음`), of('raid', 'ally', `확실하다 · 신뢰 ${ALLY.CALLED}`), of('raid', 'friend', '두 번의 신세를 돌려받는다'), of('raid', 'pay', `돈 -${moneyText(payOf(g.raid.firm))}`), of('raid', 'sell', `돈 +${moneyText(GROUP.KINDS[kindOf(g.raid.firm)].cost * GROUP.SELL)}`)] : []),
+    ...(g.bid && !g.raid ? [of('vote', 'fair', `인수의 마지막 날 · ${left}일 남음`), of('vote', 'dirty', '쉽지만 평판을 잃고 원한이 크다')] : []),
+    ...(g.raid ? [] : allyChoices(open, of))
   ].filter(Boolean);
 }
 
@@ -139,13 +145,15 @@ export function judgeGroup(state, { how, id }, success) {
   const { open } = state.story;
   if (!groupAct(state, how, id)) return { tell: '비서가 고개를 젓는다. 지금은 할 수 없는 일이다.', fx: { hours: 0 } };
   const g = groupOf(open);
+  if (ALLY_HOWS.includes(how)) return judgeAlly(open, { how, id }, success);
   if (how === 'found') return { tell: fill('간판 장이가 글자의 크기를 묻는다. 멀리서도 보여야 하느냐고. 당신은 그럴 것 없다고 한다. ‘{n}’. 못을 네 개 박는다. 길 건너에서 누가 멈춰 서서 읽는다. 소리 내어, 한 글자씩.', { n: id }), fx: { hours: 2, gold: -GROUP.FEE, group: { found: id, note: `‘${id}’ 그룹을 세웠다` } } };
   if (how === 'policy') return { tell: POLICIES[id].text, fx: { hours: 1, group: { policy: id, note: `방침을 정했다: ${POLICIES[id].name}` } } };
   if (how === 'part') return { tell: `서류에 이름을 쓰는 데는 오래 걸리지 않는다. ${FIRMS[id].name}의 사람들은 새 이름표를 받는다. 몇 사람은 먼저 받은 이름표를 버리지 않고 서랍에 넣는다.`, fx: { hours: 1, gold: Math.round(GROUP.KINDS[kindOf(id)].cost * GROUP.PART), group: { part: id, note: `${withParticle(FIRMS[id].name, '을')} 팔았다` } } };
   if (how === 'take') {
     const house = open.chaebol.firms[id];
     const cost = costOf(open, id);
-    return { tell: fill('신문에 한 줄이 실린다. {g:이} {f:을} 사겠다고 한다. {h}의 총수실에서 불이 늦게까지 꺼지지 않는다. 돈은 이미 은행에 묶여 있다. 이틀 뒤면 주주들이 모인다.', { g: g.name, f: FIRMS[id].name, h: nameOf(house) }), fx: { hours: 2, gold: -cost, group: { bid: { firm: id, paid: cost }, note: `${nameOf(house)}의 ${withParticle(FIRMS[id].name, '을')} 사겠다고 알렸다` } } };
+    const { grudge, ...broke } = betrayal(open, house) || {};
+    return { tell: fill('신문에 한 줄이 실린다. {g:이} {f:을} 사겠다고 한다. {h}의 총수실에서 불이 늦게까지 꺼지지 않는다. 돈은 이미 은행에 묶여 있다. 이틀 뒤면 주주들이 모인다.' + (grudge ? ' 저녁에 우편물이 하나 온다. 두 사람의 이름이 적힌 종이다. 반으로 찢겨 있다.' : ''), { g: g.name, f: FIRMS[id].name, h: nameOf(house) }), fx: { hours: 2, gold: -cost, ...(grudge ? { way: ['conqueror', 3], house: { grudge } } : {}), group: { ...broke, bid: { firm: id, paid: cost }, note: `${nameOf(house)}의 ${withParticle(FIRMS[id].name, '을')} 사겠다고 알렸다` } } };
   }
   if (how === 'vote') {
     const { firm, paid } = g.bid;
@@ -164,6 +172,7 @@ export function judgeGroup(state, { how, id }, success) {
   const { cost } = GROUP.KINDS[kindOf(firm)];
   if (id === 'pay') return { tell: fill('사는 값이 아침마다 오른다. 당신은 값을 묻지 않고 산다. 사흘째에 {h} 쪽이 먼저 전화를 끊는다.', words), fx: { hours: 1, gold: -payOf(firm), group: { safe: true, note: fill('돈을 풀어 {f:을} 지켰다', words) } } };
   if (id === 'sell') return { tell: fill('{h}의 사람이 악수를 청한다. 손이 따뜻하다. “아끼던 회사지요.” 그는 그것을 묻지 않고 말한다.', words), fx: { hours: 1, gold: Math.round(cost * GROUP.SELL), group: { gone: firm, to: house, note: fill('{f:을} {h}에 넘겼다', words) }, house: { favour: house } } };
+  if (id === 'ally') { const by = allyToCall(open, house); return { tell: fill('{b}의 총수는 어느 회사인지만 묻는다. 저녁 뉴스에 {b:이} {f}의 주식을 샀다는 말이 한 줄 나온다. {h}의 사람들은 그 한 줄을 오래 읽는다. 다음 날 그들은 오지 않는다.', { ...words, b: nameOf(by) }), fx: { hours: 1, group: { safe: true, trust: { [by]: ALLY.CALLED }, note: fill('동맹 {b:과} 함께 {f:을} 지켰다', { ...words, b: nameOf(by) }) } } }; }
   if (id === 'friend') { const by = friendOf(open, house); return { tell: fill('전화를 받은 사람은 잠시 말이 없다. “두 번이었지요.” 세고 있었던 모양이다. 저녁에 {h}의 돈이 물러난다. 이제 {b:과} 당신은 빚이 없다.', { ...words, b: nameOf(by) }), fx: { hours: 1, group: { safe: true, friend: by, note: fill('{b}의 도움으로 {f:을} 지켰다', { ...words, b: nameOf(by) }) } } }; }
   return success ? { tell: fill('공장 마당에 사람들이 선다. 마이크가 없어 뒤까지 말을 전한다. 앞사람이 한 말을 뒷사람이 한 번 더 한다. {f:은} 팔지 않는다. 그 말이 담을 넘어갈 때는 여럿의 목소리다.', words), fx: { hours: 3, group: { safe: true, fame: 4, note: fill('{h}에게서 {f:을} 지켜 냈다', words) } } }
     : { tell: fill('모인 사람은 많지 않다. 온 사람들도 자꾸 시계를 본다. 저녁에 {f}의 정문에 {h}의 차가 선다. 경비원이 당신을 한 번 보고 차단기를 올린다.', words), fx: { hours: 3, gold: Math.round(cost * GROUP.LEFT), group: { gone: firm, to: house, note: fill('{f:을} {h}에 빼앗겼다', words) } } };
@@ -203,6 +212,7 @@ export function settleGroup(after, { verdict }) {
   if (did.safe || did.gone) { g.raid = null; g.raided = day; }
   if (did.safe) badge('회사를 지켜 냄', 'pos');
   if (did.friend) { open.intrigue = structuredClone(open.intrigue); open.intrigue.favour[did.friend] -= GROUP.FRIEND; }
+  settleAlly(open, did, badge);
   if (did.fame) { g.fame = clamp(g.fame + did.fame); badge(`${g.name} 평판 ${did.fame > 0 ? '+' : ''}${did.fame} (${g.fame})`, did.fame > 0 ? 'pos' : 'neg'); }
   if (did.note) v.log = [...v.log, { day, text: did.note }].slice(-30);
   return { deltas, text: rising(open, g, after.gold, badge) };
@@ -259,11 +269,18 @@ export function groupDay(state, day, { gauge, badge, tell, way = () => {} }) {
     write(`${withParticle(FIRMS[firm].name, '을')} ${nameOf(house)}에 빼앗겼다`);
     tell('바뀐 간판', `아무 말도 하지 않는 사이에 표가 넘어갔다. ${withParticle(FIRMS[firm].name, '은')} ${nameOf(house)}의 것이다. 당신의 몫이라며 ${moneyText(left)}이 들어왔다.`);
   } else if (!g.raid && firms.length && day - g.raided >= GROUP.RAID_REST && seeded(open.seed, codeOf(`raid-${day}`)) < GROUP.RAID) {
-    const house = HOUSES.map(h => h.id).filter(h => !open.chaebol.f[h].gone).sort((a, b) => grudgeOf(open, b) - grudgeOf(open, a) || open.chaebol.f[b].cash - open.chaebol.f[a].cash)[0];
+    const house = HOUSES.map(h => h.id).filter(h => !open.chaebol.f[h].gone && !isAlly(open, h)).sort((a, b) => grudgeOf(open, b) - grudgeOf(open, a) || open.chaebol.f[b].cash - open.chaebol.f[a].cash)[0];
     const firm = firms[Math.floor(seeded(open.seed, codeOf(`raid-firm-${day}`)) * firms.length)];
     g.raid = { firm, house, until: day + GROUP.RAID_DAYS };
     tell('조용한 손님', `${FIRMS[firm].name}의 주식을 누군가 조금씩 사 모으고 있다. 이름을 세 번 바꾸었지만 돈은 한 곳에서 나온다. ${withParticle(nameOf(house), '이다')}. ${GROUP.RAID_DAYS}일 안에 막지 않으면 넘어간다.`);
   }
+  const traded = allyDay(state, day, { tell, write, raid: house => {
+    const [firm] = ownFirms(open);
+    if (!firm || g.raid) return false;
+    g.raid = { firm, house, until: day + GROUP.RAID_DAYS, inside: true };
+    return true;
+  } });
+  if (traded) { state.gold += traded; v.made += traded; badge(`동맹과의 거래 +${moneyText(traded)}`, 1); }
   const text = rising(open, g, state.gold, label => badge(label, 1));
   if (text) { const [, title, words] = /^── (.+?) ──\n\n([^]*)$/.exec(text); tell(title, words); }
 }
@@ -286,6 +303,7 @@ export function groupStatus(state) {
     name: g.name, fame: g.fame, policy: g.policy, policyIn: Math.max(0, GROUP.REST - (day - g.turned)), rank, title: g.rise ? RISES[g.rise - 1].name : '작은 그룹', next: RISES[g.rise]?.name || null,
     firms: ownFirms(open).map(f => ({ id: f, name: FIRMS[f].name, from: nameOf(FIRMS[f].home), day: Math.round(GROUP.KINDS[kindOf(f)].day * POLICIES[g.policy].rate), isShut: isHeld(open.war, houseOf(FIRMS[f].home).city), price: Math.round(GROUP.KINDS[kindOf(f)].cost * GROUP.PART) })),
     targets: Object.fromEntries(Object.keys(GROUP.KINDS).map(kind => [kind, best(targets.filter(t => kindOf(t.id) === kind)).slice(0, 6)])),
+    ally: allyStatus(open),
     bid: g.bid && { firm: FIRMS[g.bid.firm].name, house: nameOf(c.firms[g.bid.firm] === ME ? FIRMS[g.bid.firm].home : c.firms[g.bid.firm]), paid: g.bid.paid, readyIn: Math.max(0, GROUP.READY - (day - g.bid.day)), left: Math.max(0, GROUP.LAST - (day - g.bid.day)), ...(canTake(open, g.bid.firm) ? voteOf(open, g.bid.firm) : { dc: 0, why: [] }) },
     raid: g.raid && { firm: FIRMS[g.raid.firm].name, house: nameOf(g.raid.house), left: Math.max(0, g.raid.until - day), pay: payOf(g.raid.firm), price: Math.round(GROUP.KINDS[kindOf(g.raid.firm)].cost * GROUP.SELL) }
   };
@@ -298,7 +316,8 @@ export function groupJobs(state) {
   const day = dayOf(open);
   return [
     g.raid && { id: 'raid', title: `${nameOf(g.raid.house)}의 인수 공격`, step: `${withParticle(FIRMS[g.raid.firm].name, '을')} 지킬지 넘길지 정한다`, at: `어디서나 · ${Math.max(0, g.raid.until - day)}일 남음`, done: 0, of: 1 },
-    g.bid && { id: 'bid', title: `${FIRMS[g.bid.firm].name} 인수`, step: day - g.bid.day < GROUP.READY ? '주주들이 모일 날을 기다린다' : '주주들의 표를 얻는다', at: `어디서나 · ${Math.max(0, GROUP.LAST - (day - g.bid.day))}일 남음`, done: day - g.bid.day < GROUP.READY ? 0 : 1, of: 2 }
+    g.bid && { id: 'bid', title: `${FIRMS[g.bid.firm].name} 인수`, step: day - g.bid.day < GROUP.READY ? '주주들이 모일 날을 기다린다' : '주주들의 표를 얻는다', at: `어디서나 · ${Math.max(0, GROUP.LAST - (day - g.bid.day))}일 남음`, done: day - g.bid.day < GROUP.READY ? 0 : 1, of: 2 },
+    ...allyJobs(open)
   ].filter(Boolean);
 }
 export function groupDirective(state) {
@@ -306,7 +325,7 @@ export function groupDirective(state) {
   const g = open && groupOf(open);
   if (!g) return '';
   const firms = ownFirms(open).map(f => FIRMS[f].name);
-  return `주인공은 ‘${g.name}’ 그룹의 주인이다(${g.rise ? RISES[g.rise - 1].name : '작은 그룹'}). ${firms.length ? `계열사: ${firms.slice(0, 6).join(', ')}. ` : ''}방침은 ‘${POLICIES[g.policy].name}’. 인수의 결과와 금액, 순위는 시스템이 정하니 지어내지 마라.${g.raid ? ` ${withParticle(nameOf(g.raid.house), '이')} ${withParticle(FIRMS[g.raid.firm].name, '을')} 노리고 있다. 어떻게 할지는 주인공이 정하지 않았다.` : ''}`;
+  return `주인공은 ‘${g.name}’ 그룹의 주인이다(${g.rise ? RISES[g.rise - 1].name : '작은 그룹'}). ${firms.length ? `계열사: ${firms.slice(0, 6).join(', ')}. ` : ''}방침은 ‘${POLICIES[g.policy].name}’. 인수의 결과와 금액, 순위는 시스템이 정하니 지어내지 마라.${g.raid ? ` ${withParticle(nameOf(g.raid.house), '이')} ${withParticle(FIRMS[g.raid.firm].name, '을')} 노리고 있다. 어떻게 할지는 주인공이 정하지 않았다.` : ''}${allyDirective(open)}`;
 }
 export function groupAfter(open) {
   const g = groupOf(open);
@@ -316,5 +335,5 @@ export function groupAfter(open) {
     quiet: '{n}의 회장실은 늘 비어 있다. 그래도 회사는 돌아간다. 사람들은 그것을 비결이라고 부른다.',
     money: '{n}의 창문은 밤새 꺼지지 않는다. 그 불빛 때문에 그 도시에서는 별이 보이지 않는다.'
   };
-  return ` ${fill(words[g.policy], { n: g.name })}${g.rise > 1 ? ` 신문은 당신의 이름 앞에 ‘${RISES[g.rise - 1].name}’라고 적는다.` : ''}`;
+  return ` ${fill(words[g.policy], { n: g.name })}${g.rise > 1 ? ` 신문은 당신의 이름 앞에 ‘${RISES[g.rise - 1].name}’라고 적는다.` : ''}${allyAfter(open)}`;
 }

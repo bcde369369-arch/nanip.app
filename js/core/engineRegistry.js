@@ -156,8 +156,19 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/ownHouse.js', 'js/groupPanel.js', 'js/core/groupTrial.js', 'js/houseTrialPanel.js'],
     summary: '작은 회사를 묶어 그룹을 세우고, 재벌의 회사를 사들이고, 인수 공격을 막으며 세계 재벌 순위를 오른다. 방침(사람, 그대로, 돈)이 벌이와 세계 안정, 세상이 보는 눈을 바꾼다. 다섯 종류의 사람을 돌려 본다.',
-    nextUpdate: '다른 재벌과 동맹 맺기',
+    nextUpdate: '회사 안에서 일어나는 일',
     tool: 'living-group'
+  },
+  {
+    id: 'house-ally',
+    category: 'game',
+    name: '재벌 동맹 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/houseAlly.js', 'js/core/ownHouse.js', 'js/groupPanel.js', 'js/core/groupTrial.js', 'js/houseTrialPanel.js'],
+    summary: '내 그룹이 재벌과 손을 잡는다. 인수와 방어를 돕고, 부탁을 주고받고, 신뢰가 떨어지면 며칠의 징조 뒤에 등을 돌린다. 네 가지 방법으로 동맹을 돌려 본다.',
+    nextUpdate: '동맹끼리의 다툼에서 편 고르기',
+    tool: 'living-ally'
   },
   {
     id: 'heart-forms',

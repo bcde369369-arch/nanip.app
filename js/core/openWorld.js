@@ -14,7 +14,7 @@ import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } fr
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.7.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.1.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.2.0';
 import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.8.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.6.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';

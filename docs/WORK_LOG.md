@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**다른 재벌과 동맹 맺기 (Claude)**
-- 목표: 내 그룹이 재벌과 손을 잡는다. 함께 막고, 함께 사들이고, 부탁을 받고, 배신은 징조가 먼저 보인다.
-- 다음 한 단계: `js/core/houseAlly.js`(순수 규칙)와 시험.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 다른 재벌과 동맹 맺기 (Claude)
+- 결과: `js/core/houseAlly.js`(맺기, 부탁, 신뢰, 배신). 상태는 `open.venture.group`의 `allies`, `plea`, `past`, `refused`, `owed`, `broken`. `ownHouse.js`가 불러 쓴다. `groupTrial`에 `friends`가 생겼다. 앱 7.96.0, 캐시 v206.
+- 확인: 테스트 674개 통과. 컴퓨터와 휴대폰 화면 확인.
+- 알아 둘 것: 동맹은 `chaebol.pacts`에 넣지 않는다. 신뢰가 40보다 낮으면 거래와 도움이 멈춘다.
+- 다음: 내 세력끼리 함께 싸우기, 비급 사건(사용자 확인 뒤).
 
 ### 2026-12-27 · 내 세력이 싸움에 나서기 (Claude)
 - 결과: `js/core/sectMuster.js`(보내기, 힘 보태기, 귀환), `js/core/musterStory.js`(글), `js/core/musterTrial.js`(돌려 보기). 나가 있는 동안 `rule.order.kind`는 `march`다. `sectClash.js`는 내 세력도 한쪽이 될 수 있고, `livingFactions.js`의 `powersDay`는 `helped`를 받는다. 앱 7.95.0, 캐시 v205.

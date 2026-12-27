@@ -1,15 +1,16 @@
 // The engine pages of the player among the great houses: the work and the grudges, and the player's own money.
 import { CHAEBOL_RULES, FIRMS } from './core/chaebol.js?v=1.6.0';
-import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.15.0';
-import { GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.2.0';
-import { GROUP, POLICIES, RISES } from './core/ownHouse.js?v=1.1.0';
-import { chanceAt } from './core/sectTrial.js?v=1.4.0';
+import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.16.0';
+import { ALLY } from './core/houseAlly.js?v=1.0.0';
+import { ALLY_TRIAL, FRIENDS, GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.3.0';
+import { GROUP, POLICIES, RISES } from './core/ownHouse.js?v=1.2.0';
+import { chanceAt } from './core/sectTrial.js?v=1.5.0';
 import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.7.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { SOUL_SIZES } from './core/soulBinding.js?v=1.32.0';
 import { FUND, MARKET, MOVES, OWN, TRADES, shareText } from './core/venture.js?v=1.8.0';
-import { logHtml, openTrialPage } from './trialPage.js?v=1.15.0';
-import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.50.0';
+import { logHtml, openTrialPage } from './trialPage.js?v=1.16.0';
+import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.51.0';
 
 /** How the three engines of the houses lead into one another. Stands on top of all three pages. */
 export const CHAIN = ['네 알고리즘이 이어지는 순서', [['1단계 · 재벌이 싸운다', '인수전, 빚, 후계 다툼'], ['징조가 보인다', '큰일 며칠 전에 소식이 온다'], ['2단계 · 끼어든다', '일을 맡거나 비밀을 쓴다'], ['3단계 · 돈을 넣는다', '주식, 내 회사, 한쪽에 대는 돈'], ['4단계 · 재벌이 된다', '그룹을 세우고 회사를 가져온다'], ['판이 바뀐다', '회사와 후계자의 주인이 달라진다'], ['돌아온다', '원한이나 이익']]];
@@ -102,5 +103,31 @@ PAGES.group = {
   }))
 };
 
-/** Opens the page of 'intrigue', 'market' or 'group'. */
-export const openMoneyTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], flows: [CHAIN, ...PAGES[kind].flows], trial: kind === 'group' ? GROUP_TRIAL : HOUSE_TRIAL });
+const friendsOf = opts => Object.keys(FRIENDS).map(friends => groupTrial({ ...opts, friends }));
+PAGES.ally = {
+  title: '재벌 동맹 엔진',
+  about: '플레이어의 그룹이 재벌과 손을 잡고, 부탁을 주고받고, 함께 막고, 헤어집니다. 신뢰는 늘 숫자로 보이고, 배신은 며칠 전에 징조가 먼저 나옵니다.',
+  flows: [
+    ['손을 잡는 길', [['회사 하나', '재벌에게서 가져온 회사가 있어야 한다'], ['만난다', '형편에 따라 목표값이 다르다'], ['맺는다', `신뢰 ${ALLY.START}. 그 집의 원수가 나를 미워한다`], ['부탁', '함께 막기, 돈 빌려주기, 원수 흔들기'], ['함께 막는다', `신뢰 ${ALLY.CALL} 이상이면 한 번에 막는다`]]],
+    ['멀어지는 길', [['신뢰가 준다', '거절, 침묵, 돈만 보는 방침'], [`${ALLY.COLD} 이하`, '식은 찻잔'], [`${ALLY.TURN}일 안`, '찾아가 돌리거나 먼저 끝낸다'], ['등을 돌린다', `내 회사를 노린다. 지키는 목표값 +${ALLY.INSIDE}`]]]
+  ],
+  note: '사람에게 쓰는 방침의 그룹 하나를 네 가지 방법으로 돌립니다. 손잡을 집은 늘 가장 쉬운 곳부터 찾아갑니다. ‘가진 돈’에는 회사와 빌려준 돈이 들어 있지 않습니다.',
+  field: PAGES.group.field,
+  tables: () => tableHtml('집의 크기에 따라', ['집', '약속할 때', '거래로 하루', '부탁 한 번', '목표값'], Object.values(ALLY.KINDS).map(k => [k.name, moneyText(k.gift), moneyText(k.trade), moneyText(k.help), ALLY.DC + k.dc]))
+    + tableHtml('목표값이 바뀌는 때', ['형편', '값'], [['일을 도와준 적이 있다', `한 번에 -${ALLY.FAVOUR}, 많아야 -${ALLY.FAVOUR_MOST}`], ['내 그룹의 평판', `${ALLY.FAMED}마다 -1, 많아야 -${ALLY.FAMED_MOST}`], ['맞서는 집이 같다', `-${ALLY.FOE}`], ['돈이 급하다', `-${ALLY.POOR}`], ['내 동맹과 사이가 나쁘다', `+${ALLY.RIVAL}`], ['깨진 약속', `한 번에 +${ALLY.BROKEN}, 많아야 +${ALLY.BROKEN_MOST}`]])
+    + tableHtml('신뢰', ['무슨 일', '신뢰'], [['함께 막았다', signed(ALLY.TRUST.guard)], ['돈을 빌려주었다', signed(ALLY.TRUST.loan)], ['원수를 흔들었다', signed(ALLY.TRUST.strike)], ['선물', signed(ALLY.TRUST.gift)], ['찾아가 마음을 돌렸다', signed(ALLY.TRUST.mend)], ['부탁을 거절했다', ALLY.TRUST.no], ['답하지 않았다', ALLY.TRUST.silent], ['총수가 바뀌었다', ALLY.TRUST.heir], ['공격을 막아 달라고 불렀다', ALLY.CALLED], ...Object.entries(ALLY.DRIFT).map(([id, by]) => [`${ALLY.EVERY}일마다 · ${POLICIES[id].name}`, signed(by)])])
+    + tableHtml(`동맹이 돕는 만큼 (신뢰 ${ALLY.FIRM} 이상일 때만, 거래도 같다)`, ['믿을 수 있는 동맹', '인수의 목표값', '방어의 목표값'], [1, 2].map(n => [`${n}곳`, `-${ALLY.VOTE[n]}`, `-${ALLY.GUARD[n]}`])),
+  read: PAGES.group.read, one: friendsOf,
+  result: opts => {
+    const trials = friendsOf(opts);
+    return tableHtml(`이 세계에서 ${opts.days}일 뒤`, ['어떤 사람', '남은 동맹', '계열사', '가진 돈', '들어준 부탁', '불러서 막음', '공격을 막음', '식은 찻잔'], trials.map(t => [FRIENDS[t.friends].name, `${t.allies}곳`, `${t.firms.length}곳`, moneyText(t.gold), `${t.counts.pleas}번`, `${t.counts.called}번`, `${t.counts.held}/${t.counts.raids}`, `${t.counts.turned}번`]))
+      + trials.map(t => logHtml(`${FRIENDS[t.friends].name}: 날마다의 기록`, t.log, '', '아무 일도 없었습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`다른 세계 ${ALLY_TRIAL.worlds}개를 합쳐 (${opts.days}일) 평균`, ['어떤 사람', '남은 동맹', '계열사', '가진 돈', '막은 공격', '식은 찻잔'], Object.keys(FRIENDS).map((key, i) => {
+    const mean = of => all.reduce((sum, w) => sum + of(w[i]), 0) / all.length;
+    return [FRIENDS[key].name, `${once(mean(t => t.allies))}곳`, `${once(mean(t => t.firms.length))}곳`, moneyText(Math.round(mean(t => t.gold))), `${once(mean(t => t.counts.held))}/${once(mean(t => t.counts.raids))}`, `${once(mean(t => t.counts.turned))}번`];
+  }))
+};
+
+/** Opens the page of 'intrigue', 'market', 'group' or 'ally'. */
+export const openMoneyTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], flows: [CHAIN, ...PAGES[kind].flows], trial: { group: GROUP_TRIAL, ally: ALLY_TRIAL }[kind] || HOUSE_TRIAL });
