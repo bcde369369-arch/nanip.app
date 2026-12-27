@@ -10,6 +10,7 @@ export const logHtml = (title, log, more = '', none = '적을 만한 일이 없�
 /**
  * page: { title, about, flows, note, field, read(elements), result(options), tables() }, and for one that differs from world to world
  * `trial` { number, days, worlds }, one(options) and average(all, options).
+ * `after(box)`: what wakes up in the result once it stands.
  */
 export function openTrialPage(root, titleBox, page) {
   const { trial } = page;
@@ -42,6 +43,7 @@ export function openTrialPage(root, titleBox, page) {
       opts = { ...opts, number, days: Number(elements.days.value) };
     }
     result.innerHTML = page.result(opts);
+    page.after?.(result);
     turn += 1;
     if (trial) others(opts, turn);
   }

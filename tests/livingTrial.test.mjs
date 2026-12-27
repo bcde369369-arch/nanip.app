@@ -40,6 +40,6 @@ test('looking at the ending does not end the world that ran', () => {
   assert.ok(ending.chronicle.length > 3);
 });
 
-test('all seventeen engines are on the list with a page of their own', () => {
-  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['hidden-sects', 'sect-clash', 'sect-rule', 'sect-keeper', 'sect-muster', 'sect-league', 'living-people', 'living-factions', 'living-records', 'chaebol', 'house-intrigue', 'house-market', 'house-group', 'house-ally', 'three-powers', 'book-trade', 'magic']);
+test('all the living engines are on the list with a page of their own', () => {
+  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['hidden-sects', 'sect-clash', 'sect-rule', 'sect-keeper', 'sect-muster', 'sect-league', 'living-people', 'living-factions', 'living-records', 'chaebol', 'house-intrigue', 'house-market', 'house-group', 'house-ally', 'three-powers', 'book-trade', 'magic', 'earth-war', 'real-time', 'live-world', 'power-heads', 'breaking-news', 'sect-rumors', 'ability-souls', 'soul-drink', 'creature-level']);
 });

@@ -260,8 +260,9 @@ export const NANIP_ENGINES = [
     id: 'earth-war',
     category: 'game',
     name: '침략 전쟁과 세 갈래 길 엔진',
-    version: 'v2.0.0',
+    version: 'v2.1.0',
     status: 'active',
+    tool: 'living-war',
     files: ['js/core/earthWar.js'],
     summary: '네 이종족이 밀물과 썰물처럼 도시를 빼앗고 잃는다. 점령된 도시에서는 봉기가 일어나고, 종족끼리도 싸운다. 굳거나 한쪽이 다 이기는 일이 없다. 플레이어의 행동에 따라 세상이 구원자, 정복자, 방관자로 부른다.',
     nextUpdate: '새 종족과 외계인, 점령해 다스리기'
@@ -270,8 +271,9 @@ export const NANIP_ENGINES = [
     id: 'real-time',
     category: 'game',
     name: '현실 시간 · 속보 엔진',
-    version: 'v1.0.0',
+    version: 'v1.1.0',
     status: 'active',
+    tool: 'living-time',
     files: ['js/core/realClock.js', 'js/core/newsWire.js', 'js/core/openWorld.js', 'js/newsPanel.js', 'js/worldClock.js'],
     summary: '현실 6시간에 게임 속 하루가 간다. 이동, 잠, 품팔이는 걸린 만큼 시계를 넘긴다. 접속하지 않은 시간은 다시 켤 때 한꺼번에 계산하고, 그동안 플레이어의 돈, 책, 동료, 약속한 날짜는 지킨다. 일어난 일을 시각과 함께 속보로 남기고 세력의 흥망성쇠를 날마다 적는다.',
     nextUpdate: '모두가 함께 쓰는 하나의 세계, 휴대폰 알림'
@@ -280,11 +282,45 @@ export const NANIP_ENGINES = [
     id: 'live-world',
     category: 'game',
     name: '전장 중계 · 이름 있는 죽음 엔진',
-    version: 'v2.0.0',
+    version: 'v2.1.0',
     status: 'active',
-    files: ['js/core/warFigures.js', 'js/core/frontLine.js', 'js/livePanel.js', 'js/core/frontWords.js', 'js/core/powerHeads.js', 'js/core/follow.js', 'js/newsAlert.js'],
-    summary: '세력과 재벌의 우두머리도 죽는다. 전조, 죽음, 두 후계자의 다툼을 거쳐 새 주인이 앉거나 세력이 갈라진다. 큰일은 긴급 속보로 뜨고, 별표한 이름과 도시는 연대기가 쌓인다. 싸우는 도시마다 지키는 대장과 종족의 선봉장이 이름을 갖는다. 싸움은 형세가 오르내리며 분 단위로 중계되고, 끝은 침략 전쟁 엔진의 결과와 같다. 쓰러지면 후임이 나오고, 복수하려는 사람이 선봉장을 쫓아다닌다. 문장은 규칙이 쓰므로 AI 비용이 들지 않는다. 아이와 플레이어의 사람은 죽지 않는다.',
-    nextUpdate: '이름난 자와의 만남, 휴대폰 알림'
+    tool: 'living-names',
+    files: ['js/core/warFigures.js', 'js/core/frontLine.js', 'js/core/frontWords.js', 'js/livePanel.js'],
+    summary: '싸우는 도시마다 지키는 대장과 종족의 선봉장이 이름을 갖는다. 싸움은 형세가 오르내리며 분 단위로 중계되고, 끝은 침략 전쟁 엔진의 결과와 같다. 쓰러지면 후임이 나오고, 복수하려는 사람이 선봉장을 쫓아다닌다. 문장은 규칙이 쓰므로 AI 비용이 들지 않는다. 아이와 플레이어의 사람은 죽지 않는다.',
+    nextUpdate: '이름난 자와의 만남'
+  },
+  {
+    id: 'power-heads',
+    category: 'game',
+    name: '우두머리의 죽음과 후계 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-heads',
+    files: ['js/core/powerHeads.js', 'js/core/chaebol.js'],
+    summary: '세력의 우두머리와 재벌 총수도 죽는다. 전조, 죽음, 두 후계자의 다툼을 거쳐 새 주인이 앉거나 세력이 갈라진다. 딸을 데려간 세력의 주인은 그 이야기가 끝나기 전에는 죽지 않는다.',
+    nextUpdate: '숨은 세력의 후계, 계속 태어나는 새 세력'
+  },
+  {
+    id: 'breaking-news',
+    category: 'game',
+    name: '긴급 속보 · 따라가기 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-alerts',
+    files: ['js/newsAlert.js', 'js/core/newsWire.js', 'js/core/follow.js'],
+    summary: '큰일에 무게를 매겨 가장 큰 하나만 그림과 함께 띄운다. 주사위와 싸움 중에는 끼어들지 않는다. 별표한 이름과 도시는 연대기가 쌓이고 소식이 먼저 온다. 쓰러지면 복수하려는 사람을 이어서 따라갈 수 있다.',
+    nextUpdate: '휴대폰 알림'
+  },
+  {
+    id: 'sect-rumors',
+    category: 'game',
+    name: '숨은 세력 소문 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-rumors',
+    files: ['js/core/sectRumors.js', 'js/core/hiddenSects.js'],
+    summary: '이름을 모르는 숨은 세력의 흔적이 이상한 소문으로 먼저 온다. 소문난 도시는 지도에 물음표로 보이고, 찾아가면 정체의 한 조각을 본다. 흔적이 모여야 이름이 드러난다. 일곱 세력에 소문이 셋씩 있다.',
+    nextUpdate: '소문끼리 이어지는 사건'
   },
   {
     id: 'contest-duel',
@@ -297,21 +333,44 @@ export const NANIP_ENGINES = [
     nextUpdate: '초식과 상대의 버릇 맞물리기'
   },
   {
+    id: 'mephisto-dice',
+    category: 'game',
+    name: '메피스토의 주사위',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/mephisto.js', 'js/core/boneDie.js', 'js/mephistoFx.js'],
+    summary: '메인 화면에서 주사위를 굴리면 메피스토가 나타나 뼈 주사위를 굴린다. 정이십면체를 계산해 나온 숫자가 정확히 앞을 보게 멈추고, 숫자에 따라 표정과 말이 달라진다. 게임의 숫자는 바꾸지 않는다.',
+    nextUpdate: '게임 안에서 20이나 1이 나올 때 나타나기'
+  },
+  {
     id: 'ability-souls',
     category: 'game',
-    name: '이능력 · 영혼 구속 엔진',
-    version: 'v1.5.0',
+    name: '칠혼기록경 · 이능력과 영혼 구속 엔진',
+    version: 'v1.6.0',
     status: 'active',
-    files: ['js/core/soulBook.js', 'js/core/soulEngine.js', 'js/core/soulBinding.js'],
-    summary: '기운, 쓰는 법, 대가, 알맞은 때를 짝지어 이능력을 만든다. 영혼은 크기가 클수록 묶기 어렵고, 묶으면 종이 된다. 종은 모두 일곱까지이고, 쓸 때마다 귀력이 들고, 상처를 나누어 받으며, 해제하면 하늘로 떠나 돌아오지 않는다. 주인공의 경험은 혼으로만 오른다. 쓰러뜨린 적의 혼을 들이켜면 흡수한 혼이 쌓여 레벨과 귀력이 오르고(js/core/soulDrink.js), 보내 주면 절반이 남는다. 사람의 혼은 꼭 묻고, 들이켜면 잠식이 쌓인다.',
+    tool: 'living-binding',
+    files: ['js/core/soulBook.js', 'js/core/soulEngine.js', 'js/core/soulBinding.js', 'js/core/foeSouls.js'],
+    summary: '기운, 쓰는 법, 대가, 알맞은 때를 짝지어 이능력을 만든다. 영혼은 크기가 클수록 묶기 어렵고, 묶으면 종이 된다. 종은 모두 일곱까지이고, 쓸 때마다 귀력이 들고, 상처를 나누어 받으며, 해제하면 하늘로 떠나 돌아오지 않는다.',
     nextUpdate: '종의 배신 사건'
+  },
+  {
+    id: 'soul-drink',
+    category: 'game',
+    name: '영혼 흡수 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-souls',
+    files: ['js/core/soulDrink.js', 'js/core/soulBinding.js'],
+    summary: '주인공의 경험은 혼으로만 오른다. 쓰러뜨린 적의 혼을 들이켜면 흡수한 혼이 쌓여 레벨과 귀력이 오르고, 보내 주면 절반이 남는다. 같은 것만 들이켜면 배가 덜 찬다. 큰 혼과 사람의 혼은 꼭 묻고, 사람의 혼을 들이켜면 잠식이 쌓이고 딸과의 유대가 준다.',
+    nextUpdate: '초반 레벨의 빠르기'
   },
   {
     id: 'creature-level',
     category: 'game',
     name: '소환종 레벨 엔진',
-    version: 'v1.0.0',
+    version: 'v1.1.0',
     status: 'active',
+    tool: 'living-creatures',
     files: ['js/core/servantBody.js', 'js/core/creatureLook.js'],
     summary: '칠혼기록경의 종과 소환술로 부르는 소환수에게 체력과 레벨을 준다. 주인공처럼 영혼으로만 자란다. 주인공이 들이켜면 불러 둔 종에게 8%, 그 혼을 쓰러뜨린 종에게 16%가 흘러가고, 만난 혼을 통째로 먹이면 40%를 얻되 주인공에게는 남지 않는다. 레벨마다 최대 체력이 10 늘고, 다섯 레벨마다 판정이 1 오른다(최대 5). 큰 혼일수록 느리게 자란다. 체력이 다하면 쓰러져 Lv.1로 돌아가고 게임 24시간 동안 부를 수 없다. 능력과 솜씨, 따르는 마음은 남는다. Lv.5, 10, 20에서 모습이 바뀌고(열여섯 갈래: 사람, 여인, 무사, 술사, 도깨비, 늑대, 범, 곰, 멧돼지, 사슴, 여우, 거미, 거북, 날짐승, 뱀과 용, 불), 그림이 이야기에 나오며 AI도 그 모습대로 쓴다. 접속하지 않은 동안에는 다치지 않는다.',
     nextUpdate: '큰 혼만의 특별한 모습'
@@ -352,7 +411,7 @@ export const NANIP_ENGINES = [
     name: '문체 엔진 · 새 문체 조합',
     version: 'v1.0.0',
     status: 'active',
-    files: ['js/core/styleEngine.js', 'js/core/styleBlend.js', 'js/core/styleTrial.js'],
+    files: ['js/core/styleEngine.js', 'js/core/styleBlend.js', 'js/core/styleTrial.js', 'js/core/darkScenes.js'],
     summary: '장면마다 문장 길이와 쓰는 방식을 뽑고, 두세 작품의 강한 점을 골라 새 문체를 만든다. 원문은 넣지 않는다.',
     nextUpdate: '실제 소설 두 편을 섞은 결과 견주기'
   },
@@ -518,6 +577,16 @@ export const NANIP_ENGINES = [
     files: ['js/core/serialStorage.js'],
     summary: '5MB localStorage 한계를 넘어 수백 MB(1,000화+) 원고와 기억장부를 브라우저 IndexedDB에 자동 저장하고, 원클릭 .json 전체 백업·복원 지원.',
     nextUpdate: 'Google 로그인 연동 Firestore 클라우드 장편 자동 동기화'
+  },
+  {
+    id: 'cloud-sync',
+    category: 'platform',
+    name: '클라우드 저장 · 이어하기 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/cloudSync.js', 'js/core/librarySync.js'],
+    summary: '같은 구글 계정이면 휴대폰에서 하던 게임을 PC에서 잇는다. 저장이 실패하면 간격을 늘려 다시 올리고, 두 기기의 기록이 갈라지면 어느 쪽을 쓸지 묻는다. 페르소나와 작품 도감도 기기마다 같게 맞춘다.',
+    nextUpdate: '두 기기에서 실제로 이어 보기'
   },
 
   // 3. Reader, AI Gateway & Platform Engines (4)

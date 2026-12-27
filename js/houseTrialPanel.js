@@ -9,7 +9,7 @@ import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.16.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { SOUL_SIZES } from './core/soulBinding.js?v=1.39.0';
 import { FUND, MARKET, MOVES, OWN, TRADES, shareText } from './core/venture.js?v=1.19.0';
-import { logHtml, openTrialPage } from './trialPage.js?v=1.33.0';
+import { logHtml, openTrialPage } from './trialPage.js?v=1.34.0';
 import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.67.0';
 
 /** How the three engines of the houses lead into one another. Stands on top of all three pages. */

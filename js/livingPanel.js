@@ -7,9 +7,10 @@ import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
 import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.64.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.37.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.25.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.36.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.38.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.26.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.37.0';
+import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.0.0';
 import { recordHtml } from './earthPanel.js?v=1.84.0';
 import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.67.0';
 
@@ -159,9 +160,9 @@ function lastHtml(ending, id) {
     <div class="lv-pair"><section><h5>원래 뒷이야기</h5><p>${esc(c.written)}</p></section><section><h5>살아온 일이 바꾼 뒷이야기</h5><p>${isSame ? '바뀌지 않았습니다.' : esc(c.text)}</p></section></div>`;
 }
 
-/** Opens the page of one engine: 'people', 'factions', 'records', 'houses', 'intrigue' and 'market' of the player's part among the houses, 'powers', 'trade' and 'magic', or 'sects', 'clash' and 'rule'. */
+/** Opens the page of one engine: 'people', 'factions', 'records', 'houses', 'intrigue' and 'market' of the player's part among the houses, 'powers', 'trade' and 'magic', 'sects', 'clash' and 'rule', or one of watchTrialPanel.js. */
 export function openLiving(root, titleBox, kind) {
-  if (!PAGES[kind]) { (SECT_KINDS.includes(kind) ? openSectTrial : POWER_KINDS.includes(kind) ? openPowerTrial : openMoneyTrial)(root, titleBox, kind); return; }
+  if (!PAGES[kind]) { (WATCH_KINDS.includes(kind) ? openWatchTrial : SECT_KINDS.includes(kind) ? openSectTrial : POWER_KINDS.includes(kind) ? openPowerTrial : openMoneyTrial)(root, titleBox, kind); return; }
   const page = PAGES[kind];
   titleBox.textContent = page.title;
   let trial = null;

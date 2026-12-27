@@ -122,7 +122,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.70.0';
+} from './core/engineRegistry.js?v=7.71.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.57.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.11.0';
 import { canAlert, showAlert } from './newsAlert.js?v=1.0.0';
@@ -131,7 +131,7 @@ import { FOLLOW, toggleFollow } from './core/follow.js?v=1.0.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
 import { openMapEngine } from './mapPanel.js?v=1.62.0';
-import { openLiving } from './livingPanel.js?v=1.68.0';
+import { openLiving } from './livingPanel.js?v=1.69.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.67.0';
 import {
   CODEX_RELATION_TYPES,
