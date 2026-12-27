@@ -6,7 +6,7 @@ import { grudgeOf } from './intrigue.js?v=1.7.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
-import { ME } from './venture.js?v=1.8.0';
+import { ME } from './venture.js?v=1.9.0';
 
 /** `KINDS`: what the promise costs, what the trade brings a day, what one help costs, and how much harder the house is to win. */
 export const ALLY = {

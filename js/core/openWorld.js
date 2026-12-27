@@ -8,20 +8,21 @@ import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
 import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.32.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
-import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.2.0';
-import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.5.0';
+import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.3.0';
+import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.6.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
+import { darkResult } from './darkScenes.js?v=1.0.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.7.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.2.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.8.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.3.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.9.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.6.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.26.0';
 import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
-import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
+import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.4.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.0.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
@@ -35,7 +36,7 @@ import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoi
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.12.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.21.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.15.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.16.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -558,7 +559,7 @@ export function judgeOpen(world, state, text, meta, roll) {
     Object.assign(fx, magic.fx);
     tell = magic.tell;
   } else if (act.type === 'errand') {
-    const errand = judgeErrand(state, act, success, spot, spotsIn(open, spot.city));
+    const errand = judgeErrand(state, act, success, spot, spotsIn(open, spot.city), toneOf(open));
     Object.assign(fx, errand.fx);
     tell = errand.tell;
   } else if (act.type === 'sect') {
@@ -741,7 +742,7 @@ function patrolEvent(open, cityId) {
   const race = raceIn(open, cityId);
   const { by } = warAt(open.war, cityId);
   const name = `${race.name} 순찰병`;
-  return { type: 'patrol', city: cityId, race: by, title: name, text: `모퉁이를 돌자 ${withParticle(name, '이')} 있다. 줄에 묶인 사람들이 그 뒤를 걷고 있다.`, habit: race.habit,
+  return { type: 'patrol', city: cityId, race: by, title: name, text: `모퉁이를 돌자 ${withParticle(name, '이')} 있다. 줄에 묶인 사람들이 그 뒤를 걷고 있다. 줄 중간에 묶인 매듭 셋이 비어 있다. 빈 매듭은 검게 젖어 있다.`, habit: race.habit,
     foe: withFoe({ name, role: '점령한 도시를 도는 자', voice: race.captain.voice, goal: '밤에 다니는 사람을 잡아 간다', stats: { PWR: 13, AGI: 12, VIT: 13, ARC: 10, SNS: 13, INF: 8 } }, race.name), ways: waysFrom(patrolWays(by), { n: name }) };
 }
 /** Somebody who heard of a book and has been following. */
@@ -811,7 +812,7 @@ function troubleAt(state, spot, act, fx) {
 function feudEvent(open, war) {
   const words = { a: factionName(open, war.a), b: factionName(open, war.b) };
   return { type: 'feud', a: war.a, b: war.b, city: war.city, title: `${words.a} 대 ${words.b}`, habit: 'press',
-    text: `${getCity(war.city).name}의 큰길 양쪽에 다른 표식이 걸려 있다. 이쪽은 ${words.a}, 저쪽은 ${withParticle(words.b, '이다')}. 가운데에 뒤집힌 차와 버려진 신발이 있다. 창문마다 커튼이 닫혀 있고, 커튼마다 눈이 하나씩 있다.`,
+    text: `${getCity(war.city).name}의 큰길 양쪽에 다른 표식이 걸려 있다. 이쪽은 ${words.a}, 저쪽은 ${withParticle(words.b, '이다')}. 가운데에 뒤집힌 차와 버려진 신발이 있다. 어떤 신발은 아직 젖어 있고, 젖은 데로 파리가 모인다. 창문마다 커튼이 닫혀 있고, 커튼마다 눈이 하나씩 있다.`,
     foe: withFoe({ name: '전선의 지휘관', role: '이 거리를 맡은 사람', voice: '쉰 목소리로 짧게 말한다', goal: '오늘 안에 이 거리를 갖는다', stats: { PWR: 15, AGI: 12, VIT: 14, ARC: 11, SNS: 12, INF: 13 } }, words.b), ways: waysFrom(FEUD_WAYS.map(w => (w.side && helpFor(open, 'war', warKey(war), war[w.side]) ? { ...w, dc: w.dc - MUSTER.EASIER, note: `내 사람들이 함께 있어 목표값 -${MUSTER.EASIER}` } : w)), words) };
 }
 function judgeFeud(open, way, plan, success, end, words) {
@@ -844,11 +845,14 @@ function judgeSiege(open, state, way, plan, success, end, words) {
 }
 
 /** What one step against the event does. */
+/** How dark the written scenes are told: what the player chose, and always gently while the child is there. */
+const toneOf = open => (open.found && open.scene.npcs.includes(DAUGHTER) ? 'soft' : open.dark || 'dark');
+
 function judgeEvent(state, plan, success, skill, text) {
   const open = openOf(state);
   const { event } = open;
   const way = plan.way !== undefined ? event.ways[plan.way] : null;
-  const words = way ? (success ? way.win : way.lose) : skill ? (success ? skill.win : skill.lose)
+  const words = way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
     : success ? `“${text}”\n\n통한다. ${event.foe ? `${withParticle(event.foe.name, '이')} 길을 내준다.` : '길이 열린다.'}` : `“${text}”\n\n통하지 않는다. 다시 해 볼 틈은 아직 있다.`;
   const lost = !success && event.tries + 1 >= MAX_TRIES;
   if (!success && !lost) return { eventStay: true, tell: words };

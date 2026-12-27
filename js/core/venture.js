@@ -3,7 +3,7 @@
 // Pure rules on `open.venture`. Money is counted in 만 원.
 import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf, regionOf, topHouses } from './chaebol.js?v=1.6.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
-import { isBesieged, isHeld } from './earthWar.js?v=1.5.0';
+import { isBesieged, isHeld } from './earthWar.js?v=1.6.0';
 import { grudgeOf } from './intrigue.js?v=1.7.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';

@@ -4,6 +4,7 @@ import { HEART_ARTS } from './heartArts.js?v=1.5.0';
 import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.4.0';
 import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.6.0';
 import { SPELLS, spellById } from './spells.js?v=1.0.0';
+import { darkResult } from './darkScenes.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const HUNT = {
@@ -27,17 +28,17 @@ const isBusy = open => open.piece !== null || Boolean(open.event) || Boolean(ope
 /** `wants`: 'art', 'spell' or nothing for whatever there is. */
 export const HUNTERS = [
   { id: 'gloves', name: '잿빛 장갑', role: '책만 훔치는 사람', voice: '속삭이듯 짧게 말한다', goal: '책을 들고 조용히 사라진다', stats: { PWR: 11, AGI: 15, VIT: 11, ARC: 11, SNS: 15, INF: 10 }, habit: 'feint',
-    sign: '어제 본 잿빛 장갑이 오늘도 길 건너에 있다. 신문을 거꾸로 들고 있다.',
-    look: '앞에서 걷던 사람이 돌아선다. 잿빛 장갑을 낀 손이 펴진다. 뒤에도 하나 있다. “책만 두고 가시면 됩니다. 우리는 서로 못 본 겁니다.”' },
+    sign: '어제 본 잿빛 장갑이 오늘도 길 건너에 있다. 신문을 거꾸로 들고 있다. 장갑의 손끝만 검붉게 뻣뻣하다.',
+    look: '앞에서 걷던 사람이 돌아선다. 잿빛 장갑을 낀 손이 펴진다. 뒤에도 하나 있다. 장갑 낀 손가락이 여섯 마디째에서 한 번 더 굽는다. “책만 두고 가시면 됩니다. 우리는 서로 못 본 겁니다.”' },
   { id: 'brother', name: '검은 두루마기', role: '잃어버린 책을 거두러 온 무인', voice: '예스럽고 느린 존댓말', goal: '문중의 책을 되찾는다', wants: 'art', stats: { PWR: 15, AGI: 13, VIT: 14, ARC: 10, SNS: 12, INF: 11 }, habit: 'press',
-    sign: '가게 주인이 묻는다. “검은 두루마기 입은 분이 손님을 찾던데요. 이름은 모르고, 숨 쉬는 모양만 말하더라고요.”',
-    look: '길 한가운데에 검은 두루마기가 서 있다. 그가 당신의 숨을 한 번 듣는다. “그 숨은 제 사형의 것이었습니다. 돌려주시지요.” 칼은 아직 칼집에 있다.' },
+    sign: '가게 주인이 묻는다. “검은 두루마기 입은 분이 손님을 찾던데요. 이름은 모르고, 숨 쉬는 모양만 말하더라고요. 그분이 앉았던 자리를 닦았는데, 걸레가 붉어요.”',
+    look: '길 한가운데에 검은 두루마기가 서 있다. 그가 당신의 숨을 한 번 듣는다. “그 숨은 제 사형의 것이었습니다. 돌려주시지요.” 칼은 아직 칼집에 있다. 칼집 입구에 핏물이 한 줄 말라붙어 있다. 앞사람은 돌려주지 않았던 것이다.' },
   { id: 'reader', name: '눈을 감은 사서', role: '저쪽에서 책을 찾으러 온 이', voice: '책을 읽듯 높낮이 없이 말한다', goal: '흩어진 책을 모두 모은다', wants: 'spell', stats: { PWR: 10, AGI: 11, VIT: 12, ARC: 16, SNS: 15, INF: 12 }, habit: 'hold',
-    sign: '지나가는 사람들의 그림자 가운데 하나만 책 모양이다. 고개를 들면 아무도 없다.',
-    look: '거리의 글자가 모두 사라진다. 간판도, 표지판도. 눈을 감은 이가 빈 간판 밑에 서 있다. “빌려 가신 지 오래되었습니다.” 펼친 책장에 당신의 이름이 적혀 있다.' },
+    sign: '지나가는 사람들의 그림자 가운데 하나만 책 모양이다. 고개를 들면 아무도 없다. 고개를 숙이면 그림자가 한 걸음 가까워져 있다.',
+    look: '거리의 글자가 모두 사라진다. 간판도, 표지판도. 눈을 감은 이가 빈 간판 밑에 서 있다. “빌려 가신 지 오래되었습니다.” 펼친 책장에 당신의 이름이 적혀 있다. 책장이 살갗처럼 따뜻해 보인다. 앞장의 이름들에는 줄이 그어져 있고, 줄마다 번져 있다.' },
   { id: 'hungry', name: '배고픈 각성자', role: '책 한 권에 모든 것을 건 사람', voice: '떨리는 목소리로 빠르게 말한다', goal: '빚을 갚고 집으로 돌아간다', stats: { PWR: 13, AGI: 12, VIT: 13, ARC: 12, SNS: 11, INF: 9 }, habit: 'press',
-    sign: '편의점 유리에 비친 얼굴이 당신을 보고 있다. 뺨이 움푹하다. 눈이 마주치자 얼굴이 사라진다.',
-    look: '뺨이 움푹한 사람이 길을 막는다. 손에 든 칼이 떨린다. “책 갖고 있죠. 다 들었어요. 저도 이러고 싶지 않아요.” 거짓말로 들리지 않는다.' }
+    sign: '편의점 유리에 비친 얼굴이 당신을 보고 있다. 뺨이 움푹하다. 눈이 마주치자 얼굴이 사라진다. 유리에 손자국이 남는다. 손가락이 넷이다.',
+    look: '뺨이 움푹한 사람이 길을 막는다. 새끼손가락 자리에 붕대가 감겨 있고, 붕대가 젖어 있다. 빚을 하루 미룬 값이다. 손에 든 칼이 떨린다. “책 갖고 있죠. 다 들었어요. 저도 이러고 싶지 않아요.” 거짓말로 들리지 않는다.' }
 ];
 const HUNTER_WAYS = [
   { path: 'demon', stat: 'PWR', duel: true, text: '{n:을} 때려눕히고 품을 뒤진다.', win: '{n:이} 벽에 기대어 미끄러진다. 품에서 단단한 응어리 하나가 굴러 나온다. 남의 것을 빼앗아 온 사람이 이번에는 빼앗긴다.', lose: '{n:은} 생각보다 빠르다. 옆구리에 뜨거운 것이 지나간다.' },
@@ -86,7 +87,7 @@ export function judgeHunter(state, { way, path, success }) {
 /** {p} is the place. Two steps there, and then back to the back room. */
 export const ERRANDS = [
   { id: 'courier', title: '돌아오지 않은 심부름꾼', ask: '사흘 전에 상자를 들고 떠난 사람이 {p}에서 사라졌습니다. 사람을 찾으라는 말은 아닙니다. 상자만 찾아오시면 됩니다.',
-    steps: [{ stat: 'SNS', text: '{p}에서 심부름꾼이 사라진 자리를 찾는다.', win: '벽에 손톱자국이 다섯 줄 있다. 줄이 끝나는 곳에 작은 신발 자국이 하나, 그 앞에 끌린 자국이 있다. 자국은 아래로 이어진다.', lose: '비슷한 자국이 너무 많다. 사라진 사람이 한 명이 아니었던 것이다.' },
+    steps: [{ stat: 'SNS', text: '{p}에서 심부름꾼이 사라진 자리를 찾는다.', win: '벽에 손톱자국이 다섯 줄 있다. 줄이 끝나는 곳에 구두 자국이 하나, 그 앞에 끌린 자국이 있다. 자국은 아래로 이어진다.', lose: '비슷한 자국이 너무 많다. 사라진 사람이 한 명이 아니었던 것이다.' },
       { stat: 'PWR', text: '{p}에서 상자를 지키고 선 것에게서 상자를 빼앗는다.', win: '그것은 상자를 품에 안고 자고 있었다. 당신은 팔 하나를 부러뜨리고 상자를 빼낸다. 심부름꾼의 모자가 옆에 놓여 있다. 모자도 함께 집어 든다.', lose: '그것이 눈을 뜬다. 상자를 더 꼭 안는다. 당신은 벽에 부딪혀 밀려난다.' }] },
   { id: 'auction', title: '문패 없는 경매', ask: '오늘 밤 {p} 어딘가에서 경매가 열립니다. 우리 물건이 가짜와 섞여 나옵니다. 진짜를 알아보고, 값을 치르지 말고 가져오십시오.',
     steps: [{ stat: 'INF', text: '{p}에서 경매가 열리는 문을 알아내고 손님인 척 들어간다.', win: '“초대장은요?” 당신은 대답 대신 웃는다. 문지기가 따라 웃고, 비켜선다. 안에는 가면 쓴 사람 서른 명이 조용히 앉아 있다.', lose: '문지기가 웃지 않는다. 문이 닫히고, 안쪽에서 빗장이 걸린다.' },
@@ -156,7 +157,7 @@ export function errandChoices(state, spot) {
 }
 
 /** The author's version of a step, and what it does. Everything is checked again. */
-export function judgeErrand(state, act, success, spot, spots) {
+export function judgeErrand(state, act, success, spot, spots, level = 'dark') {
   if (act.how === 'take') {
     const offer = errandOffer(state, spot, spots);
     if (!offer) return { tell: '점원이 고개를 젓는다. 그 일은 이미 다른 사람이 맡았다.', fx: {} };
@@ -169,11 +170,12 @@ export function judgeErrand(state, act, success, spot, spots) {
   if (act.how === 'bring') return { tell: '저울이 한참 흔들리다 멈춘다. 점원은 상자를 열어 보지 않는다. “열지 않으셨군요.” 그것이 칭찬인 것 같다. 약속한 책이 당신 쪽으로 밀려온다.', fx: { rep: { market: ERRAND.REP }, errand: { done: true }, ...gets(errand.pay) } };
   if (act.how === 'keep') return { tell: `당신은 상자의 끈을 끊는다. 안에는 ‘${bookName(errand.cargo)}’, 약속된 보수보다 훨씬 깊은 책이 들어 있다. 어딘가에서 저울 하나가 기우는 소리가 난다. 시장은 빚을 잊지 않는다.`, fx: { rep: { market: ERRAND.KEPT }, errand: { kept: true }, word: HUNT.WORD.keep, ...gets(errand.cargo) } };
   const step = errandById(errand.id).steps[errand.step];
+  const told = darkResult({ event: { type: 'errand', title: '' }, way: { text: choice.text }, success, first: success ? step.win : step.lose, level });
   if (!success) {
     const isOver = errand.fails + 1 >= ERRAND.FAILS;
-    return { tell: `${step.lose}${isOver ? '\n\n더는 다가갈 수 없다. 누군가 먼저 상자를 들고 떠났다는 말이 들린다. 이 일은 끝났다.' : ''}`, fx: { heat: errand.step, errand: isOver ? { over: true } : { failed: true }, ...(isOver ? { rep: { market: ERRAND.LATE } } : {}) } };
+    return { tell: `${told}${isOver ? '\n\n더는 다가갈 수 없다. 누군가 먼저 상자를 들고 떠났다는 말이 들린다. 이 일은 끝났다.' : ''}`, fx: { heat: errand.step, errand: isOver ? { over: true } : { failed: true }, ...(isOver ? { rep: { market: ERRAND.LATE } } : {}) } };
   }
-  return errand.step ? { tell: step.win, fx: { errand: { box: true }, word: HUNT.WORD.box } } : { tell: step.win, fx: { errand: { step: 1 } } };
+  return errand.step ? { tell: told, fx: { errand: { box: true }, word: HUNT.WORD.box } } : { tell: told, fx: { errand: { step: 1 } } };
 }
 
 // ----- After the turn -----

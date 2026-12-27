@@ -1,14 +1,14 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.84.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.85.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { isOpen } from './core/openWorld.js?v=1.69.0';
+import { isOpen } from './core/openWorld.js?v=1.70.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.0.0';
-import { isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.69.0';
-import { contestDirective } from './core/contest.js?v=1.77.0';
-import { duelDirective } from './core/duel.js?v=1.75.0';
-import { priceDirective } from './core/closeCall.js?v=1.75.0';
+import { isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.70.0';
+import { contestDirective } from './core/contest.js?v=1.78.0';
+import { duelDirective } from './core/duel.js?v=1.76.0';
+import { priceDirective } from './core/closeCall.js?v=1.76.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.7.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
@@ -356,7 +356,9 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const withChild = kinds.length > 0 && isChildHere(state);
   const level = kinds.length ? darknessOf(options.darkness || DARK_DEFAULT, { kinds, isChildHere: withChild, foe: state.story.open.event?.type }) : null;
   const numbers = toldAs && style.scenes[kinds.find(k => style.scenes[k])].numbers;
-  const systemAt = dark => buildSystemPrompt(toldAs ? { ...world, hasStyle: true } : world, state, roll, userAction, narrativeLength, options.choiceMeta, toldAs && toldAs + darknessDirective(dark, { isChildHere: withChild, isShort: isBrief(kinds, state.story.open.event?.type), isCalm: !roll && !state.story.open.event && kinds[0] !== 'battle' }));
+  // The result the scene is written from is told in the same darkness
+  const seenAt = dark => (kinds.length ? { ...state, story: { ...state.story, open: { ...state.story.open, dark } } } : state);
+  const systemAt = dark => buildSystemPrompt(toldAs ? { ...world, hasStyle: true } : world, seenAt(dark), roll, userAction, narrativeLength, options.choiceMeta, toldAs && toldAs + darknessDirective(dark, { isChildHere: withChild, isShort: isBrief(kinds, state.story.open.event?.type), isCalm: !roll && !state.story.open.event && kinds[0] !== 'battle' }));
   const userAt = dark => `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.${toldAs ? gameStyleCheck(!roll ? 800 : { epic: 2000, fast: 500 }[narrativeLength] || 1200, (numbers?.sentence || 28) + 1) + (style === HOUSE_STYLE ? darkCheck(dark, kinds, roll ? /success/.test(roll.outcome) : true) : '') : ''}`;
 
   const tell = async dark => {
