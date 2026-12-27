@@ -19,19 +19,19 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { withHouses } from './chaebol.js?v=1.4.0';
-import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.0.0';
-import { settleVenture } from './venture.js?v=1.3.0';
-import { settleIntrigue } from './intrigue.js?v=1.4.0';
-import { settleHunt } from './bookHunt.js?v=1.1.0';
-import { settleTrade } from './bookTrade.js?v=1.2.0';
-import { settleMagic } from './magic.js?v=1.3.0';
-import { settlePrice } from './closeCall.js?v=1.60.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.24.0';
-import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
-import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.29.0';
-import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
-import { marginOf } from './contest.js?v=1.62.0';
+import { withHouses } from './chaebol.js?v=1.6.0';
+import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.2.0';
+import { settleVenture } from './venture.js?v=1.5.0';
+import { settleIntrigue } from './intrigue.js?v=1.6.0';
+import { settleHunt } from './bookHunt.js?v=1.3.0';
+import { settleTrade } from './bookTrade.js?v=1.4.0';
+import { settleMagic } from './magic.js?v=1.5.0';
+import { settlePrice } from './closeCall.js?v=1.62.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.26.0';
+import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
+import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.31.0';
+import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
+import { marginOf } from './contest.js?v=1.64.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -40,11 +40,11 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.63.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.54.0';
-import { settleColor } from './coloring.js?v=1.4.0';
-import { settleCarving } from './carving.js?v=1.10.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.19.0';
+} from './questBrain.js?v=2.65.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.56.0';
+import { settleColor } from './coloring.js?v=1.6.0';
+import { settleCarving } from './carving.js?v=1.12.0';
+import { isTrial, settleHearts } from './heartRules.js?v=1.21.0';
 import {
   createStoryState,
   placeInScene,
@@ -56,7 +56,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.69.0';
+} from './storyArc.js?v=1.71.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -322,7 +322,7 @@ export function generateOfflineOutcome(world, state, actionText, choiceMeta, rol
 /** What a turn of the open world costs and brings. Money, trust and everything else follow from the verdict itself. */
 function openOutcome(world, state, actionText, choiceMeta, roll) {
   const verdict = judgeStoryTurn(world, state, actionText, choiceMeta, roll);
-  const isDangerous = verdict.kind === 'open' && (['event', 'fight', 'gate'].includes(verdict.act.type) || Boolean(choiceMeta?.skillId) || (verdict.act.type === 'train' && !verdict.act.body && isAtWall(state)));
+  const isDangerous = verdict.kind === 'open' && (['event', 'fight', 'gate'].includes(verdict.act.type) || Boolean(choiceMeta?.skillId) || isTrial(state, verdict.act));
   const lost = roll && !roll.outcome.includes('success');
   const paid = choiceMeta?.load ? paidFor(state, choiceMeta) : null; // Reckoned here again: more power in it always costs more
   return {
@@ -346,6 +346,12 @@ function withIntegerDeltas(outcome) {
     ? safe.npcTrustDelta.filter(change => change && Number.isInteger(change.delta))
     : [];
   return safe;
+}
+
+/** The ability on 공력 that was used this turn: chosen, or unfolded in a duel. */
+function wieldedOf(state, chosen, roll) {
+  const skill = chosen || (roll?.duel?.some(r => r.held) ? state.skills?.find(s => s.gift) : null);
+  return skill && usesInner(skill) ? skill : null;
 }
 
 export function executeTurnCommit(state, world, { turnId, actionText, roll, outcome: rawOutcome, skillId = null, choiceMeta = null }) {
@@ -513,7 +519,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   }
   if (storyResult) deltas.push(...storyResult.deltas);
   const hearts = isOpen(next) && !storyResult?.ending
-    ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: innerCost }) : { deltas: [], text: '' };
+    ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: innerCost, wielded: wieldedOf(state, paidWith, roll) }) : { deltas: [], text: '' };
   if (isOpen(next) && !storyResult?.ending) {
     const carving = settleCarving(state, next, { verdict, skillId: choiceMeta?.skillId });
     const color = settleColor(state, next, { verdict, cost: innerCost });

@@ -1,7 +1,7 @@
 // Game Brain: Authoritative D20, Level/XP, Gold, Usable Items & Turn Idempotency
 
 import { STAT_DEFS } from '../worlds.js';
-import { fillPowers, hasPowers, levelPowers } from './powers.js?v=1.0.0';
+import { fillPowers, hasPowers, levelPowers } from './powers.js?v=1.2.0';
 
 export const ITEM_EFFECTS = {
   '금창약': { hp: 30, desc: '체력 +30 회복' },

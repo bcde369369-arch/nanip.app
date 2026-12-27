@@ -1,6 +1,6 @@
 // Heart Arts (심법 도감): 1,000 ways of raising and steering 공력. Pure data and the rules that put it together.
 // 100 are written by hand, 900 are made of a picture and its colour. They use only common martial-arts vocabulary; names and texts are our own.
-import { seeded } from './soulEngine.js?v=1.6.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const ART_LINES = {
   jeong: { name: '정파', about: '바르게 오래 쌓는다. 늦지만 무너지지 않는다.' },
@@ -29,11 +29,11 @@ export const ART_SOURCES = {
 
 /** `saving`: 공력 kept back when an ability is used. `growth`: how much faster it is gathered. Both in percent. `stages`: 성. */
 export const ART_GRADES = {
-  low: { name: '하급', stages: 5, saving: [4, 10], growth: [5, 15] },
-  mid: { name: '중급', stages: 7, saving: [11, 17], growth: [16, 30] },
-  high: { name: '상급', stages: 9, saving: [18, 25], growth: [31, 50] },
-  peak: { name: '절세', stages: 10, saving: [26, 33], growth: [51, 75] },
-  sole: { name: '일인전승', stages: 12, saving: [34, 40], growth: [76, 100] }
+  low: { name: '하급', ranks: 'F~D', stages: 5, saving: [4, 10], growth: [5, 15] },
+  mid: { name: '중급', ranks: 'C~B', stages: 7, saving: [11, 17], growth: [16, 30] },
+  high: { name: '상급', ranks: 'A~S', stages: 9, saving: [18, 25], growth: [31, 50] },
+  peak: { name: '절세', ranks: 'SS', stages: 10, saving: [26, 33], growth: [51, 75] },
+  sole: { name: '일인전승', ranks: 'SSS', stages: 12, saving: [34, 40], growth: [76, 100] }
 };
 const costLevel = grade => ({ low: 0, mid: 0, high: 1, peak: 2, sole: 2 }[grade]);
 

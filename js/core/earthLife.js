@@ -22,16 +22,16 @@ export const STRANGERS = [
 ];
 export const MEMBERS = { cult: '예배당 인도자', agency: '당직 요원', clan: '도장 지킴이', corp: '연구소 관리인', market: '저울 보는 점원', demon: '뿔을 감춘 바텐더', keeper: '열쇠를 찬 관리인' };
 
-/** Things that come through. `soul` says whether something stays behind once they fall. */
+/** Things that come through. `thin`: it has no body, see isThin in matchup.js. `soul` says whether something stays behind once they fall. */
 export const CREATURES = [
   { name: '굴뚝을 핥는 것', look: '사람 세 배 높이의 검은 것이 지붕 사이에 웅크려 굴뚝의 연기를 핥고 있다. 연기가 끊기자 이쪽을 본다.', stats: { PWR: 15, AGI: 9, VIT: 15, ARC: 11, SNS: 10, INF: 6 }, habit: 'press' },
   { name: '종이 이빨', look: '바람에 날리던 전단들이 한데 뭉쳐 입이 된다. 이빨이 모두 종이다. 스친 자리에서 피가 난다.', stats: { PWR: 10, AGI: 16, VIT: 8, ARC: 13, SNS: 12, INF: 8 }, habit: 'feint' },
-  { name: '우산을 쓴 이', look: '비도 오지 않는데 우산을 쓴 사람이 서 있다. 우산 밑에는 얼굴이 아니라 빗소리가 있다.', stats: { PWR: 11, AGI: 12, VIT: 12, ARC: 17, SNS: 14, INF: 14 }, habit: 'hold' },
+  { name: '우산을 쓴 이', thin: true, look: '비도 오지 않는데 우산을 쓴 사람이 서 있다. 우산 밑에는 얼굴이 아니라 빗소리가 있다.', stats: { PWR: 11, AGI: 12, VIT: 12, ARC: 17, SNS: 14, INF: 14 }, habit: 'hold' },
   { name: '네 발의 종', look: '깨진 종이 네 발로 걸어온다. 한 걸음마다 종소리가 나고, 소리가 닿은 유리창이 하얗게 언다.', stats: { PWR: 16, AGI: 8, VIT: 18, ARC: 12, SNS: 9, INF: 7 }, habit: 'hold' },
   { name: '되돌아온 개', look: '온몸이 재로 된 개다. 꼬리를 흔든다. 흔들 때마다 불씨가 떨어지고, 목에는 이름표가 걸려 있다.', stats: { PWR: 13, AGI: 15, VIT: 12, ARC: 10, SNS: 17, INF: 9 }, habit: 'feint' },
   { name: '셈하는 해골', look: '해골 하나가 길 한복판에서 지나가는 사람을 손가락으로 세고 있다. 당신을 세고 나서 손가락을 접지 않는다.', stats: { PWR: 12, AGI: 11, VIT: 13, ARC: 15, SNS: 15, INF: 13 }, habit: 'press' },
   { name: '벽에서 자란 손', look: '금이 간 벽에서 손들이 풀처럼 자라 나온다. 하나가 당신의 옷자락을 잡는다. 나머지가 그 손을 따라 잡는다.', stats: { PWR: 17, AGI: 10, VIT: 14, ARC: 9, SNS: 11, INF: 6 }, habit: 'press' },
-  { name: '물구나무선 신부', look: '흰 드레스를 입은 이가 천장을 걷고 있다. 드레스 자락이 아래로 쏟아지지 않는다. 부케에서 이빨 부딪는 소리가 난다.', stats: { PWR: 12, AGI: 14, VIT: 11, ARC: 16, SNS: 13, INF: 15 }, habit: 'feint' }
+  { name: '물구나무선 신부', thin: true, look: '흰 드레스를 입은 이가 천장을 걷고 있다. 드레스 자락이 아래로 쏟아지지 않는다. 부케에서 이빨 부딪는 소리가 난다.', stats: { PWR: 12, AGI: 14, VIT: 11, ARC: 16, SNS: 13, INF: 15 }, habit: 'feint' }
 ];
 
 /** Three ways through any fight with something from the other side. {n} is its name. */

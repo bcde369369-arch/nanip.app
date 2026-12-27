@@ -6285,6 +6285,7 @@ body:not(.library-open):not(.library-admin) .library-only {
 .skill-btn { flex-wrap: wrap; text-align: left; }
 .bar-fill.ha-over { background: var(--ha-over, #d9704f); }
 .ha-train p { margin: 0; }
+.ha-turn { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Engine page: arts, forms and abilities */
 #heartCalcBody h5, #livingBody h5 { margin: 14px 0 6px; color: var(--gold-bright); font-size: 0.95rem; }

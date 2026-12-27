@@ -48,6 +48,7 @@ test('using an ability takes from its own power only', () => {
   for (const [kind, game] of Object.entries(games)) {
     const [gift] = game.state.skills;
     gift.price = {};
+    gift.rank = 'low'; // A greater one would also eat 귀력 (잠식)
     game.state.powers.ghost.now = 60;
     const next = commit(game, { skillId: gift.id, mpCost: 10, stat: gift.stat }, -10);
     for (const id of P.POWER_IDS) {

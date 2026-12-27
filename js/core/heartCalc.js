@@ -1,13 +1,14 @@
 // Heart Calc: what one use of an ability comes to, for a chosen art, 성, body and form. For the writer's engine page.
 // It has no rules of its own: it sets up a small game and asks the rules that the real game asks.
 import { getStatMod } from './gameBrain.js';
-import { successChance } from './contest.js?v=1.62.0';
-import { SHAPES } from './matchup.js?v=1.0.0';
-import { ENERGIES, SOURCE_FITS } from './affinity.js?v=1.0.0';
-import { fitOf, FORMS, formsOf, payOf, pressOf } from './forms.js?v=1.24.0';
-import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { limitOf, rulesOf, setBeyond, severityOf, stageOf, strainOf, vesselOf } from './heartRules.js?v=1.19.0';
-import { SOUL_RANKS } from './soulEngine.js?v=1.6.0';
+import { successChance } from './contest.js?v=1.64.0';
+import { SHAPES } from './matchup.js?v=1.2.0';
+import { ENERGIES, SOURCE_FITS } from './affinity.js?v=1.2.0';
+import { fitOf, FORMS, formsOf, payOf, pressOf } from './forms.js?v=1.26.0';
+import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.5.0';
+import { limitOf, rulesOf, savingNow, setBeyond, severityOf, stageOf, strainOf, vesselOf } from './heartRules.js?v=1.21.0';
+import { SOUL_RANKS } from './soulEngine.js?v=1.8.0';
+import { canChange, CHANGES, eatOf } from './heartDepths.js?v=1.0.0';
 import { LOADS } from './pour.js?v=1.1.0';
 import { getSkillBonus } from './skillBrain.js?v=1.3.0';
 
@@ -19,26 +20,27 @@ export function typicalArt(grade) {
   return list[Math.floor(list.length / 2)] || null;
 }
 
-export const DEFAULTS = { artId: null, n: 1, stored: 0, vit: 12, energy: '', key: '', foe: '', form: 0, load: 'once', uses: 0, rank: 'middle', level: 1, stat: 14, dc: 13, mp: 80, maxMp: 100 };
+export const DEFAULTS = { artId: null, n: 1, stored: 0, vit: 12, change: '', energy: '', key: '', foe: '', form: 0, load: 'once', uses: 0, rank: 'middle', level: 1, stat: 14, dc: 13, mp: 80, maxMp: 100 };
 
 /** Brings what was typed into what the game allows. */
 export function tidy(input) {
   const given = { ...DEFAULTS, ...input };
   const art = HEART_ARTS.find(a => a.id === given.artId) || null;
-  const limit = art && limitOf(art);
+  const change = canChange(art) && CHANGES[given.change] ? given.change : '';
+  const limit = art && limitOf(art) && limitOf(art) * (change ? 2 : 1);
   const maxMp = clamp(given.maxMp, 20, 500);
   return {
     artId: art?.id || null, n: art ? clamp(given.n, 1, art.stages) : 1, stored: art ? clamp(given.stored, 0, limit ? limit * 1.5 : 1e6) : 0,
-    vit: clamp(given.vit, 1, 20), form: clamp(given.form, 0, FORMS.length - 1), foe: SHAPES[given.foe] ? given.foe : '', energy: ENERGIES[given.energy] ? given.energy : '', key: Object.values(SOURCE_FITS).flat().includes(given.key) ? given.key : '', load: LOADS[given.load] ? given.load : 'once', uses: clamp(given.uses, 0, 99), rank: SOUL_RANKS.some(r => r.id === given.rank) ? given.rank : DEFAULTS.rank,
+    change, vit: clamp(given.vit, 1, 20), form: clamp(given.form, 0, FORMS.length - 1), foe: SHAPES[given.foe] || given.foe === 'thin' ? given.foe : '', energy: ENERGIES[given.energy] ? given.energy : '', key: Object.values(SOURCE_FITS).flat().includes(given.key) ? given.key : '', load: LOADS[given.load] ? given.load : 'once', uses: clamp(given.uses, 0, 99), rank: SOUL_RANKS.some(r => r.id === given.rank) ? given.rank : DEFAULTS.rank,
     level: clamp(given.level, 1, 5), stat: clamp(given.stat, 1, 20), dc: clamp(given.dc, 5, 25), maxMp, mp: clamp(given.mp, 0, maxMp)
   };
 }
 
 function smallGame(given) {
   const rank = SOUL_RANKS.find(r => r.id === given.rank);
-  const skill = { id: 'gift', soul: true, gift: true, kind: 'martial', name: '바람 검기', desc: '', path: given.energy, stat: given.key, bonus: rank.bonus, level: given.level, formUses: FORMS.map(() => given.uses), mpCost: rank.mp, price: {} };
-  const hearts = { main: given.artId, known: given.artId ? [given.artId] : [], used: 0, taken: 0, grown: 0, taught: [], tries: 0, stored: given.stored, forms: FORMS.length, stages: given.artId ? { [given.artId]: { n: given.n, points: 0 } } : {} };
-  const state = { stats: { VIT: given.vit }, hp: 100, maxHp: 100, mp: given.mp, maxMp: given.maxMp, skills: [skill], log: [], story: { open: { event: given.foe ? { foe: {}, shape: given.foe } : null, hours: 0 }, hearts } };
+  const skill = { id: 'gift', soul: true, gift: true, kind: 'martial', name: '바람 검기', desc: '', path: given.energy, stat: given.key, rank: rank.id, bonus: rank.bonus, level: given.level, formUses: FORMS.map(() => given.uses), mpCost: rank.mp, price: {} };
+  const hearts = { main: given.artId, known: given.artId ? [given.artId] : [], used: 0, taken: 0, grown: 0, taught: [], tries: 0, stored: given.stored, forms: FORMS.length, stages: given.artId ? { [given.artId]: { n: given.n, points: 0 } } : {}, changes: given.change ? { [given.artId]: [given.change] } : {} };
+  const state = { stats: { VIT: given.vit }, hp: 100, maxHp: 100, mp: given.mp, maxMp: given.maxMp, skills: [skill], log: [], story: { open: { event: given.foe ? { foe: {}, ...(given.foe === 'thin' ? { thin: true } : { shape: given.foe }) } : null, hours: 0 }, hearts } };
   return { skill, state: setBeyond(state, true) };
 }
 
@@ -59,7 +61,7 @@ export function reckon(input) {
   const rules = art && rulesOf(art, stageOf(state, art).n);
   return {
     given, art, form, bonus, parts: parts.filter(p => p.by), chance: successChance(bonus, given.dc), cost, canPay: canUse, isHollow, uses: cost ? Math.floor(given.mp / cost) : 0,
-    saving: rules?.saving || 0, fill: rules && { when: rules.fill, amount: rules.amount }, price: rules && { every: rules.every, words: rules.price },
+    saving: art ? savingNow(state, art) : 0, eat: eatOf(given.rank, art), fill: rules && { when: rules.fill, amount: rules.amount }, price: rules && { every: rules.every, words: rules.price },
     strain: strainOf(state, cost)?.chance || 0, backlash: vessel?.risk || 0, fit: fitOf(state, skill, given.form), severity: vessel?.over ? severityOf(vessel.over) : null, vessel, isOpen: !form.isShallow
   };
 }

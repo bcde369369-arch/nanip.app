@@ -2,32 +2,32 @@
 // The engine decides where everybody is, what an act brings and how time passes. The AI only tells it.
 // Every function that changes a state changes the one it is given; the caller hands over a copy.
 import { clamp, inferStatFromText } from './gameBrain.js';
-import { makeAbility, seeded } from './soulEngine.js?v=1.6.0';
-import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.0.0';
+import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
+import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.2.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.29.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.31.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
-import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
-import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.3.0';
-import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
-import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
+import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.2.0';
+import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.5.0';
+import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
+import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.5.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.4.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.3.0';
-import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.4.0';
-import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
-import { formLine } from './forms.js?v=1.24.0';
-import { COLOR, losesDay } from './coloring.js?v=1.4.0';
-import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.4.0';
-import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.1.0';
-import { offersOf } from './bookTrade.js?v=1.2.0';
+import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.6.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.5.0';
+import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.6.0';
+import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
+import { formLine } from './forms.js?v=1.26.0';
+import { COLOR, losesDay } from './coloring.js?v=1.6.0';
+import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
+import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
+import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
-import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.3.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.10.0';
-import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.4.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.19.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.8.0';
+import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.12.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
+import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.21.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.10.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -250,6 +250,7 @@ const SAYS = {
   refuse: /(성관계|섹스|야한|벗기|벗긴다|애무|키스|강간|추행)/,
   rest: /(잔다|잠을 |잠든|쉰다|쉬자|휴식|눈을 붙|묵는다|묵고)/,
   harden: /(몸을|몸이|체력을|체질을|근육을).{0,8}(단련|기르|기른|키우|키운|만든)|단련(한|을 한)/,
+  change: /변성/,
   train: /(수련|\d성의? 벽을|운기조식|운공|내공을 쌓|공력을 (쌓|모|돌)|심법을 (익히|연마|돌|닦)|좌선|명상)/,
   spellRead: /(마법서|마도서|주문서).{0,8}(읽|펼|익)|마법을 (배운|배우|익힌|익히)/,
   spellGather: /(마력을|마나를).{0,8}(모은|모으|모아|기른|기르|키운|키우|쌓)/,
@@ -328,6 +329,7 @@ function actOf(state, text) {
   if (SAYS.fight.test(text) && who) return { type: 'fight', who };
   if (SAYS.steal.test(text)) return { type: 'steal', who };
   if (SAYS.harden.test(text)) return { type: 'train', body: true };
+  if (SAYS.change.test(text)) return { type: 'train', change: true };
   if (SAYS.train.test(text)) return { type: 'train' };
   if (SAYS.band.test(text)) return { type: 'band', name: /[‘'“"]([^’'”"]{2,16})[’'”"]/.exec(text)?.[1] };
   if (SAYS.base.test(text)) return { type: 'base' };
@@ -360,7 +362,7 @@ export function readAct(state, text, meta = null) {
     return { ...meta, tag: 'open', act, roll: true, foe: event?.foe?.id || null, duel: null };
   }
   const act = actOf(state, text);
-  if (act.type === 'train') { const train = act.body ? hardenChoice(state) : trainChoice(state); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
+  if (act.type === 'train') { const train = choiceFor(state, act); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
   if (act.type === 'spell') { const magic = magicChoice(state, act, spotOf(open, open.spot)); return magic.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : magic; }
   const spot = spotOf(open, open.spot);
   const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
@@ -496,7 +498,7 @@ export function judgeOpen(world, state, text, meta, roll) {
       tell = '벽에 기대어 잠깐씩 존다. 소리가 날 때마다 눈을 뜬다. 쉰 것 같지 않지만 다리는 조금 가벼워졌다.';
     }
   } else if (act.type === 'train') {
-    tell = trainResult(state, roll, act.body).tell;
+    tell = trainResult(state, roll, act).tell;
     if (!roll) fx.hours = 1;
   } else if (act.type === 'work') {
     fx.gold = 8 + Math.floor(number * 9) + (situationOf(open, getCity(spot.city).country).id === 'boom' ? 8 : 0);
@@ -649,7 +651,7 @@ const withFoe = (foe, extra) => newPerson({ ...foe, id: 'event-foe', faction: ex
 
 /** The beasts the author sent to a city, less those this player has put down. */
 export const beastsIn = (open, cityId) => [...(open.wraiths || []).filter(w => w.city === cityId), ...(open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id))];
-const wraithEvent = b => ({ type: 'creature', beast: b.id, wraith: true, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '제때 찾지 못한 사람', voice: '끝맺지 못한 말을 되풀이한다', goal: '하지 못한 말을 끝까지 하고 싶다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(WRAITH_WAYS, { n: b.name }) });
+const wraithEvent = b => ({ type: 'creature', beast: b.id, wraith: true, thin: true, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '제때 찾지 못한 사람', voice: '끝맺지 못한 말을 되풀이한다', goal: '하지 못한 말을 끝까지 하고 싶다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(WRAITH_WAYS, { n: b.name }) });
 const beastEvent = b => (b.of ? wraithEvent(b) : { type: 'creature', beast: b.id, level: b.level, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(CREATURE_WAYS, { n: b.name }) });
 /** The author's events that can be met in a city: those of the city itself, and those that may happen anywhere. */
 export const sentIn = (open, cityId) => (open.cast?.events || []).filter(e => (!e.city || e.city === cityId) && !open.cast.done.includes(e.id));
@@ -680,7 +682,7 @@ function creatureEvent(open, number) {
   const roaming = beastsIn(open, '');
   if (roaming.length && (number * 1000) % 1 < 0.6) return beastEvent(roaming[Math.floor(number * roaming.length)]);
   const c = CREATURES[Math.floor(number * CREATURES.length)];
-  return { type: 'creature', title: c.name, text: c.look, foe: withFoe({ name: c.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '배를 채운다', stats: c.stats }, '게이트 너머'), habit: c.habit, ways: waysFrom(CREATURE_WAYS, { n: c.name }) };
+  return { type: 'creature', ...(c.thin ? { thin: true } : {}), title: c.name, text: c.look, foe: withFoe({ name: c.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '배를 채운다', stats: c.stats }, '게이트 너머'), habit: c.habit, ways: waysFrom(CREATURE_WAYS, { n: c.name }) };
 }
 const LINE = { savior: ' 방어선의 사람들이 당신을 알아본다. “그 사람이다. 그 사람이 왔다.”', conqueror: ' 방어선의 사람들이 당신을 알아본다. 아무도 말을 걸지 않는다.', watcher: ' 누군가 당신을 알아보고 고개를 돌린다. “저 사람은 어차피 갈 거야.”' };
 function siegeEvent(open, cityId) {
@@ -1687,6 +1689,8 @@ function choicesNow(state) {
   if (list.length < 5 && spot.id.endsWith(':center')) add('하루 품을 팔 일자리를 구한다.', { type: 'work' }, { roll: false, note: '돈벌이 · 6시간' });
   const train = trainChoice(state);
   if (!train.blocked && (train.note.startsWith('벽') ? list.length < 6 : spot.safe && list.length < 5 && !train.note.includes('지쳤다'))) list.push(train);
+  const change = changeChoice(state);
+  if (!change.blocked && list.length < 6) list.push(change);
   const magic = spot.gate ? gatherChoice(state, spot) : { blocked: true };
   const reading = spot.safe ? readChoice(state) : { blocked: true };
   for (const choice of [reading, magic]) if (!choice.blocked && list.length < 6) list.push(choice);

@@ -1,10 +1,10 @@
 // Magic: spells out of books. The first one opens 마력, and using it, or gathering it where the other side leaks through, makes it grow.
 // The rules decide every number here. The words are the author's.
 import { SPELLS, SPELL_GRADES, spellById } from './spells.js?v=1.0.0';
-import { RARE, findOdds, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.2.0';
-import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.4.0';
-import { amountOf, changePower, hasPowers, isOpened, openPower, powerOf, widenPower } from './powers.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.6.0';
+import { RARE, findOdds, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.4.0';
+import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.6.0';
+import { amountOf, changePower, hasPowers, isOpened, openPower, powerOf, widenPower } from './powers.js?v=1.2.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
 
 export { SPELLS, SPELL_GRADES, spellById };
 

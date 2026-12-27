@@ -2,13 +2,13 @@
 // The die is always a fair 1 to 20. Abilities and the situation only change what is added to it.
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
-import { momentBonus } from './soulEngine.js?v=1.6.0';
-import { helpAtLast } from './soulBinding.js?v=1.29.0';
-import { spinSymbols } from './fateReels.js?v=1.5.0';
-import { colorPress } from './coloring.js?v=1.4.0';
-import { pressOf } from './forms.js?v=1.24.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.54.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.69.0';
+import { momentBonus } from './soulEngine.js?v=1.8.0';
+import { helpAtLast } from './soulBinding.js?v=1.31.0';
+import { spinSymbols } from './fateReels.js?v=1.7.0';
+import { colorPress } from './coloring.js?v=1.6.0';
+import { pressOf } from './forms.js?v=1.26.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.56.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.71.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };

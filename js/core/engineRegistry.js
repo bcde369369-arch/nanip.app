@@ -97,10 +97,10 @@ export const NANIP_ENGINES = [
     id: 'heart-forms',
     category: 'game',
     name: '심법 · 초식 · 무공 엔진',
-    version: 'v1.6.0',
+    version: 'v1.7.0',
     status: 'active',
-    files: ['js/core/heartRules.js', 'js/core/forms.js', 'js/core/pour.js', 'js/core/affinity.js', 'js/core/matchup.js', 'js/core/heartArts.js', 'js/core/heartCalc.js'],
-    summary: '심법 1,000개, 수련과 벽 넘기, 쌓은 공력과 한계치, 한계 넘기와 역류, 심법의 깊이로 정해지는 무공의 위력, 성에 따라 열리는 초식 네 개. 초식마다 숙련이 쌓이고, 공력을 두 배나 전부 실을 수 있다. 공력이 모자라면 빈 초식이 되고, 대결에서는 공력이 남은 합만큼 초식이 이어진다. 심법의 계열과 원천이 무공의 기운과 능력치에 맞으면 강해지고, 상극은 숙련으로 이겨 낸다. 상대가 크거나 빠르거나 여럿이거나 맞수일 때 저마다 잘 듣는 초식이 다르다. 대결에서는 합마다 펼칠 초식을 고른다.',
+    files: ['js/core/heartRules.js', 'js/core/heartDepths.js', 'js/core/forms.js', 'js/core/pour.js', 'js/core/affinity.js', 'js/core/matchup.js', 'js/core/heartArts.js', 'js/core/heartCalc.js'],
+    summary: '심법 1,000개, 수련과 벽 넘기, 쌓은 공력과 한계치, 한계 넘기와 역류, 상급부터 스스로 변하는 변성, 등급마다 다른 힘, 담지 못할 무공이 부르는 잠식, 심법의 깊이로 정해지는 무공의 위력, 성에 따라 열리는 초식 네 개. 초식마다 숙련이 쌓이고, 공력을 두 배나 전부 실을 수 있다. 공력이 모자라면 빈 초식이 되고, 대결에서는 공력이 남은 합만큼 초식이 이어진다. 심법의 계열과 원천이 무공의 기운과 능력치에 맞으면 강해지고, 상극은 숙련으로 이겨 낸다. 상대가 크거나 빠르거나 여럿이거나 맞수일 때 저마다 잘 듣는 초식이 다르다. 대결에서는 합마다 펼칠 초식을 고른다.',
     nextUpdate: '전승 무공',
     tool: 'heart'
   },

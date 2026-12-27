@@ -1,9 +1,9 @@
 // Intrigue: the player steps into the quarrels of the great houses. Work for one house, what the bound souls know, and the grudge of the other.
 // All pay is named before the work is taken and nothing is drawn. What a document does to a house is decided here, never by the AI.
-import { FIRMS, HOUSES, countryOf, houseOf, nudge, regionOf } from './chaebol.js?v=1.4.0';
+import { FIRMS, HOUSES, countryOf, houseOf, nudge, regionOf } from './chaebol.js?v=1.6.0';
 import { fill } from './particles.js?v=1.0.0';
-import { SOUL_SIZES, awakeServants } from './soulBinding.js?v=1.29.0';
-import { seeded } from './soulEngine.js?v=1.6.0';
+import { SOUL_SIZES, awakeServants } from './soulBinding.js?v=1.31.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const WORK = { DAYS: 3, FAILS: 3, EVERY: 2, DC: [13, 14], PUSH: 0.3, HOME: 1.5, KNOWN: 1.2, SELL: 1.4, MOST: 2 };
 export const GRUDGE = { DAY: 2, SIGN: 40, FREEZE: 70, FROZEN: 0.2, SIGN_HOURS: 6, CHANCE: 0.1, MORE: 0.002, GOLD: 0.3, HURT: 22, SOLD: 45, SECRET: 35, TOLD: 25, AFTER: { demon: -20, watcher: -15, human: -30, angel: -100, lost: -40 } };

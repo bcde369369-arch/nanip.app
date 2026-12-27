@@ -1,12 +1,13 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.19.0';
-import { affinityOf, FIT_WORDS } from './affinity.js?v=1.0.0';
-import { matchOf, SHAPES, shapeOf } from './matchup.js?v=1.0.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.21.0';
+import { affinityOf, FIT_WORDS } from './affinity.js?v=1.2.0';
+import { changeSum, CUTS_FROM, eatenBy, eatenOf, levelOf, THIN } from './heartDepths.js?v=1.0.0';
+import { isThin, matchOf, SHAPES, shapeOf } from './matchup.js?v=1.2.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';
-import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.0.0';
-import { ART_GRADES } from './heartArts.js?v=1.2.0';
-import { seeded } from './soulEngine.js?v=1.6.0';
+import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.2.0';
+import { ART_GRADES } from './heartArts.js?v=1.5.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
 
 /** The four forms. `from`: the 성 that opens it. `by`: change to the roll. `cost`: how much more 공력. */
 export const FORMS = [
@@ -90,8 +91,20 @@ export const fitOf = (state, skill, index = 0, art = mainArt(state)) => (isOpen(
 /** The same for the ability from the bottle, for looking at an art before it is chosen. */
 export const giftFit = (state, art) => fitOf(state, giftOf(state), 0, art);
 
+/** What the change of the art, 잠식 and a foe without a body add to anything done with 공력: [{ label, by }]. */
+export function depthsOf(state) {
+  if (!isOpen(state)) return [];
+  const thin = isThin(state.story.open.event);
+  const cuts = levelOf(mainArt(state)) >= CUTS_FROM;
+  return [
+    { label: '변성', by: changeSum(state, mainArt(state)).by },
+    { label: '잠식', by: eatenBy(eatenOf(state)) },
+    { label: cuts ? '형체 없는 것을 벰' : '형체가 없어 닿지 않음', by: !thin ? 0 : cuts ? THIN.cut : THIN.by }
+  ].filter(r => r.by);
+}
+
 /** All that the art, how well it fits and going beyond its limit add. `index`: the form. */
-export const strengthOf = (state, skill, index = 0) => (skill && !usesInner(skill) ? 0 : depthBonus(state) + (fitOf(state, skill, index)?.by || 0) + (vesselOf(state)?.by || 0));
+export const strengthOf = (state, skill, index = 0) => (skill && !usesInner(skill) ? 0 : depthBonus(state) + (fitOf(state, skill, index)?.by || 0) + (vesselOf(state)?.by || 0) + depthsOf(state).reduce((sum, r) => sum + r.by, 0));
 
 const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
 
@@ -119,6 +132,7 @@ export function pressOf(state, meta) {
     { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
     { label: '궁합', by: fitOf(state, skill, form?.index)?.by || 0 },
     { label: '한계를 넘은 힘', by: isInner && vesselOf(state)?.by || 0 },
+    ...(isInner ? depthsOf(state) : []),
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
     { label: '초식 상성', by: matchNow(state, form)?.by || 0 },
     { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 },

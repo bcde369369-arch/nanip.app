@@ -1,12 +1,13 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
-import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.2.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.4.0';
-import { heirWords } from './heirs.js?v=1.4.0';
+import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.5.0';
+import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.4.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.6.0';
+import { heirWords } from './heirs.js?v=1.6.0';
+import { canChange, CHANGE, CHANGES, changeDc, changesOf, changeSum, EAT, EAT_SIGNS, eatenOf, eatOf, GRADE_FLOW, GRADE_TURN, levelOf, nextChange, roomTimes, shareOut, TURN_COST } from './heartDepths.js?v=1.0.0';
 import { HOLLOW } from './pour.js?v=1.1.0';
-import { openPower, powerDirective } from './powers.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.6.0';
+import { amountOf as powerAmount, changePower, hasPowers, isOpened, openPower, POWERS, powerDirective } from './powers.js?v=1.2.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
 
 const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
 const LEVEL = Object.fromEntries(Object.keys(ART_GRADES).map((id, i) => [id, i])); // 0 for the lowest grade, 4 for the highest
@@ -29,7 +30,7 @@ export const knownArts = state => heartsOf(state).known.map(artById).filter(Bool
 /** What an ability really costs with the art in use. */
 export function costOf(state, mpCost) {
   const art = mainArt(state);
-  return art && mpCost ? Math.max(1, Math.round(mpCost * (1 - savingOf(art, stageOf(state, art).n) / 100))) : mpCost;
+  return art && mpCost ? Math.max(1, Math.round(mpCost * (1 - savingNow(state, art) / 100))) : mpCost;
 }
 
 // ----- Training: from the first 성 to the last -----
@@ -37,6 +38,8 @@ export function costOf(state, mpCost) {
 /** At the first 성 an art does half of what the book says, at the last all of it. */
 const share = (art, n) => 0.5 + 0.5 * (n - 1) / (art.stages - 1);
 export const savingOf = (art, n = art.stages) => Math.round(art.saving * share(art, n));
+/** The same with what its changes (변성) have added. */
+export const savingNow = (state, art) => savingOf(art, stageOf(state, art).n) + changeSum(state, art).saving;
 const amountOf = (art, n = art.stages) => Math.max(1, Math.round(FILLS[LEVEL[art.grade]] * (FILL_RULES[art.fill][2] || 1) * share(art, n)));
 const priceEvery = (art, n) => (n >= art.stages ? PRICE_EVERY + 2 : n > art.stages / 2 ? PRICE_EVERY + 1 : PRICE_EVERY);
 const needOf = n => 4 + 2 * n;
@@ -69,7 +72,7 @@ export function trainChoice(state) {
   const at = stageOf(state, art);
   if (state.story.open.event) return { blocked: '눈앞의 일이 먼저다.' };
   const vessel = vesselOf(state);
-  if (at.isDone && vessel.isFull && (!vessel.isBeyond || vessel.over >= OVER_MOST)) return { blocked: '그릇이 가득 찼다. 이 심법으로는 더 오를 곳도, 더 담을 곳도 없다.' };
+  if (at.isDone && vessel.isFull && (!vessel.isBeyond || vessel.over >= OVER_MOST)) return { blocked: `그릇이 가득 찼다. 이 심법으로는 더 오를 곳도, 더 담을 곳도 없다.${canChange(art) ? ' 심법이 변할 때가 되었다.' : ''}` };
   if (state.hp <= HEALTHY[at.atWall ? 'wall' : 'train']) return { blocked: '몸이 너무 상했다. 이대로 힘을 돌리면 쓰러진다. 먼저 쉬어야 한다.' };
   return {
     text: at.atWall ? `‘${art.name}’의 ${at.n}성 벽을 넘으려 한다.` : at.isDone ? `‘${art.name}’을 돌려 공력을 쌓는다.` : `자리를 잡고 앉아 ‘${art.name}’을 수련한다.`, tag: 'open', act: { type: 'train' }, roll: true,
@@ -92,10 +95,40 @@ export const hardenedOf = state => ({ done: heartsOf(state).hardened || 0, need:
 
 /** Whether the next training is a trial at a wall: the great moment with the three symbols. */
 export const isAtWall = state => { const art = isOpen(state) && mainArt(state); return Boolean(art) && stageOf(state, art).atWall; };
+/** The same for the change of an art. `act`: what was chosen. */
+export const isTrial = (state, act) => act?.type === 'train' && !act.body && (act.change ? !changeChoice(state).blocked : isAtWall(state));
+
+/** 변성: a full art of the upper grades tries to become something larger. Like trainChoice. */
+export function changeChoice(state) {
+  const art = isOpen(state) && mainArt(state);
+  if (!art) return { blocked: '익힌 심법이 없다.' };
+  if (levelOf(art) > 3) return { blocked: '이 심법은 끝이 없어 변할 까닭이 없다.' };
+  if (!canChange(art)) return { blocked: '이 심법은 여기까지다. 상급부터만 스스로 변한다.' };
+  if (state.story.open.event) return { blocked: '눈앞의 일이 먼저다.' };
+  const at = stageOf(state, art);
+  if (!at.isDone) return { blocked: `${at.most}성까지 익혀야 변할 수 있다.` };
+  const vessel = vesselOf(state);
+  if (!vessel.isFull) return { blocked: '한계까지 가득 차야 변할 수 있다.' };
+  if (state.hp <= CHANGE.hp) return { blocked: '몸이 너무 상했다. 먼저 쉬어야 한다.' };
+  return {
+    text: `‘${art.name}’의 변성을 받아들인다.`, tag: 'open', act: { type: 'train', change: true }, roll: true, stat: TRAIN_STAT[art.source],
+    dc: changeDc(state, art) + (isTired(state) ? 3 : 0) + Math.ceil(vessel.short / 2), path: null, foe: null, duel: null, note: `변성 · ${TRAIN_HOURS}시간${isTired(state) ? ' · 오늘은 이미 지쳤다' : ''}`
+  };
+}
+/** What can be chosen for an act of training: see trainChoice, hardenChoice and changeChoice. */
+export const choiceFor = (state, act) => (act.body ? hardenChoice : act.change ? changeChoice : trainChoice)(state);
 
 /** What a training brings: { art, from, to, wall, tell }, `to` being { n, points }. Changes nothing. */
-export function trainResult(state, roll, isBody = false) {
-  if (isBody) {
+export function trainResult(state, roll, act = {}) {
+  if (act.change) {
+    const { blocked } = changeChoice(state);
+    if (blocked || !roll) return { tell: blocked || '잠시 앉아 숨을 고른다.' };
+    const art = mainArt(state);
+    if (!roll.outcome.includes('success')) return { change: null, tell: `가득 찬 힘이 껍데기를 두드린다. 금이 갔다가, 도로 붙는다. ‘${art.name}’은 아직 변하려 하지 않는다. 귀에서 피가 흐른다.` };
+    const id = nextChange(state);
+    return { change: id, tell: `그릇이 깨진다. 이번에는 힘이 쏟아지지 않는다. 깨진 자리마다 더 넓은 벽이 자라난다. ${CHANGES[id].words} ‘${art.name}’은 이제 책에 적힌 그 심법이 아니다.` };
+  }
+  if (act.body) {
     const { blocked } = hardenChoice(state);
     if (blocked || !roll) return { tell: blocked || '잠시 앉아 숨을 고른다.' };
     return { body: roll.outcome.includes('success') && !isTired(state) ? 1 : 0, tell: roll.outcome.includes('success') ? '계단을 오르내리고, 돌을 옮기고, 엎드려 바닥을 민다. 팔이 떨려도 멈추지 않는다. 몸은 거짓말을 하지 않는다.' : '얼마 못 가 다리가 풀린다. 오늘은 몸이 말을 듣지 않는다.' };
@@ -127,10 +160,13 @@ export function trainResult(state, roll, isBody = false) {
 
 /** 공력 stored over time. An art of the highest grade has no end. The middle grade differs from art to art. */
 const LIMITS = [2000, 7000, 30000, 60000, null];
+/** The same for the player: every change has doubled it. */
+export const limitIn = (state, art) => { const limit = limitOf(art); return limit && limit * roomTimes(state, art); };
 export function limitOf(art) {
   const level = LEVEL[art.grade];
   return level === 1 ? LIMITS[1] + 500 * ([...art.id].reduce((sum, c) => sum + c.codePointAt(0), 0) % 7) : LIMITS[level];
 }
+const WARNINGS = 2; // The deepest backflow only warns, this many times
 const VIT_NEEDED = [8, 10, 12, 14, 16];
 const OVER_MOST = 0.5; // Past the limit there is room for half as much again
 const KEPT = 0.8; // of what is stored, when the art is changed
@@ -145,6 +181,7 @@ const storedOf = (hearts, art) => hearts.stored ?? Math.min(limitOf(art) ?? Infi
 
 /**
  * How full the player is: { stored, limit, over, isFull, isBeyond, need, short, by, risk }. `limit` null: no end.
+ * `isDeadly`: warned twice already, and as far past the limit again: turning back now kills.
  * `over`: the part above the limit, 0 to 0.5. `short`: 내구 missing for this art. `by`: strength from going beyond. `risk`: of every use.
  */
 export function vesselOf(state) {
@@ -152,12 +189,12 @@ export function vesselOf(state) {
   if (!art) return null;
   const hearts = heartsOf(state);
   const stored = storedOf(hearts, art);
-  const limit = limitOf(art);
+  const limit = limitIn(state, art);
   const over = limit ? Math.max(0, Math.round((stored / limit - 1) * 1e4) / 1e4) : 0;
   const need = VIT_NEEDED[LEVEL[art.grade]];
   const short = Math.max(0, need - (state.stats?.VIT ?? need));
   const upTo = over > 0 ? Math.min(12, 1 + Math.floor(over * 10) + Math.ceil(short / 2)) : 0;
-  return { stored, limit, over, isFull: limit !== null && stored >= limit, isBeyond: hearts.beyond === art.id, need, short, by: over >= 0.25 ? 2 : over > 0 ? 1 : 0, upTo, risk: upTo / 20 };
+  return { stored, limit, over, isFull: limit !== null && stored >= limit, isBeyond: hearts.beyond === art.id, need, short, by: over >= 0.25 ? 2 : over > 0 ? 1 : 0, upTo, risk: upTo / 20, warned: hearts.warned || 0, isDeadly: severityOf(over) === 'fall' && hearts.warned >= WARNINGS };
 }
 
 /** Goes on past the limit, or stops and lets go of what is too much. Returns the same state when that is not possible. */
@@ -175,20 +212,22 @@ export function setBeyond(state, isOn) {
 /** How bad it is when the force turns back, by how far past the limit: 'hurt', 'burst' or 'fall'. */
 export const severityOf = over => (over < 0.2 ? 'hurt' : over < 0.4 ? 'burst' : 'fall');
 
-/** The force turns back on the body. Changes the given state; returns the words. Never kills. */
-function turnBack(state, art, { over, limit }) {
+/** The force turns back on the body. Changes the given state; returns the words. Kills only one who was warned twice and went as far again. */
+function turnBack(state, art, { over, limit, isDeadly }) {
   const { hearts } = state.story;
   const lose = to => { hearts.stored = Math.min(hearts.stored, Math.round(to)); };
   const severity = severityOf(over);
+  if (isDeadly) { state.hp = 0; return ['역류, 그릇이 깨짐', '', '두 번 들은 소리다. 안에서 금이 가는 소리. 이번에는 멎지 않는다. 가득하던 힘이 한꺼번에 빛이 되어 빠져나가고, 당신은 그 빛 속에서 누군가의 작은 손을 본 것 같다고 생각한다.']; }
   if (severity === 'hurt') { lose(hearts.stored * 0.95); return ['역류, 내상', hurt(state, 8), '']; }
   const hurtBy = [hurt(state, 12), gauge(state, 'stability', '세계 안정', 2)].filter(Boolean).join(', ');
   state.mp = 0;
   if (severity === 'burst') { lose(limit); return ['역류, 폭주 · 공력이 모두 흩어짐', hurtBy, '담을 수 없는 힘이 왔던 길을 거꾸로 달린다. 핏줄이 하나씩 끊어지는 소리가 난다. 넘쳤던 힘이 모두 빠져나간 뒤에야 숨이 돌아온다.']; }
   const { n } = stageOf(state, art);
   lose(limit * 0.9);
+  hearts.warned = (hearts.warned || 0) + 1;
   hearts.beyond = null;
   if (n > 1) hearts.stages = { ...hearts.stages, [art.id]: { n: n - 1, points: 0 } };
-  return [`역류, 경지 하락 · ${art.name} ${Math.max(1, n - 1)}성`, hurtBy, '그릇이 깨진다. 몸 안에 세워 둔 것이 한 층 무너져 내린다. 어제까지 되던 숨이 되지 않는다. 다시 쌓아야 한다. 그래도 살아 있다.'];
+  return [`역류, 경지 하락 · ${art.name} ${Math.max(1, n - 1)}성`, hurtBy, `그릇이 깨진다. 몸 안에 세워 둔 것이 한 층 무너져 내린다. 어제까지 되던 숨이 되지 않는다. 다시 쌓아야 한다. 그래도 살아 있다.${hearts.warned === 1 ? ' 몸이 분명하게 말한다. 여기까지 다시 오지 말라고.' : ' 이번이 마지막이었다는 것을 안다. 한 번 더 이 깊이까지 오면, 돌아가지 못한다.'}`];
 }
 
 // ----- When 공력 comes in -----
@@ -331,9 +370,9 @@ function learn(state, art) {
 
 /**
  * What a turn of the open world does to 공력. Changes `after`; returns { deltas, text }.
- * `spot`: where the player is now. `cost`: what was paid for the ability used this turn, 0 for none.
+ * `spot`: where the player is now. `cost`: what was paid for the ability used this turn, 0 for none. `wielded`: the ability on 공력 used this turn, in a duel too.
  */
-export function settleHearts(before, after, { verdict, roll, text, spot, cost = 0 }) {
+export function settleHearts(before, after, { verdict, roll, text, spot, cost = 0, wielded = null }) {
   if (!isOpen(before) || !isOpen(after) || verdict?.kind !== 'open') return { deltas: [], text: '' };
   after.story.hearts = structuredClone(heartsOf(after));
   const hearts = after.story.hearts;
@@ -345,7 +384,7 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
   const was = art && stageOf(before, art);
   const c = { before, after, act: verdict.act, fx: verdict.fx, path: verdict.path, success: verdict.success, skill: verdict.skill, roll, text, spot };
 
-  const trained = type(c, 'train') ? trainResult(before, roll, c.act.body) : {};
+  const trained = type(c, 'train') ? trainResult(before, roll, c.act) : {};
   const fills = art && FILL_RULES[art.fill][1](c); // Before the art takes its price, or the price would feed it
 
   if (cost) {
@@ -366,8 +405,14 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
     }
   }
 
+  if (wielded) eat({ before, after, art, rank: wielded.rank, deltas, texts });
+  const healed = c.fx.rest && c.fx.rest !== 'little' ? EAT.rest : trained.won ? EAT.train : 0;
+  if (healed && eatenOf(after)) { const from = eatenOf(after); hearts.eaten = Math.max(0, from - healed); deltas.push({ label: `잠식 ${hearts.eaten - from} (${hearts.eaten}/${EAT.most})`, kind: 'pos' }); }
+  const flow = art && before.story.open.event?.foe && type(c, 'event', 'fight') ? Math.min(after.maxMp - after.mp, GRADE_FLOW[level]) : 0;
+  if (flow > 0) { after.mp += flow; deltas.push({ label: `공력 +${flow} · 싸우는 동안에도 돈다`, kind: 'pos' }); }
+
   if (fills) {
-    const filled = Math.min(after.maxMp - after.mp, amountOf(art, was.n));
+    const filled = Math.min(after.maxMp - after.mp, Math.round(amountOf(art, was.n) * (1 + changeSum(before, art).fill / 100)));
     if (filled > 0) { after.mp += filled; deltas.push({ label: `공력 +${filled} · ${art.name}`, kind: 'pos' }); }
   }
 
@@ -376,17 +421,18 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
     const train = trained;
     const to = practise(art, train.to || was, train.wall ? 0 : cost || fills ? 1 : 0);
     hearts.stages = { ...hearts.stages, [art.id]: to };
-    if (to.n > was.n) deltas.push({ label: `${art.name} ${to.n}성 · 공력 ${savingOf(art, to.n)}% 아낌`, kind: 'pos' });
+    if (to.n > was.n) deltas.push({ label: `${art.name} ${to.n}성 · 공력 ${savingNow(after, art)}% 아낌`, kind: 'pos' });
     else if (train.to && to.points !== was.points) deltas.push({ label: `수련 ${to.points > was.points ? '+' : ''}${to.points - was.points} (${to.points}/${was.need})`, kind: to.points > was.points ? 'pos' : 'neg' });
   }
 
   if (art) storeUp({ before, after, art, deltas, texts, trained, fills, cost, n: was.n });
+  if (trained.change !== undefined) settleChange(after, art, trained.change, deltas);
   if (trained.body) {
     hearts.hardened = (hearts.hardened || 0) + 1;
     if (hearts.hardened >= HARDEN_NEED) { hearts.hardened = 0; after.stats.VIT = Math.min(20, after.stats.VIT + 1); deltas.push({ label: '내구 +1', kind: 'pos' }); }
     else deltas.push({ label: `단련 ${hearts.hardened}/${HARDEN_NEED}`, kind: 'pos' });
   }
-  if (trained.art || trained.body !== undefined) hearts.trained = dayOf(before);
+  if (trained.art || trained.body !== undefined || trained.change !== undefined) hearts.trained = dayOf(before);
 
   if (c.fx.heir?.got) {
     const line = artById(c.fx.heir.got);
@@ -397,7 +443,7 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
   if (c.fx.deal && isStall(spot)) lookAt(after, spot, periodOf(before.story.open));
   if (c.fx.deal) settleDeal(after, c.fx.deal, deltas, texts);
   const now = mainArt(after);
-  const memory = now && (cost || fills || trained.art) && nextMemory(now, stageOf(after, now).n, hearts.memories?.[now.id]);
+  const memory = now && after.hp > 0 && (cost || fills || trained.art) && nextMemory(now, stageOf(after, now).n, hearts.memories?.[now.id]);
   if (memory) {
     hearts.memories = { ...hearts.memories, [now.id]: memory.number };
     texts.push(memory.text);
@@ -468,7 +514,7 @@ function storeUp({ before, after, art, deltas, texts, trained, fills, cost, n })
     return;
   }
   const trainGain = trained.art ? (trained.won ? STORE.train : STORE.poor) * (isTired(before) ? 0.5 : 1) : 0;
-  const more = Math.round(((fills ? amountOf(art, n) * STORE.fill : 0) + trainGain) * speedOf(art));
+  const more = Math.round(((fills ? amountOf(art, n) * (1 + changeSum(before, art).fill / 100) * STORE.fill : 0) + trainGain) * speedOf(art));
   if (more > 0) {
     const most = limit === null ? Infinity : isBeyond ? limit * (1 + OVER_MOST) : Math.max(limit, was.stored);
     hearts.stored = Math.min(most, was.stored + more);
@@ -480,8 +526,69 @@ function storeUp({ before, after, art, deltas, texts, trained, fills, cost, n })
   if (limit !== null && hearts.stored >= limit && hearts.full !== art.id) {
     hearts.full = art.id;
     deltas.push({ label: `${art.name}의 한계 ${limit.toLocaleString('ko-KR')}에 닿음`, kind: 'div' });
-    texts.push(`── 한계 ──\n\n숨을 들이켜도 더는 들어오지 않는다. 그릇이 찼다. ‘${art.name}’을 만든 사람도 여기까지였을 것이다.\n\n여기서 멈출 수도 있다. 더 깊은 심법을 찾아 떠날 수도 있다. 아니면, 깨질 것을 알면서도 더 부을 수도 있다.`);
+    texts.push(`── 한계 ──\n\n숨을 들이켜도 더는 들어오지 않는다. 그릇이 찼다. ‘${art.name}’을 만든 사람도 여기까지였을 것이다.\n\n${canChange(art) ? '그런데 가득 찬 힘이 가만히 있지 않는다. 안쪽에서 무언가가 껍데기를 두드린다. 이 심법은 끝까지 익힌 사람의 몸에서 다른 것으로 변할 수 있다.\n\n' : ''}여기서 멈출 수도 있다. 더 깊은 심법을 찾아 떠날 수도 있다. 아니면, 깨질 것을 알면서도 더 부을 수도 있다.`);
   }
+}
+
+/** An art becomes something larger, or loses a little of what it held. Changes `state`. */
+function settleChange(state, art, id, deltas) {
+  const { hearts } = state.story;
+  if (!id) {
+    const was = vesselOf(state).stored;
+    hearts.stored = Math.round(was * (1 - CHANGE.lost));
+    deltas.push({ label: `변성 실패 · 쌓은 공력 ${(hearts.stored - was).toLocaleString('ko-KR')}`, kind: 'neg' });
+    return;
+  }
+  hearts.changes = { ...hearts.changes, [art.id]: [...changesOf(state, art), id] };
+  Object.assign(hearts, { full: null, beyond: null });
+  const n = changesOf(state, art).length;
+  const isFelt = changesOf(state, art).filter(x => x === id).length <= CHANGE.counts;
+  deltas.push({ label: `${art.name} ${n}번째 변성 · ${CHANGES[id].name} · 한계 ${limitIn(state, art).toLocaleString('ko-KR')}`, kind: 'div' });
+  if (isFelt) deltas.push({ label: CHANGES[id].about, kind: 'pos' });
+}
+
+/** 잠식: what a technique too great for the art takes, from 귀력 first and then from the body. Changes `after`. Never kills. */
+function eat({ before, after, art, rank, deltas, texts }) {
+  const { hearts } = after.story;
+  const by = eatOf(rank, art);
+  if (!by) return;
+  const { ghost, body } = shareOut(by, hasPowers(after) ? powerAmount(after, 'ghost').now : 0);
+  if (ghost) { changePower(after, 'ghost', -ghost); deltas.push({ label: `경전이 잠식을 대신 받음 · 귀력 -${ghost}`, kind: 'neg' }); }
+  if (!hearts.held) { hearts.held = true; texts.push(`‘${art ? art.name : '심법 없는 몸'}’으로는 담을 수 없는 힘이다. 검은 것이 손목을 타고 오르다가, 품 안의 칠혼기록경 앞에서 멈춘다. 책장이 저절로 한 장 넘어간다. 경전이 대신 받아 주고 있다. 언제까지일지는 모른다.`); }
+  if (!body) return;
+  const was = eatenOf(before);
+  hearts.eaten = Math.min(EAT.most, was + body);
+  deltas.push({ label: `잠식 +${hearts.eaten - was} (${hearts.eaten}/${EAT.most}) · 귀력이 바닥나 몸이 받음`, kind: 'neg' });
+  for (const [mark, words] of EAT_SIGNS) if (was < mark && hearts.eaten >= mark) texts.push(`── 잠식 ──\n\n${words}`);
+  if (hearts.eaten < EAT.most) return;
+  hearts.eaten = EAT.after;
+  const took = [hurt(after, after.hp - 1), gauge(after, 'stability', '세계 안정', 5), gauge(after, 'bond', '딸과의 유대', 5)].filter(Boolean).join(', ');
+  after.mp = 0;
+  deltas.push({ label: `몸을 빼앗겼다 · ${took}, 공력이 모두 흩어짐`, kind: 'neg' });
+  texts.push('── 잠식 ──\n\n얼마 동안인지 모른다. 정신이 들었을 때 당신은 모르는 벽 앞에 서 있고, 벽에는 손톱자국이 가득하다. 손톱은 당신의 것이다. 품속의 경전이 뜨겁다. 그것이 당신을 도로 끌고 왔다.');
+}
+
+/** 공력 of an upper grade becomes 귀력 or 마력: { cost, gain } or { blocked }. */
+export function turnInto(state, id) {
+  const art = isOpen(state) && mainArt(state);
+  const gain = GRADE_TURN[levelOf(art || null)] || 0;
+  if (!gain || !hasPowers(state)) return { blocked: '상급 심법부터 할 수 있다.' };
+  if (!['ghost', 'mana'].includes(id) || !isOpened(state, id)) return { blocked: `${POWERS[id]?.name || '그 힘'}이 아직 열리지 않았다.` };
+  const { now, max } = powerAmount(state, id);
+  if (now >= max) return { blocked: `${POWERS[id].name}이 이미 가득하다.` };
+  if (state.mp < TURN_COST) return { blocked: `공력이 ${TURN_COST}은 있어야 한다.` };
+  if (state.story.duel || state.isEnding) return { blocked: '지금은 할 수 없다.' };
+  return { cost: TURN_COST, gain: Math.min(gain, max - now) };
+}
+/** Does it. Returns the same state when that is not possible. */
+export function turnPower(state, id) {
+  const { blocked, cost, gain } = turnInto(state, id);
+  if (blocked) return state;
+  const next = structuredClone(state);
+  next.mp -= cost;
+  changePower(next, id, gain);
+  next.log.push({ type: 'system', deltas: [{ label: `공력 -${cost}`, kind: 'neg' }, { label: `${POWERS[id].name} +${gain}`, kind: 'pos' }] });
+  return next;
 }
 
 /** Uses another art that is known. Half of the 공력 is lost, and a part of what is stored. Returns the same state when that is not possible. */
@@ -493,7 +600,7 @@ export function changeArt(state, id) {
   next.story.hearts.used = 0;
   next.story.hearts.color = Math.round((hearts.color || 0) / 2);
   const { stored } = vesselOf(state);
-  const kept = Math.min(limitOf(artById(id)) ?? Infinity, Math.round(stored * KEPT));
+  const kept = Math.min(limitIn(state, artById(id)) ?? Infinity, Math.round(stored * KEPT));
   Object.assign(next.story.hearts, { stored: kept, beyond: null, full: null });
   const lost = Math.floor(next.mp / 2);
   next.mp -= lost;
@@ -501,6 +608,11 @@ export function changeArt(state, id) {
   return next;
 }
 
+function depthWords(state, art) {
+  const list = art ? changesOf(state, art) : [];
+  const eaten = eatenOf(state);
+  return `${list.length ? ` 이 심법은 ${list.length}번 변해 ‘${CHANGES[list.at(-1)].name}’의 성질을 띤다. ${CHANGES[list.at(-1)].words}` : ''}${eaten >= 25 ? ` 주인공은 담지 못할 힘에 잠식되고 있다(${eaten}/100). ${eaten >= 75 ? '검은 것이 팔꿈치를 넘었고 자기 몸이 남의 것 같다' : eaten >= 50 ? '손이 자기보다 먼저 움직인다' : '손톱 밑이 검고 자꾸 뒤를 돌아본다'}. 짧게 비치기만 하고, 심해지거나 낫게 하지 마라.` : ''}`;
+}
 function vesselWords(state) {
   const { isFull, over, short } = vesselOf(state);
   return `${over ? ' 주인공은 이 심법이 담을 수 있는 한계를 넘겼다. 힘은 세졌지만 몸이 금 간 그릇처럼 위태롭다.' : isFull ? ' 이 심법으로 담을 수 있는 공력은 가득 찼다.' : ''}${short ? ' 이 심법은 아직 몸이 따라가기 벅차다.' : ''}`;
@@ -510,7 +622,7 @@ function vesselWords(state) {
 export function heartDirective(state) {
   if (!isOpen(state)) return '';
   const art = mainArt(state);
-  return `${powerDirective(state) || '능력을 쓰는 힘은 ‘공력’이라고 부른다.'} ${art
+  return `${powerDirective(state, Boolean(GRADE_TURN[levelOf(art)])) || '능력을 쓰는 힘은 ‘공력’이라고 부른다.'} ${art
     ? `주인공이 익힌 심법은 ‘${art.name}’이고, 이번 행동 전까지 ${art.stages}성 가운데 ${stageOf(state, art).n}성이었다. ${art.mean}. 능력을 쓸 때 이 심법의 느낌이 한 문장쯤 비쳐도 좋다. 대가: ${art.cost}.${vesselWords(state)}${engravingWords(state, art)}`
-    : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'} 성이 오르는 일과 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
+    : '주인공은 아직 심법을 익히지 못해 공력을 제대로 다루지 못한다.'}${depthWords(state, art)} 성이 오르는 일과 새 심법이나 비급을 얻는 장면은 시스템이 따로 보여 준다. 미리 쓰거나 지어내지 마라.`;
 }

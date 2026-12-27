@@ -41,3 +41,7 @@ export function matchOf(shape, formId, known = 4) {
   if (form.good === shape) return { id: 'good', ...MATCH.good, words: form.won };
   return form.bad === shape && known > 1 ? { id: 'bad', ...MATCH.bad, words: form.lost } : null;
 }
+
+const THIN_WORDS = /유령|영혼|귀신|원혼|원귀|망령|악령|혼백|몸이 없|형체가 없|실체가 없/;
+/** Whether whoever stands in the way has no body, so that a blade finds nothing. */
+export const isThin = event => Boolean(event?.foe) && (event.thin === true || (event.type === 'creature' && THIN_WORDS.test(`${event.title} ${event.text}`)));

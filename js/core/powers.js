@@ -101,8 +101,8 @@ export function powerRows(state) {
 }
 
 /** Tells the AI which power is which. */
-export function powerDirective(state) {
+export function powerDirective(state, canTurn = false) {
   if (!hasPowers(state)) return '';
   const closed = POWER_IDS.filter(id => !isOpened(state, id)).map(id => POWERS[id].name);
-  return `힘은 세 가지다. ${POWER_IDS.map(id => `${POWERS[id].name}(${POWERS[id].use})`).join(', ')}. 서로 바꿔 쓰지 못한다.${closed.length ? ` 주인공은 아직 ${closed.join('과 ')}이 없으니, 그 힘을 쓰는 장면을 쓰지 마라.` : ''}`;
+  return `힘은 세 가지다. ${POWER_IDS.map(id => `${POWERS[id].name}(${POWERS[id].use})`).join(', ')}. ${canTurn ? '심법이 깊어 공력을 귀력이나 마력으로 바꿀 수 있다. 바꾸는 일은 시스템이 한다.' : '서로 바꿔 쓰지 못한다.'}${closed.length ? ` 주인공은 아직 ${closed.join('과 ')}이 없으니, 그 힘을 쓰는 장면을 쓰지 마라.` : ''}`;
 }

@@ -1,15 +1,15 @@
 // Power Trial: what the three powers, the trade in books and magic bring to a player over some weeks, by the very rules of the game.
 // No AI, and no game is touched.
-import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.1.0';
-import { rollAction } from './contest.js?v=1.62.0';
-import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.4.0';
-import { settleHearts } from './heartRules.js?v=1.19.0';
-import { newWorld } from './livingTrial.js?v=1.32.0';
-import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.3.0';
-import { offersOf, settleTrade } from './bookTrade.js?v=1.2.0';
-import { spotOf, spotsIn } from './openWorld.js?v=1.54.0';
-import { amountOf, canPay, changePower, fillPowers, levelPowers } from './powers.js?v=1.0.0';
-import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.29.0';
+import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.3.0';
+import { rollAction } from './contest.js?v=1.64.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
+import { settleHearts } from './heartRules.js?v=1.21.0';
+import { newWorld } from './livingTrial.js?v=1.34.0';
+import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.5.0';
+import { offersOf, settleTrade } from './bookTrade.js?v=1.4.0';
+import { spotOf, spotsIn } from './openWorld.js?v=1.56.0';
+import { amountOf, canPay, changePower, fillPowers, levelPowers } from './powers.js?v=1.2.0';
+import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.31.0';
 
 export const POWER_TRIAL = { number: 1, days: 60, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
 
