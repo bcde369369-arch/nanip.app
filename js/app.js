@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.18.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.19.0';
 import {
   getStatMod,
   formatMod,
@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.99.0';
+} from './engine.js?v=1.100.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.100.0';
+} from './ai.js?v=5.101.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,14 +122,14 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.63.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.50.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.4.0';
+} from './core/engineRegistry.js?v=7.64.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.51.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.55.0';
-import { openLiving } from './livingPanel.js?v=1.61.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.60.0';
+import { openMapEngine } from './mapPanel.js?v=1.56.0';
+import { openLiving } from './livingPanel.js?v=1.62.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.61.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -202,20 +202,20 @@ import {
   dropLibraryItem,
   getCloudUser
 } from './cloud.js?v=1.9.0';
-import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.91.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.82.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.82.0';
+import { applyScenario } from './core/scenario.js?v=1.10.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.92.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.83.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.83.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
-import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.35.0';
+import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.36.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.4.0';
-import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.77.0';
-import { openChaebol } from './chaebolPanel.js?v=1.27.0';
-import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.75.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.79.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.40.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.57.0';
-import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.28.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.78.0';
+import { openChaebol } from './chaebolPanel.js?v=1.28.0';
+import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.76.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.80.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.41.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.58.0';
+import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.29.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.0.0';
 import { LOADS, LOAD_IDS, masteryOf } from './core/pour.js?v=1.1.0';
@@ -224,20 +224,21 @@ import { isDrinking } from './core/soulDrink.js?v=1.0.0';
 import { amountOf, powerName, powerOf, powerRows, usesInner, withPowers } from './core/powers.js?v=1.2.0';
 import { portraitOf } from './core/heroPortrait.js?v=1.4.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { renderLearned } from './learnedPanel.js?v=1.4.0';
+import { creatureStatus } from './core/servantBody.js?v=1.1.0';
+import { renderLearned } from './learnedPanel.js?v=1.5.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.6.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.23.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.42.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.43.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.84.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.88.0';
-import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
-import { castDocId, loadLiveCast } from './castStore.js?v=1.18.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.85.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.89.0';
+import { loadLiveScenario } from './scenarioStore.js?v=1.13.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.19.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.1.0';
-import { trialScene } from './core/styleTrial.js?v=1.66.0';
-import { createCastEditor } from './castEditor.js?v=1.76.0';
+import { trialScene } from './core/styleTrial.js?v=1.67.0';
+import { createCastEditor } from './castEditor.js?v=1.77.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.100.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.101.0';
 import {
   chapterBrief,
   chapterLength,
@@ -247,7 +248,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.81.0';
+} from './core/scenarioChapters.js?v=1.82.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3730,8 +3731,9 @@ if (!isOpen(s)) showServants($('servantPanel'), s);
       btn.title = `${extra ? `${form.order}: ${form.about}. ` : ''}${sk.desc} (${sk.stat} 보정 +${shown})${sk.soul ? ` 대가: ${sk.priceText}. ${sk.whenText} +${2 + (sk.momentMore || 0)}.` : ''}`;
       const action = `${extra ? `[${form.order} 발동: ${form.title}] ${form.text}` : `[스킬 발동: ${sk.name}] ${sk.desc}`}${{ twice: ' 힘을 두 배로 싣는다.', all: ' 남은 힘을 모두 싣는다.' }[loadPick] || ''}`;
       const meta = { stat: sk.stat, dc: sk.dc, tag: sk.tag || 'fight', skillId: sk.id, path: sk.path, skillBonus: bonus, mpCost: cost, ...(extra ? { form: form.index } : {}), ...(loadPick === 'once' ? {} : { load: loadPick }) };
+      const creature = creatureStatus(s, sk);
       const odds = s.story ? ` · ${oddsLabel(w, s, action, meta).split(' · ').at(-1)}` : '';
-      btn.innerHTML = `${extra ? `<small>${form.order}</small> ${escapeHtml(form.title)}` : `⚡ ${escapeHtml(sk.name)} Lv.${sk.level}`} <span class="skill-cost">${extra ? `${form.name}${form.isShallow ? ' · 심법이 얕음' : ''} · ` : ''}${isOpen(s) && isHollow && canAfford ? '빈 초식 · ' : ''}${mastery?.level ? `${mastery.name} · ` : ''}${fit && fit.id !== 'plain' ? `궁합 ${fit.name} · ` : ''}${match ? `${match.id === 'good' ? '잘 통함' : '안 통함'} · ` : ''}${sk.stat}${shown < 0 ? '' : '+'}${shown} · ${payWith}-${isHollow && canAfford && s.powers ? amountOf(s, powerOf(sk)).now : cost}${canAfford ? '' : ' 모자람'}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}${usesInner(sk) && vesselOf(s)?.risk ? ` · 역류 ${Math.round(vesselOf(s).risk * 100)}%` : ''}</span>`;
+      btn.innerHTML = `${extra ? `<small>${form.order}</small> ${escapeHtml(form.title)}` : `⚡ ${escapeHtml(sk.name)} Lv.${creature?.level || sk.level}`} <span class="skill-cost">${extra ? `${form.name}${form.isShallow ? ' · 심법이 얕음' : ''} · ` : ''}${isOpen(s) && isHollow && canAfford ? '빈 초식 · ' : ''}${mastery?.level ? `${mastery.name} · ` : ''}${fit && fit.id !== 'plain' ? `궁합 ${fit.name} · ` : ''}${match ? `${match.id === 'good' ? '잘 통함' : '안 통함'} · ` : ''}${sk.stat}${shown < 0 ? '' : '+'}${shown} · ${payWith}-${isHollow && canAfford && s.powers ? amountOf(s, powerOf(sk)).now : cost}${canAfford ? '' : creature?.wait ? ` · 쓰러짐, 게임 ${Math.ceil(creature.wait)}시간 뒤` : ' 모자람'}${odds}${strain ? ` · 무리 ${Math.round(strain.chance * 100)}%` : ''}${usesInner(sk) && vesselOf(s)?.risk ? ` · 역류 ${Math.round(vesselOf(s).risk * 100)}%` : ''}</span>`;
       if (fit) btn.title += ` ${fitLabel(fit)}. ${fit.why}.`;
       if (match) { btn.classList.add(`match-${match.id}`); btn.title += ` ${match.words}. 드는 힘 ${match.cost > 0 ? '+' : ''}${match.cost}%.`; }
       if (mastery) btn.title += ` 숙련: ${mastery.name}${mastery.next ? `, ${mastery.next.from - mastery.uses}번 더 쓰면 ${mastery.next.name}` : ''}.`;

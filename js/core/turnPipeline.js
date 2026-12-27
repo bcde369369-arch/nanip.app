@@ -21,36 +21,36 @@ import {
 } from './gameBrain.js';
 import { withHouses } from './chaebol.js?v=1.7.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.2.0';
-import { settleVenture } from './venture.js?v=1.13.0';
-import { settleIntrigue } from './intrigue.js?v=1.11.0';
+import { settleVenture } from './venture.js?v=1.14.0';
+import { settleIntrigue } from './intrigue.js?v=1.12.0';
 import { settleSects } from './hiddenSects.js?v=1.6.0';
 import { settleHunt } from './bookHunt.js?v=1.6.0';
 import { settleTrade } from './bookTrade.js?v=1.5.0';
 import { settleMagic } from './magic.js?v=1.6.0';
 import { learnedRise } from './learned.js?v=1.3.0';
-import { settlePrice } from './closeCall.js?v=1.82.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.28.0';
+import { settlePrice } from './closeCall.js?v=1.83.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.29.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
 import { isReal } from './realClock.js?v=1.1.0';
-import { shareWound } from './servantBody.js?v=1.0.0';
-import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.35.0';
+import { creatureOf, growCalled, shareWound } from './servantBody.js?v=1.1.0';
+import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.36.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
-import { marginOf } from './contest.js?v=1.84.0';
+import { marginOf } from './contest.js?v=1.85.0';
 import { createMemoryEntry } from './memoryBrain.js';
-import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
+import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.4.0';
 import {
   createInitialFactions,
   createInitialQuests,
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.85.0';
-import { settleGroup } from './ownHouse.js?v=1.7.0';
+} from './questBrain.js?v=2.86.0';
+import { settleGroup } from './ownHouse.js?v=1.8.0';
 import { settleLeague } from './sectLeague.js?v=1.0.0';
 import { settleMuster } from './sectMuster.js?v=1.1.0';
 import { settleRule } from './sectRule.js?v=1.3.0';
 import { settleClash } from './sectClash.js?v=1.4.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.75.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.76.0';
 import { settleColor } from './coloring.js?v=1.9.0';
 import { settleCarving } from './carving.js?v=1.14.0';
 import { isTrial, settleHearts } from './heartRules.js?v=1.23.0';
@@ -65,7 +65,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.91.0';
+} from './storyArc.js?v=1.92.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -357,6 +357,9 @@ function withIntegerDeltas(outcome) {
   return safe;
 }
 
+/** Whether somebody or something was beaten this turn, so that those who stood there learn from it. */
+const wonFight = (verdict, roll) => Boolean(verdict?.success && roll && (roll.duel || ['fight', 'gate'].includes(verdict.act?.type) || verdict.fx?.fallen));
+
 /** The ability on 공력 that was used this turn: chosen, or unfolded in a duel. */
 function wieldedOf(state, chosen, roll) {
   const skill = chosen || (roll?.duel?.some(r => r.held) ? state.skills?.find(s => s.gift) : null);
@@ -399,7 +402,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     outcome.hpDelta = spared;
     deltas.push({ label: '막아 냈다: 상처가 절반', kind: 'pos' });
   }
-  const shared = shareWound(next, paidWith, outcome.hpDelta);
+  const used = paidWith || (roll?.duel?.some(r => r.held) ? state.skills?.find(s => s.gift) : null); // Chosen, or unfolded in a duel
+  const acting = used && next.skills.find(s => s.id === used.id);
+  const shared = shareWound(next, acting, outcome.hpDelta);
   outcome.hpDelta = shared.hpDelta;
   deltas.push(...shared.deltas);
   if (outcome.hpDelta) {
@@ -454,7 +459,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   // Skill proficiency growth
   if (skillId && Array.isArray(next.skills)) {
     const skillUp = advanceSkillProficiency(next.skills, skillId);
-    if (skillUp) deltas.push({ label: skillUp, kind: 'div' });
+    if (skillUp) deltas.push({ label: creatureOf(next, paidWith) ? `${paidWith.name} 솜씨가 늘어남 · 판정 +1` : skillUp, kind: 'div' }); // Its level is another thing
   }
 
   const held = (roll?.duel || []).filter(r => r.held);
@@ -572,6 +577,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     const forms = openForms(next);
     hearts.deltas.push(...forms.deltas);
     hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');
+    const grown = wonFight(verdict, roll) ? growCalled(next, acting) : { deltas: [], text: '' };
+    hearts.deltas.push(...grown.deltas);
+    hearts.text = [hearts.text, grown.text].filter(Boolean).join('\n\n');
     const fallen = settleFallen(next);
     hearts.deltas.push(...fallen.deltas);
     hearts.text = [hearts.text, fallen.text].filter(Boolean).join('\n\n');

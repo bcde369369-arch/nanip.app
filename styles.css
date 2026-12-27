@@ -697,6 +697,7 @@ button, input, select, textarea {
 .power-rows .stat-head { gap: 8px; }
 .power-rows .stat-head small { opacity: 0.7; font-size: 0.85em; }
 .power-closed { opacity: 0.62; }
+.bar-fill.xp { background: linear-gradient(90deg, #b45309, #fcd34d); }
 .bar-fill.npc { background: linear-gradient(90deg, #10b981, #34d399); }
 
 .stat-row {
@@ -6578,8 +6579,8 @@ body:not(.library-open):not(.library-admin) .library-only {
 .learned h4 span { color: var(--gold-bright); }
 .learned summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 32px; padding: 6px 0; cursor: pointer; font-size: 0.86rem; list-style: none; }
 .learned summary::-webkit-details-marker { display: none; }
-.learned summary span::before { content: '▸ '; color: var(--text-soft); }
-.learned details[open] summary span::before { content: '▾ '; }
+.learned summary > span:first-child::before { content: '▸ '; color: var(--text-soft); }
+.learned details[open] summary > span:first-child::before { content: '▾ '; }
 .learned summary b { flex: 0 0 auto; font-size: 0.8rem; }
 .learned p { margin: 0 0 6px; color: var(--text-soft); font-size: 0.8rem; line-height: 1.6; }
 
@@ -6717,3 +6718,20 @@ details[data-fold][open] { padding-bottom: 12px; }
 .world-art img { position: absolute; inset: 0; }
 .is-shut .world-glow { visibility: hidden; }
 .is-staring .world-glow { background: radial-gradient(circle, transparent 10%, rgba(255, 70, 50, 0.6) 17%, rgba(190, 20, 30, 0.26) 38%, transparent 68%); animation-duration: 2.2s; }
+/* Those who are called: their level and bars */
+.creature-lv { color: var(--gold-bright); font-size: 0.8rem; }
+.learned .creature summary { flex-wrap: wrap; }
+.learned .creature small { color: var(--text-soft); font-size: 0.76rem; font-weight: 400; }
+.learned .creature .servant-hp { flex: 1 0 100%; margin: 0; }
+.learned .creature summary { row-gap: 4px; }
+.servant-hp { display: flex; align-items: center; gap: 8px; }
+.servant-list .servant-hp { display: flex; }
+.servant-hp .bar-track { flex: 1 1 0; min-width: 0; display: block; }
+.servant-hp .bar-fill { display: block; height: 100%; }
+.servant-hp small { flex: 0 0 auto; width: 13.5em; white-space: nowrap; }
+.creature.is-low .servant-hp:first-of-type small { color: #ff9b8a; }
+.servant-list li { position: relative; }
+.servant-list li > .pill-btn { position: absolute; top: 6px; right: 0; }
+.servant-list li summary { min-height: 40px; }
+.servant-list li summary > b:first-child { display: inline-block; max-width: calc(100% - 118px); }
+.servant-list li summary > small { display: block; }

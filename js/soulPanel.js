@@ -1,13 +1,14 @@
 // Soul Panel: what the player sees when a soul comes near, and the ability book (이능력 도감).
-import { STAT_DEFS } from './worlds.js?v=5.18.0';
+import { STAT_DEFS } from './worlds.js?v=5.19.0';
 import { powerName } from './core/powers.js?v=1.2.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.8.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.35.0';
-import { payOf } from './core/forms.js?v=1.28.0';
-import { bodyOf, hasBody } from './core/servantBody.js?v=1.0.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.36.0';
+import { payOf } from './core/forms.js?v=1.29.0';
+import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.1.0';
+import { creatureBars, creatureWords } from './creatureCard.js?v=1.0.0';
 import { reelIcon } from './reelFx.js?v=1.4.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -145,10 +146,10 @@ export function renderServants(panel, state, { busy, canPart, escapeHtml, onTogg
     const blocked = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
     const cost = isOpenWorld ? payOf(state, skill, null, 'once').cost : skill.mpCost;
     const at = s.post ? `${SECTS[s.post].name}의 자리를 지키는 중` : s.awake ? '깨어 있음' : body?.wait ? `쓰러짐 · 게임 ${Math.ceil(body.wait)}시간 뒤 부를 수 있음` : '잠듦';
-    return `<li><details data-key="${escapeHtml(s.id)}"><summary><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name} · ${at}</small>
-        ${body ? `<span class="servant-hp"><span class="bar-track"><span class="bar-fill hp" style="width:${Math.round(body.hp / body.max * 100)}%"></span></span><small>체력 ${body.hp} / ${body.max}</small></span>` : ''}</summary>
+    return `<li><details data-key="${escapeHtml(s.id)}"><summary><b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${SOUL_SIZES[s.size].name} · ${at}</small>
+        ${body ? creatureBars(state, skill, s, s.awake && calling ? { now, max, words: `귀력 앞으로 ${calling.hours}시간 (시간당 ${drainOf(s)})` } : null) : ''}</summary>
         <p>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.loyal ? ' · 진심으로 따름' : ''}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}` : ''}<br>${escapeHtml(skill.desc)}
-        ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}</p>
+        ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}${body ? `<br>${creatureWords(state, skill, s)}` : ''}</p>
         <button type="button" class="servant-part" data-part="${escapeHtml(s.id)}" ${canPart ? '' : 'disabled'}>해제 · 하늘로 돌려보내기</button></details>
       <button type="button" class="pill-btn" data-servant="${escapeHtml(s.id)}" ${busy || blocked ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? rest : call}">${s.awake ? rest : call}</button></li>`;
   };

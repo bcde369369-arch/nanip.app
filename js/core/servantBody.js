@@ -1,29 +1,110 @@
-// The body of a servant: how much it can take, what it takes for the hero, and how it mends in the scripture.
-// A servant has no power of its own. All it does is paid with the hero's 귀력. Only the open world counts this.
+// The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
+// They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
+// They grow by the fights that are won. One that falls starts again at the first level.
 import { hasPowers } from './powers.js?v=1.2.0';
 
-/** 체력 by the size of the soul. */
-export const BODY = { wisp: 30, grudge: 60, great: 120, king: 220, god: 400 };
+/** 체력 at the first level, by the size of the soul. A summoned beast is one size. */
+export const BODY = { wisp: 30, grudge: 60, beast: 60, great: 120, king: 220, god: 400 };
 export const MEND_HOURS = 24; // From nothing to whole, and how long one that fell cannot be called
+export const LOW = 0.3; // The part of 체력 at which a warning comes
+/** What a level brings, what it takes, and what a won fight gives. `slow`: the bigger the soul, the more it takes. */
+export const GROWTH = { hp: 10, step: 5, most: 5, first: 10, each: 5, win: 10, used: 20, hurt: 2, slow: { wisp: 1, grudge: 1.3, beast: 1.3, great: 2, king: 3, god: 4 } };
 
 export const hasBody = state => Boolean(state.story?.open) && hasPowers(state);
-/** { hp, max, wait } now: `wait` hours until one that fell can be called again. */
-export function bodyOf(state, servant) {
-  const max = BODY[servant.size];
-  const rested = servant.awake || servant.since === undefined ? 0 : Math.max(0, state.story.open.hours - servant.since);
-  return { hp: Math.min(max, Math.round((servant.hp ?? max) + max * rested / MEND_HOURS)), max, wait: servant.fell ? Math.max(0, MEND_HOURS - rested) : 0 };
+export const isBeast = skill => skill?.kind === 'summon' && !skill.servant && !skill.spell && skill.kindName !== '무공';
+export const levelOf = who => who?.lv || 1;
+/** What the level adds to a roll: one for every five, and no more than five. */
+export const growthOf = level => Math.min(GROWTH.most, Math.floor(level / GROWTH.step));
+export const needOf = who => Math.round(GROWTH.slow[who.size] * (GROWTH.first + GROWTH.each * levelOf(who)));
+
+/** Who acts when `skill` is used: the servant, or what is kept of a beast. With `keep`, a beast's is made part of the skill. Null for any other ability. */
+export function creatureOf(state, skill, keep = false) {
+  if (!skill || !hasBody(state)) return null;
+  if (skill.servant) return state.story.souls?.servants.find(s => s.id === skill.servant) || null;
+  if (!isBeast(skill)) return null;
+  return skill.beast || (keep ? (skill.beast = { size: 'beast' }) : { size: 'beast' });
 }
+
+/** { hp, max, wait } now: `wait` hours until one that fell can be called again. */
+export function bodyOf(state, who) {
+  const max = BODY[who.size] + GROWTH.hp * (levelOf(who) - 1);
+  const rested = who.awake || who.since === undefined ? 0 : Math.max(0, state.story.open.hours - who.since);
+  return { hp: Math.min(max, Math.round((who.hp ?? max) + max * rested / MEND_HOURS)), max, wait: who.fell ? Math.max(0, MEND_HOURS - rested) : 0 };
+}
+/** Whether the one behind this ability lies fallen and cannot answer. */
+export const isDown = (state, skill) => { const who = creatureOf(state, skill); return Boolean(who && !who.awake && bodyOf(state, who).wait); };
+
 /** Mends those who walk along while everybody rests. Changes the servant. */
 export function mend(servant, hours) {
-  if (servant.hp !== undefined) servant.hp = Math.min(BODY[servant.size], Math.round(servant.hp + BODY[servant.size] * hours / MEND_HOURS));
+  const { max } = bodyOf({ story: { open: { hours: 0 } } }, { ...servant, awake: true });
+  if (servant.hp !== undefined) servant.hp = Math.min(max, Math.round(servant.hp + max * hours / MEND_HOURS));
 }
-/** Half of a wound taken while a servant's power was used falls on the servant. Changes it; returns { hpDelta, deltas } with what is left for the hero. */
+
+/**
+ * Half of a wound taken while a creature's power was used falls on the creature, twice as hard since it stands in front, and harder still on a big one.
+ * Changes it; returns { hpDelta, deltas } with what is left for the hero.
+ */
 export function shareWound(state, skill, hpDelta) {
-  const servant = skill?.servant && hpDelta < 0 && hasBody(state) && state.story.souls.servants.find(s => s.id === skill.servant && s.awake);
-  if (!servant) return { hpDelta, deltas: [] };
-  const { hp } = bodyOf(state, servant);
+  const who = hpDelta < 0 && creatureOf(state, skill, true);
+  if (!who || (skill.servant && !who.awake)) return { hpDelta, deltas: [] };
+  const { hp, max } = bodyOf(state, who);
   const by = Math.min(hp, Math.floor(-hpDelta / 2));
   if (!by) return { hpDelta, deltas: [] };
-  servant.hp = hp - by;
-  return { hpDelta: hpDelta + by, deltas: [{ label: `${servant.name} 체력 -${by} · 상처를 나누어 받음`, kind: 'neg' }] };
+  const name = who.name || skill.name;
+  const hurt = Math.min(hp, Math.round(by * GROWTH.hurt * Math.max(1, Math.sqrt(max / BODY.grudge))));
+  who.hp = hp - hurt;
+  if (!skill.servant) { who.since = state.story.open.hours; delete who.fell; }
+  const deltas = [{ label: `${name} 체력 -${hurt} · 상처를 나누어 받음`, kind: 'neg' }];
+  if (who.hp && who.hp <= max * LOW && levelOf(who) > 1) deltas.push({ label: `${name} 위태로움 · 지금 ${skill.servant ? '재우면' : '쉬게 하면'} Lv.${levelOf(who)}을 지킬 수 있음`, kind: 'neg' });
+  return { hpDelta: hpDelta + by, deltas };
+}
+
+const RISES = [
+  '{n}의 발소리가 달라졌다. 전에는 끌렸고, 지금은 들리지 않는다.',
+  '{n}의 그림자가 한 뼘 길어졌다. 등불은 그 자리에 그대로 있다.',
+  '{n}의 목소리에서 떨림이 사라졌다. 떨림이 있던 자리에 다른 것이 앉아 있다.',
+  '쓰러진 것들 사이에 {n} 혼자 서 있다. 당신을 돌아보기까지 전보다 오래 걸린다.',
+  '{n}의 눈에 불이 하나 더 켜졌다. 그 불은 당신을 비추지만 당신의 것은 아니다.'
+];
+
+/** A won fight teaches everybody who stood there, and twice as much the one whose power won it. Changes the state; returns { deltas, text }. */
+export function growCalled(state, used) {
+  if (!hasBody(state)) return { deltas: [], text: '' };
+  const deltas = [];
+  const texts = [];
+  for (const skill of state.skills || []) {
+    if (!skill.servant && skill !== used) continue; // A beast is only there when it is called
+    const who = creatureOf(state, skill, true);
+    if (!who) continue;
+    const before = levelOf(who);
+    const { hp } = bodyOf(state, who);
+    who.xp = (who.xp || 0) + (skill === used ? GROWTH.used : GROWTH.win);
+    while (who.xp >= needOf(who)) { who.xp -= needOf(who); who.lv = levelOf(who) + 1; }
+    const level = levelOf(who);
+    if (level === before) continue;
+    if (who.hp !== undefined) { who.hp = hp + GROWTH.hp * (level - before); if (!skill.servant) who.since = state.story.open.hours; }
+    const name = who.name || skill.name;
+    const more = growthOf(level) - growthOf(before);
+    skill.growth = growthOf(level);
+    deltas.push({ label: `${name} Lv.${level} · 최대 체력 +${GROWTH.hp * (level - before)}${more ? `, 판정 +${more}` : ''}`, kind: 'div' });
+    if (more) texts.push(`── ${name} Lv.${level} ──\n\n${RISES[growthOf(level) - 1].replaceAll('{n}', name)}`);
+  }
+  return { deltas, text: texts.join('\n\n') };
+}
+
+/** Back to the first level. The name, the ability, the skill in using it and the heart stay. Changes both; returns the level that was lost. */
+export function resetLevel(who, skill) {
+  const lost = levelOf(who);
+  who.lv = 1;
+  who.xp = 0;
+  who.fell = true;
+  delete skill.growth;
+  return lost;
+}
+
+/** For the panels: { name, level, xp, need, growth, hp, max, wait, isLow }. */
+export function creatureStatus(state, skill, who = creatureOf(state, skill)) {
+  if (!who) return null;
+  const body = bodyOf(state, who);
+  return { name: who.name || skill.name, level: levelOf(who), xp: who.xp || 0, need: needOf(who), growth: growthOf(levelOf(who)), ...body, isLow: !body.wait && body.hp <= body.max * LOW };
 }

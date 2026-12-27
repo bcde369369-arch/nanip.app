@@ -1,12 +1,12 @@
 // Scenario Editor: the admin page form for the official world's story.
 // Edits stay in this browser as a draft until the writer publishes them.
-import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.91.0';
-import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.91.0';
-import { STAT_DEFS } from './worlds.js?v=5.18.0';
-import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.84.0';
+import { SCENARIO_LIMITS, SCENARIO_STATS, addMissingFates, applyScenario, checkScenario, extractScenario } from './core/scenario.js?v=1.10.0';
+import { STORY_PATHS, allEndings, canReachTrueEnding, createStoryState, supportingCast } from './core/storyArc.js?v=1.92.0';
+import { adviseScenario, possibleCombinations, suggestFates } from './core/endingEngine.js?v=1.92.0';
+import { STAT_DEFS } from './worlds.js?v=5.19.0';
+import { ANSWERED_BY, EVEN, NORMAL_DC, successChance } from './core/contest.js?v=1.85.0';
 import { getStatMod } from './core/gameBrain.js';
-import { STORY_SKILLS } from './core/skillBrain.js?v=1.3.0';
+import { STORY_SKILLS } from './core/skillBrain.js?v=1.4.0';
 
 const DRAFT_KEY = 'nanip_scenario_draft_v2'; // v1 held drafts of the former story
 const PATH_OPTIONS = Object.entries(STORY_PATHS).map(([id, p]) => [id, p.label]);
@@ -501,7 +501,7 @@ export function createScenarioEditor({ root, world, live, cloud, onPreview, onPu
 
   /** Runs a task beside the page. Calls onDone(result), or onDone(null) when it failed. Returns a stop function. */
   function runTask(data, onDone, onProgress = () => {}) {
-    const worker = new Worker(new URL('./endingWorker.js?v=1.95.0', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./endingWorker.js?v=1.96.0', import.meta.url), { type: 'module' });
     const finish = result => { worker.terminate(); onDone(result); };
     worker.onmessage = ({ data: message }) => ('result' in message ? finish({ value: message.result }) : onProgress(message));
     worker.onerror = () => finish(null);

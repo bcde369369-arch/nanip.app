@@ -297,6 +297,16 @@ export const NANIP_ENGINES = [
     nextUpdate: '종의 배신 사건'
   },
   {
+    id: 'creature-level',
+    category: 'game',
+    name: '소환종 레벨 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/servantBody.js'],
+    summary: '칠혼기록경의 종과 소환술로 부르는 소환수에게 체력과 레벨을 준다. 함께 서서 싸움에 이기면 경험 10, 그 힘으로 이기면 20을 얻는다. 레벨마다 최대 체력이 10 늘고, 다섯 레벨마다 판정이 1 오른다(최대 5). 큰 혼일수록 느리게 자란다. 체력이 다하면 쓰러져 Lv.1로 돌아가고 게임 24시간 동안 부를 수 없다. 능력과 솜씨, 따르는 마음은 남는다. 접속하지 않은 동안에는 다치지 않는다.',
+    nextUpdate: '레벨이 높은 종의 모습 변화'
+  },
+  {
     id: 'ending-engine',
     category: 'game',
     name: '조합형 결말 엔진',

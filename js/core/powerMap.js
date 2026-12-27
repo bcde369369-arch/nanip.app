@@ -6,7 +6,7 @@ import { FACTIONS } from './earthStory.js?v=1.3.0';
 import { knownSects, SECTS } from './hiddenSects.js?v=1.6.0';
 import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.9.0';
 import { isHeld } from './earthWar.js?v=1.7.0';
-import { factionName, powerIds } from './openWorld.js?v=1.75.0';
+import { factionName, powerIds } from './openWorld.js?v=1.76.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 const SEATS = 3;

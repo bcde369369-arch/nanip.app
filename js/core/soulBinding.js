@@ -3,9 +3,9 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.8.0';
-import { formCost, strengthOf } from './forms.js?v=1.28.0';
+import { formCost, strengthOf } from './forms.js?v=1.29.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.2.0';
-import { bodyOf, hasBody, mend } from './servantBody.js?v=1.0.0';
+import { bodyOf, creatureOf, hasBody, isBeast, isDown, levelOf, mend, resetLevel } from './servantBody.js?v=1.1.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.0.0';
 import { heartsOf } from './heartRules.js?v=1.23.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, LEAK, REMAINS, TIRES, WORTH } from './soulDrink.js?v=1.0.0';
@@ -279,7 +279,7 @@ function weighFight(state) {
   const gift = giftSkill(state);
   const dc = 12 + stepOf(soul);
   const cost = gift && formCost(state, gift);
-  if (gift && canPay(state, gift, cost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1 + strengthOf(state, gift), mp: cost, gift };
+  if (gift && !isDown(state, gift) && canPay(state, gift, cost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1 + (gift.growth || 0) + strengthOf(state, gift), mp: cost, gift };
   return { stat: state.stats.PWR >= state.stats.AGI ? 'PWR' : 'AGI', dc, bonus: 0, mp: 0, gift: null };
 }
 const weighTalk = state => ({ stat: 'INF', dc: 10 + stepOf(bindingStatus(state).soul), bonus: 0, mp: 0 });
@@ -344,13 +344,21 @@ function wake(state, servant) {
 
 export const awakeServants = state => (bookOf(state)?.servants || []).filter(s => s.awake);
 
+const RISEN = [
+  '경전의 글자가 한 줄씩 일어나 사람의 모양을 짠다. {n} 제 손을 뒤집어 본다. 처음 보는 물건처럼 본다. 싸우는 법도, 지나온 싸움도 남아 있지 않다. 기억하는 것은 당신의 이름뿐이다.',
+  '글자가 모여 몸이 되고 {n} 눈을 뜬다. 아무것도 기억하지 못한다. 그런데 당신이 한 걸음 옮기자, 말하지 않아도 당신의 왼쪽에 선다. 늘 서던 자리다.'
+];
+
 /** Lets a servant walk along or sleep. Returns the same state when that is not possible. */
 export function setAwake(state, id, awake) {
   const servant = bookOf(state)?.servants.find(s => s.id === id);
   if (!servant || servant.awake === awake || bindingStatus(state) || (awake && (awakeServants(state).length >= AWAKE_MOST || !canCall(state, servant)))) return state;
   const next = structuredClone(state);
   const mine = next.story.souls.servants.find(s => s.id === id);
-  if (awake) wake(next, mine);
+  if (awake) {
+    if (mine.fell) next.log.push({ type: 'narrator', turn: next.turn, text: `── 다시 일어난 ${mine.name} ──\n\n${RISEN[mine.loyal ? 1 : 0].replaceAll('{n}', iga(mine.name))}` });
+    wake(next, mine);
+  }
   else sleep(next, mine);
   return next;
 }
@@ -399,10 +407,14 @@ export function settleCalling(state, { hours, isAway = false }) {
 /** Those who took more than they could go back to the scripture for a day. Nobody is lost this way. Changes the state; returns { deltas, text }. */
 export function settleFallen(state) {
   const fallen = hasBody(state) ? awakeServants(state).filter(s => s.hp === 0) : [];
-  for (const servant of fallen) { sleep(state, servant); servant.fell = true; }
+  const lost = new Map();
+  for (const servant of fallen) { sleep(state, servant); lost.set(servant, resetLevel(servant, servant.skill)); }
+  const beasts = hasBody(state) ? state.skills.filter(k => isBeast(k) && k.beast?.hp === 0 && !k.beast.fell) : [];
+  for (const skill of beasts) { lost.set(skill, resetLevel(skill.beast, skill)); skill.beast.since = state.story.open.hours; }
   return {
-    deltas: fallen.map(s => ({ label: `${iga(s.name)} 쓰러져 경전으로 돌아감 · 하루 동안 부를 수 없음`, kind: 'neg' })),
-    text: fallen.map(s => `── 쓰러진 종 ──\n\n${iga(s.name)} 당신 앞에서 찢어진다. 비명은 없다. 젖은 종이처럼 갈라진 몸이 한 줄씩 글자로 풀려 경전 안으로 빨려 들어간다. 덮인 표지 밑에서 오래도록 긁는 소리가 난다. 아직 거기 있다.`).join('\n\n')
+    deltas: [...fallen, ...beasts].map(s => ({ label: `${iga(s.name)} 쓰러져 ${s.skill ? '경전으로 돌아감' : '사라짐'}${lost.get(s) > 1 ? ` · Lv.${lost.get(s)} → Lv.1` : ''} · 하루 동안 부를 수 없음`, kind: 'neg' })),
+    text: fallen.map(s => `── 쓰러진 종 ──\n\n${iga(s.name)} 당신 앞에서 찢어진다. 비명은 없다. 젖은 종이처럼 갈라진 몸이 한 줄씩 글자로 풀려 경전 안으로 빨려 들어간다. 덮인 표지 밑에서 오래도록 긁는 소리가 난다. 아직 거기 있다.${lost.get(s) > 1 ? ' 다만 함께 싸운 날들은 표지 밖에 떨어져 재가 되었다.' : ''}`)
+      .concat(beasts.map(s => `── 쓰러진 소환수 ──\n\n${iga(s.name)} 당신과 적 사이에서 무너진다. 몸이 있던 자리에 재가 한 줌 남는다. 재는 아직 따뜻하고, 당신이 부르던 이름 쪽으로 조금씩 움직인다. 하루가 지나면 다시 올 것이다. 그때는 당신을 처음 보는 눈일 것이다.`)).join('\n\n')
   };
 }
 
@@ -421,6 +433,7 @@ export function lossesOf(state, id) {
   if (!servant) return [];
   const skill = servant.awake ? state.skills.find(s => s.servant === id) : servant.skill;
   return [
+    levelOf(servant) > 1 && `함께 싸워 올린 Lv.${levelOf(servant)}`,
     `능력 ‘${skill.name}’${skill.uses ? `과 지금까지 키운 솜씨(${skill.uses}번 씀)` : ''}`,
     servant.loyal && '진심으로 따르던 마음',
     servant.foe && '마지막 선택에서 곁에 서 주는 도움',
@@ -617,6 +630,7 @@ export function bindingDirective(state, skillId) {
   return [
     isDrinking(state) ? '푸른 글자로 뜨는 상태창은 칠혼기록경의 힘이다. 주인공의 눈에만 보이고, 적을 쓰러뜨려 혼을 들이켜면 주인공이 강해진다. 숫자나 레벨은 네가 쓰지 마라.' : '',
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
+    gift && isDown(state, gift) ? `‘${gift.name}’은(는) 쓰러져 하루 동안 부를 수 없다. 장면에 나오지 않는다.` : '',
     mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. 부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',

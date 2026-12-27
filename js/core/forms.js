@@ -4,6 +4,7 @@ import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.23.0';
 import { affinityOf, FIT_WORDS } from './affinity.js?v=1.2.0';
 import { changeSum, CUTS_FROM, eatenBy, eatenOf, levelOf, THIN } from './heartDepths.js?v=1.0.0';
 import { isThin, matchOf, SHAPES, shapeOf } from './matchup.js?v=1.2.0';
+import { isDown } from './servantBody.js?v=1.1.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';
 import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.2.0';
 import { ART_GRADES } from './heartArts.js?v=1.5.0';
@@ -163,7 +164,10 @@ export function formCost(state, skill, form) {
   return usesInner(skill) ? Math.max(1, Math.round(costOf(state, price) * (1 + (fitOf(state, skill, form?.index)?.cost || 0) / 100))) : price;
 }
 /** The same with more power poured in, or with too little left: { cost, by, isHollow, canUse, load }. */
-export const payOf = (state, skill, form, load) => pour(formCost(state, skill, form), amountOf(state, powerOf(skill)).now, load);
+export function payOf(state, skill, form, load) {
+  const paid = pour(formCost(state, skill, form), amountOf(state, powerOf(skill)).now, load);
+  return isDown(state, skill) ? { ...paid, canUse: false } : paid; // Who lies fallen does not come
+}
 /** The same for what the player chose. Null when it was no ability. */
 export function paidFor(state, meta) {
   const skill = isOpen(state) && meta?.skillId && state.skills?.find(s => s.id === meta.skillId);
@@ -195,7 +199,7 @@ export function holdOf(state, index = 0) {
   const cost = formCost(state, skill, form);
   const match = matchNow(state, form);
   const strength = HOLD.by + strengthOf(state, skill, index) + masteryOf(skill, index).by + form.by + (form.isShallow ? TOO_SHALLOW : 0);
-  return { skill, form, match, cost, by: Math.max(1, Math.min(HOLD.most + form.by / 2, strength) + (match?.by || 0)), power: powerName(skill), left: Math.floor(amountOf(state, powerOf(skill)).now / cost), canUse: canPay(state, skill, cost) };
+  return { skill, form, match, cost, by: Math.max(1, Math.min(HOLD.most + form.by / 2, strength) + (match?.by || 0)), power: powerName(skill), left: Math.floor(amountOf(state, powerOf(skill)).now / cost), canUse: canPay(state, skill, cost) && !isDown(state, skill) };
 }
 
 /** A wound taken while guarding, in the last exchange of a duel too, or with more power around the body than was needed, is halved. Returns the new wound. */

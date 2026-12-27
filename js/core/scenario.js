@@ -1,6 +1,6 @@
 // Scenario: the part of an authored world that its writer may change from the admin page.
 // The same checks run before publishing and again before a visitor plays a published scenario.
-import { STORY_SKILLS } from './skillBrain.js?v=1.3.0';
+import { STORY_SKILLS } from './skillBrain.js?v=1.4.0';
 
 export const SCENARIO_PATHS = ['angel', 'demon', 'human', 'watcher'];
 export const SCENARIO_STATS = ['PWR', 'AGI', 'VIT', 'ARC', 'SNS', 'INF'];

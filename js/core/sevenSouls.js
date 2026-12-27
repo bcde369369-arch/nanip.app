@@ -1,7 +1,7 @@
 // 도시괴전기: the official world. Pure data. js/core/storyArc.js runs it.
 // It goes on from the author's prologue (sevenSoulsPrologue.js), which ends in the passage under the temple.
 
-import { fillOpening } from './scenario.js?v=1.9.0';
+import { fillOpening } from './scenario.js?v=1.10.0';
 
 const OPENING = `얼마나 걸었을까.
 

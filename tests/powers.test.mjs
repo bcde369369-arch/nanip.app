@@ -197,7 +197,7 @@ test('a fixed story has no time limit on servants', () => {
   assert.deepEqual(settleCalling(state, { hours: 50 }), []);
 });
 
-test('a servant takes half of the wound, falls for a day and mends in the scripture. Its power is the 귀력 of the hero', () => {
+test('a servant takes half of the wound and is hurt twice as much, falls for a day and mends in the scripture. Its power is the 귀력 of the hero', () => {
   let s = withServants(['wisp']);
   Object.assign(s.story.open, { event: null, piece: null, quiet: 9 });
   const servant = () => s.story.souls.servants[0];
@@ -210,13 +210,13 @@ test('a servant takes half of the wound, falls for a day and mends in the script
   };
   const { hp } = s;
   use(-13);
-  assert.deepEqual([hp - s.hp, B.bodyOf(s, servant()).hp], [7, 24]);
+  assert.deepEqual([hp - s.hp, B.bodyOf(s, servant()).hp], [7, 18]);
   assert.ok(s.powers.ghost.now <= s.powers.ghost.max - 9);
   s = setAwake(s, 's0', false);
-  s.story.open.hours += 3;
-  assert.equal(B.bodyOf(s, servant()).hp, 28);
+  s.story.open.hours += 4;
+  assert.equal(B.bodyOf(s, servant()).hp, 23);
   s = setAwake(s, 's0', true);
-  assert.equal(servant().hp, 28);
+  assert.equal(servant().hp, 23);
   for (let i = 0; i < 5 && servant().awake; i++) { s.hp = s.maxHp; use(-12); }
   assert.ok(!servant().awake && servant().fell, 'it fell');
   assert.ok(s.log.some(l => /쓰러진 종/.test(l.text || '')));

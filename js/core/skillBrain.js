@@ -65,7 +65,7 @@ export function createInitialSkills(originName) {
 }
 
 export function getSkillBonus(skill) {
-  return (skill.bonus || 3) + Math.min(3, (skill.level || 1) - 1);
+  return (skill.bonus || 3) + Math.min(3, (skill.level || 1) - 1) + (skill.growth || 0); // `growth`: the level of a servant or beast, see servantBody.js
 }
 
 export function advanceSkillProficiency(skills, skillId) {
