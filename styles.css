@@ -6655,14 +6655,10 @@ details[data-fold][open] { padding-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .world-art i { animation: none; opacity: 0.35; } }
 
-/* The picture at the top of the main screen: the black sun in the abyss breathes */
+/* The picture at the top of the main screen: the throne on the mountain of skulls */
 #lobbyView .hero-art-card { border-color: rgba(150, 160, 190, 0.28); background: #05070a; box-shadow: 0 28px 64px rgba(0, 0, 0, 0.7), 0 0 70px rgba(110, 125, 200, 0.16); }
-#lobbyView .hero-art-card:hover .hero-art-img { transform: none; }
 #lobbyView .hero-art-footer { position: relative; background: #08090d; }
 #lobbyView .hero-copy h1 em { background-image: linear-gradient(135deg, #f4e6c8 5%, var(--gold) 45%, #aab6f5 100%); }
-.abyss-sun { position: absolute; left: 57.9%; top: 0; margin-top: 5.2%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 11%, rgba(235, 238, 255, 0.55) 16%, rgba(130, 140, 220, 0.22) 45%, transparent 100%); mix-blend-mode: screen; transform: translate(-50%, 0); animation: abyss-sun 9s ease-in-out infinite; pointer-events: none; }
-@keyframes abyss-sun { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.85; } }
-@media (prefers-reduced-motion: reduce) { .abyss-sun { animation: none; opacity: 0.3; } }
 
 #lobbyView .metric-item strong, #lobbyView .metric-item span { word-break: keep-all; }
 @media (max-width: 640px) { #lobbyView .hero-metrics { grid-template-columns: 1fr; gap: 12px; } }
@@ -6697,3 +6693,23 @@ details[data-fold][open] { padding-bottom: 12px; }
 @keyframes meph-smoke { from { translate: -4% 2%; opacity: 0.6; } to { translate: 5% -4%; opacity: 1; } }
 @keyframes meph-shake { 0%, 100% { translate: 0; } 15% { translate: -9px 5px; } 35% { translate: 8px -6px; } 55% { translate: -5px -3px; } 75% { translate: 4px 3px; } }
 @media (prefers-reduced-motion: reduce) { .mephisto, .mephisto *, .fate-one.has-landed .mephisto-stage { animation: none !important; transition: none !important; } }
+
+.throne-scene { --px: 0; --py: 0; position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.throne-sway { position: absolute; inset: 0; transform: scale(1.03) translate(calc(var(--px) * -1.6%), calc(var(--py) * -1.6%)); transition: transform 0.5s ease-out; }
+.throne-sway img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.throne-lid { position: absolute; background-repeat: no-repeat; opacity: 0; transition: opacity 0.07s linear; pointer-events: none; }
+.throne-lid.is-shut, .is-shut .throne-lid { opacity: 1; }
+.throne-stare { opacity: 0; }
+.is-staring .throne-stare { opacity: 1; }
+.throne-sun { position: absolute; left: 50%; top: 22.4%; width: 40%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 63%, rgba(255, 214, 140, 0.6) 67%, rgba(230, 150, 70, 0.22) 78%, transparent 100%); mix-blend-mode: screen; transform: translate(-50%, -50%); opacity: 0.25; -webkit-mask-image: conic-gradient(#000 104deg, transparent 120deg 234deg, #000 250deg); mask-image: conic-gradient(#000 104deg, transparent 120deg 234deg, #000 250deg); }
+.throne-souls { position: absolute; inset: 0; background: radial-gradient(ellipse 9% 15% at 9% 66%, rgba(150, 225, 240, 0.4), transparent), radial-gradient(ellipse 9% 15% at 20% 60%, rgba(150, 225, 240, 0.4), transparent), radial-gradient(ellipse 8% 11% at 28% 60%, rgba(150, 225, 240, 0.35), transparent), radial-gradient(ellipse 7% 10% at 72% 60%, rgba(150, 225, 240, 0.35), transparent), radial-gradient(ellipse 9% 15% at 81% 60%, rgba(150, 225, 240, 0.4), transparent), radial-gradient(ellipse 9% 15% at 92% 66%, rgba(150, 225, 240, 0.4), transparent); mix-blend-mode: screen; opacity: 0.1; }
+.is-staring .throne-sun { background: radial-gradient(circle closest-side, transparent 63%, rgba(255, 60, 50, 0.7) 67%, rgba(200, 20, 20, 0.28) 78%, transparent 100%); }
+.throne-mist { position: absolute; inset: 46% -30% -6%; background: radial-gradient(ellipse 30% 34% at 28% 55%, rgba(170, 176, 190, 0.26), transparent), radial-gradient(ellipse 26% 28% at 74% 48%, rgba(150, 156, 176, 0.24), transparent), radial-gradient(ellipse 34% 26% at 52% 92%, rgba(120, 126, 146, 0.24), transparent); filter: blur(8px); transform: translate(calc(var(--px) * 3%), calc(var(--py) * 2%)); pointer-events: none; }
+.throne-mist.is-near { inset: 62% -40% -14%; }
+.is-awake .throne-sun { animation: throne-sun 5.3s ease-in-out infinite; }
+.is-awake .throne-souls { animation: throne-souls 3.7s ease-in-out infinite; }
+.is-awake .throne-mist { animation: throne-mist 19s ease-in-out infinite alternate; }
+.is-awake .throne-mist.is-near { animation-duration: 12s; animation-direction: alternate-reverse; }
+@keyframes throne-sun { 0%, 100% { opacity: 0.2; } 30% { opacity: 0.9; } 42% { opacity: 0.55; } 60% { opacity: 1; } }
+@keyframes throne-souls { 0%, 100% { opacity: 0.1; } 22% { opacity: 0.75; } 34% { opacity: 0.35; } 58% { opacity: 0.9; } 78% { opacity: 0.2; } }
+@keyframes throne-mist { from { translate: -9% 3%; opacity: 0.55; } to { translate: 10% -5%; opacity: 1; } }

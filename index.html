@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.76.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.77.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -90,14 +90,20 @@
 
       <div class="hero-visual">
         <div class="hero-art-card">
-          <img
-            src="/assets/lobby/abyss.webp?v=1"
-            width="1008"
-            height="756"
-            alt="수많은 눈이 박힌 심연 한가운데 검은 해가 떠 있고, 일곱 자리가 파인 돌 위에서 붉은 실로 그것과 이어진 윤대성"
-            class="hero-art-img"
-          />
-          <i class="abyss-sun" aria-hidden="true"></i>
+          <div id="throneScene" class="throne-scene">
+            <div class="throne-sway">
+              <img
+                src="/assets/throne/open.webp?v=1"
+                width="1152"
+                height="864"
+                alt="해골산 꼭대기의 거대한 황금 의자에 앉아 턱을 괴고 내려다보는 윤대성. 뒤에는 검은 해와 수많은 눈, 둘레에는 무릎 꿇은 일곱 혼"
+              />
+              <i class="throne-sun" aria-hidden="true"></i>
+              <i class="throne-souls" aria-hidden="true"></i>
+            </div>
+            <i class="throne-mist" aria-hidden="true"></i>
+            <i class="throne-mist is-near" aria-hidden="true"></i>
+          </div>
           <div class="hero-art-footer">
             <div id="heroDiceCaption" class="hero-art-caption">
               <strong>D20 FATE</strong> 메피스토가 주사위를 내밉니다. 오늘의 난입 운을 시험해 보세요
@@ -1575,6 +1581,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=8.9.1"></script>
+  <script type="module" src="./js/app.js?v=8.10.0"></script>
 </body>
 </html>
