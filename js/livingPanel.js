@@ -6,12 +6,12 @@ import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.7.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.51.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.23.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.11.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.22.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.52.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.24.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.12.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.23.0';
 import { recordHtml } from './earthPanel.js?v=1.74.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.57.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.58.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;

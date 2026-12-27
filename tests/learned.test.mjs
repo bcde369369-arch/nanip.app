@@ -62,6 +62,17 @@ test('everything stands in its own group, and a servant only among the servants'
   assert.equal(L.learnedStatus({ skills: [], story: {} }), null);
 });
 
+test('summoning is a way of its own, told by the size of 귀력', () => {
+  const state = withGift('summon');
+  assert.deepEqual([L.learnedStatus(state).summon.length, L.learnedStatus(state).other.length], [1, 0]);
+  const at = max => { const s = structuredClone(state); s.powers.ghost = { now: 0, max }; return s; };
+  assert.deepEqual([90, 100, 129, 130, 450, 900].map(max => L.soulsOf(at(max))), [0, 1, 1, 2, 7, 7]);
+  assert.equal(L.groupOf({ kind: 'exorcism' }), 'summon');
+  assert.equal(L.groupOf({ kind: 'psychic' }), 'other');
+  assert.match(L.learnedDirective(at(170)), /소환술 3혼/);
+  for (let n = 1; n < L.SOULS.length; n++) { const r = L.learnedRise(at(L.SOULS[n - 1]), at(L.SOULS[n])); assert.equal(r.deltas.length, 1); assert.doesNotMatch(r.text, /undefined/); }
+});
+
 test('a scene and a badge come in the turn something rises, and only then', () => {
   let state = withGift('martial');
   const told = [];

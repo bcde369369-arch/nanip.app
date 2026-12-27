@@ -6582,3 +6582,4 @@ body:not(.library-open):not(.library-admin) .library-only {
 .learned details[open] summary span::before { content: '▾ '; }
 .learned summary b { flex: 0 0 auto; font-size: 0.8rem; }
 .learned p { margin: 0 0 6px; color: var(--text-soft); font-size: 0.8rem; line-height: 1.6; }
+.learned .learned-sub { display: flex; justify-content: space-between; margin: 8px 0 2px; color: var(--gold); }

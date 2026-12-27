@@ -6,7 +6,7 @@ import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.8.0';
 import { isTrial } from './heartRules.js?v=1.22.0';
 import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.33.0';
 import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.73.0';
-import { openDirective } from './openDirective.js?v=1.73.0';
+import { openDirective } from './openDirective.js?v=1.74.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.3.0';
 
 export const STORY_PATHS = {

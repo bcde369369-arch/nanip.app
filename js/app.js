@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.95.0';
+} from './engine.js?v=1.96.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.97.0';
+} from './ai.js?v=5.98.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,14 +122,14 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.59.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.45.0';
+} from './core/engineRegistry.js?v=7.60.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.46.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.2.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.49.0';
-import { openLiving } from './livingPanel.js?v=1.54.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.57.0';
+import { openMapEngine } from './mapPanel.js?v=1.50.0';
+import { openLiving } from './livingPanel.js?v=1.55.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.58.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -203,9 +203,9 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.88.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.79.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.79.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.89.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.80.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.80.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.33.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.4.0';
@@ -214,7 +214,7 @@ import { openChaebol } from './chaebolPanel.js?v=1.24.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.73.0';
 import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.77.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.35.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.52.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.53.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.27.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.0.0';
@@ -223,20 +223,20 @@ import { withHouses } from './core/chaebol.js?v=1.7.0';
 import { amountOf, powerName, powerOf, powerRows, usesInner, withPowers } from './core/powers.js?v=1.2.0';
 import { portraitOf } from './core/heroPortrait.js?v=1.4.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { renderLearned } from './learnedPanel.js?v=1.0.0';
+import { renderLearned } from './learnedPanel.js?v=1.1.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.6.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.22.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.37.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.81.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.85.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.82.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.86.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.18.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.1.0';
-import { trialScene } from './core/styleTrial.js?v=1.62.0';
-import { createCastEditor } from './castEditor.js?v=1.72.0';
+import { trialScene } from './core/styleTrial.js?v=1.63.0';
+import { createCastEditor } from './castEditor.js?v=1.73.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.94.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.95.0';
 import {
   chapterBrief,
   chapterLength,
@@ -246,7 +246,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.78.0';
+} from './core/scenarioChapters.js?v=1.79.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,

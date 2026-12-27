@@ -1,10 +1,10 @@
 // Power Trial: what the three powers, the trade in books and magic bring to a player over some weeks, by the very rules of the game.
 // No AI, and no game is touched.
 import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.6.0';
-import { rollAction } from './contest.js?v=1.81.0';
+import { rollAction } from './contest.js?v=1.82.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { settleHearts } from './heartRules.js?v=1.22.0';
-import { newWorld } from './livingTrial.js?v=1.51.0';
+import { newWorld } from './livingTrial.js?v=1.52.0';
 import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.6.0';
 import { offersOf, settleTrade } from './bookTrade.js?v=1.5.0';
 import { spotOf, spotsIn } from './openWorld.js?v=1.73.0';
