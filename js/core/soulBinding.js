@@ -3,9 +3,9 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.8.0';
-import { formCost, strengthOf } from './forms.js?v=1.30.0';
+import { formCost, strengthOf } from './forms.js?v=1.31.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.2.0';
-import { bodyOf, creatureOf, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel } from './servantBody.js?v=1.2.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.3.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.0.0';
 import { heartsOf } from './heartRules.js?v=1.23.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
@@ -638,6 +638,7 @@ export function actOnSoul(state, action, rng = Math.random) {
     say(`당신은 손을 거둔다. ${iga(soul.name)} 한참 당신을 바라본다. 이윽고 고개를 숙이고 어둠 위로 떠오른다. 어디선가 막혔던 숨이 트이는 소리가 난다.`);
     leave('묶지 않고 보내 주었다', true, '혼은 갈 곳으로 떠났다.');
   }
+  showTurned(next);
   if (deltas.length) next.log.push({ type: 'system', deltas });
   return { state: next, event };
 }
@@ -664,9 +665,10 @@ export function bindingDirective(state, skillId) {
     isDrinking(state) ? '푸른 글자로 뜨는 상태창은 칠혼기록경의 힘이다. 주인공의 눈에만 보이고, 적을 쓰러뜨려 혼을 들이켜면 주인공이 강해진다. 숫자나 레벨은 네가 쓰지 마라.' : '',
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
     gift && isDown(state, gift) ? `‘${gift.name}’은(는) 쓰러져 하루 동안 부를 수 없다. 장면에 나오지 않는다.` : '',
-    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. 부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
+    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. ${hasBody(state) ? `지금 모습은 이렇다. ${mine.map(s => `${s.name}: ${creatureStatus(state, state.skills.find(k => k.servant === s.id), s).look.about}`).join(' ')} 이 모습에 맞게 그려라. ` : ''}부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
+    used && !used.servant && creatureOf(state, used) ? `불려 나온 것의 지금 모습: ${creatureStatus(state, used).look.about}` : '',
     used && used.priceText !== '대가 없음' ? `쓰고 나면 대가로 ${used.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '',
     '새 영혼을 만나거나 묶는 장면은 시스템이 따로 보여 준다. 미리 쓰지 마라.'
   ].filter(Boolean).join('\n');

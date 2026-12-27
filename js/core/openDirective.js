@@ -1,28 +1,28 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.53.0';
+import { rulerHere } from './powerMap.js?v=1.54.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.7.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.93.0';
-import { formDirective } from './forms.js?v=1.30.0';
+import { STORY_PATHS } from './storyArc.js?v=1.94.0';
+import { formDirective } from './forms.js?v=1.31.0';
 import { colorWords } from './coloring.js?v=1.9.0';
 import { carvingWords } from './carving.js?v=1.14.0';
-import { ventureDirective } from './venture.js?v=1.15.0';
-import { intrigueDirective } from './intrigue.js?v=1.13.0';
+import { ventureDirective } from './venture.js?v=1.16.0';
+import { intrigueDirective } from './intrigue.js?v=1.14.0';
 import { huntDirective } from './bookHunt.js?v=1.6.0';
 import { tradeDirective } from './bookTrade.js?v=1.5.0';
 import { magicDirective } from './magic.js?v=1.6.0';
 import { heartDirective } from './heartRules.js?v=1.23.0';
 import { sectDirective } from './hiddenSects.js?v=1.6.0';
-import { groupDirective } from './ownHouse.js?v=1.9.0';
+import { groupDirective } from './ownHouse.js?v=1.10.0';
 import { leagueDirective } from './sectLeague.js?v=1.0.0';
 import { musterDirective } from './sectMuster.js?v=1.1.0';
 import { ruleDirective } from './sectRule.js?v=1.3.0';
 import { clashDirective } from './sectClash.js?v=1.4.0';
 import { learnedDirective } from './learned.js?v=1.3.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
-import { bindingDirective } from './soulBinding.js?v=1.37.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.77.0';
+import { bindingDirective } from './soulBinding.js?v=1.38.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.78.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];

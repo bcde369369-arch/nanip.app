@@ -1,10 +1,10 @@
 // 익힌 것: heart arts, martial arts, magic and summoning at a glance, under the bars of the hero. Each line opens for more.
 // The servants of the scripture are no skill of the hero: they stand in a box of their own (soulPanel.js), and here only while they are out.
 import { learnedStatus, starWord } from './core/learned.js?v=1.3.0';
-import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.2.0';
-import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.37.0';
-import { payOf } from './core/forms.js?v=1.30.0';
-import { creatureBars, creatureWords } from './creatureCard.js?v=1.1.0';
+import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.3.0';
+import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.38.0';
+import { payOf } from './core/forms.js?v=1.31.0';
+import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.2.0';
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const line = (key, name, value, more) => `<details data-key="${esc(key)}"><summary><span>${esc(name)}</span><b>${esc(value)}</b></summary><p>${more.filter(Boolean).map(esc).join('<br>')}</p></details>`;
@@ -14,7 +14,7 @@ const onward = (star, word) => (star.more ? `${star.more}번 더 쓰면 ${star.n
 /** Somebody who can be called or is out now, with bars that are always seen. */
 function card(state, skill, who, about, ghost, more) {
   const c = creatureStatus(state, skill, who);
-  return `<details class="creature${c.isLow ? ' is-low' : ''}" data-key="c-${esc(skill.id)}"><summary><span>${esc(c.name)} <small>${esc(about)}</small></span><b>Lv.${c.level}</b>${creatureBars(state, skill, who, ghost)}</summary><p>${[...more, creatureWords(state, skill, who)].filter(Boolean).map(esc).join('<br>')}</p></details>`;
+  return `<details class="creature${c.isLow ? ' is-low' : ''}" data-key="c-${esc(skill.id)}"><summary>${creaturePicture(state, skill, who)}<span>${esc(c.name)} <small>${esc(about)}</small></span><b>Lv.${c.level}</b>${creatureBars(state, skill, who, ghost)}</summary><p>${[...more, creatureWords(state, skill, who)].filter(Boolean).map(esc).join('<br>')}</p></details>`;
 }
 /** Beasts first, then the servants who are out. The other abilities of this kind have no body. */
 function summoned(state, list) {

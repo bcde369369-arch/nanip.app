@@ -5,10 +5,10 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.8.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.37.0';
-import { payOf } from './core/forms.js?v=1.30.0';
-import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.2.0';
-import { creatureBars, creatureWords } from './creatureCard.js?v=1.1.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.38.0';
+import { payOf } from './core/forms.js?v=1.31.0';
+import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.3.0';
+import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.2.0';
 import { reelIcon } from './reelFx.js?v=1.4.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -146,7 +146,7 @@ export function renderServants(panel, state, { busy, canPart, escapeHtml, onTogg
     const blocked = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
     const cost = isOpenWorld ? payOf(state, skill, null, 'once').cost : skill.mpCost;
     const at = s.post ? `${SECTS[s.post].name}의 자리를 지키는 중` : s.awake ? '깨어 있음' : body?.wait ? `쓰러짐 · 게임 ${Math.ceil(body.wait)}시간 뒤 부를 수 있음` : '잠듦';
-    return `<li><details data-key="${escapeHtml(s.id)}"><summary><b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${SOUL_SIZES[s.size].name} · ${at}</small>
+    return `<li><details data-key="${escapeHtml(s.id)}"><summary>${body ? creaturePicture(state, skill, s) : ''}<b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${SOUL_SIZES[s.size].name} · ${at}</small>
         ${body ? creatureBars(state, skill, s, s.awake && calling ? { now, max, words: `귀력 앞으로 ${calling.hours}시간 (시간당 ${drainOf(s)})` } : null) : ''}</summary>
         <p>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.loyal ? ' · 진심으로 따름' : ''}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}` : ''}<br>${escapeHtml(skill.desc)}
         ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}${body ? `<br>${creatureWords(state, skill, s)}` : ''}</p>

@@ -6735,3 +6735,21 @@ details[data-fold][open] { padding-bottom: 12px; }
 .servant-list li summary { min-height: 40px; }
 .servant-list li summary > b:first-child { display: inline-block; max-width: calc(100% - 118px); }
 .servant-list li summary > small { display: block; }
+/* What those who are called look like */
+.creature-face { width: 64px; height: 64px; border: 1px solid rgba(160, 120, 255, 0.35); border-radius: 12px; object-fit: cover; background: #08070c; }
+.learned .creature summary { position: relative; padding-left: 76px; min-height: 76px; align-content: center; }
+.learned .creature summary .creature-face, .servant-list li summary .creature-face { position: absolute; left: 0; top: 8px; }
+.servant-list li summary { position: relative; }
+.servant-list li summary:has(.creature-face) { padding-left: 76px; min-height: 76px; }
+.servant-list li summary .creature-face + b { display: inline-block; max-width: calc(100% - 100px); }
+.learned .creature[open] summary, .servant-list li details[open] summary:has(.creature-face) { padding-left: 0; }
+.learned .creature[open] summary .creature-face, .servant-list li details[open] summary .creature-face { position: static; display: block; flex: 1 0 100%; width: 100%; max-width: 320px; height: auto; aspect-ratio: 1; margin: 0 auto 8px; }
+.creature .servant-hp small, .servant-list .servant-hp small { width: 12.6em; }
+.entry-picture { position: relative; width: min(100%, 420px); margin: 4px auto; }
+.entry-picture img { display: block; width: 100%; height: auto; border: 1px solid rgba(160, 120, 255, 0.35); border-radius: 16px; }
+.entry-picture span { position: absolute; inset: auto 0 0 0; padding: 40px 16px 12px; border-radius: 0 0 16px 16px; background: linear-gradient(transparent, rgba(5, 4, 9, 0.9)); }
+.entry-picture b, .entry-picture small { display: block; }
+.entry-picture small { color: #c4b5fd; }
+.servant-list li summary:has(.creature-face) { padding-left: 64px; }
+.servant-list li details:not([open]) .creature-face { width: 54px; height: 54px; }
+.servant-list li summary .creature-face ~ .servant-hp small { width: 11.4em; font-size: 0.72rem; letter-spacing: -0.02em; }

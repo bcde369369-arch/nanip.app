@@ -58,7 +58,7 @@ test('five levels add one to the roll, never more than five, and bigger souls gr
   while (B.levelOf(servant(s, 'a')) < 5) s = act(s, 'a', true);
   assert.equal(getSkillBonus({ ...skillOf(s, 'a'), level: 1 }), before + 1);
   assert.equal(B.bodyOf(s, servant(s, 'a')).max, B.BODY.wisp + 40);
-  assert.ok(s.log.some(l => /── 종a Lv\.5 ──/.test(l.text || '')));
+  assert.ok(s.log.some(l => /── 종a · 단단한 몸 ──/.test(l.text || '')));
 });
 
 test('one that falls comes back at the first level with its ability and its heart', () => {

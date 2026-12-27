@@ -1,6 +1,7 @@
 // The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
 // They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
 // They grow by souls alone, as the hero does. One that falls starts again at the first level.
+import { lookOf, shapeOf } from './creatureLook.js?v=1.0.0';
 import { hasPowers } from './powers.js?v=1.2.0';
 
 /** 체력 at the first level, by the size of the soul. A summoned beast is one size. */
@@ -61,14 +62,6 @@ export function shareWound(state, skill, hpDelta) {
   return { hpDelta: hpDelta + by, deltas };
 }
 
-const RISES = [
-  '{n}의 발소리가 달라졌다. 전에는 끌렸고, 지금은 들리지 않는다.',
-  '{n}의 그림자가 한 뼘 길어졌다. 등불은 그 자리에 그대로 있다.',
-  '{n}의 목소리에서 떨림이 사라졌다. 떨림이 있던 자리에 다른 것이 앉아 있다.',
-  '쓰러진 것들 사이에 {n} 혼자 서 있다. 당신을 돌아보기까지 전보다 오래 걸린다.',
-  '{n}의 눈에 불이 하나 더 켜졌다. 그 불은 당신을 비추지만 당신의 것은 아니다.'
-];
-
 /** Those who could be given a soul now: [{ id, name, skill, who }], the servants who are out and the beasts that can come. */
 export const eaters = state => (hasBody(state) ? state.skills || [] : []).map(skill => ({ skill, who: creatureOf(state, skill) }))
   .filter(({ skill, who }) => who && !isDown(state, skill)).map(({ skill, who }) => ({ id: skill.id, name: nameOf(skill, who), skill, who }));
@@ -93,7 +86,11 @@ export function growCalled(state, gives) {
     const more = growthOf(level) - growthOf(before);
     skill.growth = growthOf(level);
     deltas.push({ label: `${name} Lv.${level} · 최대 체력 +${GROWTH.hp * (level - before)}${more ? `, 판정 +${more}` : ''}`, kind: 'div' });
-    if (more) texts.push(`── ${name} Lv.${level} ──\n\n${RISES[growthOf(level) - 1].replaceAll('{n}', name)}`);
+    if (shapeOf(level) !== shapeOf(before)) {
+      const look = lookOf(name, level, !skill.servant);
+      who.turned = true;
+      texts.push(`── ${name} · ${look.name} ──\n\n${look.about}`);
+    }
   }
   return { deltas, text: texts.join('\n\n') };
 }
@@ -101,6 +98,7 @@ export function growCalled(state, gives) {
 /** Back to the first level. The name, the ability, the skill in using it and the heart stay. Changes both; returns the level that was lost. */
 export function resetLevel(who, skill) {
   const lost = levelOf(who);
+  if (shapeOf(lost) > 1) who.turned = true;
   who.lv = 1;
   who.xp = 0;
   who.fell = true;
@@ -108,9 +106,22 @@ export function resetLevel(who, skill) {
   return lost;
 }
 
+/** Puts the picture of everybody whose shape changed into the story, below what was told of it. Changes the state. */
+export function showTurned(state) {
+  if (!hasBody(state)) return;
+  const all = [...(state.story.souls?.servants || []).map(s => ({ who: s, skill: s.skill })), ...(state.skills || []).filter(k => k.beast).map(k => ({ who: k.beast, skill: k }))];
+  for (const { who, skill } of all) {
+    if (!who.turned) continue;
+    delete who.turned;
+    const name = nameOf(skill, who);
+    const look = lookOf(name, levelOf(who), !who.id);
+    state.log.push({ type: 'picture', turn: state.turn, src: look.src, name, words: `Lv.${levelOf(who)} · ${look.name}` });
+  }
+}
+
 /** For the panels: { name, level, xp, need, growth, hp, max, wait, isLow }. */
 export function creatureStatus(state, skill, who = creatureOf(state, skill)) {
   if (!who) return null;
   const body = bodyOf(state, who);
-  return { name: nameOf(skill, who), level: levelOf(who), xp: who.xp || 0, need: needOf(who), growth: growthOf(levelOf(who)), ...body, isLow: !body.wait && body.hp <= body.max * LOW };
+  return { look: lookOf(nameOf(skill, who), levelOf(who), !skill.servant && !who.id), name: nameOf(skill, who), level: levelOf(who), xp: who.xp || 0, need: needOf(who), growth: growthOf(levelOf(who)), ...body, isLow: !body.wait && body.hp <= body.max * LOW };
 }
