@@ -6752,4 +6752,4 @@ details[data-fold][open] { padding-bottom: 12px; }
 .entry-picture small { color: #c4b5fd; }
 .servant-list li summary:has(.creature-face) { padding-left: 64px; }
 .servant-list li details:not([open]) .creature-face { width: 54px; height: 54px; }
-.servant-list li summary .creature-face ~ .servant-hp small { width: 11.4em; font-size: 0.72rem; letter-spacing: -0.02em; }
+.servant-list li summary .creature-face ~ .servant-hp small { width: 13.4em; font-size: 0.7rem; letter-spacing: -0.03em; }
