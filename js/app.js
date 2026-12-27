@@ -1,4 +1,4 @@
-import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.16.0';
+import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.17.0';
 import {
   getStatMod,
   formatMod,
@@ -123,12 +123,12 @@ import {
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.63.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.48.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.49.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.4.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.52.0';
-import { openLiving } from './livingPanel.js?v=1.58.0';
+import { openMapEngine } from './mapPanel.js?v=1.53.0';
+import { openLiving } from './livingPanel.js?v=1.59.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.60.0';
 import {
   CODEX_RELATION_TYPES,
@@ -213,8 +213,8 @@ import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from '
 import { openChaebol } from './chaebolPanel.js?v=1.27.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.75.0';
 import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.79.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.38.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.55.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.39.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.56.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.28.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.0.0';
@@ -227,7 +227,7 @@ import { moneyText } from './core/money.js?v=1.0.0';
 import { renderLearned } from './learnedPanel.js?v=1.4.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.6.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.23.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.40.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.41.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
 import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.84.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.88.0';
@@ -237,7 +237,7 @@ import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, read
 import { trialScene } from './core/styleTrial.js?v=1.65.0';
 import { createCastEditor } from './castEditor.js?v=1.75.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.97.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.98.0';
 import {
   chapterBrief,
   chapterLength,
@@ -594,14 +594,15 @@ function renderLobby() {
   for (const world of officialWorlds()) {
     const saved = loadWorldSave(world.id);
     const card = document.createElement('article');
-    card.className = 'world-card featured';
+    card.className = `world-card featured${world.art ? ' has-art' : ''}`;
     card.innerHTML = `
+      ${world.art ? `<div class="world-art"><img src="${world.art.src}" alt="${escapeHtml(world.art.alt)}" width="1344" height="756"><i></i></div>` : ''}
       <div>
         <div class="world-top">
           <span class="genre-tag ${world.theme}">${world.genreLabel}</span>
           ${saved ? `<span class="save-badge">저장됨 · Turn ${saved.turn}</span>` : ''}
         </div>
-        ${world.cover ? `<div class="pub-card-cover">${renderCoverSvg({ title: world.title, author: world.author || 'NANIP', genreLabel: world.genreLabel, ...world.cover })}</div>` : ''}
+        ${world.cover && !world.art ? `<div class="pub-card-cover">${renderCoverSvg({ title: world.title, author: world.author || 'NANIP', genreLabel: world.genreLabel, ...world.cover })}</div>` : ''}
         <h3>${escapeHtml(world.title)}</h3>
         <p class="world-premise">${escapeHtml(world.premise)}</p>
         <div class="world-meta">

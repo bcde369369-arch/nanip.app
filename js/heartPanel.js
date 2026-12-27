@@ -7,7 +7,7 @@ import { knowsTrade } from './core/bookTrade.js?v=1.5.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { giftFit } from './core/forms.js?v=1.28.0';
 import { carveBlocked } from './core/carving.js?v=1.14.0';
-import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.48.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.49.0';
 import { makerOf } from './core/engraving.js?v=1.7.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.5.0';
 

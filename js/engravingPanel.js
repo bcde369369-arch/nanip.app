@@ -3,7 +3,7 @@ import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core
 import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.9.0';
 import { HEIR, heirTrial } from './core/heirs.js?v=1.7.0';
 import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.14.0';
-import { STAT_DEFS } from './worlds.js?v=5.16.0';
+import { STAT_DEFS } from './worlds.js?v=5.17.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.1.0';
 import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.7.0';
 import { BOOK_BACK, BOOK_PRICES, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.5.0';

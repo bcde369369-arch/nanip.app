@@ -4,7 +4,7 @@ import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand,
 import { rollAction } from './contest.js?v=1.84.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { settleHearts } from './heartRules.js?v=1.23.0';
-import { newWorld } from './livingTrial.js?v=1.54.0';
+import { newWorld } from './livingTrial.js?v=1.55.0';
 import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.6.0';
 import { offersOf, settleTrade } from './bookTrade.js?v=1.5.0';
 import { spotOf, spotsIn } from './openWorld.js?v=1.75.0';
