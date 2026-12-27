@@ -1,7 +1,7 @@
 // The page of the player's own group in the book of houses: how it stands, how it is run, and which company comes next.
 import { moneyText } from './core/money.js?v=1.0.0';
-import { ALLY } from './core/houseAlly.js?v=1.8.0';
-import { GROUP, POLICIES } from './core/ownHouse.js?v=1.10.0';
+import { ALLY } from './core/houseAlly.js?v=1.9.0';
+import { GROUP, POLICIES } from './core/ownHouse.js?v=1.11.0';
 
 const signed = n => `${n > 0 ? '+' : ''}${n}`;
 export function groupHtml(g, { esc, choice, odds, canAct }) {

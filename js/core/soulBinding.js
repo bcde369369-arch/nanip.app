@@ -3,9 +3,9 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.8.0';
-import { formCost, strengthOf } from './forms.js?v=1.31.0';
+import { formCost, strengthOf } from './forms.js?v=1.32.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.2.0';
-import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.3.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.4.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.0.0';
 import { heartsOf } from './heartRules.js?v=1.23.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';

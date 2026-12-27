@@ -1,7 +1,7 @@
 // The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
 // They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
 // They grow by souls alone, as the hero does. One that falls starts again at the first level.
-import { lookOf, shapeOf } from './creatureLook.js?v=1.0.0';
+import { lookOf, shapeOf } from './creatureLook.js?v=1.1.0';
 import { hasPowers } from './powers.js?v=1.2.0';
 
 /** 체력 at the first level, by the size of the soul. A summoned beast is one size. */
@@ -87,7 +87,7 @@ export function growCalled(state, gives) {
     skill.growth = growthOf(level);
     deltas.push({ label: `${name} Lv.${level} · 최대 체력 +${GROWTH.hp * (level - before)}${more ? `, 판정 +${more}` : ''}`, kind: 'div' });
     if (shapeOf(level) !== shapeOf(before)) {
-      const look = lookOf(name, level, !skill.servant);
+      const look = lookOf(name, level, !skill.servant, skill.kind);
       who.turned = true;
       texts.push(`── ${name} · ${look.name} ──\n\n${look.about}`);
     }
@@ -114,7 +114,7 @@ export function showTurned(state) {
     if (!who.turned) continue;
     delete who.turned;
     const name = nameOf(skill, who);
-    const look = lookOf(name, levelOf(who), !who.id);
+    const look = lookOf(name, levelOf(who), !who.id, skill.kind);
     state.log.push({ type: 'picture', turn: state.turn, src: look.src, name, words: `Lv.${levelOf(who)} · ${look.name}` });
   }
 }
@@ -123,5 +123,5 @@ export function showTurned(state) {
 export function creatureStatus(state, skill, who = creatureOf(state, skill)) {
   if (!who) return null;
   const body = bodyOf(state, who);
-  return { look: lookOf(nameOf(skill, who), levelOf(who), !skill.servant && !who.id), name: nameOf(skill, who), level: levelOf(who), xp: who.xp || 0, need: needOf(who), growth: growthOf(levelOf(who)), ...body, isLow: !body.wait && body.hp <= body.max * LOW };
+  return { look: lookOf(nameOf(skill, who), levelOf(who), !skill.servant && !who.id, skill.kind), name: nameOf(skill, who), level: levelOf(who), xp: who.xp || 0, need: needOf(who), growth: growthOf(levelOf(who)), ...body, isLow: !body.wait && body.hp <= body.max * LOW };
 }
