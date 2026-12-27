@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.71.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.72.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -404,7 +404,13 @@
       <button type="button" class="mgtab open-world-only" data-gtab="npc10k">🌐 10K NPC</button>
     </nav>
     <aside class="sidebar">
-      <div class="panel">
+      <nav id="sideTabs" class="side-tabs hidden" aria-label="상태창 나누어 보기">
+        <button type="button" data-side-tab="me">나</button>
+        <button type="button" data-side-tab="power">힘</button>
+        <button type="button" data-side-tab="world">세상</button>
+        <button type="button" data-side-tab="people">사람</button>
+      </nav>
+      <div class="panel" data-side="me">
         <button type="button" id="heroPortrait" class="hero-portrait hidden" title="크게 보기"></button>
         <div class="panel-title">
           <span>캐릭터 상태<small id="statusOf" class="status-of hidden">칠혼기록경의 눈</small></span>
@@ -429,7 +435,20 @@
         </div>
       </div>
 
-      <div id="learnedBox" class="panel">
+      <div class="panel" data-side="me">
+        <div class="panel-title">
+          <span>통합 6대 능력치</span>
+          <span id="originBadge" style="color:var(--accent);">기원</span>
+        </div>
+        <div id="omniStatGrid" class="omni-stat-grid"></div>
+      </div>
+
+      <div id="scriptureBox" class="panel hidden" data-side="power">
+        <div class="panel-title"><span>칠혼기록경</span><span id="scriptureCount">0종 / 7</span></div>
+        <div id="scripturePanel"></div>
+      </div>
+
+      <div id="learnedBox" class="panel" data-side="power">
         <div class="panel-title"><span>익힌 것</span></div>
         <div id="learnedPanel" class="learned hidden"></div>
       </div>
@@ -448,7 +467,7 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel" data-side="world">
         <div class="panel-title">
           <span>세계 현황 · 지역 이동</span>
           <span id="worldTimeLabel" style="color:var(--text-soft);">1일차 · 심야</span>
@@ -458,20 +477,12 @@
         <div id="locActionRow" class="loc-actions"></div>
       </div>
 
-      <div id="earthNotesPanel" class="panel hidden">
+      <div id="earthNotesPanel" class="panel hidden" data-side="world">
         <div class="panel-title"><span>수첩</span></div>
         <div id="earthNotes" class="earth-notes"></div>
       </div>
 
-      <div class="panel">
-        <div class="panel-title">
-          <span>통합 6대 능력치</span>
-          <span id="originBadge" style="color:var(--accent);">기원</span>
-        </div>
-        <div id="omniStatGrid" class="omni-stat-grid"></div>
-      </div>
-
-      <div class="panel">
+      <div class="panel" data-side="people">
         <div class="panel-title">
           <span>현장 등장인물</span>
           <span id="npcCountLabel" style="color:var(--muted);">0명</span>
@@ -498,7 +509,7 @@
         <div id="sim10kFeed" class="sim10k-feed"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" data-side="people">
         <div class="panel-title">
           <span>진행 퀘스트 · 세력 평판</span>
           <span id="questCountLabel" style="color:var(--muted);">0/0</span>
@@ -507,7 +518,7 @@
         <div id="factionList" class="faction-row"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" data-side="me">
         <div class="panel-title"><span>소지품</span></div>
         <div id="inventoryList" class="inventory-list"></div>
       </div>
@@ -517,7 +528,7 @@
         <div id="omenText" style="margin-top: 4px;"></div>
       </div>
 
-      <div class="panel" style="margin-top:10px;">
+      <div class="panel" data-side="people" style="margin-top:10px;">
         <div class="panel-title">
           <span id="destinyPanelTitle">🌌 6축 운명 궤적 (28,800+ 결말)</span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -1561,6 +1572,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=8.6.0"></script>
+  <script type="module" src="./js/app.js?v=8.7.0"></script>
 </body>
 </html>

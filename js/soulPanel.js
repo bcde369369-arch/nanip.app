@@ -154,8 +154,10 @@ export function renderServants(panel, state, { busy, canPart, escapeHtml, onTogg
   };
   panel.classList.toggle('hidden', !servants.length && !isOpenWorld);
   panel.classList.add('servant-list');
-  panel.innerHTML = `${panel.tagName === 'DETAILS' ? '<summary>' : '<p class="servant-head">'}<strong>칠혼기록경의 종</strong> ${servants.length} / ${AWAKE_MOST}${awake ? ` · 깨어 있는 종 ${awake}` : ''}${panel.tagName === 'DETAILS' ? '</summary>' : '</p>'}
-    ${servants.length ? `<ul>${servants.map(row).join('')}</ul>` : '<p>묶어 둔 종이 없습니다.</p>'}
+  const words = `<strong>칠혼기록경의 종</strong> ${servants.length} / ${AWAKE_MOST}${awake ? ` · 깨어 있는 종 ${awake}` : ''}`;
+  const seats = Array.from({ length: Math.max(AWAKE_MOST, servants.length) }, (_, i) => servants[i]);
+  panel.innerHTML = `${panel.tagName === 'DETAILS' ? `<summary>${words}</summary>` : `<div class="servant-seats" role="img" aria-label="일곱 자리 가운데 ${servants.length}자리가 찼고, ${awake}명이 깨어 있습니다">${seats.map(x => `<i class="${!x ? '' : x.awake ? 'is-awake' : isOpenWorld && bodyOf(state, x).wait ? 'is-fallen' : 'is-asleep'}"></i>`).join('')}</div>`}
+    ${servants.length ? `<ul>${servants.map(row).join('')}</ul>` : `<p>묶어 둔 종이 없습니다.${isOpenWorld ? ' 영혼을 만나 혼박금제로 묶으면 이 자리가 찹니다.' : ''}</p>`}
     ${calling ? `<p>귀력 ${now} / ${max}. ${calling.perHour ? `불러 둔 종이 한 시간에 ${calling.perHour}씩 씁니다. 앞으로 ${calling.hours ? `${calling.hours}시간` : '한 시간도 안 남음'}.` : '종이 하는 모든 일에 당신의 귀력이 듭니다.'}</p>` : ''}
     ${awake > 1 ? `<button type="button" class="pill-btn" data-rest-all ${busy ? 'disabled' : ''}>모두 재우기</button>` : ''}`;
   for (const d of panel.querySelectorAll('details[data-key]')) d.open = opened.has(d.dataset.key);

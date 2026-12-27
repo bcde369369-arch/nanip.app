@@ -122,13 +122,13 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.62.0';
+} from './core/engineRegistry.js?v=7.63.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.48.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.4.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
 import { openMapEngine } from './mapPanel.js?v=1.52.0';
-import { openLiving } from './livingPanel.js?v=1.57.0';
+import { openLiving } from './livingPanel.js?v=1.58.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.60.0';
 import {
   CODEX_RELATION_TYPES,
@@ -209,11 +209,11 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
 import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.35.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.4.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.76.0';
-import { openChaebol } from './chaebolPanel.js?v=1.26.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.77.0';
+import { openChaebol } from './chaebolPanel.js?v=1.27.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.75.0';
 import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.79.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.37.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.38.0';
 import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.55.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.28.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
@@ -224,10 +224,10 @@ import { isDrinking } from './core/soulDrink.js?v=1.0.0';
 import { amountOf, powerName, powerOf, powerRows, usesInner, withPowers } from './core/powers.js?v=1.2.0';
 import { portraitOf } from './core/heroPortrait.js?v=1.4.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { renderLearned } from './learnedPanel.js?v=1.3.0';
+import { renderLearned } from './learnedPanel.js?v=1.4.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.6.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.23.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.39.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.40.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
 import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.84.0';
 import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.88.0';
@@ -3467,8 +3467,10 @@ function renderGame() {
       <div class="bar-track"><div class="bar-fill power-${p.id}" style="width: ${p.max ? Math.round((p.now / p.max) * 100) : 0}%"></div></div>
     </div>`).join('');
   renderLearned($('learnedPanel'), s);
-  const servantSlot = $('learnedPanel').querySelector('[data-servants]');
-  if (servantSlot && isOpen(s)) showServants(servantSlot, s);
+  showSide(isOpen(s) ? sideTab : null);
+  const hasScripture = isOpen(s) && Boolean(s.story.souls);
+  $('scriptureBox').classList.toggle('hidden', !hasScripture);
+  if (hasScripture) { showServants($('scripturePanel'), s); $('scriptureCount').textContent = `${s.story.souls.servants?.length || 0}종 / 7`; }
   $('mpName').textContent = w.mpLabel;
   $('mpVal').textContent = `${s.mp} / ${maxMp}`;
   $('mpBar').style.width = `${Math.round((s.mp / maxMp) * 100)}%`;
@@ -3689,7 +3691,7 @@ function renderGame() {
     renderFatePanel(w, s);
 
 if (!isOpen(s)) showServants($('servantPanel'), s);
-    else $('servantPanel').classList.add('hidden'); // There they stand in the status
+    else $('servantPanel').classList.add('hidden'); // There they stand in a box of their own
     collectArts(s);
     renderHeartPanel($('heartArtPanel'), s, { busy: isBusy || inEncounter(s), odds: train => oddsLabel(w, s, train.text, train), onTrain: train => handleAction(train.text, train), onChange: id => { keepState(changeArt(currentState, id)); renderGame(); }, onCarve: showCarving, onTurn: id => { keepState(turnPower(currentState, id)); renderGame(); }, onBeyond: isOn => { keepState(setBeyond(currentState, isOn)); renderGame(); } });
     renderMagicPanel($('magicPanel'), s, isOpen(s) ? getLocationById(getWorldLocations(w), s.locationId) : null, { busy: isBusy || inEncounter(s), odds: act => oddsLabel(w, s, act.text, act), onAct: act => handleAction(act.text, act) });
@@ -3797,10 +3799,10 @@ function renderEarth(s, roams) {
   if (!isOpen(s)) return;
   if (!s.isEnding && !s.story.open.finale) showTicker();
   const hasVault = vaultFilled;
-  $('earthNotes').innerHTML = notesHtml(s, escapeHtml, hasVault);
+  showNotes($('earthNotes'), notesHtml(s, escapeHtml, hasVault));
   const { city, country, place, situation } = openStatus(s);
   $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
-  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onHouses: showHouses, onStall: !isBusy && !inEncounter(s) && stallHere(s) ? showStall : null, onNotes: () => showEarthModal('수첩', body => { body.innerHTML = notesHtml(currentState, escapeHtml, hasVault); }) });
+  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onHouses: showHouses, onStall: !isBusy && !inEncounter(s) && stallHere(s) ? showStall : null, onNotes: () => showEarthModal('수첩', body => { showNotes(body, notesHtml(currentState, escapeHtml, hasVault)); }) });
 }
 
 /** The hero's picture on top of the status. It is only drawn anew when it changes, so that it does not flicker every turn. */
@@ -3983,6 +3985,25 @@ async function pullLever() {
 // ----- A duel in progress, or a price to decide on. Both are saved, so reloading the page cannot undo a roll -----
 const nearSoul = state => Boolean(soulStatus(state) || bindingStatus(state));
 const inEncounter = state => Boolean(state?.story?.duel || state?.story?.pending || (state && !state.isEnding && nearSoul(state)));
+
+// The long column of the open world, one part at a time. Which one is remembered on this device
+const SIDE_KEY = 'nanip_side_tab';
+let sideTab = 'me';
+try { sideTab = localStorage.getItem(SIDE_KEY) || 'me'; } catch {}
+function showSide(tab) {
+  $('sideTabs').classList.toggle('hidden', !tab);
+  const sidebar = $('sideTabs').parentElement;
+  if (tab) sidebar.dataset.tab = tab; else delete sidebar.dataset.tab;
+  for (const btn of $('sideTabs').children) btn.setAttribute('aria-pressed', String(btn.dataset.sideTab === tab));
+}
+$('sideTabs').addEventListener('click', e => {
+  const tab = e.target.dataset.sideTab;
+  if (!tab) return;
+  sideTab = tab;
+  try { localStorage.setItem(SIDE_KEY, tab); } catch {}
+  showSide(tab);
+  $('sideTabs').parentElement.scrollTop = 0;
+});
 
 function showServants(panel, state) {
   const put = next => { if (next !== currentState) { keepState(next); renderGame(); } };

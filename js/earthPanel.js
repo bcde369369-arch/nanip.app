@@ -55,6 +55,28 @@ function warHtml({ war }, escapeHtml) {
 export const recordHtml = (record, escapeHtml) => `<ol class="life-record">${record.map(e => `<li${e.mine ? ' class="mine"' : ''}><small>${e.day}일째</small> ${escapeHtml(e.text)}</li>`).join('')}</ol>`;
 
 /** Everything the player has found out, done and heard. */
+/** Writes the notes into `box`, one folding part for each heading. What was opened stays open; at first only the first part is. */
+export function showNotes(box, html) {
+  const was = new Map([...box.querySelectorAll('details[data-fold]')].map(d => [d.dataset.fold, d.open]));
+  box.innerHTML = html;
+  let part = null;
+  for (const node of [...box.children]) {
+    if (node.tagName !== 'H4') { part?.append(node); continue; }
+    const isFirst = !part;
+    part = document.createElement('details');
+    part.dataset.fold = node.textContent.replace(/[\d/ ]+$/, '');
+    part.open = was.get(part.dataset.fold) ?? isFirst;
+    node.before(part);
+    const summary = document.createElement('summary');
+    summary.append(node);
+    part.append(summary);
+  }
+  for (const fold of box.querySelectorAll('details[data-fold]')) {
+    const n = fold.querySelectorAll(':scope > ul > li').length;
+    if (n && !/\d$/.test(fold.querySelector('h4').textContent)) fold.querySelector('summary').insertAdjacentHTML('beforeend', `<span>${n}</span>`);
+  }
+}
+
 export function notesHtml(state, escapeHtml, hasVault = false) {
   const guests = guestList(state);
   const s = openStatus(state);
