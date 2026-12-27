@@ -20,6 +20,7 @@ const NATURE = {
   // The hidden sects, once their names are known
   'bingung|magyo': -45, 'bingung|hyeolgyo': -42, 'clan|magyo': -34, 'agency|hyeolgyo': -32, 'keeper|magyo': -24, 'hyeolgyo|magyo': -8, 'bingung|keeper': 16, 'magyo|market': 26,
   'light|yeok': -48, 'light|magyo': -30, 'cult|light': -34, 'demon|light': -36, 'hyeolgyo|light': -26, 'agency|light': 18, 'keeper|light': 12, 'cult|yeok': -14, 'demon|yeok': 14,
+  'light|odok': -40, 'clan|odok': -28, 'agency|odok': -26, 'magyo|odok': 10, 'market|odok': 14, 'bingung|yasu': -34, 'clan|yasu': -22, 'agency|yasu': -24, 'corp|yasu': -26, 'demon|yasu': 10,
   'agency|corp': 28, 'clan|keeper': 32, 'demon|market': 24, 'corp|market': 18, 'cult|demon': 8, 'agency|clan': 6
 };
 /** The numbers of this engine, for its page. */

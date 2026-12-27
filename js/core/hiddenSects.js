@@ -3,19 +3,21 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { fitSkill, isOpened, openPower, widenPower } from './powers.js?v=1.2.0';
-import { SECTS, SECT_IDS } from './sectStory.js?v=1.1.0';
+import { SECTS, SECT_IDS } from './sectStory.js?v=1.2.0';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 
 export { SECTS, SECT_IDS };
 /** `FROM`: the first day. `GAP`: days between two signs of any sect. `AGAIN`: days until a second one comes, when the first was sent away. */
-export const SECT = { FROM: 4, GAP: 2, SIGNS: 3, CHANCE: 0.3, FOLLOW: 0.75, MEET: 0.35, WAIT: 1, SEEK: 4, AGAIN: 6, MEETINGS: 2, STEP_DC: [15, 16], WAY_DC: 14, CORE_DC: 18, HELP: 2, WARM: 80, DIE: 16 };
+export const SECT = { FROM: 4, GAP: 2, SIGNS: 3, CHANCE: 0.3, FOLLOW: 0.75, TRAILS: 2, MEET: 0.35, WAIT: 1, SEEK: 4, AGAIN: 6, MEETINGS: 2, STEP_DC: [15, 16], WAY_DC: 14, CORE_DC: 18, HELP: 2, WARM: 80, DIE: 16 };
 /** What the temptation brings and takes. */
 export const OFFER = {
   magyo: { stat: ['PWR', 2], room: 15, trust: 25, bond: 12 },
   hyeolgyo: { hp: 0.4, bond: 8, back: 15 },
   bingung: { days: 10 },
   light: { times: 3, part: 0.5, bond: 10, stat: ['INF', 1] },
-  yeok: { stat: ['ARC', 2], times: 2, low: 0.25, hp: 0.6, stability: 8, more: 6 }
+  yeok: { stat: ['ARC', 2], times: 2, low: 0.25, hp: 0.6, stability: 8, more: 6 },
+  odok: { stat: ['INF', 2], times: 5, gain: 10, loss: 6, bond: 6 },
+  yasu: { stats: [['AGI', 2], ['VIT', 2]], speech: ['INF', 2], bond: 8, times: 5, heal: 0.2 }
 };
 /** Sworn enemies. Nobody holds the hands of both: the later bargain ends the earlier one. When one side is won over, the other listens. */
 export const RIVALS = { light: 'yeok', yeok: 'light' };
@@ -54,9 +56,10 @@ function signNow(open, moment, turn) {
   if (!moment || day < SECT.FROM || (lastDay && day - lastDay < SECT.GAP)) return null;
   if (seeded(open.seed, 770000 + turn) >= SECT.CHANCE) return null;
   const list = SECT_IDS.filter(id => !sectOf(open, id).known && SECTS[id].signs[sectOf(open, id).signs]?.when === moment);
-  // A trail once begun is mostly followed further, so that five of them do not all stay half seen
+  // A trail once begun is mostly followed further, and only so many are open at once, so that they do not all stay half seen
   const begun = list.filter(id => sectOf(open, id).signs);
-  const from = begun.length && seeded(open.seed, 772000 + turn) < SECT.FOLLOW ? begun : list;
+  const isFull = SECT_IDS.filter(id => sectOf(open, id).signs && !sectOf(open, id).known).length >= SECT.TRAILS;
+  const from = isFull || (begun.length && seeded(open.seed, 772000 + turn) < SECT.FOLLOW) ? begun : list;
   return from[Math.floor(seeded(open.seed, 771000 + turn) * from.length)] || null;
 }
 
@@ -77,6 +80,8 @@ export function offerNote(state, id) {
   const breaks = RIVALS[id] && sectOf(open, RIVALS[id])[BOONS[RIVALS[id]].key] ? `, ${SECTS[RIVALS[id]].name}의 약속이 깨짐` : '';
   if (id === 'light') return `실패해서 다칠 때 ${OFFER.light.times}번, 잃은 체력의 절반을 되찾음 · 잃는 것: 딸과의 유대 -${OFFER.light.bond}, 영향력 -${OFFER.light.stat[1]}${breaks}`;
   if (id === 'yeok') return `이능 +${OFFER.yeok.stat[1]}, 체력이 4분의 1 아래로 떨어지면 ${OFFER.yeok.times}번 크게 회복 · 잃는 것: 세계 안정 -${OFFER.yeok.stability}, 회복할 때마다 다시 -${OFFER.yeok.more}${breaks}`;
+  if (id === 'odok') return `영향력 +${OFFER.odok.stat[1]}, 누군가의 신뢰를 얻을 때 ${OFFER.odok.times}번 +${OFFER.odok.gain} 더 · 잃는 것: 그때마다 가장 믿어 주던 다른 사람의 신뢰 -${OFFER.odok.loss}, 딸과의 유대 -${OFFER.odok.bond}`;
+  if (id === 'yasu') return `기동 +${OFFER.yasu.stats[0][1]}, 내구 +${OFFER.yasu.stats[1][1]}, 싸움에서 이기면 ${OFFER.yasu.times}번 체력 회복 · 잃는 것: 말이 줄어 영향력 -${OFFER.yasu.speech[1]}, 딸과의 유대 -${OFFER.yasu.bond}`;
   return `잠식 0, 역류 경고 사라짐, ${OFFER.bingung.days}일 동안 잠식 없음 · 잃는 것: 그동안 딸과의 유대가 오르지 않음`;
 }
 
@@ -197,6 +202,32 @@ export function settleSects(before, after, { verdict }) {
     if (story.bond > before.story.bond) { story.bond = before.story.bond; badge('마음이 멎어 유대가 오르지 않음', 'neg'); }
   }
 
+  // A heart carried over: one grows warmer, and the one who trusted most grows colder. Never a child
+  if (all.odok?.moves && !fx.sect) {
+    const adults = after.npcs.filter(n => n.isAlive && !n.young && n.id !== DAUGHTER);
+    const rise = n => n.trust - (before.npcs.find(b => b.id === n.id)?.trust ?? n.trust);
+    const to = adults.filter(n => rise(n) > 0 && n.trust < 100).sort((a, b) => rise(b) - rise(a))[0];
+    const from = to && adults.filter(n => n !== to && open.met.includes(n.id) && n.trust >= 30).sort((a, b) => b.trust - a.trust)[0];
+    if (from) {
+      const { gain, loss } = OFFER.odok;
+      all.odok.moves -= 1;
+      to.trust = Math.min(100, to.trust + gain);
+      from.trust -= loss;
+      all.odok.moved = { ...all.odok.moved, [from.id]: (all.odok.moved?.[from.id] || 0) + loss };
+      badge(`옮겨 온 마음 · ${to.name} 신뢰 +${gain}, ${all.odok.moves}번 남음`, 'pos');
+      badge(`${from.name} 신뢰 -${loss}`, 'neg');
+      if (!all.odok.moves) texts.push(`손금의 노란 가루가 다 떨어졌다. ${to.name}의 웃는 얼굴이 낯익다. ${from.name}의 웃는 얼굴이다.`);
+    }
+  }
+  // The blood of the beast closes the wounds of the one who won
+  if (all.yasu?.hunts && verdict.success && momentOf(verdict) === 'fight' && after.hp > 0 && after.hp < after.maxHp) {
+    all.yasu.hunts -= 1;
+    const back = Math.min(after.maxHp - after.hp, Math.round(after.maxHp * OFFER.yasu.heal));
+    after.hp += back;
+    badge(`짐승의 피 · 체력 +${back}, ${all.yasu.hunts}번 남음`, 'pos');
+    if (!all.yasu.hunts) texts.push('몸속에서 기지개를 켜던 것이 돌아눕는다. 상처가 이제 사람의 속도로 아문다. 밤은 여전히 조금 밝다.');
+  }
+
   const did = fx.sect;
   if (did) {
     const s = all[did.id] = { ...blank(), ...all[did.id] };
@@ -289,6 +320,21 @@ export function settleSects(before, after, { verdict }) {
       after.stats[key] = Math.min(20, after.stats[key] + by);
       badge(`이능 +${by}, 거꾸로 된 기적 ${times}번`, 'pos');
       world(-stability);
+    } else if (id === 'odok') {
+      const { times, bond: cost, stat: [key, by] } = OFFER.odok;
+      s.moves = times;
+      after.stats[key] = Math.min(20, after.stats[key] + by);
+      badge(`영향력 +${by}, 마음 옮기기 ${times}번`, 'pos');
+      bond(-cost);
+    } else if (id === 'yasu') {
+      const { times, bond: cost, stats, speech: [key, by] } = OFFER.yasu;
+      s.hunts = times;
+      for (const [stat, more] of stats) after.stats[stat] = Math.min(20, after.stats[stat] + more);
+      s.speech = after.stats[key] - Math.max(1, after.stats[key] - by);
+      after.stats[key] -= s.speech;
+      badge(`기동 +${stats[0][1]}, 내구 +${stats[1][1]}, 짐승의 피 ${times}번`, 'pos');
+      badge(`말이 줄어 영향력 -${s.speech}`, 'neg');
+      bond(-cost);
     } else {
       all.frozen = day + OFFER.bingung.days;
       if (story.hearts) { story.hearts.eaten = 0; story.hearts.warned = 0; }
@@ -318,6 +364,16 @@ export function settleSects(before, after, { verdict }) {
     if (id === 'hyeolgyo' && s.took) { bond(OFFER.hyeolgyo.bond); if (s.saves) { s.saves = 0; badge('피의 약속이 사라짐', 'div'); } }
     if (id === 'light' && s.took) { bond(OFFER.light.bond); const [key, by] = OFFER.light.stat; after.stats[key] = Math.min(20, after.stats[key] + by); badge(`영향력 +${by} · 맡긴 마음이 돌아옴`, 'pos'); endBoon(id); }
     if (id === 'yeok' && s.took) { world(OFFER.yeok.stability); endBoon(id); }
+    if (id === 'odok' && s.took) {
+      bond(OFFER.odok.bond);
+      s.moves = 0;
+      for (const [who, by] of Object.entries(s.moved || {})) {
+        const npc = after.npcs.find(n => n.id === who && n.isAlive);
+        if (npc) { npc.trust = Math.min(100, npc.trust + by); badge(`${npc.name} 신뢰 +${by} · 옮긴 마음이 돌아감`, 'pos'); }
+      }
+      delete s.moved;
+    }
+    if (id === 'yasu' && s.took) { bond(OFFER.yasu.bond); s.hunts = 0; after.stats.INF = Math.min(20, after.stats.INF + (s.speech || 0)); badge(`영향력 +${s.speech || 0} · 말이 돌아옴`, 'pos'); }
     if (id === 'bingung' && all.frozen) { delete all.frozen; badge('가슴의 얼음이 녹음', 'div'); }
   }
 }
@@ -327,7 +383,8 @@ export function settleSects(before, after, { verdict }) {
 const END_WORDS = { broken: '당신이 끝냈다', mine: '당신이 주인이다', turned: '당신이 마음을 돌려놓았다', left: '손대지 않고 떠났다' };
 const tookWords = (id, s) => ({
   magyo: '마음 하나를 뒤집었다', bingung: '얼음을 받아들였다', hyeolgyo: s.saves ? '피의 약속을 했다. 한 번 살아난다' : '피의 약속을 다 썼다',
-  light: s.shields ? `마음 한 조각을 맡겼다. 은빛 줄 ${s.shields}개` : '마음 한 조각을 맡겼다. 은빛 줄은 없다', yeok: s.miracles ? `거꾸로 된 기적 ${s.miracles}번` : '거꾸로 된 기적은 이제 없다'
+  light: s.shields ? `마음 한 조각을 맡겼다. 은빛 줄 ${s.shields}개` : '마음 한 조각을 맡겼다. 은빛 줄은 없다', yeok: s.miracles ? `거꾸로 된 기적 ${s.miracles}번` : '거꾸로 된 기적은 이제 없다',
+  odok: s.moves ? `마음 옮기기 ${s.moves}번` : '마음 옮기는 법을 다 썼다', yasu: s.hunts ? `짐승의 피를 받았다. 회복 ${s.hunts}번` : '짐승의 피를 받았다'
 }[id]);
 /** { list: [{ id, name, about, now, next, seat, city, isKnown }], frozen }: those without a name only as signs. */
 export function sectStatus(state) {
@@ -356,4 +413,4 @@ export function sectDirective(state) {
 /** What became of them, for the last page. */
 export const sectAfter = open => { const text = SECT_IDS.map(id => sectOf(open, id).end && SECTS[id].after[sectOf(open, id).end]).filter(Boolean).join(' '); return text && `\n\n${text}`; };
 /** Who takes over when a sect is broken: a power that still stands. */
-export const sectHeir = (id, stands) => [{ magyo: 'clan', hyeolgyo: 'agency', bingung: 'keeper', light: 'agency', yeok: 'keeper' }[id], 'agency', 'clan', 'keeper', 'corp', 'market', 'demon', 'cult'].find(stands) || null;
+export const sectHeir = (id, stands) => [{ magyo: 'clan', hyeolgyo: 'agency', bingung: 'keeper', light: 'agency', yeok: 'keeper', odok: 'market', yasu: 'clan' }[id], 'agency', 'clan', 'keeper', 'corp', 'market', 'demon', 'cult'].find(stands) || null;

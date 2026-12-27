@@ -299,3 +299,70 @@ test('what was left with the light comes home when the vials are opened', () => 
 test('no real faith, order or holy place is named', () => {
   assert.doesNotMatch(JSON.stringify(H.SECTS), /바티칸|가톨릭|카톨릭|템플|교황|십자가|예수|성경|성당|사제단|백야행|동주/);
 });
+
+const taken = (id, path = 'demon') => { const s = meet(known(game(), id), id); return [s, calm(turn(s, pick(s, path)))]; };
+test('a heart is carried from the one who trusted most to another, never from a child, and goes home in the end', () => {
+  const [s, after] = taken('odok');
+  assert.equal(after.stats.INF, Math.min(20, s.stats.INF + 2));
+  assert.equal(after.story.open.sects.odok.moves, 5);
+  const [a, b, c] = after.npcs.filter(n => n.isAlive && !n.young && n.id !== 'sujeong');
+  const child = { ...structuredClone(a), id: 'kid', name: '아이', young: true, trust: 99 };
+  after.npcs.push(child);
+  after.story.open.met = [a.id, b.id, c.id, 'kid'];
+  a.trust = 80; b.trust = 40; c.trust = 35;
+  const next = structuredClone(after);
+  next.npcs.find(n => n.id === b.id).trust = 44;
+  H.settleSects(after, next, { verdict: { kind: 'open', act: { type: 'talk' }, fx: {}, success: true } });
+  const trust = id => next.npcs.find(n => n.id === id).trust;
+  assert.deepEqual([trust(a.id), trust(b.id), trust(c.id), trust('kid')], [74, 54, 35, 99]);
+  const still = structuredClone(next);
+  H.settleSects(next, still, { verdict: { kind: 'open', act: { type: 'talk' }, fx: {}, success: true } });
+  assert.equal(still.story.open.sects.odok.moves, 4, 'nothing moves when nobody grew warmer');
+  const end = structuredClone(still);
+  H.settleSects(still, end, { verdict: { kind: 'open', act: { type: 'event' }, fx: { sect: { id: 'odok', end: 'turned' } }, success: true } });
+  assert.equal(end.npcs.find(n => n.id === a.id).trust, 80);
+  assert.equal(end.story.open.sects.odok.moves, 0);
+});
+
+test('the blood of the beast heals the winner five times and takes the words, which come back', () => {
+  const [s, after] = taken('yasu');
+  assert.equal(after.stats.AGI, Math.min(20, s.stats.AGI + 2));
+  assert.equal(after.stats.INF, s.stats.INF - 2);
+  after.maxHp = 100; after.hp = 50;
+  const won = { verdict: { kind: 'open', act: { type: 'fight' }, fx: {}, success: true } };
+  let now = after;
+  for (const left of [4, 3, 2, 1, 0]) {
+    const next = structuredClone(now); next.hp = 50;
+    H.settleSects(now, next, won);
+    assert.equal(next.hp, 70);
+    assert.equal(next.story.open.sects.yasu.hunts, left);
+    now = next;
+  }
+  const last = structuredClone(now); last.hp = 50;
+  H.settleSects(now, last, won);
+  assert.equal(last.hp, 50);
+  const end = structuredClone(last);
+  H.settleSects(last, end, { verdict: { kind: 'open', act: { type: 'event' }, fx: { sect: { id: 'yasu', end: 'broken' } }, success: true } });
+  assert.equal(end.stats.INF, s.stats.INF);
+});
+
+test('every sect has its own color, emblem, seat and price on the button', () => {
+  const s = game();
+  assert.equal(new Set(H.SECT_IDS.map(id => H.SECTS[id].city)).size, H.SECT_IDS.length);
+  for (const id of H.SECT_IDS) assert.match(H.offerNote(s, id), /잃는 것: /);
+  assert.equal(new Set(H.SECT_IDS.map(id => H.offerNote(s, id))).size, H.SECT_IDS.length);
+});
+
+test('no more than two trails are open at once', () => {
+  const s = game();
+  s.story.open.sects = { magyo: { signs: 1, day: 0, known: 0 }, light: { signs: 1, day: 0, known: 0 } };
+  let seen = 0;
+  for (let turn = 1; turn < 200; turn++) for (const type of ['talk', 'fight', 'rest']) {
+    const next = structuredClone(s);
+    H.settleSects({ ...s, turn }, next, { verdict: { kind: 'open', act: { type }, fx: {}, success: true } });
+    const signs = H.SECT_IDS.filter(id => next.story.open.sects[id]?.signs);
+    assert.deepEqual(signs, ['magyo', 'light']);
+    seen += signs.some(id => next.story.open.sects[id].signs > 1);
+  }
+  assert.ok(seen > 0);
+});
