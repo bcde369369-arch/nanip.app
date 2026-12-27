@@ -182,7 +182,7 @@ export const DARK_AFTER = AFTER;
 export function darkResult({ event, way, success, first, level = 'dark', number = 0 }) {
   if (level === 'soft' || !way || !first) return first;
   const line = LINES.find(l => l.sign.test(way.text));
-  const own = success && way.path === 'demon' && event.type === 'creature' && !event.wraith && BEASTS[event.title];
+  const own = success && way.path === 'demon' && event.type === 'creature' && !event.wraith && BEASTS[event.kind || event.title];
   const found = own || (line && (success ? line.won : line.lost));
   const told = found ? fill(found, { n: event.foe?.name || event.title }) : first;
   const after = level === 'grim' && success && found && way.duel && !event.wraith && AFTER[event.type];

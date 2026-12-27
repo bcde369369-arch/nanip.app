@@ -301,6 +301,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '숨은 세력의 후계, 계속 태어나는 새 세력'
   },
   {
+    id: 'living-beasts',
+    category: 'game',
+    name: '이름 있는 괴물 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-beasts',
+    files: ['js/core/livingBeasts.js'],
+    summary: '게이트에서 나온 괴물이 떠돌고 자라고 서로 잡아먹는다. 오래 버틴 것은 이름을 얻고, 가장 큰 것은 도시의 주인이 된다. 주인공을 이긴 괴물은 세상에 남아 자라며 주인공을 기억한다.',
+    nextUpdate: '괴물끼리의 무리, 새 종류'
+  },
+  {
     id: 'breaking-news',
     category: 'game',
     name: '긴급 속보 · 따라가기 엔진',

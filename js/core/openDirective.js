@@ -1,16 +1,16 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { frontOf } from './warFigures.js?v=1.1.0';
-import { rulerHere } from './powerMap.js?v=1.59.0';
+import { rulerHere } from './powerMap.js?v=1.60.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.8.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.99.0';
+import { STORY_PATHS } from './storyArc.js?v=1.100.0';
 import { formDirective } from './forms.js?v=1.32.0';
 import { colorWords } from './coloring.js?v=1.9.0';
 import { carvingWords } from './carving.js?v=1.14.0';
 import { ventureDirective } from './venture.js?v=1.20.0';
 import { intrigueDirective } from './intrigue.js?v=1.17.0';
-import { huntDirective } from './bookHunt.js?v=1.6.0';
+import { huntDirective } from './bookHunt.js?v=1.7.0';
 import { tradeDirective } from './bookTrade.js?v=1.5.0';
 import { magicDirective } from './magic.js?v=1.6.0';
 import { heartDirective } from './heartRules.js?v=1.23.0';
@@ -24,7 +24,7 @@ import { learnedDirective } from './learned.js?v=1.3.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
 import { bindingDirective } from './soulBinding.js?v=1.40.0';
 import { headStatus } from './powerHeads.js?v=1.0.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.83.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.84.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -115,7 +115,7 @@ function castLine(state) {
   const sent = open.event ? [] : sentIn(open, city.id).filter(e => e.city);
   const near = (open.cast?.factions || []).filter(f => f.spot.startsWith(`${city.id}:`));
   return [
-    beasts.length && !open.event ? `이 도시에 괴수가 나타났다는 소문이 돈다: ${beasts.map(b => `${b.name}(${b.look.slice(0, 80)})`).join(' / ')}. 소문과 흔적까지만 쓰고 직접 마주치게 하지는 마라.` : '',
+    beasts.length && !open.event ? `이 도시에 괴수가 나타났다는 소문이 돈다: ${beasts.map(b => `${b.name}(${b.lord ? '이 도시를 제 것으로 삼은 거대한 괴수. ' : b.won ? '주인공과 마주친 적이 있고 주인공을 기억하는 괴수. ' : ''}${b.look.slice(0, 80)})`).join(' / ')}. 소문과 흔적까지만 쓰고 직접 마주치게 하지는 마라.` : '',
     sent.length ? `이 도시에서 벌어지는 일(소문으로만 들린다. 현장에 가거나 해결되게 하지는 마라): ${sent.slice(0, 2).map(e => `${e.name} — ${e.news || e.text.slice(0, 80)}`).join(' / ')}` : '',
     near.length ? `이 도시에 자리 잡은 세력: ${near.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : ''
   ].filter(Boolean).join('\n');

@@ -1,18 +1,19 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive, starHtml } from './livePanel.js?v=1.3.0';
-import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.0.0';
+import { openLive, starHtml } from './livePanel.js?v=1.4.0';
+import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.1.0';
+import { beastStatus } from './core/livingBeasts.js?v=1.0.0';
 import { headStatus } from './core/powerHeads.js?v=1.0.0';
-import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.0.0';
+import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.1.0';
 import { figureStatus } from './core/warFigures.js?v=1.1.0';
-import { factionName, liveFeed } from './core/openWorld.js?v=1.83.0';
+import { factionName, liveFeed } from './core/openWorld.js?v=1.84.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { withParticle } from './core/particles.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.4.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.5.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
 const TABS = [['live', '관전'], ['star', '따라가기'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '인물']];
@@ -197,10 +198,13 @@ function deadHtml(open, today, escapeHtml) {
   if (!s) return '<p class="earth-none">아직 전쟁이 시작되지 않았습니다.</p>';
   const feared = s.champs.filter(c => c.took).slice(0, 6);
   const star = x => starHtml(open, { kind: 'name', ...x }, escapeHtml);
+  const wild = beastStatus(open);
   const heads = headStatus(open, id => open.powers?.f[id] && !open.powers.f[id].gone);
   const houses = open.chaebol ? chaebolStatus(open).filter(h => !h.small && !h.gone).slice(0, 10).map(h => ({ house: h.name, name: open.chaebol.f[h.id].head })) : [];
   return `
     <h4>가장 두려운 이름</h4>${feared.length ? `<ol class="name-list">${feared.map(c => `<li><i style="background:${RISE_COLORS[c.race]}"></i><b>${escapeHtml(c.name)}</b>${star({ name: c.name, role: `${c.raceName}의 선봉장` })}<span>${escapeHtml(c.raceName)}의 선봉장 · 무너뜨린 도시 ${c.took}곳</span>${c.hunters.length ? `<small>쫓는 사람: ${c.hunters.map(h => escapeHtml(`${h.name}(${h.tie})`)).join(', ')}</small>` : ''}</li>`).join('')}</ol>` : '<p class="earth-none">아직 이름난 자가 없습니다.</p>'}
+    ${wild.named.length ? `<h4>이름을 얻은 괴수 <small>${wild.named.length}</small></h4><ol class="name-list">${wild.named.slice(0, 12).map(b => `<li><i style="background:#ff7a5c"></i><b>${escapeHtml(b.name)}</b>${star({ name: b.name, role: '괴수' })}<span>${b.lord ? `<strong>${escapeHtml(b.city)}의 주인</strong>` : `지금 ${escapeHtml(b.city)}`} · ${'★'.repeat(b.size)} · ${today - b.born}일을 살았다${b.ate ? ` · 잡아먹은 괴수 ${b.ate}` : ''}${b.won ? ' · 당신을 기억한다' : ''}</span></li>`).join('')}</ol>` : ''}
+    ${wild.fallen.length ? `<details class="fallen-beasts"><summary>끝난 괴수 ${wild.fallen.length}</summary>${wild.fallen.slice(0, 40).map(b => `<p class="wire-line dead-line"><time>${b.d}일째</time><span><b>${escapeHtml(b.n)}</b><br>${escapeHtml(getCity(b.c).name)}에서 ${escapeHtml(b.by)} · ${b.days}일을 살았다</span></p>`).join('')}</details>` : ''}
     <h4>도시를 지키는 이름</h4>${s.caps.length ? `<ol class="name-list">${s.caps.slice(0, 6).map(c => `<li><i></i><b>${escapeHtml(c.name)}</b>${star({ name: c.name, role: `${c.city} ${c.role}`, c: c.id })}<span>${escapeHtml(c.city)}의 ${escapeHtml(c.role)} · ${c.wins}번 지켜 냄</span></li>`).join('')}</ol>` : '<p class="earth-none">아직 도시를 지켜 낸 사람이 없습니다.</p>'}
     ${s.avengers.length ? `<h4>복수하려는 이름</h4><ol class="name-list">${s.avengers.slice(0, 6).map(o => `<li><i style="background:#ff9b5e"></i><b>${escapeHtml(o.name)}</b>${star({ name: o.name, role: o.tie, w: o.prey })}<span>${escapeHtml(o.tie)} · ${escapeHtml(o.prey)}의 뒤를 쫓는다</span></li>`).join('')}</ol>` : ''}
     ${heads.length ? `<h4>세력의 우두머리</h4><ol class="name-list">${heads.map(h => `<li><i style="background:#c9a35f"></i>${h.isEmpty ? `<b>빈자리</b><span>${escapeHtml(h.role)}${h.two ? ` · ${escapeHtml(`${withParticle(h.two[0].name, '과')} ${h.two[1].name}`)}의 다툼` : ''}</span>` : `<b>${escapeHtml(h.name)}</b>${star({ name: h.name, role: h.role })}<span>${escapeHtml(h.role)}</span>`}</li>`).join('')}</ol>` : ''}

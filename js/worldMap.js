@@ -177,6 +177,10 @@ export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }
         disc(p, 9, 'rgba(16, 18, 22, 0.85)', '#d9e2a0', 1.5);
         ctx.fillStyle = '#d9e2a0'; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', p.x, p.y + 4.5);
       }
+      if (info.lords?.().has(id)) { // Two eyes in the dark
+        disc(p, 9, 'rgba(12, 8, 8, 0.92)', '#ff7a5c', 1.5);
+        for (const by of [-3, 3]) disc({ x: p.x + by, y: p.y }, 1.7, '#ff7a5c');
+      }
       const flare = flares.get(id);
       if (flare) {
         const gone = (performance.now() - flare.at) / 2600;

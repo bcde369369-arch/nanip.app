@@ -2,9 +2,10 @@
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
-import { FOLLOW } from './core/follow.js?v=1.0.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.4.0';
+import { FOLLOW } from './core/follow.js?v=1.1.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.5.0';
 import { HEADS } from './core/powerHeads.js?v=1.0.0';
+import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.0.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
 import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.0.0';
 import { SECTS } from './core/hiddenSects.js?v=1.7.0';
@@ -12,10 +13,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.1.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.1.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.68.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.2.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.69.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.35.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.36.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -111,6 +112,26 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 한 주에'], [['죽음', 'head'], ['새 주인', 'crown'], ['갈라짐', 'split']].map(([name, a]) => { const m = meanOf(all, w => w.wire.filter(x => x.a === a).length); return [name, once(m), once(m / opts.days * REAL_DAY * 7)]; })),
     tables: () => tableHtml('후계의 규칙', ['규칙', '값'], [['시작하는 날', `게임 ${HEADS.FROM}일째부터`], ['세력의 다음 일까지', `적어도 ${HEADS.GAP}일. 그 뒤로 하루 ${percent(HEADS.CHANCE)}`], ['재벌의 다음 일까지', `적어도 ${HEADS.HOUSE_GAP}일. 그 뒤로 하루 ${percent(HEADS.HOUSE_CHANCE)}`], ['갈라져 나오는 세력', `한 세계에 ${HEADS.SPLITS}까지`], ['죽지 않는 우두머리', '딸을 데려간 세력의 주인은 그 이야기가 끝날 때까지']])
+  },
+  beasts: {
+    title: '이름 있는 괴물 엔진',
+    about: '게이트에서 나온 괴물이 아무도 보지 않아도 삽니다. 떠돌고, 먹고, 저희끼리 잡아먹습니다. 오래 버틴 것은 이름을 얻고, 가장 큰 것은 도시의 주인이 됩니다.',
+    flows: [
+      ['한 괴물의 일생', [['태어남', `하루 ${percent(BEASTS.BORN)}. 세계에 ${BEASTS.MOST}마리까지`], ['떠돎', '가까운 도시로. 피 냄새가 나는 전쟁터를 좋아한다'], ['이름', `힘 ${BEASTS.NAME}, ${BEASTS.NAME_DAYS}일을 넘기면`], ['조짐', '쥐가 사라지고, 도시를 한 바퀴 돈다'], ['도시의 주인', `힘 ${BEASTS.LORD}, ${BEASTS.LORD_DAYS}일. 세계에 ${BEASTS.LORDS}마리까지`]]],
+      ['당신과의 인연', [['당신이 진다', '그 괴물은 세상에 남는다'], ['자란다', `이길 때마다 힘 +${BEASTS.GROWS}`], ['기억한다', '다시 만나면 당신을 알아본다'], ['끝낸다', '이름 있는 것은 돈 2배, 도시의 주인은 4배'], ['몰아낸다', '주인은 힘으로만 끝난다. 다른 길로는 옆 도시로 떠난다']]]
+    ],
+    note: `주인이 나오려면 오래 걸려 120일로 돌리면 잘 보입니다. ${REAL}`,
+    trial: { ...WATCH, days: 60 }, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const t = watchTrial(opts);
+      const s = beastStatus(t.open);
+      return tiles([['살아 있는 괴물', s.count], ['이름을 얻은 것', s.named.length], ['도시의 주인', s.lords.length], ['끝난 이름', s.fallen.length]])
+        + (s.named.length ? tableHtml('지금 이름 있는 괴물', ['이름', '있는 곳', '크기', '산 날', '잡아먹은 수'], s.named.map(b => [esc(b.name), `${esc(b.city)}${b.lord ? ' (주인)' : ''}`, '★'.repeat(b.size), t.days.at(-1).day - b.born, b.ate])) : '')
+        + logHtml('괴물의 소식', lineLog(t.wire.filter(x => x.k === 'beast'), x => x.a));
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 한 주에'], [['괴물의 소식', x => x.k === 'beast'], ['새 주인', x => x.a === 'lord'], ['주인의 죽음', x => x.a === 'slain']].map(([name, is]) => { const m = meanOf(all, w => w.wire.filter(is).length); return [name, once(m), once(m / opts.days * REAL_DAY * 7)]; })),
+    tables: () => tableHtml('삶의 규칙', ['규칙', '값'], [['하루에 자라는 힘', `${BEASTS.FEED.join('~')}. 전쟁터에서는 ${1 + BEASTS.WAR_FEED}배`], ['하루에 도시를 옮길 확률', percent(BEASTS.MOVE)], ['한 도시에서 만난 둘이 싸울 확률', `하루 ${percent(BEASTS.EATS)}. 큰 쪽이 이기기 쉽다`], ['잡아먹으면', `상대 힘의 ${percent(BEASTS.SHARE)}와 몸의 특징 하나를 얻는다`], ['사냥꾼에게 쓰러질 확률', `하루 ${percent(BEASTS.HUNTED)}, 도시의 주인은 ${percent(BEASTS.LORD_HUNTED)}`], ['주인이 있는 도시의 방어', `-${percent(BEASTS.DRAG)}`], ['주인이 못 되는 곳', '전쟁 중인 도시와 이야기의 중심 도시']])
+      + tableHtml('이름과 글', ['무엇', '가짓수'], [['이름', '여덟 종류에 다섯씩, 이름 붙인 도시까지 더해 갈린다'], ['소식 문장', beastWords()]])
   },
   alerts: {
     title: '긴급 속보 · 따라가기 엔진',

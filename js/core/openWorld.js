@@ -13,9 +13,9 @@ import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, 
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.8.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
 import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
-import { darkResult } from './darkScenes.js?v=1.0.0';
+import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.4.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.5.0';
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.1.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.1.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
@@ -27,12 +27,13 @@ import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=
 import { formLine } from './forms.js?v=1.32.0';
 import { COLOR, losesDay } from './coloring.js?v=1.9.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.7.0';
-import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.6.0';
+import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.7.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.7.0';
+import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting, knownIn, letLoose, youngIn } from './livingBeasts.js?v=1.0.0';
 import { rumorDay, rumorsOf } from './sectRumors.js?v=1.0.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
-import { endFollows } from './follow.js?v=1.0.0';
-import { seatsOf } from './powerMap.js?v=1.59.0';
+import { endFollows } from './follow.js?v=1.1.0';
+import { seatsOf } from './powerMap.js?v=1.60.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.1.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.2.0';
@@ -710,10 +711,10 @@ function workOn(open, id, success, spot) {
 const waysFrom = (ways, words) => ways.map(w => ({ ...w, text: fill(w.text, words), win: fill(w.win, words), lose: fill(w.lose || '', words) }));
 const withFoe = (foe, extra) => newPerson({ ...foe, id: 'event-foe', faction: extra, trust: 5, locationId: 'offstage' });
 
-/** The beasts the author sent to a city, less those this player has put down. */
-export const beastsIn = (open, cityId) => [...(open.wraiths || []).filter(w => w.city === cityId), ...(open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id))];
+/** The beasts the author sent to a city, less those this player has put down, and the wild ones people speak of. Its lord and those that beat the player come first. */
+export const beastsIn = (open, cityId) => [...(open.wraiths || []).filter(w => w.city === cityId), ...(open.cast?.beasts || []).filter(b => b.city === cityId && !open.cast.beaten.includes(b.id)), ...(cityId ? knownIn(open, cityId) : [])].sort((a, b) => Number(Boolean(b.lord || b.won)) - Number(Boolean(a.lord || a.won)));
 const wraithEvent = b => ({ type: 'creature', beast: b.id, wraith: true, thin: true, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '제때 찾지 못한 사람', voice: '끝맺지 못한 말을 되풀이한다', goal: '하지 못한 말을 끝까지 하고 싶다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(WRAITH_WAYS, { n: b.name }) });
-const beastEvent = b => (b.of ? wraithEvent(b) : { type: 'creature', beast: b.id, level: b.level, title: b.name, text: b.look, foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: beastStats(b) }, '게이트 너머'), habit: b.habit, ways: waysFrom(CREATURE_WAYS, { n: b.name }) });
+const beastEvent = b => (b.of ? wraithEvent(b) : { type: 'creature', beast: b.id, level: b.level, title: b.name, ...(b.wild ? { kind: b.kind, wild: true, isNamed: b.isNamed, lord: b.lord } : {}), text: [b.look, b.wild ? greeting(b) : ''].filter(Boolean).join('\n\n'), foe: withFoe({ name: b.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '이곳을 제 자리로 삼는다', stats: { ...beastStats(b), ...(b.wild ? { INF: 6 + b.level } : {}) } }, '게이트 너머'), habit: b.habit, ways: waysFrom(b.lord ? CREATURE_WAYS.map(w => ({ ...w, win: LEAVES[w.path] || w.win })) : CREATURE_WAYS, { n: b.name }) });
 /** The author's events that can be met in a city: those of the city itself, and those that may happen anywhere. */
 export const sentIn = (open, cityId) => (open.cast?.events || []).filter(e => (!e.city || e.city === cityId) && !open.cast.done.includes(e.id));
 /** Who stands in the way of an event: a beast, somebody of the people, or the hand of a faction. */
@@ -742,6 +743,8 @@ function judgeSent(open, event, success, violent, end, words) {
 function creatureEvent(open, number) {
   const roaming = beastsIn(open, '');
   if (roaming.length && (number * 1000) % 1 < 0.6) return beastEvent(roaming[Math.floor(number * roaming.length)]);
+  const young = youngIn(open, cityOf(open).id)[0];
+  if (young) return beastEvent(young);
   const c = CREATURES[Math.floor(number * CREATURES.length)];
   return { type: 'creature', ...(c.thin ? { thin: true } : {}), title: c.name, text: c.look, foe: withFoe({ name: c.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '배를 채운다', stats: c.stats }, '게이트 너머'), habit: c.habit, ways: waysFrom(CREATURE_WAYS, { n: c.name }) };
 }
@@ -892,8 +895,9 @@ function judgeEvent(state, plan, success, skill, text) {
   const violent = plan.path === 'demon';
   if (event.type === 'piece') return { ...end, nextPiece: true };
   if (event.wraith && success) return { ...end, beaten: event.beast, stability: 2, deed: { text: `${withParticle(event.title, '을')} 떠나보냈다`, good: violent ? 0 : 1 } };
+  if (event.lord && success && !violent) return { ...end, drives: event.beast, stability: 6, rep: { agency: 6 }, deed: { text: `${withParticle(event.title, '을')} ${cityOf(open).name}에서 몰아냈다`, good: 2 } };
   if (event.type === 'creature') return success
-    ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.level >= 4 ? 2 : 1 } }
+    ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) * (event.lord ? 4 : event.isNamed ? 2 : 1) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: event.lord ? 8 : 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.lord ? 4 : event.level >= 4 ? 2 : 1 } }
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
   if (event.type === 'hunter') return { ...end, ...judgeHunter(state, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n정신을 차렸을 때 가방이 열려 있다. 몸에 새긴 것은 아무도 가져가지 못한다. 가방에 든 것은 가져갈 수 있다.` }) };
   if (event.type === 'houseMen') return { ...end, ...judgeMen(state, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n눈을 떴을 때 지갑이 얇아져 있다. 명함 한 장이 가슴 위에 놓여 있다. ‘이자는 받았습니다.’` }) };
@@ -1063,7 +1067,15 @@ export function applyOpen(state, world, verdict, told, paths) {
   const let_go = fx.beaten && personOf(state, (open.wraiths || []).find(w => w.id === fx.beaten)?.of);
   if (let_go) note(open, let_go, today, 'released');
   if (fx.beaten) open.wraiths = (open.wraiths || []).filter(w => w.id !== fx.beaten);
-  if (fx.beaten && open.cast) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
+  const driven = fx.drives && driveOut(open, fx.drives, today, state.playerName);
+  if (driven) { report(open, { d: today, k: 'beast', b: true, ...driven }); badge(`${getCity(driven.c).name}, 주인이 떠났다`, 1); }
+  const slain = fx.beaten && endBeast(open, fx.beaten, today, state.playerName);
+  if (slain) { report(open, { d: today, k: 'beast', ...slain }); endFollows(open); }
+  if (fx.eventEnd === 'creature' && fx.thrown && open.event && !open.event.wraith) { // What won goes on living, and remembers
+    const { beast, title, wild } = open.event;
+    if (wild) feedOn(open, beast); else if (!beast) letLoose(open, today, title, spotBefore.city);
+  }
+  if (fx.beaten && open.cast?.beasts.some(b => b.id === fx.beaten)) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
   if (fx.feud) {
     const { a, b } = open.event;
@@ -1178,7 +1190,7 @@ const CALLED = {
 };
 
 /** How likely a city holds out alone. */
-const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(state.story.open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85) + holdHelp(state.story.open, id);
+const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(state.story.open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85) + holdHelp(state.story.open, id) + dragOf(state.story.open, id);
 /** What the war did, for those who have a name: who fell, and who comes after them. */
 function tellFigures(open, move, at, mine = '') {
   for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t, a: x.a });
@@ -1466,6 +1478,13 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
   peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
   heirDay(state, day, texts);
+  const fought = new Set(Object.entries(open.war?.cities || {}).filter(([, x]) => x.rise || ['held', 'siege'].includes(x.state)).map(([id]) => id));
+  const safe = safeCities(open);
+  for (const n of beastDay(open, day, { isFought: id => fought.has(id), isShut: id => safe.has(id), isBusy: open.event?.wild ? open.event.beast : null })) {
+    report(open, { d: day, k: 'beast', b: n.b, c: n.c, t: n.t, a: n.a });
+    if (!isAway && n.c === cityOf(open).id && n.b) texts.push(`── ${n.a ? '도시의 주인' : '괴수의 소식'} ──\n\n${n.t}`);
+  }
+  endFollows(open);
   for (const r of rumorDay(open, day, { here: cityOf(open).id, shut: id => ['held', 'siege'].includes(open.war?.cities[id]?.state) })) {
     report(open, { d: day, k: 'rumor', c: r.c, t: r.t });
     if (!isAway && r.isNew) texts.push(`── 이상한 소문 ──\n\n${r.t}`);
@@ -1878,7 +1897,8 @@ function rumoursOf(state) {
   const own = [
     ...(open.powers?.wars || []).map(w => ({ name: `${factionName(open, w.a)} 대 ${factionName(open, w.b)}`, what: '세력 전쟁', city: w.city, at: getCity(w.city).name })),
     ...state.npcs.filter(n => n.isAlive && n.away?.spot && open.met.includes(n.id)).map(n => ({ name: n.name, what: troubleOf(open, n) === 'missing' ? '실종 · 보았다는 사람이 있음' : '피난 중', city: at(n.away.spot).city, at: at(n.away.spot).text })),
-    ...(open.wraiths || []).map(w => ({ name: w.name, what: '떠나지 못한 사람', city: w.city, at: getCity(w.city).name }))
+    ...(open.wraiths || []).map(w => ({ name: w.name, what: '떠나지 못한 사람', city: w.city, at: getCity(w.city).name })),
+    ...(open.wilds?.list || []).filter(b => b.lord || b.won).map(asBeast).map(b => ({ name: b.name, what: `${b.lord ? '도시의 주인' : '당신을 기억하는 놈'} ${'★'.repeat(b.level)}`, city: b.city, at: getCity(b.city).name }))
   ];
   const heir = heirNow(state);
   if (heir) own.unshift({ name: heir.art.name, what: `일인전승의 숨 · 시험 ${heir.step}/3 · ${heirDays(heir, clockOf(open.hours).day)}일 남음`, city: at(heir.spot).city, at: at(heir.spot).text });
@@ -2018,7 +2038,7 @@ function choicesNow(state) {
   }
   const lost = state.npcs.find(n => n.isAlive && n.away?.spot && n.away.spot !== spot.id && troubleOf(open, n) === 'missing' && spotOf(open, n.away.spot).city === spot.city);
   if (lost) add(`${withParticle(lost.name, '을')} 보았다는 ${withParticle(spotOf(open, lost.away.spot).name, '으로')} 간다.`, { type: 'go', spot: lost.away.spot }, { roll: false, note: '사라진 사람' });
-  for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `괴수 · 위험 ${'★'.repeat(beast.level)}` });
+  for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `${beast.lord ? '도시의 주인' : beast.won ? '당신을 기억하는 놈' : '괴수'} · 위험 ${'★'.repeat(beast.level)}` });
   const feud = feudIn(open, spot.city);
   if (feud) add(`${withParticle(factionName(open, feud.a), '과')} ${withParticle(factionName(open, feud.b), '이')} 싸우는 거리로 간다.`, { type: 'front', feud: true }, { roll: false, note: '세력 전쟁' });
   const job = jobHere(open);

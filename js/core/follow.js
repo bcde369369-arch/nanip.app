@@ -3,6 +3,7 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { warAt } from './earthWar.js?v=1.8.0';
 import { headsOf } from './powerHeads.js?v=1.0.0';
+import { beastStatus } from './livingBeasts.js?v=1.0.0';
 import { legendsOf } from './warFigures.js?v=1.1.0';
 
 export const FOLLOW = { MOST: 8, LOG: 60 };
@@ -32,6 +33,8 @@ export function toggleFollow(open, x, day) {
 }
 /** Those who have fallen since: their story ends. */
 export function endFollows(open) {
+  for (const f of followsOf(open)) { const b = f.kind === 'name' && !f.end && open.wilds?.fallen.findLast(x => x.n === f.name); if (b) f.end = { d: b.d, w: b.by }; }
+  if (!open.legends) return;
   const { dead } = open.legends || { dead: [] };
   for (const f of followsOf(open)) {
     if (f.kind !== 'name' || f.end) continue;
@@ -43,8 +46,12 @@ export function endFollows(open) {
 export function whereabouts(open, f) {
   if (f.kind === 'city') {
     const at = warAt(open.war, f.c);
+    const lord = beastStatus(open).lords.find(b => b.c === f.c);
+    if (lord && !['siege', 'held'].includes(at?.state)) return { now: `‘${lord.name}’의 도시가 되었다`, next: null };
     return { now: !at ? '아직 조용한 도시다' : at.rise ? '봉기가 일어났다' : at.state === 'siege' ? '공격받고 있다' : at.state === 'held' ? '빼앗긴 도시다' : '지켜 낸 도시다', next: null };
   }
+  const beast = f.kind === 'name' && !f.end && beastStatus(open).named.find(b => b.name === f.name);
+  if (beast) return { now: beast.lord ? `${beast.city}의 주인이다 · 잡아먹은 괴수 ${beast.ate}` : `${beast.city}에 있다 · 잡아먹은 괴수 ${beast.ate}`, next: null };
   const all = legendsOf(open);
   if (f.end) {
     const heir = all.owed.find(o => o.for === f.name);

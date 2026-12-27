@@ -4,7 +4,7 @@ import { HEART_ARTS } from './heartArts.js?v=1.5.0';
 import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.5.0';
 import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.7.0';
 import { SPELLS, spellById } from './spells.js?v=1.1.0';
-import { darkResult } from './darkScenes.js?v=1.0.0';
+import { darkResult } from './darkScenes.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const HUNT = {
