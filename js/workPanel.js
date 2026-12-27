@@ -4,6 +4,7 @@ import { BUDGETS, applyDetail, buildDetailPrompt, budgetEstimate, readFor } from
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
 import { readingCost } from './core/personaVault.js?v=1.9.0';
 import { buildFillPrompt, keepLived, readFill } from './core/personaEngine.js?v=1.1.0';
+import { isFromFile, readWorkFile } from './core/workFile.js?v=1.0.0';
 import { LEVELS, applyFresh, buildFreshPrompt, canFreshen, likenessOf } from './core/likeness.js?v=1.4.0';
 import { listTexts, listWorks, loadText, removeWork, saveText, saveWork } from './workStore.js?v=1.1.0';
 
@@ -66,6 +67,26 @@ export function createWorkPanel({ modal, body, ask, askMetered, onStyle = () => 
     await refresh();
     return found;
   }
+
+  /** Files a novel that was read outside the site. */
+  async function bringIn(chosen) {
+    if (busy) return toast('읽기가 끝난 뒤에 불러와 주세요.');
+    let read;
+    try {
+      read = readWorkFile(await chosen.text(), works);
+      await saveWork(read.work);
+    } catch (e) { return toast(e.message || '파일을 불러오지 못했습니다.'); }
+    await onStyle(read.work);
+    await refresh();
+    work = works.find(w => w.id === read.work.id);
+    group = work.people.length ? 'people' : 'story';
+    openId = null;
+    clearDrafts();
+    status = `《${work.title}》 ${read.isNew ? '저장했습니다' : '내용을 새 파일로 바꿨습니다'}. 인물 ${work.people.length}, 세력 ${work.factions.length}, 능력 ${work.skills.length}${work.craft ? `, 장면별 문체 ${Object.keys(work.craft.scenes).length}가지` : ''}.`;
+    render();
+    toast(`작품 도감에 저장했습니다: 《${work.title}》`);
+  }
+  const fileButton = () => `<label class="btn btn-secondary wb-file">정리한 파일 불러오기<input type="file" accept=".json,application/json" class="sr-file-input" data-file ${busy ? 'disabled' : ''}></label>`;
 
   /** One part as the AI understood it. A part whose answer broke off is asked for again in two halves. */
   async function ask1(target, part, { index, storyOnly }) {
@@ -490,7 +511,7 @@ export function createWorkPanel({ modal, body, ask, askMetered, onStyle = () => 
     if (!work || !works.some(w => w.id === work.id)) work = works[0] || null;
     else work = busy ? work : works.find(w => w.id === work.id);
     if (!work) {
-      body.innerHTML = '<p class="omen-box">아직 읽은 소설이 없습니다. 서재의 ‘1. 페르소나’에서 소설을 넣고 추출하면 여기에 인물, 세력, 능력이 정리됩니다.</p>';
+      body.innerHTML = '<p class="omen-box">아직 읽은 소설이 없습니다. 서재의 ‘1. 페르소나’에서 소설을 넣고 추출하면 여기에 인물, 세력, 능력이 정리됩니다.</p>' + `<div class="wb-tools">${fileButton()}</div>`;
       return;
     }
     const tells = group === 'story';
@@ -507,11 +528,12 @@ export function createWorkPanel({ modal, body, ask, askMetered, onStyle = () => 
       </div>
       <p class="field-help">${work.own ? '본인이 쓴 소설이라 그대로 글쓰기에 쓸 수 있습니다.' : '참고용입니다. 원래 내용은 나만 보고, 글쓰기에는 ‘내 것’으로 바꾼 것만 들어갑니다.'} ${left && left === work.total && work.skim?.done.length ? `전체 ${work.size.toLocaleString('ko-KR')}자 가운데 약 ${Math.round((work.skim.done.length / work.skim.total) * 100)}%를 고르게 훑고, 주요 항목은 자세히 정리했습니다.` : left ? `전체 ${work.size.toLocaleString('ko-KR')}자를 ${work.total}조각으로 나눠 ${work.total - left}조각까지 정밀하게 읽었습니다.` : `전체 ${work.size.toLocaleString('ko-KR')}자를 모두 읽었습니다.`}</p>
       <div class="wb-tools">
-        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (약 ${readingCost((work.size * left) / work.total).toLocaleString('ko-KR')}원)</button>` : ''}
+        ${busy ? '<button type="button" class="btn btn-secondary" data-stop>멈추기</button>' : isFromFile(work) ? '<span class="field-help">정리한 파일에서 불러온 작품입니다.</span>' : left && !texts.includes(work.id) ? '<span class="field-help">원고는 넣은 기기에만 있습니다. 여기서 이어 읽으려면 같은 소설을 다시 넣고 추출하세요.</span>' : left ? `<button type="button" class="btn btn-secondary" data-read>${left < work.total ? '이어서 읽기' : work.done.length ? '줄거리 읽기' : '끝까지 읽기'} (약 ${readingCost((work.size * left) / work.total).toLocaleString('ko-KR')}원)</button>` : ''}
         ${!busy && texts.includes(work.id) ? Object.keys(BUDGETS).map(Number).filter(won => won > (work.paidFor || 0) && (won === 500 || !work.paidFor)).map(won => `<button type="button" class="btn ${won === 500 ? 'btn-primary' : 'btn-secondary'}" data-within="${won}">${won}원 안에서 뽑기</button>`).join('') : ''}
         ${!busy && work.done.length && texts.includes(work.id) && !left ? '<button type="button" class="btn btn-secondary" data-again>처음부터 다시 읽기</button>' : ''}
         ${!busy && toRemake.length ? `<button type="button" class="btn btn-secondary" data-remake-all>${GROUPS[group].label} ${Math.min(20, toRemake.length)}개 내 것으로 바꾸기</button>` : ''}
         ${ready ? `<button type="button" class="btn btn-primary" data-use>글쓰기에 넣기 (${ready}개)</button>` : ''}
+        ${busy ? '' : fileButton()}
       </div>
       <p class="field-help" data-status role="status">${esc(status)}</p>
       <div class="wb-tabs" role="group" aria-label="볼 것"><button type="button" class="pill-btn ${tells ? 'active-ai' : ''}" data-group="story" aria-pressed="${tells}">줄거리 ${work.story?.length || work.skim?.notes.length || 0}</button>${GROUP_IDS.map(g => `<button type="button" class="pill-btn ${g === group ? 'active-ai' : ''}" data-group="${g}" aria-pressed="${g === group}">${GROUPS[g].label} ${work[g].length}</button>`).join('')}</div>
@@ -527,6 +549,7 @@ export function createWorkPanel({ modal, body, ask, askMetered, onStyle = () => 
     if (key) (drafts[openId] ||= {})[key] = e.target.value;
   });
   body.addEventListener('change', async e => {
+    if (e.target.matches('[data-file]')) { const [chosen] = e.target.files; e.target.value = ''; if (chosen) await bringIn(chosen); return; }
     if (e.target.matches('[data-work]')) { work = works.find(w => w.id === e.target.value); openId = null; status = ''; clearDrafts(); render(); }
     if (e.target.matches('[data-own]')) {
       if (e.target.checked && !confirm('본인이 직접 쓴 소설이 맞습니까? 맞으면 원래 내용이 글쓰기에 그대로 들어가고, 올리기 전 검사에서도 빠집니다.')) { e.target.checked = false; return; }

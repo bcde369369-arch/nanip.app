@@ -2589,6 +2589,16 @@ body.viewer-zen .viewer-shell {
   }
 }
 
+/* The label is the button, so the focus of the hidden input has to show on it */
+.wb-file {
+  position: relative;
+  cursor: pointer;
+}
+.wb-file:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* Mobile-safe visually hidden file input (works reliably on Samsung Internet & iOS Safari) */
 .sr-file-input {
   position: absolute;
