@@ -3,10 +3,12 @@ import { MAP, fitView, nearestTo, placeLabels, project, toMap, toScreen, zoomAt 
 import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 
 export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
+/** The hidden sects, once they are known. */
+const SECT_COLORS = { magyo: '#d64f9a', hyeolgyo: '#a3262f', bingung: '#a9e3f5' };
 const GUEST_COLORS = ['#c9698f', '#9aa83a', '#8c8f99']; // Those from the vault or sent by the author. More than two share the last
 export const RACE_COLORS = { legion: '#ff8a3d', horn: '#4ade80', winter: '#4f8dff', swarm: '#b98aff' };
-export const powerColors = ids => Object.fromEntries(ids.map(id => [id, POWER_COLORS[id] || GUEST_COLORS[Math.min(2, ids.filter(x => !POWER_COLORS[x]).indexOf(id))]]));
-export const emblemOf = id => (POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` : '');
+export const powerColors = ids => Object.fromEntries(ids.map(id => [id, POWER_COLORS[id] || SECT_COLORS[id] || GUEST_COLORS[Math.min(2, ids.filter(x => !POWER_COLORS[x] && !SECT_COLORS[x]).indexOf(id))]]));
+export const emblemOf = id => (POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` : SECT_COLORS[id] ? `/assets/map/${id}.svg?v=1` : '');
 
 const ASIA = { x: 270, y: 38.4, w: 60, h: 33.75 };
 const PLACES = [['아시아', 95, 48], ['유럽', 20, 52], ['아프리카', 20, 8], ['북아메리카', -100, 48], ['남아메리카', -60, -12], ['오세아니아', 134, -25], ['태평양', -150, 5], ['대서양', -38, 28], ['인도양', 78, -22]];

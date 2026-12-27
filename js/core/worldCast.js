@@ -1,6 +1,7 @@
 // What the author puts into everybody's game while it runs: people, beasts and factions, as words only.
 // The same check stands at both ends: before it is sent, and again when a player's game reads it.
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
+import { SECTS } from './sectStory.js?v=1.0.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.3.0';
 import { RACES } from './earthWar.js?v=1.5.0';
 import { SCENE_KINDS } from './styleEngine.js?v=1.1.0';
@@ -26,7 +27,7 @@ const WORDS = {
 const NEEDED = { people: ['name', 'role'], beasts: ['name', 'look'], factions: ['name', 'about'], events: ['name', 'text'] };
 export const LABELS = { name: '이름', role: '하는 일', faction: '소속', voice: '말투', goal: '바라는 것', about: '설명', skill: '능력', look: '모습', kind: '종류', news: '뉴스 속보', text: '현장의 모습' };
 
-const TAKEN = new Set(['수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
+const TAKEN = new Set(['수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(SECTS).flatMap(s => [s.name, s.core.foe.name, ...s.foes.map(f => f.name)]), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
 const clean = (value, most) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f{}<>]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, most) : '');
 export const newCastId = (rng = Math.random) => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rng() * 31)]).join('');
 export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [], style: null });

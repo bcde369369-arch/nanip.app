@@ -1,11 +1,11 @@
 // The same scene of the running world for everybody who tries a style: fixed place, people and result.
 // Pure: no DOM, no network, no storage.
 import { CITIES } from './earthAtlas.js?v=1.1.0';
-import { adventureWorld, newOpenGame } from './adventure.js?v=1.60.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from './turnPipeline.js?v=2.72.0';
+import { adventureWorld, newOpenGame } from './adventure.js?v=1.61.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from './turnPipeline.js?v=2.73.0';
 import { drink } from './soulBinding.js?v=1.31.0';
-import { readAct, syncCast, trialAt } from './openWorld.js?v=1.56.0';
-import { checkCast } from './worldCast.js?v=1.10.0';
+import { readAct, syncCast, trialAt } from './openWorld.js?v=1.57.0';
+import { checkCast } from './worldCast.js?v=1.11.0';
 
 export const TRIALS = { battle: '전투', mood: '분위기', talk: '대화' };
 

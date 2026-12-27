@@ -1,16 +1,17 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
+import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.0.0';
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.56.0';
+import { fill, houseText } from './core/openWorld.js?v=1.57.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
-import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.5.0';
+import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.6.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.6.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.34.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.6.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.5.0';
-import { recordHtml } from './earthPanel.js?v=1.57.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.40.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.35.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.7.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.6.0';
+import { recordHtml } from './earthPanel.js?v=1.58.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.41.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -49,7 +50,7 @@ const PAGES = {
       ['암투가 전쟁이 되는 길', [['암투', '감정이 나빠지고 당한 쪽이 약해진다'], ['위협', `감정 ${P.HATE} 이하. 세력 소식이 온다`], [`${P.TENSE_DAYS}일`, '감정이 풀리면 물러선다'], ['전쟁', `날마다 한 번 싸운다. 길어야 ${P.WAR_DAYS}일`], ['끝', `힘 ${P.WEAK} 이하면 멸망, 아니면 휴전`]]],
       ['호의가 동맹이 되는 길', [['호의', '감정이 좋아진다'], ['동맹', `감정 ${P.FRIEND} 이상`], ['함께 싸움', `동맹의 힘 ${percent(P.ALLY_HELP)}를 더한다`], ['암투', `감정이 ${P.COOLED} 아래로 내려가면`], ['파기', '등 뒤가 가장 가깝다']]]
     ],
-    tables: () => tableHtml('처음 감정 (여기에 세계마다 -15~+15가 더해진다)', ['사이', '감정'], Object.entries(P.NATURE).filter(([pair]) => pair === pair.split('|').sort().join('|')).sort((a, b) => a[1] - b[1]).map(([pair, by]) => [pair.split('|').map(id => FACTIONS[id].name).join(' · '), signed(by)]))
+    tables: () => tableHtml('처음 감정 (여기에 세계마다 -15~+15가 더해진다)', ['사이', '감정'], Object.entries(P.NATURE).filter(([pair]) => pair === pair.split('|').sort().join('|')).sort((a, b) => a[1] - b[1]).map(([pair, by]) => [pair.split('|').map(id => (FACTIONS[id] || SECTS[id]).name).join(' · '), signed(by)]))
       + tableHtml('싸움의 규칙', ['규칙', '값'], [['이길 확률', `두 쪽의 힘을 견주어 ${percent(P.ODDS[0])}~${percent(P.ODDS[1])}`], ['이기면', `힘 ${signed(P.BATTLE.won)}`], ['지면', `힘 -${P.BATTLE.lost[0]}~-${P.BATTLE.lost[1]}, 도시를 잃기도 한다`], ['상대를 무너뜨리면', `힘 ${signed(P.BATTLE.heir)}, 그 자리를 차지한다`], ['한 번에 벌어지는 전쟁', `${P.MOST_WARS}개까지`], ['한 게임에서 무너지는 세력', `${P.MOST_FALLEN}개까지`], ['수정이의 비밀을 쥔 세력', '이야기가 풀릴 때까지 무너지지 않는다']])
   },
   houses: {
@@ -64,6 +65,22 @@ const PAGES = {
     tables: () => tableHtml(`재벌 ${HOUSES.length}집`, ['이름', '크기', '본사', '하는 일', '첫 자금', '평판', '약점', '도시가 넘어가면'], HOUSES.map(h => [h.name, h.wide ? '세계' : h.small ? '작은 집' : '우리나라', getCity(h.city).name, h.trade, `${h.cash}조`, h.fame, WEAK[h.weak].name, h.ruin > 0 ? '번다' : '잃는다']))
       + tableHtml('약점이 하는 일', ['약점', '두 배로 아픈 일'], [['소문', '신문 폭로'], ['장부', '세무와 검찰 조사'], ['후계', '총수가 쓰러질 확률, 다툼의 상처'], ['빚', '갚을 돈이 더 크다. 처음부터 빚이 있다'], ['돈길', '본사 도시가 넘어갔을 때의 손해']])
       + tableHtml('돈의 규칙', ['규칙', '값'], [['회사 하나가 하루에 버는 돈', `${C.INCOME}조 (${C.LARGE}곳까지)`], ['집을 꾸리는 돈', `하루 ${C.LIVING}조`], ['본사 도시가 넘어가면', `하루 -${C.LOST_HOME}조`], ['인수에 드는 돈', `성공 ${C.PRICE.won}조, 실패 ${C.PRICE.lost}조, 막는 쪽 ${C.PRICE.held}조`], ['인수가 될 확률', `${percent(C.ODDS[0])}~${percent(C.ODDS[1])}`], ['동맹이 보태는 돈', percent(C.ALLY)], ['빌린 돈의 이자', percent(C.FEE - 1)], ['전쟁 덕과 손해', `세계마다 ${C.LUCK[0]}~${C.LUCK[1]}배로 다르다`], ['순위를 매기는 법', `회사마다 ${C.WORTH.FIRM}, 자금 1조마다 1, 평판 1마다 ${C.WORTH.FAME}. ${C.WEEK}일마다 견준다`], ['소식이 들리는 집', '지금 있는 나라, 세계 10위 안, 플레이어와 얽힌 집'], ['움직이기 시작하는 날', `${C.START}일째`]])
+  },
+  sects: {
+    title: '숨은 세력 엔진 · 마교, 혈교, 북해빙궁',
+    isRules: true,
+    about: '보통 사람은 모르는 세 세력입니다. 흔적을 세 번 보아야 이름을 알게 되고, 그 뒤에 유혹하는 사람이 찾아오고, 땅끝의 근거지에서 결판이 납니다. 얻는 것과 잃는 것은 고르기 전에 단추에 모두 적혀 있습니다.',
+    flows: [
+      ['이름을 알기까지', [['평범한 하루', `${R.FROM}일째부터`], ['이상한 것', `어울리는 일을 한 뒤 ${percent(R.CHANCE)}. 흔적 사이는 ${R.GAP}일`], [`흔적 ${R.SIGNS}번`, '이름은 아직 모른다'], ['이름', '세력도와 세력 전쟁에 들어온다']]],
+      ['유혹과 대가', [['찾아온 사람', `안전하지 않은 곳에서 ${percent(R.MEET)}`], ['받는다', '힘을 얻고 무언가를 잃는다'], ['막거나 묻는다', '사람을 구하거나 약점을 듣는다'], ['거절하면', `${R.AGAIN}일 뒤 다른 사람이 한 번 더 온다`]]],
+      ['땅끝의 근거지', [['들어가는 길', `목표값 ${R.STEP_DC[0]}`], ['깊은 곳', `목표값 ${R.STEP_DC[1]}`], ['마지막 방', `목표값 ${R.CORE_DC}. 실패하면 내일 다시`], ['네 갈래', '끝낸다, 갖는다, 돌려놓는다, 떠난다'], ['남는 것', '떠나지 않았다면 그 세력의 무공 하나']]]
+    ],
+    tables: () => tableHtml('세 세력', ['이름', '근거지', '흔적이 보이는 때', '가르치는 것', '남는 무공'], SECT_IDS.map(id => { const s = SECTS[id]; return [s.name, `${getCity(s.city).name} ${s.place}`, { people: '사람과 이야기하거나 일할 때', fight: '싸움에서 이긴 뒤', still: '수련하거나 쉬거나 먼 길을 갈 때' }[s.signs[0].when], s.creed, s.art.name]; }))
+      + tableHtml('유혹의 값', ['세력', '얻는 것', '잃는 것', '되찾는 길'], [
+        ['마교', `무력 +${OFFER.magyo.stat[1]}, 공력(없으면 귀력) 그릇 +${OFFER.magyo.room}`, `가장 가까운 사람의 신뢰 -${OFFER.magyo.trust}, 딸과의 유대 -${OFFER.magyo.bond}`, '사원을 끝내거나 돌려놓으면 돌아온다'],
+        ['혈교', `죽을 상처에서 한 번 살아난다(체력 ${percent(OFFER.hyeolgyo.hp)}), 마지막 상대의 약점 하나`, `딸과의 유대 -${OFFER.hyeolgyo.bond}, 살아날 때 다시 -${OFFER.hyeolgyo.back}`, `혈거지를 끝내거나 돌려놓으면 처음 ${OFFER.hyeolgyo.bond}이 돌아온다`],
+        ['북해빙궁', `잠식 0, 역류 경고 사라짐, ${OFFER.bingung.days}일 동안 잠식 없음`, '그동안 딸과의 유대가 오르지 않는다', '날이 지나거나, 수정이를 만나면 녹는다']])
+      + tableHtml('마지막 방의 목표값', ['무엇을 했나', '바뀌는 값'], [['약점을 들었다', `-${R.HELP}`], ['유혹을 받았고, 갖는다', `-${R.HELP}`], ['유혹을 받았고, 사람들을 구한다', `+${R.HELP}`], [`설월심에게 딸의 이야기를 할 때 유대 ${R.WARM} 이상`, `-${R.HELP}`]])
   },
   records: {
     title: '3단계 · 살아온 기록 엔진',
@@ -163,6 +180,10 @@ export function openLiving(root, titleBox, kind) {
   if (!PAGES[kind]) { (POWER_KINDS.includes(kind) ? openPowerTrial : openMoneyTrial)(root, titleBox, kind); return; }
   const page = PAGES[kind];
   titleBox.textContent = page.title;
+  if (page.isRules) {
+    root.innerHTML = `<p class="field-help">${page.about} 모든 숫자는 게임의 규칙에서 바로 읽어 옵니다.</p>${page.flows.map(flowHtml).join('')}<h4>규칙의 숫자</h4>${page.tables()}`;
+    return;
+  }
   let trial = null;
   let ending = null;
   let chosen = '';
@@ -205,7 +226,8 @@ export function openLiving(root, titleBox, kind) {
     if (kind === 'records') return;
     // Twenty more worlds take a moment: the one asked for is shown first
     clearTimeout(timer);
-    timer = setTimeout(() => { root.querySelector('.lv-average').innerHTML = averageHtml(kind, opts); }, 250);
+    const box = root.querySelector('.lv-average'); // Another page may have taken its place by then
+    timer = setTimeout(() => { if (box.isConnected) box.innerHTML = averageHtml(kind, opts); }, 250);
   }
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('change', event => { if (event.target.name === 'number') event.target.value = Math.min(9999, Math.max(1, Math.round(Number(event.target.value) || 1))); run(); });

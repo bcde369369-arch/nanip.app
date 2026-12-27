@@ -17,6 +17,8 @@ const BATTLE = { won: 2, lost: [7, 12], heir: 10 }; // `heir`: for the one who t
 /** How they stand to each other before anything happens. */
 const NATURE = {
   'agency|cult': -36, 'cult|keeper': -32, 'agency|demon': -22, 'clan|demon': -32, 'clan|corp': -20, 'corp|keeper': -20, 'cult|clan': -12, 'clan|cult': -12,
+  // The hidden sects, once their names are known
+  'bingung|magyo': -45, 'bingung|hyeolgyo': -42, 'clan|magyo': -34, 'agency|hyeolgyo': -32, 'keeper|magyo': -24, 'hyeolgyo|magyo': -8, 'bingung|keeper': 16, 'magyo|market': 26,
   'agency|corp': 28, 'clan|keeper': 32, 'demon|market': 24, 'corp|market': 18, 'cult|demon': 8, 'agency|clan': 6
 };
 /** The numbers of this engine, for its page. */
@@ -122,6 +124,16 @@ export function powersDay(open, ids, day, { kept, places }) {
     p.pacts = p.pacts.filter(x => !x.split('|').includes(id));
     tell('fall', by, id, { big: true });
   }
+}
+
+/** A power ended by the player's own hand. `by` takes its place. */
+export function endPower(open, id, by, day) {
+  const p = open.powers;
+  if (!p?.f[id] || p.f[id].gone) return;
+  p.f[id].gone = { by, day };
+  p.wars = p.wars.filter(w => w.a !== id && w.b !== id);
+  p.tense = p.tense.filter(t => t.a !== id && t.b !== id);
+  p.pacts = p.pacts.filter(x => !x.split('|').includes(id));
 }
 
 /** The balance of power for the notebook: [{ id, power, strength, gone, wars, allies }], the strongest first. */
