@@ -1,12 +1,12 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill } from './core/openWorld.js?v=1.37.0';
+import { fill } from './core/openWorld.js?v=1.38.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.6.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.3.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.3.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.14.0';
-import { recordHtml } from './earthPanel.js?v=1.38.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.21.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.15.0';
+import { recordHtml } from './earthPanel.js?v=1.39.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.22.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;

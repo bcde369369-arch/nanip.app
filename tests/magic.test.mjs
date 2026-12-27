@@ -90,16 +90,19 @@ test('마력 grows by gathering once a day at a gate, and by use', () => {
 
 test('the red market sells books for money, never the highest, and always one for a beginner', () => {
   const state = at('seomun');
+  assert.equal(M.booksOnSale(state, here(state)), null, 'nobody who does not know sees them');
+  state.story.trade = { heard: 'dusik' };
+  state.gold = 5000000;
   const sale = M.booksOnSale(state, here(state));
   assert.equal(sale.length, M.MAGIC_RULES.ON_SALE);
   assert.equal(sale[0].spell.grade, 0);
-  assert.ok(sale.every(b => b.price > 0));
+  assert.ok(sale.every(b => b.price >= 10000));
   const next = turn(state, M.buyChoice(state, here(state), sale[0].spell.id));
   assert.equal(next.gold, state.gold - sale[0].price);
   assert.deepEqual(next.story.magic.books.map(b => b.id), [sale[0].spell.id]);
   assert.ok(!M.booksOnSale(calm(next), here(next)).some(b => b.spell.id === sale[0].spell.id));
   state.gold = 1;
-  assert.match(M.buyChoice(state, here(state), sale[0].spell.id).blocked, /돈/);
+  assert.match(M.buyChoice(state, here(state), sale[0].spell.id).blocked, /값/);
   assert.ok(M.buyChoice(at('home'), { id: 'home' }, 'm1').blocked);
 });
 

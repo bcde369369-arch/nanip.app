@@ -1,8 +1,8 @@
 // The engine page for arts, forms and abilities: how they hang together, the numbers, and a calculator for two cases side by side.
-import { FORMS } from './core/forms.js?v=1.13.0';
+import { FORMS } from './core/forms.js?v=1.14.0';
 import { ART_GRADES, HEART_ARTS } from './core/heartArts.js?v=1.2.0';
-import { limitOf } from './core/heartRules.js?v=1.13.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.21.0';
+import { limitOf } from './core/heartRules.js?v=1.14.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.22.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.6.0';
 
 export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

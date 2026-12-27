@@ -1,51 +1,15 @@
 // Magic: spells out of books. The first one opens 마력, and using it, or gathering it where the other side leaks through, makes it grow.
 // The rules decide every number here. The words are the author's.
-import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.1.0';
+import { SPELLS, SPELL_GRADES, spellById } from './spells.js?v=1.0.0';
+import { knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.0.0';
+import { isStall, object, periodOf, stallOf } from './engraving.js?v=1.2.0';
 import { amountOf, changePower, hasPowers, isOpened, openPower, powerOf, widenPower } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
-/** The four grades. `need`: the 마력 it takes to read one. `price`: in 만 원, none for what nobody sells. */
-const START_HOUR = 22; // as in openWorld.js
-export const SPELL_GRADES = [
-  { name: '하급', need: 0, dc: 10, bonus: 3, mp: 8, price: 40 },
-  { name: '중급', need: 70, dc: 12, bonus: 4, mp: 13, price: 90 },
-  { name: '상급', need: 110, dc: 14, bonus: 6, mp: 19, price: 190 },
-  { name: '최상급', need: 160, dc: 16, bonus: 8, mp: 28, price: 0 }
-];
-export const MAGIC_RULES = { HOURS: 4, GATHER: 5, GREAT: 8, POOR: 2, FILL: 20, EVERY: 3, CAST: 2, MOST: 300, NOTED: 3, TRIED: 2, GATHER_DC: 10, TRUST: 60, WISE: 14, ON_SALE: 2, HURT: 5 };
+export { SPELLS, SPELL_GRADES, spellById };
 
-const PATHS = { 빛: 'angel', 불: 'demon', 물: 'human', 바람: 'watcher', 땅: 'human', 어둠: 'demon' };
-/** name | element | what is rolled | fight or story | what it does. Six of each grade, from the lowest. */
-export const SPELLS = `
-불씨 던지기|불|ARC|f|손끝에 모은 불씨를 던져 눈앞의 것을 물러서게 한다
-고인 물 거울|물|SNS|s|물 한 줌에 조금 전 이 자리에서 있었던 일을 비춘다
-등을 미는 바람|바람|AGI|s|등 뒤에 바람을 세워 한달음에 거리를 벌린다
-발목 잡는 흙|땅|ARC|f|땅이 솟아올라 달려드는 것의 발을 붙든다
-작은 등불|빛|INF|s|꺼지지 않는 빛을 띄워 두려워하는 사람들을 이끈다
-그늘에 숨기|어둠|AGI|s|그늘 한 겹을 덮어쓰고 보는 눈을 지나친다
-붉은 채찍|불|ARC|f|불길을 길게 뽑아 여럿을 한꺼번에 후려친다
-얼어붙는 숨|물|ARC|f|내쉰 숨이 서리가 되어 상대의 움직임을 늦춘다
-소리 지우기|바람|AGI|s|둘레의 소리를 거두어 아무도 눈치채지 못하게 한다
-돌로 만든 어깨|땅|VIT|f|몸 앞에 돌을 겹쳐 세워 덮쳐 오는 힘을 받아 낸다
-상처를 덮는 빛|빛|INF|s|빛으로 상처를 덮어 숨이 돌아올 때까지 붙든다
-빌린 그림자|어둠|INF|s|상대의 그림자를 잠시 빌려 숨긴 말을 듣는다
-꺼지지 않는 원|불|ARC|f|불의 원을 그려 안으로 들어오는 것을 태운다
-거꾸로 흐르는 강|물|ARC|f|쏟아지는 힘을 물길처럼 돌려 온 곳으로 보낸다
-칼날이 된 바람|바람|AGI|f|보이지 않는 바람을 얇게 벼려 여러 번 긋는다
-땅의 기억|땅|SNS|s|딛고 선 땅이 본 것을 발바닥으로 읽어 낸다
-새벽의 문장|빛|INF|f|빛으로 쓴 한 줄이 이 세상의 것이 아닌 것을 밀어낸다
-이름을 삼키는 밤|어둠|ARC|f|어둠이 상대를 감싸 제가 누구인지 잊게 만든다
-하늘에 켠 화로|불|ARC|f|하늘에 불을 켜고 그 열을 한 점으로 떨어뜨린다
-바닥 없는 우물|물|ARC|f|발밑에 깊은 물을 열어 큰 것을 가라앉힌다
-멈춘 태풍의 눈|바람|SNS|s|모든 것이 멈춘 한가운데에 서서 다음에 올 일을 먼저 본다
-일어서는 산|땅|VIT|f|땅을 산처럼 일으켜 도시 하나를 등 뒤에 둔다
-첫 아침|빛|INF|s|첫 아침의 빛을 불러 꺼져 가던 것들을 다시 깨운다
-별이 없는 방|어둠|ARC|f|빛도 소리도 없는 방에 상대를 홀로 가둔다`.trim().split('\n').map((line, i) => {
-  const [name, element, stat, tag, does] = line.split('|');
-  return { id: `m${i + 1}`, name, element, stat, tag: tag === 'f' ? 'fight' : 'story', does, path: PATHS[element], grade: Math.floor(i / 6) };
-});
-const BY_ID = new Map(SPELLS.map(s => [s.id, s]));
-export const spellById = id => BY_ID.get(id) || null;
+const START_HOUR = 22; // as in openWorld.js
+export const MAGIC_RULES = { HOURS: 4, GATHER: 5, GREAT: 8, POOR: 2, FILL: 20, EVERY: 3, CAST: 2, MOST: 300, NOTED: 3, TRIED: 2, GATHER_DC: 10, TRUST: 60, WISE: 14, ON_SALE: 2, HURT: 5 };
 
 const isOpen = state => Boolean(state.story?.open) && hasPowers(state);
 const magicOf = state => state.story.magic || { books: [], taught: [], casts: 0, looks: 0 };
@@ -101,26 +65,31 @@ export function gatherChoice(state, spot) {
 
 /** The books on sale at a stall of the red market: [{ spell, price }], or null when there is none here. */
 export function booksOnSale(state, spot) {
-  if (!isOpen(state) || !isStall(spot) || isBusy(state.story.open) || stallOf(state, spot)?.closed) return null;
+  if (!isOpen(state) || !isStall(spot) || isBusy(state.story.open)) return null;
+  const stall = stallOf(state, spot);
+  if (!stall || stall.closed) return null;
   const { open } = state.story;
   const key = [...spot.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
   const number = n => seeded(open.seed, 700000 + key * 10 + periodOf(open) * 131 + n);
-  const forSale = SPELLS.filter(s => SPELL_GRADES[s.grade].price);
+  const forSale = SPELLS.filter(s => s.grade < 3);
   const first = SPELLS[Math.floor(number(0) * 6)]; // There is always one for a beginner
   const list = [first, ...Array.from({ length: MAGIC_RULES.ON_SALE - 1 }, (_, i) => forSale[6 + Math.floor(number(i + 1) * (forSale.length - 6))])];
-  return list.filter(s => !hasIt(state, s.id)).map(spell => ({ spell, price: SPELL_GRADES[spell.grade].price }));
+  return list.filter(s => !hasIt(state, s.id)).map(spell => ({ spell, price: priceNear(['low', 'mid', 'high'][spell.grade], number(20 + SPELLS.indexOf(spell))) }));
 }
 
-export function buyChoice(state, spot, id) {
+/** `give`: what is laid on the scale beside the money. */
+export function buyChoice(state, spot, id, give = []) {
   const item = booksOnSale(state, spot)?.find(b => b.spell.id === id);
   if (!item) return { blocked: '여기서는 살 수 없다.' };
-  if (state.gold < item.price) return { blocked: '돈이 모자란다.' };
-  return { ...plain, act: { type: 'spell', how: 'buy', id }, roll: false, text: `마법서 ‘${item.spell.name}’ 값으로 ${item.price}만 원을 낸다.` };
+  const pay = weighPay(state, item.price, give);
+  if (!pay) return { blocked: '저울에 올린 것이 없다.' };
+  if (pay.short) return { blocked: '값이 모자란다.' };
+  return { ...plain, path: pay.things.some(t => t.kind === 'soul') ? 'demon' : null, act: { type: 'spell', how: 'buy', id, give }, roll: false, text: `마법서 ‘${item.spell.name}’ 값을 치른다. 저울 위에는 ${payText(pay)}.`, gold: pay.gold };
 }
 
 /** Any of the three from its act. */
 export function magicChoice(state, act, spot) {
-  return act.how === 'gather' ? gatherChoice(state, spot) : act.how === 'buy' ? buyChoice(state, spot, act.id) : readChoice(state, act.id);
+  return act.how === 'gather' ? gatherChoice(state, spot) : act.how === 'buy' ? buyChoice(state, spot, act.id, act.give) : readChoice(state, act.id);
 }
 
 // ----- What comes of it -----
@@ -132,7 +101,7 @@ export function judgeMagic(state, act, roll, spot) {
   const choice = magicChoice(state, act, spot);
   if (choice.blocked) return { tell: choice.blocked, fx: { hours: 1 } };
   const spell = spellById(choice.act.id);
-  if (act.how === 'buy') return { tell: `천막 안쪽, 유리 상자 밑에서 상인이 책 한 권을 꺼낸다. “읽다가 불이 나도 물어 주지 않습니다.” 표지를 만지자 손끝이 따끔하다. ‘${spell.name}’.`, fx: { hours: 1, gold: -SPELL_GRADES[spell.grade].price, magic: { got: spell.id } } };
+  if (act.how === 'buy') return { tell: `뒷방 안쪽, 유리 상자 밑에서 상인이 책 한 권을 꺼낸다. “읽다가 불이 나도 물어 주지 않습니다.” 표지를 만지자 손끝이 따끔하다. ‘${spell.name}’.`, fx: { hours: 1, gold: -choice.gold, pay: choice.act.give, magic: { got: spell.id } } };
   const won = isWon(roll);
   if (act.how === 'gather') {
     const by = roll.outcome === 'crit_success' ? MAGIC_RULES.GREAT : won ? MAGIC_RULES.GATHER : MAGIC_RULES.POOR;
@@ -160,7 +129,7 @@ function foundBook(before, after, { act, fx, success }, spot) {
   if (!(searched && spot?.gate) && !fought) return null;
   magic.looks += 1;
   // Whoever has no magic yet comes by the first book soon
-  const odds = max ? 0.15 : 0.25 + magic.looks * 0.1;
+  const odds = max ? 0.08 : 0.25 + magic.looks * 0.1;
   if (number(0) >= odds) return null;
   return { id: draw(), how: fought ? '쓰러진 것이 재가 되어 흩어진 자리에 책 한 권이 남아 있다. 저쪽에서 넘어온 것이다. 표지의 글자가 스스로 자리를 바꾼다.' : '금 가까이, 타다 만 나무 밑에 책이 한 권 떨어져 있다. 불에 그을렸는데 종이는 차갑다. 저쪽의 책이다.' };
 }
@@ -218,7 +187,7 @@ export function magicStatus(state, spot) {
   return {
     mana: { ...manaOf(state), most: MAGIC_RULES.MOST }, spells: knownSpells(state),
     books: magicOf(state).books.map(b => ({ spell: spellById(b.id), noted: Boolean(b.noted), choice: readChoice(state, b.id) })),
-    gather: gatherChoice(state, spot), sale: (booksOnSale(state, spot) || []).map(b => ({ ...b, choice: buyChoice(state, spot, b.spell.id) })), isMarket: Boolean(booksOnSale(state, spot))
+    gather: gatherChoice(state, spot), knows: knowsTrade(state), sale: booksOnSale(state, spot) || []
   };
 }
 

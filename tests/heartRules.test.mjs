@@ -54,12 +54,15 @@ test('every art has a rule for when it fills and none of them stops a turn', () 
   for (const art of HEART_ARTS) assert.ok(Object.entries(H.rulesOf(art)).every(([key, v]) => v || (art.grade === 'sole' && ['limit', 'most'].includes(key))), art.name);
 });
 
-test('a game without an art, also one saved before there were any, comes by one within some turns', () => {
+test('a game without an art, also one saved before there were any, comes by one where it is dangerous, and never by waiting', () => {
   for (const seed of [3, 11, 29]) {
     let state = outside(seed);
     delete state.story.hearts;
     let n = 0;
-    while (!H.mainArt(state) && n < 25) { state.story.open.event = null; O.refresh(state); state = wait(state); while (bindingStatus(state)) state = autoMeeting(state, rngOf(5)); n += 1; }
+    let safe = structuredClone(state);
+    for (let i = 0; i < 22; i++) { safe.story.open.event = null; O.refresh(safe); safe = wait(safe); while (bindingStatus(safe)) safe = autoMeeting(safe, rngOf(5)); }
+    assert.ok(!H.mainArt(safe) && safe.story.trade.heard, 'only word of it');
+    while (!H.mainArt(state) && n < 25) { state.story.open.spot = 'dongseong'; state.story.open.event = null; O.refresh(state); state = turn(state, { text: '둘레를 살펴본다.', ...O.readAct(state, '둘레를 살펴본다.') }); while (bindingStatus(state)) state = autoMeeting(state, rngOf(5)); n += 1; }
     const art = H.mainArt(state);
     assert.ok(art, `seed ${seed}`);
     assert.ok(state.log.some(l => l.type === 'narrator' && l.text.includes(art.name)));

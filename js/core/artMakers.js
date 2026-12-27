@@ -68,11 +68,11 @@ export const OTHERS = {
   soul: ['longing', '누가 옆에 앉아 있다. 돌아보면 없다. 당신은 자리를 조금 비켜 준다. 옆자리가 조금 따뜻해진다.', '산 사람보다 죽은 사람을 더 많이 알던 이였다. 마지막에는 어느 쪽이 배웅하고 어느 쪽이 떠나는지 알 수 없었다.']
 };
 
-/** What an art costs the one who makes it. `copies`: how many of one kind are about. `price`: at the market, in units of ten thousand won; 0 is never sold. */
+/** What an art costs the one who makes it. `copies`: how many of one kind are about. Prices are in bookTrade.js. */
 export const MAKING = {
-  low: { lost: '며칠 앓고 일어났다', isBack: true, copies: '여럿', price: 25, cut: '손끝을 베어 한 획씩 쓴다. 어지럽다. 며칠 누워 있으면 나을 것이다. 만든 이는 받은 돈으로 쌀을 산다. 다음 달에도 한 권을 더 쓸 것이다.' },
-  mid: { lost: '공력의 일부가 돌아오지 않았다', isBack: false, copies: '몇 권', price: 80, cut: '한 글자마다 숨이 하나씩 빠져나간다. 다 쓰고 나서 만든 이는 물통을 들다가 놓친다. 어제까지 들던 물통이다. 책을 덮고 잠깐 웃는다.' },
-  high: { lost: '공력과 가장 아끼던 기억 하나를 잃었다', isBack: false, copies: '하나', price: 260, cut: '마지막 줄을 쓰기 전에 만든 이는 한 가지를 떠올린다. 가장 좋았던 날이다. 붓을 떼자 그날이 사라진다. 이제 그날을 아는 것은 이 책과 당신뿐이다.' },
-  peak: { lost: '심맥이 상해 다시는 새기지 못했다', isBack: false, copies: '하나', price: 900, cut: '가슴 안에서 끈 하나가 끊어지는 소리가 난다. 만든 이는 멈추지 않는다. 다 새기고 나서 제 숨을 쉬어 본다. 평범한 사람의 숨이다. 만든 이는 문을 열고 나가 처음으로 천천히 걷는다.' },
-  sole: { lost: '평생 쌓은 것을 모두 넘기고 떠났다', isBack: false, copies: '세상에 하나', price: 0, cut: '만든 이는 아주 늙었다. 창밖이 밝아 온다. 남은 숨을 세지 않고 글자를 센다. 마지막 글자가 놓이고, 숨이 책으로 옮겨 간다. 얼굴이 편안하다. 기다렸다는 듯이 당신을 본다.' }
+  low: { lost: '며칠 앓고 일어났다', isBack: true, copies: '여럿', cut: '손끝을 베어 한 획씩 쓴다. 어지럽다. 며칠 누워 있으면 나을 것이다. 만든 이는 받은 돈으로 쌀을 산다. 다음 달에도 한 권을 더 쓸 것이다.' },
+  mid: { lost: '공력의 일부가 돌아오지 않았다', isBack: false, copies: '몇 권', cut: '한 글자마다 숨이 하나씩 빠져나간다. 다 쓰고 나서 만든 이는 물통을 들다가 놓친다. 어제까지 들던 물통이다. 책을 덮고 잠깐 웃는다.' },
+  high: { lost: '공력과 가장 아끼던 기억 하나를 잃었다', isBack: false, copies: '하나', cut: '마지막 줄을 쓰기 전에 만든 이는 한 가지를 떠올린다. 가장 좋았던 날이다. 붓을 떼자 그날이 사라진다. 이제 그날을 아는 것은 이 책과 당신뿐이다.' },
+  peak: { lost: '심맥이 상해 다시는 새기지 못했다', isBack: false, copies: '하나', cut: '가슴 안에서 끈 하나가 끊어지는 소리가 난다. 만든 이는 멈추지 않는다. 다 새기고 나서 제 숨을 쉬어 본다. 평범한 사람의 숨이다. 만든 이는 문을 열고 나가 처음으로 천천히 걷는다.' },
+  sole: { lost: '평생 쌓은 것을 모두 넘기고 떠났다', isBack: false, copies: '세상에 하나', cut: '만든 이는 아주 늙었다. 창밖이 밝아 온다. 남은 숨을 세지 않고 글자를 센다. 마지막 글자가 놓이고, 숨이 책으로 옮겨 간다. 얼굴이 편안하다. 기다렸다는 듯이 당신을 본다.' }
 };

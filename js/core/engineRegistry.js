@@ -82,13 +82,23 @@ export const NANIP_ENGINES = [
     nextUpdate: '세 힘의 상성'
   },
   {
+    id: 'book-trade',
+    category: 'game',
+    name: '비급 거래 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/bookTrade.js', 'js/core/money.js'],
+    summary: '심법서와 마법서는 가장 하찮은 것도 1억 원이 넘고 보통 사람은 있는 줄도 모른다. 비급을 손에 넣거나, 아는 사람에게 듣거나, 붉은 시장이 믿어야 뒷방이 보인다. 돈이 모자라면 괴수의 응어리, 묶은 종, 쓰지 않는 심법, 읽지 않은 마법서를 저울에 올려 값을 치른다. 최상급부터는 돈으로 살 수 없다.',
+    nextUpdate: '시장의 위험한 부탁, 비급을 노리는 추격자'
+  },
+  {
     id: 'magic',
     category: 'game',
     name: '마법 엔진',
     version: 'v1.0.0',
     status: 'active',
-    files: ['js/core/magic.js'],
-    summary: '마법서 24권을 읽어 마법을 배운다. 붉은 시장, 게이트, 괴수, 믿어 주는 사람에게서 책을 얻고, 첫 마법이 마력을 연다. 마법을 쓰고 게이트 앞에서 마력을 모으면 최대 마력이 300까지 커지고, 그래야 높은 등급의 책이 읽힌다.',
+    files: ['js/core/magic.js', 'js/core/spells.js'],
+    summary: '마법서 24권을 읽어 마법을 배운다. 붉은 시장의 뒷방, 게이트, 괴수, 믿어 주는 사람에게서 책을 얻고, 첫 마법이 마력을 연다. 마법을 쓰고 게이트 앞에서 마력을 모으면 최대 마력이 300까지 커지고, 그래야 높은 등급의 책이 읽힌다.',
     nextUpdate: '마법끼리 맞물리기'
   },
   {
@@ -98,7 +108,7 @@ export const NANIP_ENGINES = [
     version: 'v1.2.0',
     status: 'active',
     files: ['js/core/engraving.js', 'js/core/carving.js', 'js/core/heirs.js', 'js/core/coloring.js', 'js/core/artMakers.js'],
-    summary: '심법마다 만든 사람과 새겨진 기억 세 장면이 있다. 각인은 한 사람에게만 머물고, 상급부터는 세상에 하나뿐이다. 붉은 시장의 좌판에서 보고 사거나, 사연을 묻거나, 훔치거나, 내 것을 넘긴다. 내 공력과 기억을 떼어 동료와 종에게 새겨 주고, 맡긴 기억을 돌려받는다. 일인전승은 소문을 따라가 세 번의 시험을 넘어야 이어받고, 깊은 심법을 오래 쓰면 만든 사람에게 물든다.',
+    summary: '심법마다 만든 사람과 새겨진 기억 세 장면이 있다. 각인은 한 사람에게만 머물고, 상급부터는 세상에 하나뿐이다. 붉은 시장의 뒷방에서 보고 사거나, 사연을 묻거나, 훔치거나, 내 것을 판다. 내 공력과 기억을 떼어 동료와 종에게 새겨 주고, 맡긴 기억을 돌려받는다. 일인전승은 소문을 따라가 세 번의 시험을 넘어야 이어받고, 깊은 심법을 오래 쓰면 만든 사람에게 물든다.',
     nextUpdate: '심법과 무공의 궁합',
     tool: 'engraving'
   },

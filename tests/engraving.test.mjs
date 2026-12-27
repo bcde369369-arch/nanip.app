@@ -6,6 +6,7 @@ import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleG
 import { autoMeeting, bindingStatus, drink } from '../js/core/soulBinding.js';
 import { ART_GRADES, HEART_ARTS } from '../js/core/heartArts.js';
 import { FEELINGS, MAKERS } from '../js/core/artMakers.js';
+import { BOOK_PRICES } from '../js/core/bookTrade.js';
 import * as E from '../js/core/engraving.js';
 import * as H from '../js/core/heartRules.js';
 import * as O from '../js/core/openWorld.js';
@@ -19,7 +20,7 @@ function turn(state, meta, roll = WIN) {
   return executeTurnCommit(state, world, { turnId: `t${state.turn}`, actionText: meta.text, roll: used, outcome: generateOfflineOutcome(world, state, meta.text, meta, used), choiceMeta: meta }).state;
 }
 /** Somebody standing at the stall of 서문시장. */
-function atMarket(seed = 5, gold = 5000) {
+function atMarket(seed = 5, gold = 5000000) {
   const rng = rngOf(seed);
   const world = newOpenGame(WORLDS[0], rng);
   const cls = world.origins[0].classes[0];
@@ -27,6 +28,7 @@ function atMarket(seed = 5, gold = 5000) {
   while (state.story.open.piece !== null) { state = turn(state, state.choices[0]); while (bindingStatus(state)) state = autoMeeting(state, rng); }
   Object.assign(state.story.open, { spot: 'seomun', event: null, quiet: 9, hours: 40 });
   state.gold = gold;
+  state.story.trade = { heard: "dusik" };
   O.refresh(state);
   return state;
 }
@@ -71,7 +73,7 @@ test('the stall is the same for the same days, sells no art for a single heir, a
     const goods = E.goodsAt(seed, 'seomun', period);
     assert.deepEqual(goods, E.goodsAt(seed, 'seomun', period));
     assert.equal(new Set(goods.map(g => g.id)).size, E.MARKET.GOODS);
-    assert.ok(goods.every(g => g.price > 0 && artOf(g.id).grade !== 'sole'));
+    assert.ok(goods.every(g => g.price > 0 && !['peak', 'sole'].includes(artOf(g.id).grade) && g.price >= 10000));
   }
   assert.notDeepEqual(E.goodsAt(1, 'seomun', 1), E.goodsAt(1, 'seomun', 2));
 });
@@ -127,7 +129,7 @@ test('an engraving that is given away is gone with all that was reached, and the
 });
 
 test('what is sold for never pays for buying it again', () => {
-  for (let seed = 1; seed <= 40; seed++) for (const { id, price } of E.goodsAt(seed, 'seomun', 3)) assert.ok(price * E.MARKET.HEARD * E.MARKET.FRIEND > { low: 25, mid: 80, high: 260, peak: 900 }[artOf(id).grade] * E.MARKET.SELL);
+  for (let seed = 1; seed <= 40; seed++) for (const { id, price } of E.goodsAt(seed, 'seomun', 3)) assert.ok(price * E.MARKET.HEARD * E.MARKET.FRIEND > BOOK_PRICES[artOf(id).grade] * E.MARKET.SELL);
 });
 
 test('the only one left lying on the stall is bought by somebody else', () => {

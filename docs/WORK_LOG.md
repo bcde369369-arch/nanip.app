@@ -20,13 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**비급 거래 1단계** (Claude, 2026-12-27)
-- 목표: 무공서·마법서를 억대로 올리고, 일반인은 모르게 숨기고, 돈 대신 맞바꾸게 한다.
-- [ ] `js/core/bookTrade.js`(아는지 여부, 내놓을 것, 응어리), `js/core/spells.js`(목록 분리), `js/core/money.js`
-- [ ] 뒷방 화면, 낯선 사람이 주는 비급 없애기, 테스트, 배포
-- 다음 한 단계: 2단계(시장의 위험한 부탁, 비급을 노리는 추격자)는 사용자 확인 뒤
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 비급 거래 1단계 (Claude)
+- 새 파일 `js/core/bookTrade.js`(값, `knowsTrade`, 저울 `weighPay`, `settleTrade`), `js/core/spells.js`(마법 목록), `js/core/money.js`. 상태는 `state.story.trade = {heard, lumps}`.
+- 살 때 `act.give`에 저울에 올린 것의 key 목록이 들어가고, 판정 때 다시 확인한다. 응어리 값과 시장 값은 `bookTrade.js` 한곳에 있다.
+- 첫 비급은 괴수를 물리치면 바로, 게이트나 위험 2 이상인 곳을 살피면 차츰 나온다. 18턴이 지나도 모르면 뒷방 소문만 들린다.
+- 테스트 489개 통과. 다음: 2단계(시장의 위험한 부탁, 비급을 노리는 추격자).
 
 ### 2026-12-27 · 세 가지 힘 3단계 (Claude)
 - 새 파일 `js/core/magic.js`(목록 24개, 읽기·모으기·사기, `settleMagic`)와 `js/magicPanel.js`. 행동 종류는 `spell`(how: read, gather, buy)이고 상태는 `state.story.magic`에 있다.

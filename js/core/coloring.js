@@ -1,7 +1,7 @@
 // Coloring: whoever breathes a deep art for long begins to turn into the one who made it. The rules lean the player's hand; they never take the choice.
 import { HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { FEELINGS } from './artMakers.js?v=1.0.0';
-import { makerOf } from './engraving.js?v=1.1.0';
+import { FEELINGS } from './artMakers.js?v=1.1.0';
+import { makerOf } from './engraving.js?v=1.2.0';
 
 export const COLOR = {
   GRADES: { high: 1, peak: 1.5, sole: 2 }, USE: 2, TRAIN: 3, HEARD: 0.5, MISSING: 1.5,

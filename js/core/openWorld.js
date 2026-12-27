@@ -5,7 +5,7 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.6.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.0.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.18.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.19.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
@@ -13,13 +13,15 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
-import { formLine } from './forms.js?v=1.13.0';
-import { COLOR, losesDay } from './coloring.js?v=1.1.0';
-import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.1.0';
-import { gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.0.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.4.0';
-import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.1.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.13.0';
+import { formLine } from './forms.js?v=1.14.0';
+import { COLOR, losesDay } from './coloring.js?v=1.2.0';
+import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.2.0';
+import { offersOf } from './bookTrade.js?v=1.0.0';
+import { moneyText } from './money.js?v=1.0.0';
+import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.1.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.5.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.2.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.14.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.8.0';
 
 export const DAUGHTER = 'sujeong';
@@ -839,7 +841,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.stability) gauge('stability', '세계 안정', fx.stability);
 
   // Money, trouble with the law, factions
-  const pay = by => { const before = state.gold; state.gold = Math.max(0, before + by); if (state.gold !== before) badge(`돈 ${state.gold > before ? '+' : ''}${state.gold - before}만 원`, state.gold - before); };
+  const pay = by => { const before = state.gold; state.gold = Math.max(0, before + by); if (state.gold !== before) badge(`돈 ${state.gold > before ? '+' : ''}${moneyText(state.gold - before)}`, state.gold - before); };
   if (fx.gold) pay(fx.gold);
   if (fx.caught) pay(-Math.ceil(state.gold * 0.3));
   if (fx.robbed) pay(-Math.min(20, state.gold));
@@ -1620,9 +1622,21 @@ export function tripChoice(state, cityId, spotId = null) {
 export function goChoice(state, spotId) {
   return { text: `${withParticle(spotOf(openOf(state), spotId).name, '으로')} 간다.`, tag: 'open', act: { type: 'go', spot: spotId }, roll: false, path: null, foe: null, duel: null };
 }
-/** The stall of the red market here, or null, and what can be done at it. */
-export const stallHere = state => { const open = openOf(state); return open && open.piece === null && !open.event && !open.finale ? stallOf(state, spotOf(open, open.spot)) : null; };
-export const dealAt = (state, how, id) => dealChoice(state, spotOf(openOf(state), openOf(state).spot), how, id);
+/** The back room of the red market here with its `books` of magic and the `offers` the player can lay on the scale, or null. */
+export function stallHere(state) {
+  const open = openOf(state);
+  if (!open || open.piece !== null || open.event || open.finale) return null;
+  const spot = spotOf(open, open.spot);
+  const stall = stallOf(state, spot);
+  return stall && { ...stall, books: booksOnSale(state, spot) || [], offers: offersOf(state) };
+}
+/** What can be done in it, or null. 'spell' buys a book of magic. */
+export function dealAt(state, how, id, give = []) {
+  const spot = spotOf(openOf(state), openOf(state).spot);
+  if (how !== 'spell') return dealChoice(state, spot, how, id, give);
+  const act = buyChoice(state, spot, id, give);
+  return act.blocked ? null : act;
+}
 export const plainChoice = (text, type) => ({ text, tag: 'open', act: { type }, roll: false, path: null, foe: null, duel: null });
 
 /** Puts everybody where they are at this hour and writes down the scene. */

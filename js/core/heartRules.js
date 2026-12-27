@@ -1,8 +1,9 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
 import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.1.0';
-import { heirWords } from './heirs.js?v=1.1.0';
+import { knowsTrade, loseArt } from './bookTrade.js?v=1.0.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.2.0';
+import { heirWords } from './heirs.js?v=1.2.0';
 import { openPower, powerDirective } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -14,8 +15,6 @@ const FILLS = [6, 8, 10, 12, 14];
 const HURT_UP_TO = { none: 6, arts: [5, 4, 3, 2, 1] };
 const EDGE = { none: 0.3, art: 0.12 }; // Less than this part of all 공력 left after a use strains the body
 const HURT = 6;
-const LONG_WITHOUT = 18; // turns, and then the first one comes by itself
-const NAMES = '정이 많은 노파,말수 적은 사내,눈먼 노인,흰옷의 나그네'.split(',');
 
 const isOpen = state => Boolean(state.story?.open);
 const heartsOf = state => state.story?.hearts || { main: null, known: [], used: 0, taken: 0, grown: 0, taught: [], tries: 0 };
@@ -306,23 +305,18 @@ function found(c) {
     }
   }
   const foughtOff = c.success && ['creature', 'siege', 'sent'].includes(fx.eventEnd) && !fx.left;
-  const kept = fx.step?.to === 'done';
-  const looked = type(c, 'search') && c.success;
-  const late = !hearts.known.length && before.turn >= LONG_WITHOUT && c.success && !after.story.open.event;
-  if (!foughtOff && !kept && !looked && !late) return null;
+  const looked = type(c, 'search') && c.success && (spot.gate || spot.danger >= 2); // Nobody leaves such a book lying where people live
+  if (!foughtOff && !looked) return null;
   hearts.tries += 1;
   // The first one comes soon; later ones are rarer
-  const odds = late ? 1 : hearts.known.length ? (looked ? 0.08 : 0.25) : looked ? 0.3 + hearts.tries * 0.1 : 1;
+  const odds = hearts.known.length ? (looked ? 0.04 : 0.1) : looked ? 0.3 + hearts.tries * 0.1 : 1;
   if (number(5) >= odds) return null;
   const level = before.story.open.event?.level || 0;
   const lines = spot.gate || fx.eventEnd === 'siege' ? ['igye', 'igye', 'gwi', ...LINES[c.path || 'human']] : LINES[c.path || 'human'];
   const art = draw(after, { depth: depth + (level >= 4 ? 1 : 0), lines, number });
   if (!art) return null;
-  const giver = NAMES[Math.floor(number(6) * NAMES.length)];
-  return { art, how: foughtOff ? '쓰러진 것의 곁에 먼저 싸우다 간 이의 봇짐이 있다. 기름종이로 여러 번 싼 얇은 책이 나온다.'
-    : kept ? `일을 마치고 돌아서는데 ${subject(giver)} 당신을 불러 세운다. “돈으로는 모자란 것 같아서요.” 낡은 책 한 권을 두 손으로 내민다.`
-      : !looked ? `길가에 앉아 있던 ${subject(giver)} 당신의 걸음을 보고 손짓한다. “그렇게 숨을 쉬면 오래 못 갑니다.” 품에서 얇은 책을 꺼내 무릎 위에 올려 준다. 고개를 들었을 때는 이미 사람들 틈으로 사라진 뒤다.`
-      : '틈새에 손을 넣자 마른 종이가 만져진다. 누군가 찾지 못하게 숨겨 둔 얇은 책이다.' };
+  return { art, how: foughtOff ? '쓰러진 것의 곁에 먼저 싸우다 간 이의 봇짐이 있다. 기름종이로 여러 번 싼 얇은 책이 나온다. 그 사람은 죽는 순간까지 이것을 품고 있었다.'
+    : '무너진 틈새에 손을 넣자 마른 종이가 만져진다. 누군가 목숨을 걸고 숨겨 둔 얇은 책이다.' };
 }
 
 const PASSED = '글자가 하나씩 종이에서 떨어져 손등으로 옮겨 온다. 마지막 장을 넘겼을 때 책은 빈 종이가 되어 있다. 각인은 한 사람에게만 머문다.';
@@ -416,7 +410,7 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
     deltas.push({ label: `붉은 시장의 ‘${artById(id).name}’은 다른 사람에게 새겨졌다`, kind: 'div' });
   }
   if (hearts.stall && hearts.stall.period < periodOf(after.story.open)) delete hearts.stall;
-  if (isStall(spot)) lookAt(after, spot);
+  if (isStall(spot) && knowsTrade(after)) lookAt(after, spot);
 
   const got = found(c);
   if (got) {
@@ -444,16 +438,14 @@ function settleDeal(state, { how, art: id, success }, deltas, texts) {
   const art = artById(id);
   const mark = key => { hearts.stall = { ...hearts.stall, [key]: [...(hearts.stall?.[key] || []), id] }; };
   if (how === 'sell') {
-    hearts.known = hearts.known.filter(x => x !== id);
-    for (const key of ['stages', 'memories']) if (hearts[key]) { hearts[key] = { ...hearts[key] }; delete hearts[key][id]; }
-    if (isOnly(art)) hearts.gone = [...(hearts.gone || []), id];
+    loseArt(hearts, id);
     deltas.push({ label: `각인을 넘김: ${art.name}`, kind: 'neg' });
   } else if (how === 'ask') {
     mark('tried');
     if (success) { mark('heard'); deltas.push({ label: `사연을 들음 · ‘${art.name}’의 값이 내렸다`, kind: 'pos' }); }
   } else if (how === 'steal' && !success) {
     hearts.stall = { ...hearts.stall, shut: true };
-    deltas.push({ label: '각인 좌판이 문을 닫음', kind: 'neg' });
+    deltas.push({ label: '뒷방이 문을 닫음', kind: 'neg' });
   } else {
     const first = !hearts.main;
     learn(state, art);
