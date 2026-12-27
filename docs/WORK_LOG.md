@@ -20,7 +20,10 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-진행 중인 작업 없음.
+**세 가지 힘, 비급 거래, 마법의 모의실험 화면 (Claude)**
+1. `js/core/powerTrial.js` 모의실험과 테스트
+2. 화면 `js/powerTrialPanel.js`, `engineRegistry.js`의 tool
+다음 한 단계: 1.
 
 ## 인계 기록
 
