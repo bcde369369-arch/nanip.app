@@ -4,7 +4,7 @@ import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, r
 import { BY_KEEPER } from './keeperStory.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { RIVALS, SECT_IDS, SECTS, sectOf } from './hiddenSects.js?v=1.6.0';
-import { isGone, powersOf, sway } from './livingFactions.js?v=1.8.0';
+import { isGone, powersOf, sway } from './livingFactions.js?v=1.9.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { CHILD_KNOWS, CROWNED, LEFT_QUIETLY, ORDER_FAILED, ORDER_WORDS, RISE_LOST, RISE_WORDS, RULERS } from './ruleStory.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
@@ -63,7 +63,7 @@ export function ruleChoices(state, spot) {
   return [{ tag: 'open', path: null, foe: null, duel: null, roll: false, act: { type: 'rule', id }, text: `${SECTS[id].name}의 ${withParticle(deputy.name, '을')} 불러들인다.`, note: `명령을 내린다 · 충성 ${ruleOf(open, id).loyal}${ruleOf(open, id).keeper ? ` · ${ruleOf(open, id).keeper.name}에게 맡겨 둠` : ''}` }];
 }
 /** `hasClue`: whether anything of the child can be found by them now. */
-export function orderEvent(state, id, hasClue) {
+export function orderEvent(state, id, hasClue, hasFight = false) {
   const { open } = state.story;
   const rule = ruleOf(open, id);
   const { deputy, call, likes, hates } = RULERS[id];
@@ -81,6 +81,7 @@ export function orderEvent(state, id, hasClue) {
       order('gather', 'gather', 'demon', `${moneyText(incomeOf(open, id))}, 세계 안정 ${gather.stability}`),
       ...(target ? [order('strike', 'strike', 'demon', `${target.name}의 힘 ${strike.hit}, 세계 안정 ${strike.stability}`)] : []),
       ...(rule.loyal < 90 && state.gold >= RULE.SHARE ? [way('share', 'share', 'angel', `충성 +${RULE.LOYAL.share}`)] : []),
+      ...(hasFight ? [{ text: '싸움이 난 곳에 보내겠다고 한다.', win: '지도를 가져오라고 한다. 오래 걸리지 않는다. 이미 문 앞에 들고 서 있었다.', how: 'muster', path: 'demon', easy: true, note: '어느 싸움에, 누구 편으로 보낼지 고른다' }] : []),
       keeperWay(rule, id),
       way('free', 'free', 'angel', '세력을 놓아준다. 되돌릴 수 없다'),
       way('wait', 'wait', 'watcher', '내일 다시 묻는다')
@@ -212,7 +213,7 @@ export function settleRule(before, after, { verdict, powerIds, findClue = () => 
         r.idle = day;
         badge(`${withParticle(name, '이')} 명령을 받았다 · ${RULE.DAYS}일 뒤`, 'div');
       }
-    } else if (r.order && isQuiet && day - r.order.day >= RULE.DAYS) carryOut(id, r, loyal, nameOf);
+    } else if (r.order && r.order.kind !== 'march' && isQuiet && day - r.order.day >= RULE.DAYS) carryOut(id, r, loyal, nameOf);
 
     // A sign before anything breaks, and a way back from it
     if (r.sign && r.loyal >= RULE.CALM) { r.sign = 0; badge(`${name} 사람들이 가라앉았다`, 'pos'); }
@@ -275,7 +276,7 @@ export function ruleWords(open, id) {
   return {
     now: `당신이 주인이다 · 충성 ${r.loyal}${r.sign ? ' · 흔들린다' : ''}`,
     next: [
-      r.order ? `‘${ORDERS[r.order.kind].name}’ 명령을 따르는 중. ${Math.max(0, RULE.DAYS - (day - r.order.day))}일 뒤에 돌아온다.` : r.sign ? '곧 돌아설 것 같다. 돈을 나누거나 반기는 일을 맡기면 붙잡을 수 있다.' : '안전한 곳에서 불러들여 명령할 수 있다.',
+      r.order?.kind === 'march' ? '' : r.order ? `‘${ORDERS[r.order.kind].name}’ 명령을 따르는 중. ${Math.max(0, RULE.DAYS - (day - r.order.day))}일 뒤에 돌아온다.` : r.sign ? '곧 돌아설 것 같다. 돈을 나누거나 반기는 일을 맡기면 붙잡을 수 있다.' : '안전한 곳에서 불러들여 명령할 수 있다.',
       keeperNow(r), tastes ? `${tastes}.` : '', isEnemy(open, id) ? `원수인 ${withParticle(SECTS[RIVALS[id]].name, '과')} 한 주인을 섬겨 날마다 불만이 쌓인다.` : ''
     ].filter(Boolean).join(' ')
   };

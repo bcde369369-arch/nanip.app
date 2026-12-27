@@ -57,7 +57,7 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/sectRule.js', 'js/core/ruleStory.js', 'js/core/sectTrial.js'],
     summary: '근거지를 가진 세력에 명령(찾아라, 지켜라, 거둬라, 쳐라)을 내린다. 세력마다 반기는 일과 싫어하는 일이 있고, 충성이 떨어지면 조짐이 보인 뒤에 돌아선다. 누르거나, 들어 주거나, 놓아준다. 여섯 종류의 주인을 돌려 본다.',
-    nextUpdate: '내 세력이 싸움에 나서기',
+    nextUpdate: '명령의 갈래 늘리기',
     tool: 'living-rule'
   },
   {
@@ -70,6 +70,17 @@ export const NANIP_ENGINES = [
     summary: '자리를 비운 사이 세력을 맡을 사람(믿는 사람, 묶은 영혼, 본래 맡던 사람)을 고른다. 맡은 사람은 제 성격대로 명령하고, 세력 사람들은 날마다 그쪽으로 기운다. 징조가 먼저 보인 뒤에 세력을 빼앗긴다. 다섯 가지로 돌려 본다.',
     nextUpdate: '맡은 사람끼리의 다툼',
     tool: 'living-keeper'
+  },
+  {
+    id: 'sect-muster',
+    category: 'game',
+    name: '내 세력 참전 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/sectMuster.js', 'js/core/musterStory.js', 'js/core/musterTrial.js', 'js/core/sectClash.js', 'js/core/livingFactions.js'],
+    summary: '주인공이 가진 세력을 세력 충돌과 세력 전쟁에 보낸다. 편을 들거나, 사이에 낀 사람을 지키거나, 물러서거나, 화해한다. 보낸 힘만큼 이길 힘이 바뀌고, 결과에 따라 힘과 충성과 평판이 달라진다. 다섯 종류의 주인을 돌려 본다.',
+    nextUpdate: '내 세력끼리 함께 싸우기',
+    tool: 'living-muster'
   },
   {
     id: 'living-people',

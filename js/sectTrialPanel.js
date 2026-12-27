@@ -1,14 +1,16 @@
 // The engine pages of the hidden sects: finding and ending them, and the days when two of them meet.
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { CLASH, CLASHES } from './core/sectClash.js?v=1.2.0';
+import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.3.0';
 import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.0.0';
+import { MUSTER } from './core/sectMuster.js?v=1.0.0';
+import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.0.0';
 import { BENTS } from './core/keeperStory.js?v=1.0.0';
-import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.3.0';
-import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.1.0';
+import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.4.0';
+import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.2.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.14.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.49.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.15.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.50.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));
@@ -155,6 +157,34 @@ PAGES.keeper = {
   average: (all, opts) => tableHtml(`${captionOf(opts)} 평균`, ['누구를 남겼나', '아직 내 것인 세계', '이룬 명령', '번 돈', '세계 안정'], KEEPER_WAYS.map((k, i) => [KEEPERS[k].name, `${all.filter(w => !w[i].over).length}/${all.length}`, `${once(meanOf(all, i, t => t.counts.done))}번`, moneyText(Math.round(meanOf(all, i, t => t.gold))), whole(meanOf(all, i, t => t.stability))]))
 };
 
+const LEADER_WAYS = Object.keys(LEADERS);
+const leadersOf = opts => LEADER_WAYS.map(leader => musterTrial({ ...opts, leader }));
+const plus = n => (n ? signed(n) : '0');
+PAGES.muster = {
+  trial: MUSTER_TRIAL,
+  title: '내 세력 참전 엔진',
+  about: '주인공이 가진 세력을 싸움터에 보내면 무엇이 달라지는지 정합니다. 숨은 세력끼리의 충돌과 세력 전쟁에 함께 씁니다.',
+  flows: [
+    ['싸움터로 가는 길', [['싸움이 난다', '충돌의 조짐이나 세력 전쟁'], ['모은다', '안전한 곳에서 이야기한다'], ['정한다', '편을 든다, 지킨다, 물러선다, 화해한다'], ['힘이 보태진다', `내 세력의 힘 ${percent(MUSTER.HELP)}`], ['돌아온다', `충돌이 끝나면, 전쟁이면 ${MUSTER.WAR_DAYS}일 뒤`]]],
+    ['내 세력이 휘말리는 길', [['원수가 있다', '근거지를 가져도 원한은 남는다'], ['조짐', '두 무리가 곧 부딪친다'], ['주인이 고른다', '함께 막거나, 맞은편을 돕거나, 말린다'], ['충성이 바뀐다', `맞은편을 도우면 ${OWN.against}`]]]
+  ],
+  note: '일곱 세력의 이름을 모두 아는 세계에서, 한 세력의 주인 다섯 종류를 게임과 똑같은 규칙으로 돌립니다. 주인공은 싸움터에 직접 가지 않고 사람만 보냅니다.',
+  field: selectHtml('sect', '어느 세력', SECT_IDS.map(id => [id, SECTS[id].name]), MUSTER_TRIAL.sect),
+  tables: () => tableHtml('돌아온 뒤에 바뀌는 것', ['무엇을 했나', '내 세력의 힘', '평판', '세계 안정'], [
+      ['편을 들어 이겼다', plus(MUSTER.POWER.won), `도운 쪽 ${signed(MUSTER.REP.side)}, 맞은편 ${MUSTER.REP.foe}`, '0'], ['편을 들어 졌다', MUSTER.POWER.lost, `도운 쪽 ${signed(MUSTER.REP.side / 2)}, 맞은편 ${MUSTER.REP.foe}`, '0'],
+      ['사람들을 지켰다', MUSTER.POWER.guard, `양쪽 ${signed(MUSTER.REP.guard)}`, signed(MUSTER.STABILITY.guard)], ['물러섰다', MUSTER.POWER.back, `맞은편 ${signed(MUSTER.REP.back)}`, signed(MUSTER.STABILITY.back)], ['화해했다', MUSTER.POWER.peace, '0', signed(MUSTER.STABILITY.peace)]])
+    + tableHtml('내 세력의 충성', ['무슨 일', '충성'], [['반기는 일이었다', signed(MUSTER.LOYAL.likes)], ['보통이었다', signed(MUSTER.LOYAL.plain)], ['싫어하는 일이었다', MUSTER.LOYAL.hates], ['졌다', `${MUSTER.LOYAL.lost}이 더해진다`], ['싸움이 멈췄다', signed(MUSTER.LOYAL.truce)], ['물러서게 했다', MUSTER.LOYAL.back], ['제 충돌에 주인이 함께 섰다', signed(OWN.side)], ['제 충돌에서 주인이 맞은편을 도왔다', OWN.against], ['제 충돌을 주인이 지켜보기만 했다', OWN.watch], ['제 충돌에 아무 말도 없었다', OWN.missed]])
+    + tableHtml('주인공이 직접 갔을 때 낮아지는 목표값', ['무엇', '값'], [['보낸 편에 함께 선다', `-${MUSTER.EASIER}`], ['지키러 보낸 곳에서 사람을 구한다', `-${MUSTER.GUARD_EASIER}`], ['제 충돌에서 제 편에 선다', `-${OWN.EASIER}`]])
+    + `<p class="field-help">전쟁에서 화해하려면 맞은편의 힘이 내 세력의 ${percent(MUSTER.ACCEPT)}를 넘지 않아야 합니다. 딸을 찾은 뒤에 편을 들어 싸우면 유대가 ${MUSTER.BOND}입니다.</p>`,
+  read: e => ({ sect: e.sect.value }), one: leadersOf,
+  result: opts => {
+    const trials = leadersOf(opts);
+    return tableHtml(`${SECTS[opts.sect].name}의 주인으로 ${opts.days}일 뒤`, ['어떤 주인', '마지막', '세력의 힘', '보낸 횟수', '승리', '패배', '세계 안정'], trials.map(t => [LEADERS[t.leader].name, endText(t), t.power, `${t.counts.sent}번`, `${t.counts.won}번`, `${t.counts.lost}번`, whole(t.stability)]))
+      + trials.map(t => logHtml(`${LEADERS[t.leader].name}: 날마다의 기록`, t.log, '', '아무 데도 나가지 않았습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`다른 세계 ${MUSTER_TRIAL.worlds}개를 합쳐 (${opts.days}일) 평균`, ['어떤 주인', '아직 따르는 세계', '세력의 힘', '승리', '패배', '세계 안정'], LEADER_WAYS.map((k, i) => [LEADERS[k].name, `${all.filter(w => !w[i].over).length}/${all.length}`, once(meanOf(all, i, t => t.power)), `${once(meanOf(all, i, t => t.counts.won))}번`, `${once(meanOf(all, i, t => t.counts.lost))}번`, whole(meanOf(all, i, t => t.stability))]))
+};
+
 export const SECT_KINDS = Object.keys(PAGES);
-/** Opens the page of 'sects', 'clash', 'rule' or 'keeper'. */
-export const openSectTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], trial: SECT_TRIAL });
+/** Opens the page of 'sects', 'clash', 'rule', 'keeper' or 'muster'. */
+export const openSectTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { trial: SECT_TRIAL, ...PAGES[kind] });

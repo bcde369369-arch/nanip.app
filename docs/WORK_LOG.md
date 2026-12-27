@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**내 세력이 싸움에 나서기 (Claude)**
-- 목표: 주인공이 가진 세력이 세력 충돌과 세력 전쟁에 나선다. 보낼지, 말릴지 주인이 정하고 결과는 규칙이 정한다.
-- 다음 한 단계: `js/core/sectMuster.js`(순수 규칙)와 시험.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 내 세력이 싸움에 나서기 (Claude)
+- 결과: `js/core/sectMuster.js`(보내기, 힘 보태기, 귀환), `js/core/musterStory.js`(글), `js/core/musterTrial.js`(돌려 보기). 나가 있는 동안 `rule.order.kind`는 `march`다. `sectClash.js`는 내 세력도 한쪽이 될 수 있고, `livingFactions.js`의 `powersDay`는 `helped`를 받는다. 앱 7.95.0, 캐시 v205.
+- 확인: 테스트 664개 통과. 무작위로 420번 이어 하기, 컴퓨터와 휴대폰 화면 확인.
+- 알아 둘 것: 한 주인의 두 세력끼리는 충돌하지 않는다. 남의 전쟁에는 세력 사람을 불러들여야 보낼 수 있다.
+- 다음: 다른 재벌과 동맹 맺기, 내 세력끼리 함께 싸우기(사용자 확인 뒤).
 
 ### 2026-12-27 · 세력에 남겨 둘 사람 고르기 (Claude)
 - 결과: `js/core/sectKeeper.js`(후보, 성격, 기우는 정도, 스스로 내리는 명령, 빼앗김), `js/core/keeperStory.js`(글), `sectTrial.js`의 `keeperTrial`. 상태는 `open.sects[id].rule.keeper`. 맡은 사람은 `npc.post`, 맡은 종은 `servant.post`를 갖는다. 앱 7.94.0, 캐시 v204.

@@ -62,11 +62,19 @@ export function makePeace(open, war, day) {
   note(p, day, 'peace', war.a, war.b);
 }
 
+/** How likely `side` is to win a battle of a war. `help` and `against`: the power others bring to each. */
+export function battleOdds(open, war, side, help = 0, against = 0) {
+  const p = open.powers;
+  const force = id => p.f[id].power + p.pacts.filter(x => x.split('|').includes(id)).reduce((sum, x) => sum + (p.f[x.split('|').find(y => y !== id)]?.power || 0) * ALLY_HELP, 0);
+  const mine = force(side) + help;
+  return clamp(0.5 + (mine / (mine + force(side === war.a ? war.b : war.a) + against) - 0.5) * 2, ...ODDS);
+}
+
 /**
- * One day of all powers. `kept` may not fall; `places` finds cities: front(a, b) → id, taken(from) → id or null.
+ * One day of all powers. `helped(war, id)`: the power that somebody brings to one side. `kept` may not fall; `places` finds cities: front(a, b) → id, taken(from) → id or null.
  * Returns [{ kind, a, b, city, big }]: 'plot', 'favour', 'tense', 'eased', 'war', 'battle', 'peace', 'fall', 'pact', 'broken'.
  */
-export function powersDay(open, ids, day, { kept, places }) {
+export function powersDay(open, ids, day, { kept, places, helped = () => 0 }) {
   const p = powersOf(open, ids);
   const number = name => seeded(open.seed, codeOf(`powers-${day}-${name}`));
   const out = [];
@@ -76,9 +84,7 @@ export function powersDay(open, ids, day, { kept, places }) {
 
   // Wars go on
   for (const war of [...p.wars]) {
-    const force = id => p.f[id].power + p.pacts.filter(x => x.split('|').includes(id)).reduce((sum, x) => sum + (p.f[x.split('|').find(y => y !== id)]?.power || 0) * ALLY_HELP, 0);
-    const share = force(war.a) / (force(war.a) + force(war.b));
-    const [won, lost] = number(`battle-${war.a}-${war.b}`) < clamp(0.5 + (share - 0.5) * 2, ...ODDS) ? [war.a, war.b] : [war.b, war.a];
+    const [won, lost] = number(`battle-${war.a}-${war.b}`) < battleOdds(open, war, war.a, helped(war, war.a), helped(war, war.b)) ? [war.a, war.b] : [war.b, war.a];
     sway(open, won, BATTLE.won);
     sway(open, lost, -BATTLE.lost[0] - Math.floor(number(`loss-${war.a}-${war.b}`) * (BATTLE.lost[1] - BATTLE.lost[0] + 1)));
     if (p.f[lost].power <= WEAK && !kept(lost) && Object.values(p.f).filter(f => f.gone).length < MOST_FALLEN) { fall(lost, won); continue; }

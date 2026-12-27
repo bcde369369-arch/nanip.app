@@ -11,7 +11,7 @@ import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEO
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.2.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.5.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
-import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.8.0';
+import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.7.0';
 import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.1.0';
@@ -23,9 +23,10 @@ import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.0.0';
 import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.0.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.1.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.2.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.2.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.3.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
@@ -565,8 +566,12 @@ export function judgeOpen(world, state, text, meta, roll) {
     tell = step.tell;
   } else if (act.type === 'rule') {
     const isFree = ruleOf(open, act.id) && !open.event;
-    if (isFree) fx.event = orderEvent(state, act.id, clueForThem(open) !== null);
+    if (isFree) fx.event = orderEvent(state, act.id, clueForThem(open) !== null, canMuster(open, act.id));
     tell = isFree ? '짧은 전갈을 보낸다. 대답은 생각보다 빨리 온다.' : '전갈을 보냈지만 아무도 오지 않는다.';
+  } else if (act.type === 'muster') {
+    const isFree = canMuster(open, act.id) && !open.event;
+    if (isFree) fx.event = musterEvent(state, act.id);
+    tell = isFree ? '사람들이 하나씩 들어온다. 다들 신발을 벗지 않는다.' : '싸움은 이미 끝났다. 모인 사람들이 하나씩 돌아간다.';
   } else if (act.type === 'house') {
     const house = judgeHouse(state, act, success, spot, spotsIn(open, spot.city));
     Object.assign(fx, house.fx);
@@ -801,7 +806,7 @@ function feudEvent(open, war) {
   const words = { a: factionName(open, war.a), b: factionName(open, war.b) };
   return { type: 'feud', a: war.a, b: war.b, city: war.city, title: `${words.a} 대 ${words.b}`, habit: 'press',
     text: `${getCity(war.city).name}의 큰길 양쪽에 다른 표식이 걸려 있다. 이쪽은 ${words.a}, 저쪽은 ${withParticle(words.b, '이다')}. 가운데에 뒤집힌 차와 버려진 신발이 있다. 창문마다 커튼이 닫혀 있고, 커튼마다 눈이 하나씩 있다.`,
-    foe: withFoe({ name: '전선의 지휘관', role: '이 거리를 맡은 사람', voice: '쉰 목소리로 짧게 말한다', goal: '오늘 안에 이 거리를 갖는다', stats: { PWR: 15, AGI: 12, VIT: 14, ARC: 11, SNS: 12, INF: 13 } }, words.b), ways: waysFrom(FEUD_WAYS, words) };
+    foe: withFoe({ name: '전선의 지휘관', role: '이 거리를 맡은 사람', voice: '쉰 목소리로 짧게 말한다', goal: '오늘 안에 이 거리를 갖는다', stats: { PWR: 15, AGI: 12, VIT: 14, ARC: 11, SNS: 12, INF: 13 } }, words.b), ways: waysFrom(FEUD_WAYS.map(w => (w.side && helpFor(open, 'war', warKey(war), war[w.side]) ? { ...w, dc: w.dc - MUSTER.EASIER, note: `내 사람들이 함께 있어 목표값 -${MUSTER.EASIER}` } : w)), words) };
 }
 function judgeFeud(open, way, plan, success, end, words) {
   const { a, b, city } = open.event;
@@ -855,6 +860,8 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
   if (event.type === 'sectKeeper') return { ...end, ...judgeKeeper(event, { way, success }) };
   if (event.type === 'sectOrder' && way?.how === 'keeper' && success) return { ...end, event: keeperEvent(state, event.sect) };
+  if (event.type === 'sectMuster') return { ...end, ...judgeMuster(event, { way, success }) };
+  if (event.type === 'sectOrder' && way?.how === 'muster' && success) return { ...end, event: musterEvent(state, event.sect) };
   if (event.type === 'sectOrder') return { ...end, ...judgeOrder(event, { way, path: plan.path, success }) };
   if (event.type === 'sectRise') return { ...end, ...judgeRise(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: riseLost(words) }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
@@ -1193,7 +1200,10 @@ function factionDay(state, day, texts, gauge) {
     }
   };
   const kept = id => !FACTIONS[id] || (id === truthOf(open).faction && !open.settled?.ok);
-  for (const e of powersDay(open, powerIds(open), day, { kept, places })) {
+  const helped = (war, id) => helpFor(open, 'war', warKey(war), id);
+  const moves = powersDay(open, powerIds(open), day, { kept, places, helped });
+  musterDay(open, moves);
+  for (const e of moves) {
     const words = { a: factionName(open, e.a), b: factionName(open, e.b), c: e.city ? getCity(e.city).name : '' };
     const text = fill(pick(POWER_NEWS[e.kind], chance(open, `say-${e.kind}-${day}`)), words);
     addNews(open, text, Boolean(e.big));
@@ -1711,7 +1721,7 @@ function choicesNow(state) {
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   const worried = hereIn(state).find(n => troubleOf(open, n));
   if (worried) add(`${worried.name}의 곁에 앉아 이야기를 끝까지 듣는다.`, { type: 'talk', who: worried.id, comfort: true }, { path: 'human', stat: 'INF', dc: 11, foe: worried.id, note: '위태로운 사람' });
-  list.push(...sectChoices(state, spot), ...ruleChoices(state, spot));
+  list.push(...sectChoices(state, spot), ...musterChoices(state, spot), ...ruleChoices(state, spot));
   const sect = sectStatus(state).list.find(x => x.isKnown && x.isMet && !x.isOver && x.seat !== spot.id); // First somebody of theirs comes with an offer
   if (sect && sect.city === spot.city) add(`${withParticle(SECTS[sect.id].place, '으로')} 간다.`, { type: 'go', spot: sect.seat }, { roll: false, note: `숨은 세력 · ${sect.name}` });
   else if (sect && list.length < 3 && state.turn % 3 === 0) list.push({ ...tripChoice(state, sect.city, sect.seat), note: `${sect.name}의 근거지 · ${tripNote(tripTo(state, sect.city))}` });
@@ -1893,7 +1903,7 @@ function livesNow(state) {
     .sort((a, b) => Number(b.isWorry) - Number(a.isWorry) || Number(Boolean(b.now)) - Number(Boolean(a.now))).slice(0, 14);
 }
 
-const withRule = (open, status) => ({ ...status, list: status.list.map(x => ({ ...x, ...(ruleWords(open, x.id) || {}) })) });
+const withRule = (state, status) => ({ ...status, list: status.list.map(x => { const rule = ruleWords(openOf(state), x.id); return { ...x, ...(rule ? { ...rule, next: [marchWords(state, x.id), rule.next].filter(Boolean).join(' ') } : {}) }; }) });
 export function openStatus(state) {
   const open = openOf(state);
   const spot = spotOf(open, open.spot);
@@ -1901,7 +1911,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : []), ...groupJobs(state)], hunt: huntStatus(state), sects: { ...withRule(open, sectStatus(state)), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : []), ...groupJobs(state)], hunt: huntStatus(state), sects: { ...withRule(state, sectStatus(state)), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };
