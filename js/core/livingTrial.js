@@ -16,17 +16,23 @@ const diceOf = number => { let a = number; return () => { a = (a + 0x6D2B79F5) |
 /** Whoever the player would go to: somebody troubled who can still be found. */
 const inNeed = (open, npc) => { const trouble = troubleOf(open, npc); return trouble && (trouble !== 'missing' || open.lives.people[npc.id].seenAt); };
 
+/** A world of its own, a moment after the first night, with nobody playing. */
+export function newWorld({ number }) {
+  const dice = diceOf(number);
+  const world = newOpenGame(WORLDS[0], dice);
+  const cls = world.origins[0].classes[0];
+  const state = settleGift(drink(createCampaignState(world, '', cls, { ...cls.stats }), 'sip', dice), world);
+  trialAt(state, null);
+  return { state, world, dice };
+}
+
 /**
  * `help`: the player goes to one troubled person a day and always gets through to them.
  * Everybody of the story counts as known. Returns { days: [{ day, moods, powers }], people, state, world }.
  */
 export function runTrial(options = {}) {
   const { number, days, stability, help } = { ...TRIAL, ...options };
-  const dice = diceOf(number);
-  const world = newOpenGame(WORLDS[0], dice);
-  const cls = world.origins[0].classes[0];
-  const state = settleGift(drink(createCampaignState(world, '', cls, { ...cls.stats }), 'sip', dice), world);
-  trialAt(state, null);
+  const { state, world } = newWorld({ number });
   const { open } = state.story;
   state.story.stability = stability;
   open.met = [...new Set([...open.met, ...PEOPLE.map(p => p.id)])];

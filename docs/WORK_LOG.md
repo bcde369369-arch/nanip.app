@@ -20,12 +20,16 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**재벌 알고리즘 셋으로 나누기 (Claude)** — 관리자 목록에 재벌 전쟁, 암투와 원한, 내 돈의 시장. 뒤 둘에 모의실험.
-1. `js/core/houseTrial.js` 모의실험과 테스트
-2. `livingPanel.js` 화면, `engineRegistry.js` 항목 셋
-다음 한 단계: 1.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 재벌 알고리즘 셋으로 나누기 (Claude)
+- 관리자 목록에 `chaebol`(1단계), `house-intrigue`(2단계), `house-market`(3단계). 엔진은 모두 41개.
+- 모의실험은 `js/core/houseTrial.js`(`intrigueTrial`, `marketTrial`), 화면은 `js/houseTrialPanel.js`. `openLiving`이 'intrigue'와 'market'을 이 화면으로 넘긴다.
+- 게임의 규칙 함수를 그대로 부른다. 게임 규칙과 저장은 바뀌지 않았다. 테스트 570개.
+- 세계 10개, 30일, 성공 60%: 넘기면 약 6억 3천만 원, 팔면 약 4억 7천만 원, 신문사에 보내면 약 -500만 원.
+- 남은 것: 세 가지 힘, 비급 거래, 마법 엔진에는 아직 돌려 보는 화면이 없다.
 
 ### 2026-12-27 · 재벌 3단계 (Claude)
 - 규칙은 `js/core/venture.js`(`open.venture`), 화면은 `js/venturePanel.js`(‘재벌’ 창의 ‘내 돈’ 탭). 행동은 `act.type === 'venture'`, 화면의 단추는 `houseChoice(state, 'v-…', id)`.

@@ -4,12 +4,9 @@ import { fill, houseText } from './core/openWorld.js?v=1.51.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.6.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.3.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.2.0';
-import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.1.0';
-import { FUND, MARKET, MOVES, OWN, TRADES } from './core/venture.js?v=1.0.0';
-import { moneyText } from './core/money.js?v=1.0.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.28.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.3.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.28.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.29.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.0.0';
 import { recordHtml } from './earthPanel.js?v=1.52.0';
 import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.35.0';
 
@@ -54,23 +51,17 @@ const PAGES = {
       + tableHtml('싸움의 규칙', ['규칙', '값'], [['이길 확률', `두 쪽의 힘을 견주어 ${percent(P.ODDS[0])}~${percent(P.ODDS[1])}`], ['이기면', `힘 ${signed(P.BATTLE.won)}`], ['지면', `힘 -${P.BATTLE.lost[0]}~-${P.BATTLE.lost[1]}, 도시를 잃기도 한다`], ['상대를 무너뜨리면', `힘 ${signed(P.BATTLE.heir)}, 그 자리를 차지한다`], ['한 번에 벌어지는 전쟁', `${P.MOST_WARS}개까지`], ['한 게임에서 무너지는 세력', `${P.MOST_FALLEN}개까지`], ['수정이의 비밀을 쥔 세력', '이야기가 풀릴 때까지 무너지지 않는다']])
   },
   houses: {
-    title: '재벌 엔진 · 돈의 전쟁',
-    about: '여덟 재벌이 회사 스물네 곳을 두고 스스로 싸웁니다. 큰일 전에는 반드시 징조가 있습니다. 플레이어는 일을 맡거나 비밀을 써서 판을 바꿀 수 있습니다.',
+    title: '재벌 1단계 · 재벌 전쟁 엔진',
+    about: '여덟 재벌이 회사 스물네 곳을 두고 스스로 싸웁니다. 큰일 전에는 반드시 징조가 있습니다. 플레이어가 끼어드는 규칙은 2단계와 3단계에 있습니다.',
     flows: [
+      CHAIN,
       ['회사를 뺏는 길', [['암투', '폭로는 평판을, 조사는 자금을 깎는다'], ['소문', `감정 ${C.HATE} 이하면 주식을 사들인다`], [`${C.BID_DAYS}일 뒤`, '자금, 평판, 동맹의 돈을 견준다'], ['결판', '이기면 회사가 넘어온다'], ['몰락', `회사가 하나도 없으면. 한 게임에 ${C.MOST_FALLEN}곳까지`]]],
       ['빚이 목줄이 되는 길', [['돈이 마름', `자금 ${C.POOR}조 아래`], ['빌림', `자금 ${C.RICH}조 넘는 가장 큰 집에서`], ['징조', `갚는 날 ${C.WARN_DAYS}일 전`], [`${C.DUE_DAYS}일째`, '갚거나, 회사를 내놓는다']]],
-      ['후계 다툼', [['징조', '총수가 쓰러졌다'], [`${C.ILL_DAYS}일 뒤`, '자식들이 갈라선다. 그동안 힘이 약하다'], [`${C.QUARREL_DAYS}일 뒤`, '새 총수'], ['뒤끝', '밀려난 쪽이 회사를 앙숙에게 넘기기도 한다']]],
-      ['플레이어가 끼어드는 길', [['제안', `다툼이 있으면 ${WORK.EVERY}일에 한 번 일이 온다`], ['두 걸음', '찾고, 손에 넣는다'], ['누구에게', '맡긴 집, 상대 집, 신문사'], ['판이 바뀐다', `인수 확률 ${percent(WORK.PUSH)}, 후계는 ${percent(C.BACKED)}`], ['원한', `${GRUDGE.SIGN}이 넘으면 사람을 보낸다`]]]
+      ['후계 다툼', [['징조', '총수가 쓰러졌다'], [`${C.ILL_DAYS}일 뒤`, '자식들이 갈라선다. 그동안 힘이 약하다'], [`${C.QUARREL_DAYS}일 뒤`, '새 총수'], ['뒤끝', '밀려난 쪽이 회사를 앙숙에게 넘기기도 한다']]]
     ],
     tables: () => tableHtml('여덟 집', ['이름', '하는 일', '첫 자금', '평판', '약점', '도시가 넘어가면'], HOUSES.map(h => [h.name, h.trade, `${h.cash}조`, h.fame, WEAK[h.weak].name, h.ruin > 0 ? '번다' : '잃는다']))
       + tableHtml('약점이 하는 일', ['약점', '두 배로 아픈 일'], [['소문', '신문 폭로'], ['장부', '세무와 검찰 조사'], ['후계', '총수가 쓰러질 확률, 다툼의 상처'], ['빚', '갚을 돈이 더 크다. 처음부터 빚이 있다'], ['돈길', '본사 도시가 넘어갔을 때의 손해']])
       + tableHtml('돈의 규칙', ['규칙', '값'], [['회사 하나가 하루에 버는 돈', `${C.INCOME}조 (${C.LARGE}곳까지)`], ['집을 꾸리는 돈', `하루 ${C.LIVING}조`], ['본사 도시가 넘어가면', `하루 -${C.LOST_HOME}조`], ['인수에 드는 돈', `성공 ${C.PRICE.won}조, 실패 ${C.PRICE.lost}조, 막는 쪽 ${C.PRICE.held}조`], ['인수가 될 확률', `${percent(C.ODDS[0])}~${percent(C.ODDS[1])}`], ['동맹이 보태는 돈', percent(C.ALLY)], ['빌린 돈의 이자', percent(C.FEE - 1)], ['전쟁 덕과 손해', `세계마다 ${C.LUCK[0]}~${C.LUCK[1]}배로 다르다`], ['움직이기 시작하는 날', `${C.START}일째`]])
-      + tableHtml('플레이어의 일', ['일', '보수', '하는 일'], Object.values(WORKS).map(w => [w.name, `${moneyText(w.pay * 0.8)} ~ ${moneyText(w.pay * 1.3)}`, w.steps.map(s => `${s.stat}`).join(' → ')]))
-      + tableHtml('보수와 원한의 규칙', ['규칙', '값'], [['본사 도시에서 맡으면', `보수 ${WORK.HOME}배`], ['두 번 넘게 도운 집', `보수 ${WORK.KNOWN}배`], ['상대에게 팔면', `보수 ${WORK.SELL}배, 맡긴 집의 원한 ${signed(GRUDGE.SOLD)}`], ['끝내면', `상대 집의 원한 ${signed(GRUDGE.HURT)}`], ['원한이 식는 빠르기', `하루 -${GRUDGE.DAY}`], ['계좌가 묶이는 선', `원한 ${GRUDGE.FREEZE}, 가진 돈의 ${percent(GRUDGE.FROZEN)}`], ['해결사에게 지면', `가진 돈의 ${percent(GRUDGE.GOLD)}`]])
-      + tableHtml('일이 생기면 주식 값이 바뀌는 폭', ['일', '바뀌는 폭'], Object.entries(MOVES).map(([kind, m]) => [MOVE_NAMES[kind], [['firm', '그 회사'], ['a', '움직인 집'], ['b', '당한 집']].filter(([k]) => m[k]).map(([k, name]) => `${name} ${signed(Math.round((m[k] - 1) * 100))}%`).join(', ')]))
-      + tableHtml('내 회사', ['회사', '값', '하루 벌이', '좋은 점'], Object.values(TRADES).map(t => [t.name, moneyText(t.price), moneyText(t.day), t.gift]))
-      + tableHtml('내 돈의 규칙', ['규칙', '값'], [['주식을 팔 때 내는 돈', percent(MARKET.FEE)], ['한 회사에 넣을 수 있는 돈', moneyText(MARKET.MOST)], ['뛴 값이 가라앉는 빠르기', `하루 ${percent(MARKET.CALM)}`], ['내 회사 되팔기', `산 값의 ${percent(OWN.RESALE)}`], ['매각 요구서에 답할 날', `${OWN.SQUEEZE_DAYS}일. 넘기면 ${OWN.SHUT_DAYS}일 휴업`], ['방어선에 대는 돈', `${moneyText(FUND.LINE)}에 버틸 확률 ±${percent(FUND.HOLD)}`], ['인수전에 대는 돈', `${moneyText(FUND.BACK)}에 이길 확률 +${percent(FUND.PUSH)}`], ['재건에 대는 돈', `${moneyText(FUND.HOME)}에 세계 안정 ${signed(FUND.STABLE)}`]])
-      + tableHtml('영혼이 비밀을 알 확률', ['영혼', '확률', '입을 다무는 값'], Object.entries(SECRET.KNOWS).map(([id, p]) => [SOUL_SIZES[id].name, percent(p), `${moneyText(SECRET.WORTH[id] * 0.9)} ~ ${moneyText(SECRET.WORTH[id] * 1.2)}`]))
   },
   records: {
     title: '3단계 · 살아온 기록 엔진',
@@ -152,7 +143,6 @@ function powersHtml(trial) {
     `<meter min="0" max="100" value="${s.gone ? 0 : s.power}"></meter> ${s.gone ? 0 : s.power}`, `${s.strength}${s.wars.length ? '. 전쟁 중' : ''}`, s.allies.map(id => esc(nameOf(id))).join(', ') || '-']))
     + `<h5>일어난 일</h5>${recordHtml(open.powers.log.map(e => ({ day: e.day, mine: ['war', 'fall', 'pact'].includes(e.kind), text: fill(POWER_WORDS[e.kind], { a: nameOf(e.a), b: nameOf(e.b) }) })), esc)}`;
 }
-const MOVE_NAMES = { rumour: '인수 소문', won: '인수 성공', held: '인수 실패', seized: '빚에 뺏김', betrayed: '동맹의 배신', spite: '후계 뒤끝', due: '빚 갚을 날이 다가옴', paid: '빚을 갚음', loan: '돈을 빌림', ill: '총수가 쓰러짐', quarrel: '후계 다툼', crowned: '새 총수', pact: '동맹', broken: '동맹이 깨짐', cut: '본사 도시가 넘어감', smear: '나쁜 기사', probe: '장부 조사', deal: '거래', begged: '마지막 회사를 지킴', fall: '재벌의 몰락' };
 function housesHtml(trial) {
   const { open } = trial.state.story;
   const first = trial.days.find(d => Object.keys(d.houses).length)?.houses || {};
@@ -166,8 +156,9 @@ function lastHtml(ending, id) {
     <div class="lv-pair"><section><h5>원래 뒷이야기</h5><p>${esc(c.written)}</p></section><section><h5>살아온 일이 바꾼 뒷이야기</h5><p>${isSame ? '바뀌지 않았습니다.' : esc(c.text)}</p></section></div>`;
 }
 
-/** Opens the page of one engine: 'people', 'factions', 'houses' or 'records'. */
+/** Opens the page of one engine: 'people', 'factions', 'records', 'houses', or 'intrigue' and 'market' of the player's part among the houses. */
 export function openLiving(root, titleBox, kind) {
+  if (!PAGES[kind]) { openMoneyTrial(root, titleBox, kind); return; }
   const page = PAGES[kind];
   titleBox.textContent = page.title;
   let trial = null;

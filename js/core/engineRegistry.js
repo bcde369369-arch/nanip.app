@@ -63,13 +63,35 @@ export const NANIP_ENGINES = [
   {
     id: 'chaebol',
     category: 'game',
-    name: '재벌 엔진 · 돈의 전쟁',
-    version: 'v3.0.0',
+    name: '재벌 1단계 · 재벌 전쟁 엔진',
+    version: 'v3.1.0',
     status: 'active',
-    files: ['js/core/chaebol.js', 'js/core/intrigue.js', 'js/core/venture.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
-    summary: '여덟 재벌이 회사 스물네 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다. 플레이어는 경호, 문서, 증언의 일을 맡거나 묶은 영혼이 아는 비밀로 판을 바꾸고, 그만큼 원한을 산다. 플레이어의 돈으로 주식과 작은 회사를 사고, 재건이나 파멸에 돈을 댈 수 있다. 값은 뽑기가 아니라 벌어진 일로만 바뀐다.',
+    files: ['js/core/chaebol.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
+    summary: '여덟 재벌이 회사 스물네 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다.',
     nextUpdate: '재벌과 손잡거나 재벌이 되는 길',
     tool: 'living-houses'
+  },
+  {
+    id: 'house-intrigue',
+    category: 'game',
+    name: '재벌 2단계 · 암투와 원한 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/intrigue.js', 'js/core/houseTrial.js', 'js/houseTrialPanel.js'],
+    summary: '플레이어가 경호, 문서, 증언의 일을 맡거나 묶은 영혼이 아는 비밀로 재벌의 판을 바꾼다. 손에 넣은 것을 넘기거나, 팔거나, 신문사에 보낸다. 손해를 본 집의 원한은 징조를 보인 뒤 해결사와 묶인 계좌로 돌아온다.',
+    nextUpdate: '해결사와의 인연',
+    tool: 'living-intrigue'
+  },
+  {
+    id: 'house-market',
+    category: 'game',
+    name: '재벌 3단계 · 내 돈의 시장 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/venture.js', 'js/venturePanel.js', 'js/core/houseTrial.js', 'js/houseTrialPanel.js'],
+    summary: '재벌 회사의 주식을 사고팔고, 작은 회사를 세 곳까지 갖고, 재건이나 파멸에 돈을 댄다. 값은 뽑기가 아니라 재벌의 형편과 벌어진 일로만 바뀐다. 재벌이 내 회사를 넘기라고 요구하기도 한다.',
+    nextUpdate: '내 회사 키우기',
+    tool: 'living-market'
   },
   {
     id: 'heart-forms',

@@ -40,6 +40,6 @@ test('looking at the ending does not end the world that ran', () => {
   assert.ok(ending.chronicle.length > 3);
 });
 
-test('all four engines are on the list with a page of their own', () => {
-  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['living-people', 'living-factions', 'living-records', 'chaebol']);
+test('all six engines are on the list with a page of their own', () => {
+  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['living-people', 'living-factions', 'living-records', 'chaebol', 'house-intrigue', 'house-market']);
 });
