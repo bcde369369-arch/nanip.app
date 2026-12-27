@@ -41,3 +41,14 @@ test('the picture comes into the story once, when the shape changes and when it 
   showTurned(state);
   assert.match(state.log[1].src, /beast-1/);
 });
+
+test('a servant is drawn by its trade, also when its ability is not among the skills any more', () => {
+  const servant = { id: 's1', name: '검은 두루마기의 혼', lv: 5, turned: true };
+  const state = { powers: { ghost: { now: 9, max: 9 } }, turn: 3, log: [], skills: [{ id: 'k', kind: 'martial', name: '검', servant: 's1' }], story: { open: { hours: 0 }, souls: { servants: [servant] } } };
+  showTurned(state);
+  assert.match(state.log[0].src, /warrior-2/);
+  servant.turned = true;
+  state.skills = [];
+  showTurned(state);
+  assert.match(state.log[1].src, /human-2/);
+});

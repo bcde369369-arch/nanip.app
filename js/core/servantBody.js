@@ -109,12 +109,12 @@ export function resetLevel(who, skill) {
 /** Puts the picture of everybody whose shape changed into the story, below what was told of it. Changes the state. */
 export function showTurned(state) {
   if (!hasBody(state)) return;
-  const all = [...(state.story.souls?.servants || []).map(s => ({ who: s, skill: s.skill })), ...(state.skills || []).filter(k => k.beast).map(k => ({ who: k.beast, skill: k }))];
+  const all = [...(state.story.souls?.servants || []).map(s => ({ who: s, skill: (state.skills || []).find(k => k.servant === s.id) })), ...(state.skills || []).filter(k => k.beast).map(k => ({ who: k.beast, skill: k }))];
   for (const { who, skill } of all) {
     if (!who.turned) continue;
     delete who.turned;
     const name = nameOf(skill, who);
-    const look = lookOf(name, levelOf(who), !who.id, skill.kind);
+    const look = lookOf(name, levelOf(who), !who.id, skill?.kind);
     state.log.push({ type: 'picture', turn: state.turn, src: look.src, name, words: `Lv.${levelOf(who)} · ${look.name}` });
   }
 }
