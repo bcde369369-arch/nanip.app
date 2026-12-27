@@ -20,15 +20,16 @@ import {
   applyXpAndLevel
 } from './gameBrain.js';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.0.0';
+import { settleIntrigue } from './intrigue.js?v=1.0.0';
 import { settleHunt } from './bookHunt.js?v=1.0.0';
 import { settleTrade } from './bookTrade.js?v=1.1.0';
 import { settleMagic } from './magic.js?v=1.2.0';
-import { settlePrice } from './closeCall.js?v=1.55.0';
+import { settlePrice } from './closeCall.js?v=1.56.0';
 import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.23.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
 import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.28.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
-import { marginOf } from './contest.js?v=1.57.0';
+import { marginOf } from './contest.js?v=1.58.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -37,8 +38,8 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.58.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.49.0';
+} from './questBrain.js?v=2.59.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.50.0';
 import { settleColor } from './coloring.js?v=1.3.0';
 import { settleCarving } from './carving.js?v=1.9.0';
 import { isAtWall, settleHearts } from './heartRules.js?v=1.18.0';
@@ -53,7 +54,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.64.0';
+} from './storyArc.js?v=1.65.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -525,6 +526,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     const hunt = settleHunt(state, next, { verdict });
     hearts.deltas.push(...hunt.deltas);
     hearts.text = [hearts.text, hunt.text].filter(Boolean).join('\n\n');
+    const intrigue = settleIntrigue(state, next, { verdict });
+    hearts.deltas.push(...intrigue.deltas);
+    hearts.text = [hearts.text, intrigue.text].filter(Boolean).join('\n\n');
     const forms = openForms(next);
     hearts.deltas.push(...forms.deltas);
     hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');

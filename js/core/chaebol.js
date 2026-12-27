@@ -53,9 +53,10 @@ const PRICE = { won: 7, lost: 4, held: 2 }; // A takeover costs the one who bid,
 const BLOW = { smear: 7, probe: 5 };
 const ODDS = [0.1, 0.9];
 const ALLY = 0.25; // The part of an ally's money that stands behind a house in a takeover
+const BACKED = 0.85; // The chance of the heir the player stood by
 const FEE = 1.3; // What is paid back for one borrowed
 /** The numbers of this engine, for its page. */
-export const CHAEBOL_RULES = { START, BID_DAYS, DUE_DAYS, WARN_DAYS, ILL_DAYS, QUARREL_DAYS, MOST_BIDS, MOST_FALLEN, HATE, FRIEND, COOLED, INCOME, LIVING, LOST_HOME, POOR, RICH, LARGE, LUCK, PRICE, BLOW, ODDS, ALLY, FEE };
+export const CHAEBOL_RULES = { START, BID_DAYS, DUE_DAYS, WARN_DAYS, ILL_DAYS, QUARREL_DAYS, MOST_BIDS, MOST_FALLEN, HATE, FRIEND, COOLED, INCOME, LIVING, LOST_HOME, POOR, RICH, LARGE, LUCK, PRICE, BLOW, ODDS, ALLY, FEE, BACKED };
 
 const NATURE = {
   'greyhorn|nujair': 24, 'manjo|shirohane': -26, 'morwick|rantapur': -22, 'greyhorn|manjo': -28, 'novaren|shirohane': -18, 'montecerro|rantapur': 26,
@@ -137,7 +138,7 @@ export function chaebolDay(open, day, { lost = () => false, fell = 0, kept = () 
     if (day - b.day < BID_DAYS) continue;
     c.bids = c.bids.filter(x => x !== b);
     if (!isUp(b.by) || !isUp(b.from) || c.firms[b.firm] !== b.from) continue;
-    if (number(`bid-${b.firm}`) < oddsOf(c, b.by, b.from)) {
+    if (number(`bid-${b.firm}`) < clamp(oddsOf(c, b.by, b.from) + (b.push || 0), 0.03, 0.97)) {
       pay(b.by, -PRICE.won);
       take(b.by, b.from, 'won', b.firm);
     } else {
@@ -214,9 +215,9 @@ export function chaebolDay(open, day, { lost = () => false, fell = 0, kept = () 
   /** One head at a time falls ill; the children quarrel; one of them is left. */
   function succession() {
     if (c.quarrel && day - c.quarrel.day >= QUARREL_DAYS) {
-      const { house: id } = c.quarrel;
+      const { house: id, push } = c.quarrel;
       const h = c.f[id];
-      const [won, other] = number('crown') < 0.5 ? h.heirs : [...h.heirs].reverse();
+      const [won, other] = number('crown') < (push === undefined ? 0.5 : push ? 1 - BACKED : BACKED) ? h.heirs : [...h.heirs].reverse();
       h.head = won; h.heirs = [];
       c.quarrel = null;
       const rival = standing().filter(x => x !== id).sort((x, y) => c.ties[pairOf(id, x)] - c.ties[pairOf(id, y)])[0];
@@ -239,6 +240,23 @@ export function chaebolDay(open, day, { lost = () => false, fell = 0, kept = () 
       const id = pick(old.flatMap(x => Array(hit(x, 'heirs')).fill(x)), number('illWho'));
       if (id) { c.ill = { house: id, day }; tell('ill', id, null, { who: c.f[id].head }); }
     }
+  }
+}
+
+/** What the player did to the houses. `push` on a takeover is for the one who bids; 'hold' keeps a quarrel open while the player works on it. */
+export function nudge(open, { kind, house, firm, push, index, to, from, fame = 0, cash = 0, job, until }) {
+  const c = open.chaebol;
+  const bidOf = id => c.bids.find(b => b.firm === id);
+  if (kind === 'bid' && bidOf(firm)) bidOf(firm).push = push;
+  if (kind === 'heir' && c.quarrel?.house === house) c.quarrel.push = index;
+  if (kind === 'debt') { const d = c.debts.find(x => x.to === to && x.from === from); c.debts = c.debts.filter(x => x !== d); }
+  if (kind === 'blow' && !c.f[house].gone) { const f = c.f[house]; f.fame = clamp(f.fame + fame, 1, 100); f.cash = round(clamp(f.cash + cash, 0, 120)); }
+  if (kind === 'hold') {
+    const bid = job.firm && bidOf(job.firm);
+    if (bid) bid.day = Math.max(bid.day, until + 1 - BID_DAYS);
+    if (job.kind === 'heir' && c.quarrel) c.quarrel.day = Math.max(c.quarrel.day, until + 1 - QUARREL_DAYS);
+    const debt = job.kind === 'debt' && c.debts.find(x => x.to === job.client && x.from === job.target);
+    if (debt) debt.due = Math.max(debt.due, until + 1);
   }
 }
 

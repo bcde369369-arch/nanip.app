@@ -6472,3 +6472,11 @@ body:not(.library-open):not(.library-admin) .library-only {
 .house-taken { color: var(--gold-bright); }
 .house-card.is-gone { opacity: 0.6; }
 @media (max-width: 720px) { .earth-buttons { flex-wrap: wrap; } .earth-buttons .pill-btn { justify-content: center; padding-inline: 8px; } }
+
+.house-offer { margin: 8px 0; padding: 12px 14px; border: 1px solid var(--border-gold); border-radius: 10px; word-break: keep-all; }
+.house-offer h5 { margin: 0 0 6px; font-size: 0.95rem; }
+.house-offer h5 small { margin-left: 6px; color: var(--gold); }
+.house-offer p { margin: 0 0 8px; color: var(--text-soft); font-size: 0.88rem; line-height: 1.7; }
+.house-uses { display: flex; flex-wrap: wrap; gap: 8px; }
+.house-uses .pill-btn, .house-offer .btn { min-height: 44px; }
+.house-past summary { padding: 10px 0; cursor: pointer; color: var(--text-soft); font-size: 0.88rem; }

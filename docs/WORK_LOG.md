@@ -20,13 +20,18 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**재벌 2단계 · 암투에 끼어들기 (Claude)** — 의뢰(경호, 문서, 증언), 영혼이 아는 비밀, 재벌의 원한과 추격.
-1. `js/core/intrigue.js` 규칙(`open.intrigue`)과 테스트, `chaebol.js`에 밀어 주는 힘(push)
-2. `openWorld.js`, `turnPipeline.js`, `openDirective.js` 연결
-3. ‘재벌’ 창에 제안·비밀·원한 칸, 관리자 알고리즘 목록
-다음 한 단계: 1.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 재벌 2단계 (Claude)
+- 규칙은 `js/core/intrigue.js`(`open.intrigue`). 제안 `offersFrom`, 행동 `houseAct`, 결과 `judgeHouse`, 차례 뒤 정리 `settleIntrigue`. 행동 종류는 `act.type === 'house'`.
+- 재벌 싸움에 주는 영향은 `chaebol.js`의 `nudge` 한 곳으로만 들어간다. 플레이어가 아무것도 하지 않으면 1단계와 같다.
+- 맡은 일이 끝나기 전에 싸움이 먼저 끝나지 않도록 `nudge(kind: 'hold')`로 날짜를 늦춘다.
+- 원한 40부터 길 건너의 차(징조)가 먼저 나오고, 6시간 뒤부터 해결사(`houseMen` 사건)가 올 수 있다. 70이면 계좌 일부가 한 번 묶인다.
+- 조사 붙이기(`fill`, `withParticle`)를 `js/core/particles.js`로 옮겼다. `openWorld.js`에서도 그대로 내보낸다.
+- 모의 플레이 6판씩: 20일 내내 일만 하면 평균 약 3억 7천만 원, 배신만 하면 약 3억 2천만 원. 테스트 553개.
+- 확인하지 못한 것: AI가 쓴 실제 글에서 암투가 어떻게 비치는지.
 
 ### 2026-12-27 · 재벌 1단계 (Claude)
 - 규칙은 `js/core/chaebol.js`(순수 함수, `open.chaebol`), 하루 연결은 `openWorld.js`의 `houseDay`, 화면은 `js/chaebolPanel.js`, AI 지시문은 `openDirective.js`의 `houseLine`.
