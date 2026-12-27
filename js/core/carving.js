@@ -1,9 +1,9 @@
 // Carving: the player cuts a piece out of their own 공력 and memory and engraves an art in a companion or a servant.
 // What it takes stays taken, except the memory: the one who carries it can tell it back.
 import { ART_GRADES } from './heartArts.js?v=1.5.0';
-import { isOnly, object } from './engraving.js?v=1.6.0';
+import { isOnly, object } from './engraving.js?v=1.7.0';
 import { YOUNG } from './earthStory.js?v=1.3.0';
-import { TRAIN_STAT, knownArts, mainArt, stageOf } from './heartRules.js?v=1.21.0';
+import { TRAIN_STAT, knownArts, mainArt, stageOf } from './heartRules.js?v=1.22.0';
 
 const GRADES = Object.keys(ART_GRADES);
 const levelOf = art => GRADES.indexOf(art.grade);

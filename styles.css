@@ -6570,3 +6570,15 @@ body:not(.library-open):not(.library-admin) .library-only {
   .rise-spark { width: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .news-ticker .is-new { animation: none; } }
+
+/* What the hero has learned */
+#learnedBox:has(.learned.hidden) { display: none; }
+.learned section + section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.learned h4 { display: flex; justify-content: space-between; margin: 0 0 4px; color: var(--gold); font-size: 0.8rem; }
+.learned h4 span { color: var(--gold-bright); }
+.learned summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 32px; padding: 6px 0; cursor: pointer; font-size: 0.86rem; list-style: none; }
+.learned summary::-webkit-details-marker { display: none; }
+.learned summary span::before { content: '▸ '; color: var(--text-soft); }
+.learned details[open] summary span::before { content: '▾ '; }
+.learned summary b { flex: 0 0 auto; font-size: 0.8rem; }
+.learned p { margin: 0 0 6px; color: var(--text-soft); font-size: 0.8rem; line-height: 1.6; }

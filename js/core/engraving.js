@@ -2,7 +2,7 @@
 // The maker's memories come up as the art is learned; the red market sells what can be sold. Pure: nothing here changes a state.
 import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.5.0';
 import { FEELINGS, MAKERS, MAKING, OTHERS } from './artMakers.js?v=1.1.0';
-import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.4.0';
+import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

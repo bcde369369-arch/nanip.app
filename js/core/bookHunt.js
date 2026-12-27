@@ -1,9 +1,9 @@
 // Those who come after a book, and the errands of the red market that are paid with one.
 // Word of a book spreads with every deal. First somebody is seen following, and only later do they come. All numbers are decided here.
 import { HEART_ARTS } from './heartArts.js?v=1.5.0';
-import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.4.0';
-import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.6.0';
-import { SPELLS, spellById } from './spells.js?v=1.0.0';
+import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.5.0';
+import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.7.0';
+import { SPELLS, spellById } from './spells.js?v=1.1.0';
 import { darkResult } from './darkScenes.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

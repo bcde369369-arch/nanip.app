@@ -8,6 +8,11 @@ export const SPELL_GRADES = [
   { name: '최상급', need: 160, dc: 16, bonus: 8, mp: 28 }
 ];
 
+/** 최대 마력 that makes each 서클, from the first to the ninth. The grades of the books begin at the 1st, 3rd, 5th and 7th. */
+export const CIRCLES = [1, 60, 70, 90, 110, 135, 160, 230, 300];
+export const GRADE_CIRCLES = [1, 3, 5, 7];
+export const circleOf = mana => CIRCLES.filter(c => c <= mana).length;
+
 const PATHS = { 빛: 'angel', 불: 'demon', 물: 'human', 바람: 'watcher', 땅: 'human', 어둠: 'demon' };
 /** name | element | what is rolled | fight or story | what it does. Six of each grade, from the lowest. */
 export const SPELLS = `

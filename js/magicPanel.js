@@ -1,5 +1,6 @@
 // The magic panel under the heart art: 마력, the spells known, the books in the bag, and where the next one may come from.
-import { SPELL_GRADES, magicStatus } from './core/magic.js?v=1.5.0';
+import { SPELL_GRADES, magicStatus } from './core/magic.js?v=1.6.0';
+import { GRADE_CIRCLES } from './core/spells.js?v=1.1.0';
 import { getSkillBonus } from './core/skillBrain.js';
 import { STAT_DEFS } from './worlds.js';
 
@@ -12,7 +13,7 @@ export function renderMagicPanel(panel, state, spot, { busy, odds, onAct }) {
   if (!m) return;
   const acts = [];
   const button = (choice, label) => `<button type="button" class="pill-btn" data-act="${acts.push(choice) - 1}" ${busy || choice.blocked ? 'disabled' : ''}>${label}</button>`;
-  const row = (spell, note, choice, label) => `<li><div><b>${esc(spell.name)}</b> <small>${SPELL_GRADES[spell.grade].name} · ${esc(spell.element)}${note}</small><br><span>${esc(spell.does)}. ${choice.blocked ? esc(choice.blocked) : choice.roll ? esc(odds(choice)) : ''}</span></div>${button(choice, label)}</li>`;
+  const row = (spell, note, choice, label) => `<li><div><b>${esc(spell.name)}</b> <small>${SPELL_GRADES[spell.grade].name} ${GRADE_CIRCLES[spell.grade]}서클 · ${esc(spell.element)}${note}</small><br><span>${esc(spell.does)}. ${choice.blocked ? esc(choice.blocked) : choice.roll ? esc(odds(choice)) : ''}</span></div>${button(choice, label)}</li>`;
   const isOpened = m.mana.max > 0;
   panel.innerHTML = `<summary><strong>마법</strong> ${m.spells.length ? `배운 마법 ${m.spells.length}` : '아직 없음'}${m.books.length ? ` · 읽을 마법서 ${m.books.length}` : ''}${m.sale.length ? ' · 뒷방에 마법서가 있음' : ''}</summary>
     ${isOpened ? `<div class="ha-train"><div>최대 마력 <b>${m.mana.max}</b> / ${m.mana.most}</div>

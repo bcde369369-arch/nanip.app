@@ -2,7 +2,7 @@
 // Here: who may see the back room of the red market, what can be laid on its scale instead of money, and how word of it reaches the player.
 import { HEART_ARTS } from './heartArts.js?v=1.5.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
-import { SPELL_GRADES, spellById } from './spells.js?v=1.0.0';
+import { SPELL_GRADES, spellById } from './spells.js?v=1.1.0';
 import { moneyText } from './money.js?v=1.0.0';
 
 /** In 만 원. Nobody sells the highest grades for money. `spread`: how far a price may be from the middle. */
