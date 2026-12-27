@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**비급 거래 2단계** (Claude, 2026-12-27)
-- 목표: 시장의 위험한 부탁(보수는 비급), 소문이 나면 오는 추격자.
-- [ ] `js/core/bookHunt.js`(소문, 추격자, 부탁)와 연결, 뒷방 화면, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 비급 거래 2단계 (Claude)
+- 새 파일 `js/core/bookHunt.js`: 소문 `trade.word`(0~10), 조짐 `trade.sign`, 추격자 `HUNTERS`, 부탁 `ERRANDS`와 `trade.errand`. 숫자는 `HUNT`와 `ERRAND`에 모여 있다.
+- 행동 종류는 `errand`(how: take, step, bring, keep), 사건 종류는 `hunter`다. `settleHunt`는 `settleTrade` 다음에 돈다.
+- 추격자는 조짐이 보이고 6시간이 지나야 나오고, 안전한 곳에서는 나오지 않는다.
+- 테스트 499개 통과.
 
 ### 2026-12-27 · 비급 거래 1단계 (Claude)
 - 새 파일 `js/core/bookTrade.js`(값, `knowsTrade`, 저울 `weighPay`, `settleTrade`), `js/core/spells.js`(마법 목록), `js/core/money.js`. 상태는 `state.story.trade = {heard, lumps}`.

@@ -103,6 +103,10 @@ export function settleTrade(before, after, { verdict, text = '', spot }) {
     deltas.push({ label: `저울에 올려 넘김: ${names(things)}`, kind: 'neg' });
     if (things.some(t => t.kind === 'soul')) texts.push('저울에 올라간 종이 당신을 한 번 돌아본다. 부를 이름이 하나 줄었다.');
   }
+  if (fx.lose?.keys.length) {
+    takeThings(after, fx.lose.keys);
+    deltas.push({ label: `${fx.lose.given ? '내줌' : '빼앗김'}: ${fx.lose.name}`, kind: 'neg' });
+  }
   if (success && ['creature', 'siege'].includes(fx.eventEnd) && !fx.left) {
     const level = fx.eventEnd === 'siege' ? 3 : Math.min(4, Math.max(0, (before.story.open.event?.level || spot?.danger || 1) - 1));
     trade.lumps = { ...trade.lumps, [level]: (trade.lumps?.[level] || 0) + 1 };

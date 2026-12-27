@@ -1,9 +1,9 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
 import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
-import { knowsTrade, loseArt } from './bookTrade.js?v=1.0.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.2.0';
-import { heirWords } from './heirs.js?v=1.2.0';
+import { knowsTrade, loseArt } from './bookTrade.js?v=1.1.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.3.0';
+import { heirWords } from './heirs.js?v=1.3.0';
 import { openPower, powerDirective } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -395,7 +395,7 @@ export function settleHearts(before, after, { verdict, roll, text, spot, cost = 
     deltas.push({ label: `일인전승을 이어받음: ${line.name}`, kind: 'div' });
     texts.push(`── 일인전승 ──\n\n${heirWords(line)}`);
   }
-  if (c.fx.deal) lookAt(after, spot, periodOf(before.story.open));
+  if (c.fx.deal && isStall(spot)) lookAt(after, spot, periodOf(before.story.open));
   if (c.fx.deal) settleDeal(after, c.fx.deal, deltas, texts);
   const now = mainArt(after);
   const memory = now && (cost || fills || trained.art) && nextMemory(now, stageOf(after, now).n, hearts.memories?.[now.id]);

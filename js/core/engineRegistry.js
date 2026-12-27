@@ -85,11 +85,11 @@ export const NANIP_ENGINES = [
     id: 'book-trade',
     category: 'game',
     name: '비급 거래 엔진',
-    version: 'v1.0.0',
+    version: 'v1.1.0',
     status: 'active',
-    files: ['js/core/bookTrade.js', 'js/core/money.js'],
-    summary: '심법서와 마법서는 가장 하찮은 것도 1억 원이 넘고 보통 사람은 있는 줄도 모른다. 비급을 손에 넣거나, 아는 사람에게 듣거나, 붉은 시장이 믿어야 뒷방이 보인다. 돈이 모자라면 괴수의 응어리, 묶은 종, 쓰지 않는 심법, 읽지 않은 마법서를 저울에 올려 값을 치른다. 최상급부터는 돈으로 살 수 없다.',
-    nextUpdate: '시장의 위험한 부탁, 비급을 노리는 추격자'
+    files: ['js/core/bookTrade.js', 'js/core/bookHunt.js', 'js/core/money.js'],
+    summary: '심법서와 마법서는 가장 하찮은 것도 1억 원이 넘고 보통 사람은 있는 줄도 모른다. 비급을 손에 넣거나, 아는 사람에게 듣거나, 붉은 시장이 믿어야 뒷방이 보인다. 돈이 모자라면 괴수의 응어리, 묶은 종, 쓰지 않는 심법, 읽지 않은 마법서를 저울에 올려 값을 치른다. 최상급부터는 돈으로 살 수 없다. 시장의 위험한 부탁을 들어주면 비급을 보수로 받고, 받아 온 상자를 가로챌 수도 있다. 비급을 가졌다는 소문이 커지면 먼저 뒤를 밟는 조짐이 보이고 그 뒤에 추격자가 온다.',
+    nextUpdate: '추격자와의 인연'
   },
   {
     id: 'magic',

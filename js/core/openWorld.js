@@ -5,7 +5,7 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.6.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.0.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.19.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.20.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
@@ -13,15 +13,16 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
-import { formLine } from './forms.js?v=1.14.0';
-import { COLOR, losesDay } from './coloring.js?v=1.2.0';
-import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.2.0';
-import { offersOf } from './bookTrade.js?v=1.0.0';
+import { formLine } from './forms.js?v=1.15.0';
+import { COLOR, losesDay } from './coloring.js?v=1.3.0';
+import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.3.0';
+import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.0.0';
+import { offersOf } from './bookTrade.js?v=1.1.0';
 import { moneyText } from './money.js?v=1.0.0';
-import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.1.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.5.0';
-import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.2.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.14.0';
+import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.2.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.6.0';
+import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.3.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.15.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.8.0';
 
 export const DAUGHTER = 'sujeong';
@@ -34,7 +35,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, spell: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, errand: 2, carve: 4, spell: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -533,6 +534,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const magic = judgeMagic(state, act, roll, spot);
     Object.assign(fx, magic.fx);
     tell = magic.tell;
+  } else if (act.type === 'errand') {
+    const errand = judgeErrand(state, act, success, spot, spotsIn(open, spot.city));
+    Object.assign(fx, errand.fx);
+    tell = errand.tell;
   } else if (act.type === 'carve') {
     const carving = judgeCarving(state, act, success);
     Object.assign(fx, carving.fx);
@@ -687,6 +692,11 @@ function patrolEvent(open, cityId) {
   return { type: 'patrol', city: cityId, race: by, title: name, text: `모퉁이를 돌자 ${withParticle(name, '이')} 있다. 줄에 묶인 사람들이 그 뒤를 걷고 있다.`, habit: race.habit,
     foe: withFoe({ name, role: '점령한 도시를 도는 자', voice: race.captain.voice, goal: '밤에 다니는 사람을 잡아 간다', stats: { PWR: 13, AGI: 12, VIT: 13, ARC: 10, SNS: 13, INF: 8 } }, race.name), ways: waysFrom(patrolWays(by), { n: name }) };
 }
+/** Somebody who heard of a book and has been following. */
+function huntEvent(state) {
+  const { hunter: { name, role, voice, goal, stats }, ways, ...event } = hunterEvent(state);
+  return { ...event, foe: withFoe({ name, role, voice, goal, stats }, '비급을 노리는 사람'), ways: waysFrom(ways, { n: name }) };
+}
 const chaseEvent = () => ({ type: 'chase', title: '추격', text: CHASE, foe: withFoe(CHASERS, '경찰'), habit: 'press', ways: CHASE_WAYS });
 function ambushEvent(open, faction) {
   const name = factionName(open, faction);
@@ -715,6 +725,7 @@ function troubleAt(state, spot, act, fx) {
   const other = seeded(open.seed, 210000 + state.turn);
   const heat = open.heat + (fx.heat || 0);
   if (heat >= 3 && number < 0.1 * heat) return chaseEvent();
+  if (isHunted(state, seeded(open.seed, 215000 + state.turn))) return huntEvent(state);
   if (isBesieged(open.war, spot.city) && other < 0.3) return siegeEvent(open, spot.city);
   if (isHeld(open.war, spot.city) && calledNow(open.war)?.way !== 'watcher' && other < 0.25) return patrolEvent(open, spot.city);
   const beast = beastsIn(open, spot.city)[0];
@@ -781,6 +792,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'creature') return success
     ? { ...end, beaten: event.beast || null, gold: event.level ? beastGold(event.level) : 30 + Math.floor(seeded(open.seed, 220000 + state.turn) * 50), stability: 2, soul: true, rep: { agency: 4 }, deed: { text: `${cityOf(open).name}에서 ‘${event.title}’ 앞을 막아섰다`, good: event.level >= 4 ? 2 : 1 } }
     : { ...end, thrown: true, stability: -2, tell: `${words}\n\n누군가 당신을 끌어낸다. 깨어 보니 거리 한쪽이다. ${withParticle(event.title, '은')} 아직 저기 있다.` };
+  if (event.type === 'hunter') return { ...end, ...judgeHunter(state, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n정신을 차렸을 때 가방이 열려 있다. 몸에 새긴 것은 아무도 가져가지 못한다. 가방에 든 것은 가져갈 수 있다.` }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
   if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
   if (event.type === 'feud') return judgeFeud(open, way, plan, success, end, words);
@@ -1558,6 +1570,10 @@ function choicesNow(state) {
       if (spot.faction && spot.faction !== 'keeper') add(fill(BREAK_IN, words()), { type: 'search', force: true }, { path: 'demon', stat: 'PWR', dc: 12 + spot.danger, note: '실마리 · 쫓기게 된다' });
     }
   }
+  list.push(...errandChoices(state, spot));
+  const errand = errandNow(state);
+  const errandTo = errand && !list.some(c => c.act.type === 'errand' && c.act.how !== 'keep') && (errand.box ? spotsIn(open, spot.city).find(s => s.faction === 'market') : errand.spot !== spot.id && spotOf(open, errand.spot).city === spot.city && spotOf(open, errand.spot));
+  if (errandTo && errandTo.id !== spot.id) add(`${withParticle(errandTo.name, '으로')} 간다.`, { type: 'go', spot: errandTo.id }, { roll: false, note: `시장의 부탁${errand.box ? ' · 상자를 가져간다' : ''}` });
   if (isBesieged(open.war, spot.city)) add('사이렌이 울리는 방어선으로 간다.', { type: 'front' }, { roll: false, note: `침략 · ${raceIn(open, spot.city).name}` });
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   const worried = hereIn(state).find(n => troubleOf(open, n));
@@ -1628,11 +1644,12 @@ export function stallHere(state) {
   if (!open || open.piece !== null || open.event || open.finale) return null;
   const spot = spotOf(open, open.spot);
   const stall = stallOf(state, spot);
-  return stall && { ...stall, books: booksOnSale(state, spot) || [], offers: offersOf(state) };
+  return stall && { ...stall, books: booksOnSale(state, spot) || [], offers: offersOf(state), errand: errandOffer(state, spot, spotsIn(open, spot.city)), hunt: huntStatus(state) };
 }
 /** What can be done in it, or null. 'spell' buys a book of magic. */
 export function dealAt(state, how, id, give = []) {
   const spot = spotOf(openOf(state), openOf(state).spot);
+  if (how === 'errand') { const offer = errandOffer(state, spot, spotsIn(openOf(state), spot.city)); return offer && takeErrand(offer); }
   if (how !== 'spell') return dealChoice(state, spot, how, id, give);
   const act = buyChoice(state, spot, id, give);
   return act.blocked ? null : act;
@@ -1730,7 +1747,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: jobsOf(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : [])], hunt: huntStatus(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };

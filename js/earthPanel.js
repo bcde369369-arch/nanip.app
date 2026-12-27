@@ -1,9 +1,9 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.14.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.15.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.1.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.38.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.39.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -16,6 +16,7 @@ export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes, onStall
   box.innerHTML = `
     <div class="earth-where"><strong>${escapeHtml(s.city.name)} · ${escapeHtml(s.place)}</strong><span>${s.hour.day}일째 ${HOURS[s.hour.phaseIndex]} ${s.hour.hour}시 · ${moneyText(s.gold)}${s.heat ? ` · <b class="earth-heat" title="쫓기는 정도">${stars(s.heat)}</b>` : ''}</span></div>
     ${warLine(s, escapeHtml)}
+    ${s.hunt.follows ? `<p class="earth-lead"><b class="earth-alarm">뒤를 밟는 사람</b> 비급을 가졌다는 소문 ${s.hunt.word}/${s.hunt.most}</p>` : ''}
     <p class="earth-lead"><b>지금 좇는 것</b> ${escapeHtml(s.lead.text)}</p>
     <div class="earth-buttons">
       <button type="button" class="pill-btn" data-earth="map">세계 지도</button>
