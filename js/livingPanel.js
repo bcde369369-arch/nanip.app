@@ -1,22 +1,25 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill } from './core/openWorld.js?v=1.47.0';
+import { fill, houseText } from './core/openWorld.js?v=1.49.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.6.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.3.0';
+import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.0.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.3.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.24.0';
-import { recordHtml } from './earthPanel.js?v=1.48.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.31.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.26.0';
+import { recordHtml } from './earthPanel.js?v=1.50.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.33.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
+const C = CHAEBOL_RULES;
 const MOODS = { fear: '두려움', hope: '희망', grudge: '원한' };
 const moodCells = shift => Object.keys(MOODS).map(m => (shift[m] ? signed(shift[m]) : '-'));
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 
 const COUNTS = {
   people: ['lives', [['조짐', ['sign-fear', 'sign-despair', 'sign-grudge', 'sign-hope']], ['성장·각성', ['grown', 'awakened']], ['피난', ['fled']], ['실종', ['missing']], ['편을 바꿈', ['turned']], ['세상을 떠남', ['dead', 'lost', 'wraith']], ['마음을 붙잡음', ['saved']]]],
-  factions: ['powers', [['암투', ['plot']], ['호의', ['favour']], ['위협', ['tense']], ['전쟁', ['war']], ['휴전', ['peace']], ['동맹', ['pact']], ['동맹이 깨짐', ['broken']], ['멸망', ['fall']]]]
+  factions: ['powers', [['암투', ['plot']], ['호의', ['favour']], ['위협', ['tense']], ['전쟁', ['war']], ['휴전', ['peace']], ['동맹', ['pact']], ['동맹이 깨짐', ['broken']], ['멸망', ['fall']]]],
+  houses: ['houses', [['인수전', ['rumour']], ['뺏음', ['won']], ['지킴', ['held']], ['빚을 갚음', ['paid']], ['빚에 뺏김', ['seized']], ['후계 다툼', ['quarrel']], ['동맹', ['pact']], ['배신', ['betrayed', 'broken', 'spite']], ['몰락', ['fall']]]]
 };
 const POWER_WORDS = { plot: '{a:이} {b:을} 몰래 쳤다', favour: '{a:이} {b:을} 도왔다', tense: '{a:이} {b:을} 위협했다', eased: '{a:과} {b:이} 물러섰다', war: '{a:과} {b}의 전쟁이 시작되었다', battle: '{a:이} {b:을} 이겼다', peace: '{a:과} {b:이} 싸움을 멈추었다', fall: '{b:이} {a}에게 무너졌다', pact: '{a:과} {b:이} 동맹을 맺었다', broken: '{a:이} {b:과}의 동맹을 깼다' };
 
@@ -45,6 +48,18 @@ const PAGES = {
     ],
     tables: () => tableHtml('처음 감정 (여기에 세계마다 -15~+15가 더해진다)', ['사이', '감정'], Object.entries(P.NATURE).filter(([pair]) => pair === pair.split('|').sort().join('|')).sort((a, b) => a[1] - b[1]).map(([pair, by]) => [pair.split('|').map(id => FACTIONS[id].name).join(' · '), signed(by)]))
       + tableHtml('싸움의 규칙', ['규칙', '값'], [['이길 확률', `두 쪽의 힘을 견주어 ${percent(P.ODDS[0])}~${percent(P.ODDS[1])}`], ['이기면', `힘 ${signed(P.BATTLE.won)}`], ['지면', `힘 -${P.BATTLE.lost[0]}~-${P.BATTLE.lost[1]}, 도시를 잃기도 한다`], ['상대를 무너뜨리면', `힘 ${signed(P.BATTLE.heir)}, 그 자리를 차지한다`], ['한 번에 벌어지는 전쟁', `${P.MOST_WARS}개까지`], ['한 게임에서 무너지는 세력', `${P.MOST_FALLEN}개까지`], ['수정이의 비밀을 쥔 세력', '이야기가 풀릴 때까지 무너지지 않는다']])
+  },
+  houses: {
+    title: '재벌 엔진 · 돈의 전쟁',
+    about: '여덟 재벌이 회사 스물네 곳을 두고 스스로 싸웁니다. 큰일 전에는 반드시 징조가 있습니다. 플레이어의 돈은 건드리지 않습니다.',
+    flows: [
+      ['회사를 뺏는 길', [['암투', '폭로는 평판을, 조사는 자금을 깎는다'], ['소문', `감정 ${C.HATE} 이하면 주식을 사들인다`], [`${C.BID_DAYS}일 뒤`, '자금, 평판, 동맹의 돈을 견준다'], ['결판', '이기면 회사가 넘어온다'], ['몰락', `회사가 하나도 없으면. 한 게임에 ${C.MOST_FALLEN}곳까지`]]],
+      ['빚이 목줄이 되는 길', [['돈이 마름', `자금 ${C.POOR}조 아래`], ['빌림', `자금 ${C.RICH}조 넘는 가장 큰 집에서`], ['징조', `갚는 날 ${C.WARN_DAYS}일 전`], [`${C.DUE_DAYS}일째`, '갚거나, 회사를 내놓는다']]],
+      ['후계 다툼', [['징조', '총수가 쓰러졌다'], [`${C.ILL_DAYS}일 뒤`, '자식들이 갈라선다. 그동안 힘이 약하다'], [`${C.QUARREL_DAYS}일 뒤`, '새 총수'], ['뒤끝', '밀려난 쪽이 회사를 앙숙에게 넘기기도 한다']]]
+    ],
+    tables: () => tableHtml('여덟 집', ['이름', '하는 일', '첫 자금', '평판', '약점', '도시가 넘어가면'], HOUSES.map(h => [h.name, h.trade, `${h.cash}조`, h.fame, WEAK[h.weak].name, h.ruin > 0 ? '번다' : '잃는다']))
+      + tableHtml('약점이 하는 일', ['약점', '두 배로 아픈 일'], [['소문', '신문 폭로'], ['장부', '세무와 검찰 조사'], ['후계', '총수가 쓰러질 확률, 다툼의 상처'], ['빚', '갚을 돈이 더 크다. 처음부터 빚이 있다'], ['돈길', '본사 도시가 넘어갔을 때의 손해']])
+      + tableHtml('돈의 규칙', ['규칙', '값'], [['회사 하나가 하루에 버는 돈', `${C.INCOME}조 (${C.LARGE}곳까지)`], ['집을 꾸리는 돈', `하루 ${C.LIVING}조`], ['본사 도시가 넘어가면', `하루 -${C.LOST_HOME}조`], ['인수에 드는 돈', `성공 ${C.PRICE.won}조, 실패 ${C.PRICE.lost}조, 막는 쪽 ${C.PRICE.held}조`], ['인수가 될 확률', `${percent(C.ODDS[0])}~${percent(C.ODDS[1])}`], ['동맹이 보태는 돈', percent(C.ALLY)], ['빌린 돈의 이자', percent(C.FEE - 1)], ['전쟁 덕과 손해', `세계마다 ${C.LUCK[0]}~${C.LUCK[1]}배로 다르다`], ['움직이기 시작하는 날', `${C.START}일째`]])
   },
   records: {
     title: '3단계 · 살아온 기록 엔진',
@@ -126,6 +141,12 @@ function powersHtml(trial) {
     `<meter min="0" max="100" value="${s.gone ? 0 : s.power}"></meter> ${s.gone ? 0 : s.power}`, `${s.strength}${s.wars.length ? '. 전쟁 중' : ''}`, s.allies.map(id => esc(nameOf(id))).join(', ') || '-']))
     + `<h5>일어난 일</h5>${recordHtml(open.powers.log.map(e => ({ day: e.day, mine: ['war', 'fall', 'pact'].includes(e.kind), text: fill(POWER_WORDS[e.kind], { a: nameOf(e.a), b: nameOf(e.b) }) })), esc)}`;
 }
+function housesHtml(trial) {
+  const { open } = trial.state.story;
+  const first = trial.days.find(d => Object.keys(d.houses).length)?.houses || {};
+  return tableHtml('재벌 판도', ['집', '첫 자금', '지금 자금', '회사', '지금'], chaebolStatus(open).map(h => [h.name, `${first[h.id] ?? '-'}조`, h.gone ? '-' : `<meter min="0" max="100" value="${h.cash}"></meter> ${h.cash}조`, h.firms.length, h.gone ? `${h.gone.day}일째 ${houseOf(h.gone.by).name}에게 무너졌다` : h.now]))
+    + `<h5>일어난 일</h5>${recordHtml((open.chaebol?.log || []).map(e => ({ day: e.day, mine: ['won', 'seized', 'betrayed', 'fall', 'crowned'].includes(e.kind), text: houseText(open, e, e.day) })), esc)}`;
+}
 function lastHtml(ending, id) {
   const c = ending.cast.find(x => x.id === id);
   const isSame = c.text === c.written;
@@ -133,7 +154,7 @@ function lastHtml(ending, id) {
     <div class="lv-pair"><section><h5>원래 뒷이야기</h5><p>${esc(c.written)}</p></section><section><h5>살아온 일이 바꾼 뒷이야기</h5><p>${isSame ? '바뀌지 않았습니다.' : esc(c.text)}</p></section></div>`;
 }
 
-/** Opens the page of one engine: 'people', 'factions' or 'records'. */
+/** Opens the page of one engine: 'people', 'factions', 'houses' or 'records'. */
 export function openLiving(root, titleBox, kind) {
   const page = PAGES[kind];
   titleBox.textContent = page.title;
@@ -148,7 +169,7 @@ export function openLiving(root, titleBox, kind) {
       <label><span>세계 번호</span><input type="number" name="number" value="${TRIAL.number}" min="1" max="9999" inputmode="numeric"></label>
       <label><span>지날 날</span><select name="days">${options([['10', '10일'], ['20', '20일'], ['30', '30일'], ['60', '60일']], String(TRIAL.days))}</select></label>
       <label><span>처음 세계 안정</span><select name="stability">${options([['20', '20 (어두움)'], ['50', '50 (보통)'], ['80', '80 (밝음)']], String(TRIAL.stability))}</select></label>
-      ${kind === 'factions' ? '' : `<label><span>플레이어</span><select name="help">${options([['', '아무것도 안 함'], ['1', '하루에 한 사람씩 찾아감']], '')}</select></label>`}
+      ${kind === 'factions' || kind === 'houses' ? '' : `<label><span>플레이어</span><select name="help">${options([['', '아무것도 안 함'], ['1', '하루에 한 사람씩 찾아감']], '')}</select></label>`}
       <button type="button" class="btn btn-secondary" data-another>다른 세계 보기</button></fieldset></form>
     <div class="lv-result" aria-live="polite"></div><div class="lv-average"></div>
     <h4>규칙의 숫자</h4>${page.tables()}`;
@@ -164,7 +185,8 @@ export function openLiving(root, titleBox, kind) {
     const f = Object.fromEntries([...form.querySelectorAll('input, select')].map(e => [e.name, e.value]));
     const opts = { number: Math.min(9999, Math.max(1, Math.round(Number(f.number) || 1))), days: Number(f.days), stability: Number(f.stability), help: Boolean(f.help) };
     trial = runTrial(opts);
-    if (kind === 'factions') result.innerHTML = tilesHtml(kind, trial) + powersHtml(trial);
+    if (kind === 'houses') result.innerHTML = tilesHtml(kind, trial) + housesHtml(trial);
+    else if (kind === 'factions') result.innerHTML = tilesHtml(kind, trial) + powersHtml(trial);
     else {
       const { log } = trial.state.story.open.lives;
       ending = kind === 'records' ? endingOf(trial) : null;

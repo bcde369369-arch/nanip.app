@@ -1,8 +1,9 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.23.0';
+import { rulerHere } from './powerMap.js?v=1.25.0';
+import { chaebolStatus } from './chaebol.js?v=1.0.0';
 import { lifeWords } from './livingPeople.js?v=1.6.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.62.0';
+import { STORY_PATHS } from './storyArc.js?v=1.64.0';
 import { formDirective } from './forms.js?v=1.23.0';
 import { colorWords } from './coloring.js?v=1.3.0';
 import { carvingWords } from './carving.js?v=1.9.0';
@@ -11,7 +12,7 @@ import { tradeDirective } from './bookTrade.js?v=1.1.0';
 import { magicDirective } from './magic.js?v=1.2.0';
 import { heartDirective } from './heartRules.js?v=1.18.0';
 import { bindingDirective } from './soulBinding.js?v=1.28.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.47.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.49.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -66,6 +67,21 @@ function powersLine(state) {
   const ruler = isOutside && rulerHere(state, city.country);
   const here = ruler ? `이 나라에서 가장 힘이 센 세력은 ${ruler}이다(거리의 표식이나 사람들의 말로만 비친다).` : '';
   return here || list.length ? [here, list.length ? `세력의 판세(어긋나게 쓰지 마라. 이 장면과 이어질 때만 거리의 표식, 사람들의 말에 비친다): ${list.slice(0, 7).map(f => `${f.name} — ${f.now}`).join(' / ')}` : ''].filter(Boolean).join('\n') : '';
+}
+
+/** The great houses of money: only what this place needs, so that the AI does not make up another owner. */
+function houseLine(state) {
+  const { open } = state.story;
+  const { isOutside, city } = openStatus(state);
+  if (!isOutside || !open.chaebol) return '';
+  const list = chaebolStatus(open);
+  const here = list.find(h => h.city === city.id);
+  const nameOf = id => list.find(h => h.id === id).name;
+  const busy = list.filter(h => /다툼|쓰러졌다|인수|끊겼다/.test(h.now)).slice(0, 3);
+  return [
+    here ? `이 도시에는 ${here.name}의 본사가 있다(${here.trade}). ${here.about} ${here.gone ? `지금은 무너져 ${nameOf(here.gone.by)}의 것이 되었다.` : `지금: ${here.now}. 총수 ${here.head}.`} 간판, 직원, 소문으로만 비친다.` : '',
+    busy.length || here ? `재벌들의 사정(누가 무엇을 사고 누가 무너지는지는 시스템이 정한다. 지어내지 마라. 뉴스나 사람들의 말로만 짧게 비친다): ${busy.map(h => `${h.name} — ${h.now}`).join(' / ') || '큰 다툼은 없다'}` : ''
+  ].filter(Boolean).join('\n');
 }
 
 /** What the author sent to this city. */
@@ -140,6 +156,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     castLine(after),
     livesLine(after),
     powersLine(after),
+    houseLine(after),
     open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',

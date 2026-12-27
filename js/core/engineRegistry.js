@@ -61,6 +61,17 @@ export const NANIP_ENGINES = [
     tool: 'living-records'
   },
   {
+    id: 'chaebol',
+    category: 'game',
+    name: '재벌 엔진 · 돈의 전쟁',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/chaebol.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
+    summary: '여덟 재벌이 회사 스물네 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다.',
+    nextUpdate: '묶은 영혼이 아는 비밀로 재벌의 암투에 끼어들기',
+    tool: 'living-houses'
+  },
+  {
     id: 'heart-forms',
     category: 'game',
     name: '심법 · 초식 · 무공 엔진',

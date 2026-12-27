@@ -6453,3 +6453,22 @@ body:not(.library-open):not(.library-admin) .library-only {
 .foe-shape b { color: var(--gold); margin-right: 4px; }
 .skill-btn.match-good { border-color: #8fd6b0; }
 .skill-btn.match-bad { border-style: dashed; }
+
+/* The great houses of money */
+.house-book h4 { margin: 18px 0 6px; color: var(--gold-bright); }
+.house-now { display: grid; gap: 6px; margin: 0; padding: 12px 14px; border: 1px solid var(--border-gold); border-radius: 10px; list-style: none; font-size: 0.88rem; word-break: keep-all; }
+.house-now b { color: var(--gold); }
+.house-now small, .house-card small { color: var(--text-soft); }
+.house-card { margin: 8px 0; border: 1px solid var(--border); border-radius: 10px; word-break: keep-all; }
+.house-card summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.house-card summary::-webkit-details-marker { display: none; }
+.house-card summary small { display: block; font-size: 0.8rem; }
+.house-state { flex: none; text-align: right; }
+.house-card > p { margin: 0 14px 10px; color: var(--text-soft); font-size: 0.88rem; }
+.house-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 0 14px 14px; font-size: 0.88rem; }
+.house-card dt { color: var(--gold); white-space: nowrap; }
+.house-card dd { margin: 0; }
+.house-card meter { width: 110px; height: 10px; }
+.house-taken { color: var(--gold-bright); }
+.house-card.is-gone { opacity: 0.6; }
+@media (max-width: 720px) { .earth-buttons { flex-wrap: wrap; } .earth-buttons .pill-btn { justify-content: center; padding-inline: 8px; } }

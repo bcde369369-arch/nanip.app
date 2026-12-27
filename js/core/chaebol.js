@@ -1,0 +1,290 @@
+// Chaebol: eight great houses of money fight over companies while the player is elsewhere.
+// Rules only, on `open.chaebol`: nothing here reads the clock, the screen or an AI, and no draw ever touches the player's money.
+// Every house, person and company here is made up. Money is counted in 조 원.
+import { clamp } from './gameBrain.js';
+import { seeded } from './soulEngine.js?v=1.6.0';
+
+/** What a house is weak to. `kind` decides which blow lands twice as hard. */
+export const WEAK = {
+  press: { name: '소문', text: '이름이 더러워지는 일을 가장 두려워한다' },
+  books: { name: '장부', text: '숨긴 장부가 있어 조사를 견디지 못한다' },
+  heirs: { name: '후계', text: '자식들의 사이가 나쁘다' },
+  debts: { name: '빚', text: '빌린 돈으로 서 있다' },
+  roads: { name: '돈길', text: '한 도시에 모든 것을 걸었다' }
+};
+/** `ruin`: what a day's fallen cities do to its money. Some live by ruin, some die of it. */
+export const HOUSES = [
+  { id: 'novaren', name: '노바렌 그룹', city: 'KR0', trade: '게이트 유물과 연구', ruin: 0.1, weak: 'press', cash: 46, fame: 58, faction: 'corp',
+    head: '표문식', heirs: ['표정원', '표세린'], firms: ['노바렌 연구', '노바렌 병원', '노바렌 유물'], about: '게이트에서 나온 물건을 가장 먼저 상품으로 만들었다. 광고는 따뜻하고 연구소의 창은 검다.' },
+  { id: 'shirohane', name: '시로하네 가문', city: 'JP0', trade: '방벽과 봉인석', ruin: 0.2, weak: 'heirs', cash: 38, fame: 66,
+    head: '시로하네 소이치', heirs: ['시로하네 미오리', '시로하네 겐토'], firms: ['백우 방벽', '백우 봉인석', '백우 철도'], about: '절의 담을 쌓던 집이 도시의 담을 쌓는다. 벽 하나에 이름 하나를 새긴다.' },
+  { id: 'morwick', name: '모어윅 신탁', city: 'GB0', trade: '대출과 재난 보험', ruin: -0.2, weak: 'books', cash: 56, fame: 50,
+    head: '에드먼 모어윅', heirs: ['이소벨 모어윅', '휴고 모어윅'], firms: ['모어윅 대부', '모어윅 재난보험', '모어윅 금고'], about: '누구에게나 돈을 빌려준다. 갚는 날은 한 번도 잊은 적이 없다.' },
+  { id: 'greyhorn', name: '그레이혼 산업', city: 'US1', trade: '무기와 각성자 용병', ruin: 0.25, weak: 'press', cash: 50, fame: 40,
+    head: '델마 그레이혼', heirs: ['콜비 그레이혼', '리스 그레이혼'], firms: ['그레이혼 병기', '그레이혼 경비', '그레이혼 항공'], about: '도시가 하나 넘어갈 때마다 주문서가 쌓인다. 회의실에는 세계 지도가 걸려 있다.' },
+  { id: 'manjo', name: '만조행', city: 'CN1', trade: '바닷길과 항구', ruin: -0.15, weak: 'roads', cash: 44, fame: 52,
+    head: '뤄옌칭', heirs: ['뤄지안', '뤄페이란'], firms: ['만조 해운', '만조 항만', '만조 창고'], about: '물이 닿는 곳이면 배를 보낸다. 배가 멈추면 도시 열 곳의 가게가 빈다.' },
+  { id: 'nujair', name: '누자이르 가문', city: 'AE0', trade: '마정석과 기름', ruin: -0.1, weak: 'heirs', cash: 60, fame: 48,
+    head: '하디르 누자이르', heirs: ['사미라 누자이르', '타리브 누자이르'], firms: ['누자이르 마정석', '누자이르 유전', '누자이르 전력'], about: '사막의 게이트에서 마정석을 캔다. 불이 켜진 도시의 절반이 그 집에 값을 치른다.' },
+  { id: 'rantapur', name: '란타푸르 상회', city: 'IN1', trade: '약과 치료', ruin: 0.15, weak: 'debts', cash: 32, fame: 70,
+    head: '아난디 란타푸르', heirs: ['데브란 란타푸르', '키르티 란타푸르'], firms: ['란타푸르 제약', '란타푸르 진료소', '란타푸르 약초원'], about: '난민촌에 가장 먼저 약을 보내는 집. 그 약값은 아직 다 갚지 못했다.' },
+  { id: 'montecerro', name: '몬테세로 가문', city: 'BR2', trade: '곡물과 고기', ruin: 0.1, weak: 'debts', cash: 34, fame: 56,
+    head: '아우구스타 몬테세로', heirs: ['라파우 몬테세로', '이네스 몬테세로'], firms: ['몬테세로 곡물', '몬테세로 축산', '몬테세로 종자'], about: '땅이 넓고 말이 적다. 굶는 도시가 늘수록 전화가 많이 온다.' }
+];
+const HOUSE = new Map(HOUSES.map(h => [h.id, h]));
+export const houseOf = id => HOUSE.get(id);
+/** Every company, by the house that founded it: 'manjo-0'. */
+export const FIRMS = Object.fromEntries(HOUSES.flatMap(h => h.firms.map((name, i) => [`${h.id}-${i}`, { name, home: h.id }])));
+
+const START = 3; // The day the houses begin to move: the first two days belong to the player
+const BID_DAYS = 2; // From the first rumour of a takeover to its end
+const DUE_DAYS = 8, WARN_DAYS = 2; // A loan, and the warning before it falls due
+const ILL_DAYS = 3, QUARREL_DAYS = 4; // From the head's illness to the quarrel, and from there to a new head
+const MOST_BIDS = 2, MOST_FALLEN = 3;
+const HATE = -50, FRIEND = 50, COOLED = 20;
+const INCOME = 0.22; // Of each company, a day
+const LIVING = 0.45; // What a house costs, a day
+const LOST_HOME = 2; // A day without the home city. Twice for a house that staked all on it
+const POOR = 16; // Below this a house borrows
+const RICH = 40; // From here it lends
+const LARGE = 5; // Companies beyond this bring nothing, and everybody begins to look at the house
+const LUCK = [0.2, 1.8]; // How far this world's ruin helps or hurts each house: no two games favour the same one
+const PRICE = { won: 7, lost: 4, held: 2 }; // A takeover costs the one who bid, and the one who had to defend
+const BLOW = { smear: 7, probe: 5 };
+const ODDS = [0.1, 0.9];
+const ALLY = 0.25; // The part of an ally's money that stands behind a house in a takeover
+const FEE = 1.3; // What is paid back for one borrowed
+/** The numbers of this engine, for its page. */
+export const CHAEBOL_RULES = { START, BID_DAYS, DUE_DAYS, WARN_DAYS, ILL_DAYS, QUARREL_DAYS, MOST_BIDS, MOST_FALLEN, HATE, FRIEND, COOLED, INCOME, LIVING, LOST_HOME, POOR, RICH, LARGE, LUCK, PRICE, BLOW, ODDS, ALLY, FEE };
+
+const NATURE = {
+  'greyhorn|nujair': 24, 'manjo|shirohane': -26, 'morwick|rantapur': -22, 'greyhorn|manjo': -28, 'novaren|shirohane': -18, 'montecerro|rantapur': 26,
+  'morwick|nujair': 18, 'greyhorn|novaren': -14, 'manjo|montecerro': 16, 'novaren|rantapur': -16
+};
+const pairOf = (a, b) => [a, b].sort().join('|');
+const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
+const pick = (list, number) => list[Math.floor(number * list.length)];
+const round = n => Math.round(n * 10) / 10;
+
+function begin(seed, day = START) {
+  const number = name => seeded(seed, codeOf(`chaebol-${name}`));
+  const c = { f: {}, firms: Object.fromEntries(Object.entries(FIRMS).map(([id, f]) => [id, f.home])), ties: {}, pacts: [], bids: [], debts: [], ill: null, quarrel: null, log: [] };
+  HOUSES.forEach((h, i) => {
+    c.f[h.id] = { cash: h.cash + Math.floor(number(h.id) * 13) - 6, fame: h.fame, head: h.head, heirs: [...h.heirs], gone: null };
+    for (const o of HOUSES.slice(0, i)) c.ties[pairOf(h.id, o.id)] = (NATURE[pairOf(h.id, o.id)] || 0) + Math.floor(number(pairOf(h.id, o.id)) * 31) - 15;
+  });
+  // The house that stands on borrowed money already owes some
+  c.debts = HOUSES.filter(h => h.weak === 'debts').map((h, i) => ({ from: 'morwick', to: h.id, sum: 9, due: day + 5 + i * 4 }));
+  return c;
+}
+/** The houses as they stand, whether or not they have begun to move. Changes nothing. */
+export const chaebolOf = open => open.chaebol || begin(open.seed);
+
+const firmsOf = (c, id) => Object.keys(c.firms).filter(f => c.firms[f] === id);
+const alliesOf = (c, id) => c.pacts.filter(p => p.split('|').includes(id)).map(p => p.split('|').find(x => x !== id));
+/** What a house can bring to a takeover. */
+const forceOf = (c, id) => Math.max(1, (c.f[id].cash + c.f[id].fame * 0.25) * (c.quarrel?.house === id ? 0.6 : 1) + alliesOf(c, id).reduce((sum, a) => sum + c.f[a].cash * ALLY, 0));
+export const oddsOf = (c, by, from) => clamp(0.5 + (forceOf(c, by) / (forceOf(c, by) + forceOf(c, from)) - 0.5) * 1.8, ...ODDS);
+
+/**
+ * One day of all houses. `lost(cityId)`: whether a city is in other hands. `fell`: how many cities fell today. `kept(id)` may not fall, `ends(id)` must.
+ * Returns [{ kind, a, b, firm, who, big }]. 'rumour', 'due', 'ill' are the signs that come before 'won'/'held', 'paid'/'seized', 'quarrel'/'crowned'.
+ */
+export function chaebolDay(open, day, { lost = () => false, fell = 0, kept = () => false, ends = () => false } = {}) {
+  if (day < START) return [];
+  const c = (open.chaebol ||= begin(open.seed, day));
+  const number = name => seeded(open.seed, codeOf(`chaebol-${day}-${name}`));
+  const out = [];
+  const tell = (kind, a, b = null, more = {}) => {
+    const { big, ...rest } = more;
+    c.log = [...c.log, { day, kind, a, b, ...rest }].slice(-120);
+    out.push({ kind, a, b, ...more });
+  };
+  const standing = () => Object.keys(c.f).filter(id => !c.f[id].gone);
+  const isUp = id => !c.f[id].gone;
+  const hit = (id, weak) => (houseOf(id).weak === weak ? 2 : 1);
+  const pay = (id, by) => { c.f[id].cash = round(clamp(c.f[id].cash + by, 0, 120)); };
+  const fame = (id, by) => { c.f[id].fame = Math.round(clamp(c.f[id].fame + by, 1, 100)); };
+  const warm = (a, b, by) => { c.ties[pairOf(a, b)] = clamp(c.ties[pairOf(a, b)] + by, -100, 100); };
+  const breakPact = (a, b) => { c.pacts = c.pacts.filter(p => p !== pairOf(a, b)); };
+
+  // Money comes in, and ruin moves it from one kind of house to another
+  for (const id of standing()) {
+    const h = houseOf(id);
+    const gone = lost(h.city);
+    const own = firmsOf(c, id).length;
+    const luck = LUCK[0] + seeded(open.seed, codeOf(`chaebol-luck-${id}`)) * (LUCK[1] - LUCK[0]);
+    if (own > LARGE) for (const o of standing()) if (o !== id) warm(id, o, -1);
+    pay(id, Math.min(LARGE, own) * INCOME - LIVING - (c.f[id].cash > 60 ? (c.f[id].cash - 60) * 0.05 : 0) + Math.min(3, fell) * h.ruin * luck - (gone ? LOST_HOME * hit(id, 'roads') : 0));
+    if (gone && !c.f[id].cut) tell('cut', id, null, { big: true });
+    c.f[id].cut = gone;
+    if (ends(id)) fall(id, richest(id));
+  }
+
+  // Loans fall due
+  for (const d of [...c.debts]) {
+    if (d.due - day === WARN_DAYS) tell('due', d.from, d.to, { sum: d.sum });
+    if (d.due > day) continue;
+    c.debts = c.debts.filter(x => x !== d);
+    if (c.f[d.to].cash >= d.sum + 3) { pay(d.to, -d.sum); pay(d.from, d.sum); warm(d.from, d.to, 6); tell('paid', d.to, d.from, { sum: d.sum }); continue; }
+    warm(d.from, d.to, -25);
+    fame(d.to, -5);
+    take(d.from, d.to, 'seized');
+  }
+
+  // Takeovers end two days after the first rumour
+  for (const b of [...c.bids]) {
+    if (day - b.day < BID_DAYS) continue;
+    c.bids = c.bids.filter(x => x !== b);
+    if (!isUp(b.by) || !isUp(b.from) || c.firms[b.firm] !== b.from) continue;
+    if (number(`bid-${b.firm}`) < oddsOf(c, b.by, b.from)) {
+      pay(b.by, -PRICE.won);
+      take(b.by, b.from, 'won', b.firm);
+    } else {
+      pay(b.by, -PRICE.lost); pay(b.from, -PRICE.held); fame(b.from, 3);
+      tell('held', b.from, b.by, { firm: b.firm, big: true });
+    }
+    warm(b.by, b.from, 25); // What was fought out weighs less
+  }
+
+  succession();
+
+  // One thing a day between two houses. Those who already feel strongly meet more often
+  const pairs = Object.keys(c.ties).filter(key => key.split('|').every(isUp) && !c.bids.some(b => pairOf(b.by, b.from) === key));
+  const hot = [...pairs].sort((x, y) => c.ties[x] - c.ties[y]);
+  const key = !pairs.length ? null : number('who') < 0.45 ? pick(hot.slice(0, 3), number('hot')) : number('who') < 0.65 ? pick(hot.slice(-3), number('warm')) : pick(pairs, number('any'));
+  if (key) {
+    const [a, b] = number('side') < 0.5 ? key.split('|') : key.split('|').reverse();
+    const isBad = number('mood') < clamp(0.5 - c.ties[key] / 100, 0.18, 0.85);
+    // An ally that has grown weak is easy to rob
+    if (c.pacts.includes(key) && c.f[b].cash < c.f[a].cash * 0.45 && number('betray') < 0.5) {
+      breakPact(a, b); warm(a, b, -90); fame(a, -8);
+      take(a, b, 'betrayed');
+    } else if (isBad) {
+      const isPress = houseOf(b).weak === 'press' || (houseOf(b).weak !== 'books' && number('how') < 0.5);
+      warm(a, b, -13 - Math.floor(number('step') * 10));
+      if (isPress) fame(b, -BLOW.smear * hit(b, 'press')); else pay(b, -BLOW.probe * hit(b, 'books') * 0.7);
+      if (c.pacts.includes(key) && c.ties[key] < COOLED) { breakPact(a, b); tell('broken', a, b, { big: true }); }
+      else if (c.ties[key] <= HATE && c.bids.length < MOST_BIDS && firmsOf(c, b).length && c.f[a].cash > PRICE.won) {
+        const firm = pick(firmsOf(c, b), number('firm'));
+        c.bids = [...c.bids, { by: a, from: b, firm, day }];
+        tell('rumour', a, b, { firm, big: true });
+      } else tell(isPress ? 'smear' : 'probe', a, b);
+    } else {
+      warm(a, b, 9 + Math.floor(number('step') * 9));
+      pay(a, 1); pay(b, 1);
+      if (c.ties[key] >= FRIEND && !c.pacts.includes(key) && alliesOf(c, a).length < 2 && alliesOf(c, b).length < 2) { c.pacts = [...c.pacts, key]; tell('pact', a, b, { big: true }); }
+      else tell('deal', a, b);
+    }
+  }
+
+  // Whoever runs dry borrows from whoever has most, and seldom asks what it costs
+  const poor = standing().find(id => c.f[id].cash < POOR && !c.debts.some(d => d.to === id));
+  const lender = poor && richest(poor);
+  if (lender && c.f[lender].cash >= RICH) {
+    const lent = 10;
+    pay(lender, -lent); pay(poor, lent);
+    c.debts = [...c.debts, { from: lender, to: poor, sum: Math.round(lent * FEE * (houseOf(poor).weak === 'debts' ? 1.2 : 1)), due: day + DUE_DAYS }];
+    tell('loan', lender, poor, { sum: c.debts.at(-1).sum });
+  }
+  return out;
+
+  function richest(but) { return standing().filter(id => id !== but).sort((x, y) => c.f[y].cash - c.f[x].cash)[0]; }
+
+  /** One company changes hands. A house without companies is no house. */
+  function take(by, from, kind, firm = pick(firmsOf(c, from), number(`take-${from}`))) {
+    if (!firm) return;
+    const isLast = firmsOf(c, from).length === 1;
+    if (isLast && (kept(from) || standing().length <= HOUSES.length - MOST_FALLEN)) { tell('begged', from, by, { firm }); return; }
+    c.firms[firm] = by;
+    fame(from, -4);
+    tell(kind, by, from, { firm, big: true });
+    if (isLast) fall(from, by);
+  }
+  function fall(id, by) {
+    c.f[id].gone = { by, day };
+    for (const f of firmsOf(c, id)) c.firms[f] = by;
+    c.bids = c.bids.filter(b => b.by !== id && b.from !== id);
+    c.debts = c.debts.filter(d => d.from !== id && d.to !== id);
+    c.pacts = c.pacts.filter(p => !p.split('|').includes(id));
+    if (c.ill?.house === id) c.ill = null;
+    if (c.quarrel?.house === id) c.quarrel = null;
+    tell('fall', by, id, { big: true });
+  }
+  /** One head at a time falls ill; the children quarrel; one of them is left. */
+  function succession() {
+    if (c.quarrel && day - c.quarrel.day >= QUARREL_DAYS) {
+      const { house: id } = c.quarrel;
+      const h = c.f[id];
+      const [won, other] = number('crown') < 0.5 ? h.heirs : [...h.heirs].reverse();
+      h.head = won; h.heirs = [];
+      c.quarrel = null;
+      const rival = standing().filter(x => x !== id).sort((x, y) => c.ties[pairOf(id, x)] - c.ties[pairOf(id, y)])[0];
+      tell('crowned', id, null, { who: won, big: true });
+      // The one who lost does not leave with empty hands
+      if (rival && firmsOf(c, id).length > 1 && number('spite') < (houseOf(id).weak === 'heirs' ? 0.8 : 0.4)) {
+        const firm = pick(firmsOf(c, id), number('spiteFirm'));
+        c.firms[firm] = rival;
+        pay(rival, -3);
+        tell('spite', id, rival, { firm, who: other, big: true });
+      }
+    } else if (c.ill && day - c.ill.day >= ILL_DAYS) {
+      const { house: id } = c.ill;
+      c.ill = null;
+      c.quarrel = { house: id, day };
+      fame(id, -6 * hit(id, 'heirs'));
+      tell('quarrel', id, null, { who: c.f[id].heirs.join('|'), big: true });
+    } else if (!c.ill && !c.quarrel && day >= START + 4 && number('ill') < 0.12) {
+      const old = standing().filter(id => c.f[id].heirs.length);
+      const id = pick(old.flatMap(x => Array(hit(x, 'heirs')).fill(x)), number('illWho'));
+      if (id) { c.ill = { house: id, day }; tell('ill', id, null, { who: c.f[id].head }); }
+    }
+  }
+}
+
+/** How a house stands, for the screen and the page: the strongest first, the fallen last. */
+export function chaebolStatus(open) {
+  const c = chaebolOf(open);
+  return HOUSES.map(h => {
+    const f = c.f[h.id];
+    const firms = firmsOf(c, h.id);
+    const now = f.gone ? '무너졌다' : c.quarrel?.house === h.id ? '후계 다툼 중' : c.ill?.house === h.id ? '총수가 쓰러졌다' : f.cut ? '돈길이 끊겼다' : c.bids.some(b => b.from === h.id) ? '인수 공격을 받는 중'
+      : c.bids.some(b => b.by === h.id) ? '남의 회사를 노리는 중' : f.cash < POOR ? '돈이 말랐다' : f.cash >= 60 ? '돈이 넘친다' : '버티고 있다';
+    return {
+      id: h.id, name: h.name, city: h.city, trade: h.trade, about: h.about, weak: WEAK[h.weak], cash: Math.round(f.cash), fame: f.fame, head: f.head, heirs: f.heirs, gone: f.gone, now,
+      firms: firms.map(id => ({ name: FIRMS[id].name, taken: FIRMS[id].home !== h.id })), allies: alliesOf(c, h.id),
+      foes: f.gone ? [] : HOUSES.filter(o => o.id !== h.id && !c.f[o.id].gone && c.ties[pairOf(h.id, o.id)] <= -35).map(o => o.id),
+      owes: c.debts.filter(d => d.to === h.id), lent: c.debts.filter(d => d.from === h.id), bids: c.bids.filter(b => b.by === h.id || b.from === h.id)
+    };
+  }).sort((x, y) => Number(Boolean(x.gone)) - Number(Boolean(y.gone)) || y.firms.length - x.firms.length || y.cash - x.cash);
+}
+
+// ----- In words. {a} and {b} are houses, {f} a company, {w} and {v} people, {s} a sum -----
+
+export const CHAEBOL_NEWS = {
+  smear: ['{b}의 오래된 사진 한 장이 신문 첫 면에 실렸다. 사진을 보낸 곳은 {a} 쪽이라고 한다.', '{b}의 직원이 카메라 앞에 앉았다. 말을 마치고 {a}의 차를 타고 떠났다.'],
+  probe: ['{b} 본사에 조사관들이 상자를 들고 들어갔다. 전날 {a}의 변호사가 그 건물에서 나왔다.', '{b}의 계좌 몇 개가 묶였다. {a:은} 아는 바가 없다고 했다.'],
+  deal: ['{a:과} {b:이} 계약서 한 장에 서명했다. 금액은 밝히지 않았다.', '{a}의 짐이 {b}의 창고로 들어갔다. 서로 값을 깎아 주었다고 한다.', '{a:과} {b}의 총수가 같은 식당에서 나왔다. 나온 시간은 달랐다.'],
+  rumour: ['누군가 {f}의 주식을 조용히 사들이고 있다. 돈은 {a}에서 나온다고 한다. 이틀 안에 끝날 일이다.', '{a:이} {f}의 주주들을 한 사람씩 찾아다닌다. {b:은} 문을 잠그고 회의 중이다.'],
+  won: ['{f:이} {a:으로} 넘어갔다. {b}의 간판을 내리는 데 오전이 걸렸다.', '표가 모두 열렸다. {f:은} 이제 {a}의 것이다. {b}의 총수는 자리에서 일어나지 않았다.'],
+  held: ['{a:이} {f:을} 지켜 냈다. {b:은} 쓴 돈을 돌려받지 못한다.', '{f}의 직원들이 {a}의 편에 섰다. {b}의 인수는 없던 일이 되었다.'],
+  due: ['{b:이} {a}에 갚을 돈은 {s}. 남은 날은 이틀이다.', '{a}의 사람이 {b} 본사 앞에 차를 세워 두었다. 갚는 날은 모레다. 금액은 {s:이다}.'],
+  paid: ['{a:이} {b}에 {s:을} 갚았다. 영수증은 한 줄이었다.'],
+  seized: ['{b:이} 돈을 갚지 못했다. {a:은} 말없이 {f}의 열쇠를 받아 갔다.', '갚는 날이 지났다. {f:은} 아침부터 {a}의 것이다.'],
+  loan: ['{b:이} {a}에서 돈을 빌렸다. 갚을 돈은 {s:이다}.'],
+  pact: ['{a:과} {b:이} 손을 잡았다. 두 집의 아이들 이름으로 나무를 한 그루 심었다.', '{a:과} {b:이} 같은 배를 타기로 했다. 한쪽을 노리면 다른 쪽의 돈이 막는다.'],
+  broken: ['{a:이} {b:과}의 동맹을 끝냈다. 알린 방법은 팩스 한 장이었다.'],
+  betrayed: ['{a:이} 동맹인 {b}에게서 {f:을} 빼앗았다. {b:은} 어려울 때 가장 먼저 {a}에 전화했다.', '{b:이} 약해지자 {a:이} 먼저 움직였다. {f}의 문에 새 자물쇠가 달렸다. 어제까지 두 집은 동맹이었다.'],
+  cut: ['{c:이} 넘어가면서 {a}의 본사도 비었다. 돈길이 끊겼다.'],
+  ill: ['{a}의 총수 {w:이} 사흘째 보이지 않는다. 병원 한 층의 불이 꺼지지 않는다.'],
+  quarrel: ['{a}의 총수가 깨어나지 못했다. {w:과} {v:이} 서로 다른 문으로 회의실에 들어갔다.'],
+  crowned: ['{a}의 새 총수는 {w:이다}. 악수를 하지 않은 사람이 한 명 있었다.'],
+  spite: ['자리에서 밀려난 {w:이} {f:을} {b}에 넘기고 떠났다. 값은 묻지 않았다고 한다.'],
+  begged: ['{a:이} 마지막 남은 {f:을} 지켰다. {b}에 무엇을 약속했는지는 아무도 모른다.'],
+  fall: ['{b:이} 무너졌다. 남은 책상과 의자까지 {a}의 것이 되었다. 직원들은 상자 하나씩을 들고 나왔다.']
+};
+/** The words that go into them. `cityName` finds the name of a city. */
+export function chaebolWords(e, cityName) {
+  const [w = '', v = ''] = (e.who || '').split('|');
+  return { a: houseOf(e.a)?.name || '', b: houseOf(e.b)?.name || '', f: FIRMS[e.firm]?.name || '', w, v, s: e.sum ? `${e.sum}조 원` : '', c: cityName(houseOf(e.a).city) };
+}

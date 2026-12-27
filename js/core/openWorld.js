@@ -12,6 +12,7 @@ import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, 
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.3.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
+import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf } from './chaebol.js?v=1.0.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
 import { formLine } from './forms.js?v=1.23.0';
 import { COLOR, losesDay } from './coloring.js?v=1.3.0';
@@ -1136,6 +1137,38 @@ function factionDay(state, day, texts, gauge) {
     }
   }
 }
+// ----- The houses of money -----
+
+const HOUSE_HEARD = /^(due|ill)$/; // Small things that are signs of larger ones. The rest is only read in the book of houses
+export const houseText = (open, e, day) => fill(pick(CHAEBOL_NEWS[e.kind], chance(open, `house-${e.kind}-${day}`)), chaebolWords(e, id => getCity(id).name));
+/** A day of the great houses, heard as news. */
+function houseDay(state, day, went, texts, gauge) {
+  const { open } = state.story;
+  if (open.piece !== null) return;
+  const world = {
+    lost: city => isHeld(open.war, city), fell: went?.fell.length || 0,
+    kept: id => Boolean(houseOf(id).faction) && !isGone(open, houseOf(id).faction), ends: id => Boolean(houseOf(id).faction) && isGone(open, houseOf(id).faction)
+  };
+  for (const e of chaebolDay(open, day, world)) {
+    const text = houseText(open, e, day);
+    if (e.big || HOUSE_HEARD.test(e.kind)) addNews(open, text, Boolean(e.big));
+    if (e.kind === 'fall') { texts.push(`── 경제 속보 ──\n\n${text}`); gauge('stability', '세계 안정', -2); }
+    // A house that is also a power grows and shrinks with its companies
+    if (e.firm && /^(won|seized|betrayed|spite)$/.test(e.kind)) {
+      const [to, from] = e.kind === 'spite' ? [e.b, e.a] : [e.a, e.b];
+      if (houseOf(to).faction) sway(open, houseOf(to).faction, 3);
+      if (houseOf(from).faction) sway(open, houseOf(from).faction, -3);
+    }
+  }
+}
+/** What became of the houses, for the last page. */
+function houseAfter(open) {
+  if (!open.chaebol) return '';
+  const list = chaebolStatus(open);
+  const gone = list.filter(h => h.gone).map(h => h.name);
+  return ` ${gone.length ? `${withParticle(gone.join(', '), '은')} 간판까지 팔렸다. ` : ''}세상의 돈은 ${withParticle(list[0].name, '으로')} 가장 많이 흐른다.`;
+}
+
 /** What became of the powers, for the last page. */
 function powerAfter(open) {
   const list = powerStatus(open);
@@ -1157,6 +1190,7 @@ function newDay(state, day, badge, gauge, texts, called) {
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
   const went = warNews(state, day, gauge, texts, called);
   factionDay(state, day, texts, gauge);
+  houseDay(state, day, went, texts, gauge);
   peopleDay(state, day, went, texts);
   endSent(open, day, gauge);
   heirDay(state, day, texts);
@@ -1805,7 +1839,7 @@ export function openEpilogue(state, cityState, soulText) {
   index = index * 3 + FATE_ORDER.indexOf(place);
   return {
     chronicle: chronicleOf(open, { nameOf: id => factionName(open, id), met: open.met }),
-    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}` },
+    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${houseAfter(open)}` },
     souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
   };
 }

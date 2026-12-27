@@ -1,12 +1,12 @@
 // Living Trial: lets a world of its own live for some days by the very rules of the game, to look at what the living engines do.
 import { WORLDS } from '../worlds.js?v=5.16.0';
-import { adventureWorld, newOpenGame } from './adventure.js?v=1.51.0';
+import { adventureWorld, newOpenGame } from './adventure.js?v=1.53.0';
 import { comfort, troubleOf } from './livingPeople.js?v=1.6.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { dayAlone, trialAt } from './openWorld.js?v=1.47.0';
+import { dayAlone, trialAt } from './openWorld.js?v=1.49.0';
 import { drink } from './soulBinding.js?v=1.28.0';
-import { getStoryEpilogue } from './storyArc.js?v=1.62.0';
-import { createCampaignState, settleGift } from './turnPipeline.js?v=2.63.0';
+import { getStoryEpilogue } from './storyArc.js?v=1.64.0';
+import { createCampaignState, settleGift } from './turnPipeline.js?v=2.65.0';
 
 export const TRIAL = { number: 1, days: 30, stability: 50, help: false };
 
@@ -37,7 +37,8 @@ export function runTrial(options = {}) {
     seen.push({
       day,
       moods: Object.fromEntries(people.filter(p => open.lives.people[p.id]).map(({ id }) => { const { fear, hope, grudge } = open.lives.people[id]; return [id, { fear, hope, grudge, isHere: state.npcs.find(n => n.id === id).isAlive && open.lives.people[id].is !== 'missing' }]; })),
-      powers: Object.fromEntries(Object.entries(open.powers.f).map(([id, f]) => [id, f.gone ? 0 : f.power]))
+      powers: Object.fromEntries(Object.entries(open.powers.f).map(([id, f]) => [id, f.gone ? 0 : f.power])),
+      houses: Object.fromEntries(Object.entries(open.chaebol?.f || {}).map(([id, f]) => [id, f.gone ? 0 : Math.round(f.cash)]))
     });
     if (help) { const npc = state.npcs.find(n => inNeed(open, n)); if (npc) comfort(open, npc, day); }
   }
@@ -46,13 +47,13 @@ export function runTrial(options = {}) {
 
 const countKinds = log => log.reduce((sum, { kind }) => ({ ...sum, [kind]: (sum[kind] || 0) + 1 }), {});
 /** How often each thing happened: { lives: { grown: 3, … }, powers: { war: 1, … } }. */
-export const countsOf = ({ state }) => ({ lives: countKinds(state.story.open.lives.log), powers: countKinds(state.story.open.powers.log) });
+export const countsOf = ({ state }) => ({ lives: countKinds(state.story.open.lives.log), powers: countKinds(state.story.open.powers.log), houses: countKinds(state.story.open.chaebol?.log || []) });
 
 /** The same over several worlds, for one world alone may be a strange one. */
 export function averageOf(options = {}, worlds = 10) {
   const all = Array.from({ length: worlds }, (_, i) => countsOf(runTrial({ ...options, number: i + 1 })));
   const mean = part => Object.fromEntries([...new Set(all.flatMap(c => Object.keys(c[part])))].map(kind => [kind, all.reduce((sum, c) => sum + (c[part][kind] || 0), 0) / worlds]));
-  return { lives: mean('lives'), powers: mean('powers') };
+  return { lives: mean('lives'), powers: mean('powers'), houses: mean('houses') };
 }
 
 /** How the story would end today: what getStoryEpilogue tells, with the ending each person was first written. */
