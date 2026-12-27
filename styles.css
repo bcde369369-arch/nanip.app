@@ -6654,3 +6654,12 @@ details[data-fold][open] { padding-bottom: 12px; }
   .world-art { right: 0; width: 160%; height: auto; -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 98%); mask-image: linear-gradient(180deg, #000 62%, transparent 98%); }
 }
 @media (prefers-reduced-motion: reduce) { .world-art i { animation: none; opacity: 0.35; } }
+
+/* The picture at the top of the main screen: the black sun in the abyss breathes */
+#lobbyView .hero-art-card { border-color: rgba(150, 160, 190, 0.28); background: #05070a; box-shadow: 0 28px 64px rgba(0, 0, 0, 0.7), 0 0 70px rgba(110, 125, 200, 0.16); }
+#lobbyView .hero-art-card:hover .hero-art-img { transform: none; }
+#lobbyView .hero-art-footer { position: relative; background: #08090d; }
+#lobbyView .hero-copy h1 em { background-image: linear-gradient(135deg, #f4e6c8 5%, var(--gold) 45%, #aab6f5 100%); }
+.abyss-sun { position: absolute; left: 57.9%; top: 0; margin-top: 5.2%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 11%, rgba(235, 238, 255, 0.55) 16%, rgba(130, 140, 220, 0.22) 45%, transparent 100%); mix-blend-mode: screen; transform: translate(-50%, 0); animation: abyss-sun 9s ease-in-out infinite; pointer-events: none; }
+@keyframes abyss-sun { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .abyss-sun { animation: none; opacity: 0.3; } }

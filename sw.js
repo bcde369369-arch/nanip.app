@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v218';
+const CACHE_NAME = 'nanip-pwa-v219';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -8,7 +8,7 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png',
-  '/assets/hero-trpg.jpg'
+  '/assets/lobby/abyss.webp?v=1'
 ];
 
 self.addEventListener('install', (event) => {
