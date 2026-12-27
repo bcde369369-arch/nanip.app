@@ -1,17 +1,18 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
-import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.2.0';
+import { CLASH, CLASHES } from './core/sectClash.js?v=1.0.0';
+import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.4.0';
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.59.0';
+import { fill, houseText } from './core/openWorld.js?v=1.61.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.8.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.6.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.37.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.9.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.8.0';
-import { recordHtml } from './earthPanel.js?v=1.60.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.43.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.39.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.11.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.10.0';
+import { recordHtml } from './earthPanel.js?v=1.62.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.45.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -73,7 +74,8 @@ const PAGES = {
     flows: [
       ['이름을 알기까지', [['평범한 하루', `${R.FROM}일째부터`], ['이상한 것', `어울리는 일을 한 뒤 ${percent(R.CHANCE)}. 흔적 사이는 ${R.GAP}일. 한 번에 ${R.TRAILS}갈래까지, 이미 본 세력이 먼저 이어진다`], [`흔적 ${R.SIGNS}번`, '이름은 아직 모른다'], ['이름', '세력도와 세력 전쟁에 들어온다']]],
       ['유혹과 대가', [['찾아온 사람', `안전하지 않은 곳에서 ${percent(R.MEET)}`], ['받는다', '힘을 얻고 무언가를 잃는다'], ['막거나 묻는다', '사람을 구하거나 약점을 듣는다'], ['거절하면', `${R.AGAIN}일 뒤 다른 사람이 한 번 더 온다`]]],
-      ['땅끝의 근거지', [['들어가는 길', `목표값 ${R.STEP_DC[0]}`], ['깊은 곳', `목표값 ${R.STEP_DC[1]}`], ['마지막 방', `목표값 ${R.CORE_DC}. 실패하면 내일 다시`], ['네 갈래', '끝낸다, 갖는다, 돌려놓는다, 떠난다'], ['남는 것', '떠나지 않았다면 그 세력의 무공 하나']]]
+      ['땅끝의 근거지', [['들어가는 길', `목표값 ${R.STEP_DC[0]}`], ['깊은 곳', `목표값 ${R.STEP_DC[1]}`], ['마지막 방', `목표값 ${R.CORE_DC}. 실패하면 내일 다시`], ['네 갈래', '끝낸다, 갖는다, 돌려놓는다, 떠난다'], ['남는 것', '떠나지 않았다면 그 세력의 무공 하나']]],
+      ['세력끼리 부딪칠 때', [['두 세력', `한쪽 이름을 안 지 ${CLASH.KNOWN}일이 지났을 때. 다른 쪽은 싸움터에서 이름이 드러난다`], ['조짐', `${percent(CLASH.CHANCE)}. 싸움과 싸움 사이는 ${CLASH.GAP}일`], ['마주침', `다음 날부터 안전하지 않은 곳에서 ${percent(CLASH.MEET)}`], ['다섯 갈래', '이쪽 편, 저쪽 편, 구한다, 멈춘다, 지켜본다'], [`${CLASH.STAY}일이 지나면`, '힘이 센 쪽이 이길 확률이 높게, 저희끼리 끝난다']]]
     ],
     tables: () => tableHtml('일곱 세력', ['이름', '근거지', '첫 흔적이 보이는 때', '가르치는 것', '남는 무공'], SECT_IDS.map(id => { const s = SECTS[id]; return [s.name, `${getCity(s.city).name} ${s.place}`, { people: '사람과 이야기하거나 일할 때', fight: '싸움에서 이긴 뒤', still: '수련하거나 쉬거나 먼 길을 갈 때' }[s.signs[0].when], s.creed, s.art.name]; }))
       + tableHtml('유혹의 값', ['세력', '얻는 것', '잃는 것', '되찾는 길'], [
@@ -85,7 +87,14 @@ const PAGES = {
         ['오독교', `영향력 +${OFFER.odok.stat[1]}, 신뢰를 얻을 때 ${OFFER.odok.times}번 +${OFFER.odok.gain} 더`, `그때마다 가장 믿어 주던 다른 사람의 신뢰 -${OFFER.odok.loss}, 딸과의 유대 -${OFFER.odok.bond}`, '섬을 끝내거나 돌려놓으면 줄어든 신뢰와 유대가 돌아온다'],
         ['남만야수궁', `기동 +${OFFER.yasu.stats[0][1]}, 내구 +${OFFER.yasu.stats[1][1]}, 싸움에서 이기면 ${OFFER.yasu.times}번 체력 ${percent(OFFER.yasu.heal)} 회복`, `영향력 -${OFFER.yasu.speech[1]}, 딸과의 유대 -${OFFER.yasu.bond}`, '골짜기를 끝내거나 돌려놓으면 영향력과 유대가 돌아온다']])
       + tableHtml('성전의 빛과 역성단은 원수', ['무엇을 했나', '생기는 일'], [['한쪽의 약속을 받았다', `다른 쪽의 평판 ${R.RIVAL_REP}, 다른 쪽과 한 약속은 깨진다`], ['한쪽의 마음을 돌려놓았다', `다른 쪽을 돌려놓는 목표값 -${R.HELP}`]])
-      + tableHtml('마지막 방의 목표값', ['무엇을 했나', '바뀌는 값'], [['약점을 들었다', `-${R.HELP}`], ['유혹을 받았고, 갖는다', `-${R.HELP}`], ['유혹을 받았고, 사람들을 구한다', `+${R.HELP}`], [`설월심에게 딸의 이야기를 할 때 유대 ${R.WARM} 이상`, `-${R.HELP}`]])
+      + tableHtml('세력 충돌의 결과', ['무엇을 했나', '두 세력에 생기는 일', '그 밖에'], [
+        ['한쪽 편을 들어 이겼다', `이긴 쪽 평판 +${CLASH.REP.won}, 힘 +${CLASH.WON}. 진 쪽 평판 ${CLASH.REP.lost}, 힘 ${CLASH.LOST}`, `진 쪽의 마지막 방 목표값 -${R.HELP}`],
+        ['사람들을 구했다', `둘 다 평판 +${CLASH.REP.rescue}, 힘 ${CLASH.BOTH}`, '세계 안정 +3'],
+        ['싸움을 멈췄다', `둘 다 평판 +${CLASH.REP.truce}`, `세계 안정 +4, 두 세력을 돌려놓는 목표값 -${R.HELP}`],
+        ['지켜보았다', `둘 다 힘 ${CLASH.BOTH}`, '세계 안정 -2'],
+        ['만나지 못했거나 졌다', '한쪽이 이기고 한쪽이 약해진다', '소식으로 듣는다']])
+      + tableHtml('부딪치는 여덟 짝', ['두 세력', '사건'], Object.entries(CLASHES).map(([id, c]) => [id.split('|').map(x => SECTS[x].name).join(', '), c.title]))
+      + tableHtml('마지막 방의 목표값', ['무엇을 했나', '바뀌는 값'], [['세력 충돌에서 졌다', `-${R.HELP}`], ['세력 충돌을 멈추게 했고, 돌려놓는다', `-${R.HELP}`], ['약점을 들었다', `-${R.HELP}`], ['유혹을 받았고, 갖는다', `-${R.HELP}`], ['유혹을 받았고, 사람들을 구한다', `+${R.HELP}`], [`설월심에게 딸의 이야기를 할 때 유대 ${R.WARM} 이상`, `-${R.HELP}`]])
   },
   records: {
     title: '3단계 · 살아온 기록 엔진',

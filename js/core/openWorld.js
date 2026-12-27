@@ -21,7 +21,8 @@ import { formLine } from './forms.js?v=1.26.0';
 import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.2.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.4.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.0.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
@@ -710,6 +711,7 @@ function huntEvent(state) {
   const { hunter: { name, role, voice, goal, stats }, ways, ...event } = hunterEvent(state);
   return { ...event, foe: withFoe({ name, role, voice, goal, stats }, '비급을 노리는 사람'), ways: waysFrom(ways, { n: name }) };
 }
+const clashOf = open => { const event = clashEvent(open); return { ...event, foe: withFoe(event.foe, '숨은 세력') }; };
 const sectWithFoe = (event, name) => ({ ...event, foe: withFoe(event.foe, name), ways: waysFrom(event.ways, { n: event.foe.name }) });
 /** Those a great house sends. */
 function houseMenEvent(state) {
@@ -748,6 +750,7 @@ function troubleAt(state, spot, act, fx) {
   if (heat >= 3 && number < 0.1 * heat) return chaseEvent();
   if (isHunted(state, seeded(open.seed, 215000 + state.turn))) return huntEvent(state);
   if (areMenSent(state, seeded(open.seed, 216000 + state.turn))) return houseMenEvent(state);
+  if (isClashing(open, seeded(open.seed, 218000 + state.turn))) return clashOf(open);
   const sect = sectNow(state, seeded(open.seed, 217000 + state.turn));
   if (sect) return sectWithFoe(sectEvent(state, sect), SECTS[sect].name);
   if (isBesieged(open.war, spot.city) && other < 0.3) return siegeEvent(open, spot.city);
@@ -820,6 +823,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'houseMen') return { ...end, ...judgeMen(state, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n눈을 떴을 때 지갑이 얇아져 있다. 명함 한 장이 가슴 위에 놓여 있다. ‘이자는 받았습니다.’` }) };
   if (event.type === 'sect') return { ...end, ...judgeSect(state, { event, way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'sectCore') return { ...end, ...judgeCore(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
+  if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
   if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
   if (event.type === 'feud') return judgeFeud(open, way, plan, success, end, words);
@@ -1860,7 +1864,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : [])], hunt: huntStatus(state), sects: sectStatus(state), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : [])], hunt: huntStatus(state), sects: { ...sectStatus(state), clash: clashStatus(open) }, mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };

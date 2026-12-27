@@ -35,6 +35,19 @@ export const sectOf = (open, id) => open?.sects?.[id] || blank();
 export const knownSects = open => SECT_IDS.filter(id => sectOf(open, id).known);
 export const seatOf = id => ({ id: seatId(id), city: SECTS[id].city, name: SECTS[id].place, faction: id, danger: 3, made: true, guest: true, desc: SECTS[id].desc });
 const sectAt = spot => SECT_IDS.find(id => seatId(id) === spot?.id) || null;
+/** What a clash with another sect left behind: a house that was beaten, or one that has listened once. */
+const clashes = open => Object.entries(open?.sects?.clash?.done || {});
+export const isWeak = (open, id) => clashes(open).some(([, d]) => d.lost === id);
+export const hasHeard = (open, id) => clashes(open).some(([pair, d]) => d.how === 'truce' && pair.split('|').includes(id));
+/** Its name comes out, with its seat and its place among the powers. Changes `state`; returns { text, label }. */
+export function revealSect(state, id, day) {
+  const { open } = state.story;
+  const sect = SECTS[id];
+  open.sects[id] = { ...blank(), ...open.sects[id], signs: SECT.SIGNS, known: day };
+  if (!state.factions.some(f => f.id === id)) state.factions.push({ id, name: sect.name, rep: 0 });
+  if (!open.made.some(m => m.id === seatId(id))) open.made.push(seatOf(id));
+  return { text: `── ${sect.name} ──\n\n${sect.reveal}`, label: `숨은 세력을 알게 됨 · ${sect.name}` };
+}
 /** While the ice of 북해빙궁 lasts: days left, or 0. */
 export const frozenDays = open => Math.max(0, (open?.sects?.frozen || 0) - dayOf(open));
 
@@ -43,7 +56,7 @@ export const frozenDays = open => Math.max(0, (open?.sects?.frozen || 0) - dayOf
 /** Which kind of moment a turn was: 'people', 'fight', 'still' or null. */
 export function momentOf(verdict) {
   const { act, fx = {}, success } = verdict;
-  if (fx.eventEnd) return ['creature', 'ambush', 'feud', 'siege', 'patrol', 'hunter', 'houseMen', 'sent'].includes(fx.eventEnd) && success ? 'fight' : null;
+  if (fx.eventEnd) return ['creature', 'ambush', 'feud', 'siege', 'patrol', 'hunter', 'houseMen', 'sent', 'clash'].includes(fx.eventEnd) && success ? 'fight' : null;
   if (fx.event || fx.eventStay) return null;
   if (act.type === 'fight') return 'fight';
   if (['talk', 'work', 'take', 'case', 'deal'].includes(act.type)) return 'people';
@@ -135,7 +148,8 @@ export function coreEvent(state, id) {
   const { open } = state.story;
   const s = sectOf(open, id);
   const { foe, look, ways } = SECTS[id].core;
-  const dcOf = w => SECT.CORE_DC - (s.learnt ? SECT.HELP : 0) + (s.took ? (w.path === 'demon' ? -SECT.HELP : w.path === 'angel' ? SECT.HELP : 0) : 0) - (w.warm && state.story.bond >= SECT.WARM ? SECT.HELP : 0) - (w.end === 'turned' && RIVALS[id] && sectOf(open, RIVALS[id]).end === 'turned' ? SECT.HELP : 0);
+  const dcOf = w => SECT.CORE_DC - (s.learnt ? SECT.HELP : 0) + (s.took ? (w.path === 'demon' ? -SECT.HELP : w.path === 'angel' ? SECT.HELP : 0) : 0) - (w.warm && state.story.bond >= SECT.WARM ? SECT.HELP : 0) - (w.end === 'turned' && RIVALS[id] && sectOf(open, RIVALS[id]).end === 'turned' ? SECT.HELP : 0)
+    - (isWeak(open, id) ? SECT.HELP : 0) - (w.end === 'turned' && hasHeard(open, id) ? SECT.HELP : 0);
   const noteOf = w => ({ broken: '세력이 끝난다', mine: '세력을 갖는다', turned: '세력이 바뀐다', left: '손대지 않는다' }[w.end]);
   return { type: 'sectCore', sect: id, title: foe.name, text: look, habit: 'press', foe, ways: ways.map(w => ({ ...w, ...(w.easy ? {} : { dc: dcOf(w) }), note: noteOf(w) })) };
 }
@@ -248,7 +262,7 @@ export function settleSects(before, after, { verdict }) {
     s.signs += 1;
     s.day = day;
     badge(`이름 모를 흔적 ${s.signs}/${SECT.SIGNS}`, 'div');
-    if (s.signs >= SECT.SIGNS) reveal(id, s);
+    if (s.signs >= SECT.SIGNS) { const shown = revealSect(after, id, day); texts.push(shown.text); badge(shown.label, 'pos'); }
   }
 
   // The silver lines stand before the body; the miracle takes from the world instead
@@ -278,14 +292,6 @@ export function settleSects(before, after, { verdict }) {
   }
   return { deltas, text: texts.join('\n\n') };
 
-  function reveal(id, s) {
-    const sect = SECTS[id];
-    s.known = day;
-    if (!after.factions.some(f => f.id === id)) after.factions.push({ id, name: sect.name, rep: 0 });
-    if (!open.made.some(m => m.id === seatId(id))) open.made.push(seatOf(id));
-    texts.push(`── ${sect.name} ──\n\n${sect.reveal}`);
-    badge(`숨은 세력을 알게 됨 · ${sect.name}`, 'pos');
-  }
   function take(id, s) {
     s.took = true;
     const rival = RIVALS[id];
@@ -394,7 +400,7 @@ export function sectStatus(state) {
     const sect = SECTS[id];
     if (!s.known) return { id, isKnown: false, name: '이름 모를 흔적', about: sect.signs[s.signs - 1].text.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'), now: `흔적 ${s.signs}/${SECT.SIGNS}`, next: '' };
     const canSeek = s.met > 0 || dayOf(open) - s.known >= SECT.SEEK; // Somebody of theirs comes first, unless that takes too long
-    const now = s.end ? END_WORDS[s.end] : [s.took ? tookWords(id, s) : '', s.learnt ? '약점을 들었다' : ''].filter(Boolean).join(', ') || '아직 손을 잡지 않았다';
+    const now = s.end ? END_WORDS[s.end] : [s.took ? tookWords(id, s) : '', s.learnt ? '약점을 들었다' : '', isWeak(open, id) ? '싸움에 져서 약해졌다' : '', hasHeard(open, id) ? '당신의 말을 들은 적이 있다' : ''].filter(Boolean).join(', ') || '아직 손을 잡지 않았다';
     return { id, isKnown: true, name: sect.name, about: sect.about, now, next: s.end ? '' : !canSeek ? '그쪽에서도 당신을 알아본 것 같다. 곧 누군가 찾아올 것이다.' : `${getCity(sect.city).name} ${sect.place}에 근거지가 있다. 들어간 깊이 ${s.step}/3`, seat: seatId(id), city: sect.city, isMet: canSeek, isOver: Boolean(s.end) };
   });
   return { list, frozen: frozenDays(open) };
