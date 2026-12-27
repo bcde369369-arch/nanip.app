@@ -4,18 +4,19 @@
 import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.5.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.10.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.13.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
-import { CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.0.0';
+import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.0.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.2.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.5.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.2.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.2.0';
-import { formLine } from './forms.js?v=1.6.0';
+import { formLine } from './forms.js?v=1.9.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.0.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.0.0';
-import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.6.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.4.0';
+import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.9.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.7.0';
 
 export const DAUGHTER = 'sujeong';
 export const MAX_HEAT = 5;
@@ -27,7 +28,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -265,6 +266,9 @@ const RISKY = /(뛰어내|뛰어넘|기어오|오른다|잠입|숨어|숨는|몰
 const LOCAL_GO = /(?:^|[\s,.])([가-힣A-Za-z0-9·' ]{2,24}?)(?:으로|로|에)\s*(?:간다|가자|가서|가 본다|가본다|향한다|들어간다|들른다|걸어간다|달려간다|찾아간다|올라간다|내려간다|이동한다)/;
 const NOT_PLACES = /^(나|너|안|밖|위|아래|뒤|앞|옆|집|거기|여기|저기|그곳|이곳|어디|그쪽|저쪽|다시|바로|곧바|스스|따|서|홀|새|그대|억지|몰래|천천히|혼자|함께)$/;
 
+// "집으로 간다": the hero's own room, unless it is somebody's house
+const HOMEWARD = /(?:^|[,.]\s*|(?:내|우리|다시|이제|바로|일단|그만|대성의)\s)집(?:으로|에)\s/;
+
 const plainly = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // names from outside may hold signs
 
 function placeWanted(state, text) {
@@ -273,6 +277,7 @@ function placeWanted(state, text) {
   // A place of this city, by its name or the last word of it
   const going = /(간다|가자|가서|가 본다|향한|들어간|들른|걸어간|달려간|찾아간|올라간|내려간|이동)/.test(text);
   if (!going) return null;
+  if (HOMEWARD.test(text)) { const home = SPOTS.find(s => s.id === 'home'); const city = cityNamed(home.city).id; return open.spot === home.id ? null : city === here.id ? { type: 'go', spot: home.id } : { type: 'travel', city, spot: home.id }; }
   const local = spotsIn(open, here.id).filter(s => s.id !== open.spot);
   const found = local.find(s => text.includes(s.name)) || local.find(s => { const last = s.name.split(' ').at(-1); return last.length > 1 && new RegExp(`${last}(으로|로|에)`).test(text); });
   if (found) return { type: 'go', spot: found.id };
@@ -283,11 +288,11 @@ function placeWanted(state, text) {
   if (known) return { type: 'travel', city: cityNamed(known.city).id, spot: known.id };
   const far = findDestination(text);
   if (far && far.city.id !== here.id && !(far.country && far.country.code === here.country)) return { type: 'travel', city: far.city.id };
-  const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가|찾아|찾으러|만나러|위해|함께|같이|들고|메고)\s+/, '');
+  const named = LOCAL_GO.exec(text)?.[1].trim().replace(/^.*(?:에서|하고|타고|데리고|나와|나가|찾아|찾으러|만나러|위해|함께|같이|들고|메고)\s+/, '').replace(/^(.)으$/, '$1'); // "밖으로" is no place called 밖으
   // "박말순 국밥집으로", "박말순에게 간다": where that person is, not a new place
   const sought = (state.npcs || []).find(n => n.locationId && spotsIn(open, here.id).some(s => s.id === n.locationId) && (named?.includes(n.name) || new RegExp(`${plainly(n.name)}(에게|한테|을 만나|를 만나|을 찾아|를 찾아)\\S*\\s*(간다|가자|가서|향한|찾아간|이동)`).test(text)));
   if (sought) return sought.locationId === open.spot ? null : { type: 'go', spot: sought.locationId };
-  if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || named === spotOf(open, open.spot).name) return null;
+  if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || [here.name, spotOf(open, open.spot).name].includes(named)) return null;
   return { type: 'go', name: named.slice(0, 20) };
 }
 
@@ -510,6 +515,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     Object.assign(fx, success ? { gold } : { heat: 1 });
     if (npc) { fx.trust[npc.id] = success ? -3 : -20; remember(npc.id, success ? '당신이 다녀간 뒤 물건이 없어졌다' : '당신이 훔치려다 들켰다'); }
     tell = success ? '손이 들어갔다 나온다. 아무도 보지 못했다. 본 사람이 있다면 못 본 척한 것이다.' : '손목이 잡힌다. “도둑이야!” 고개들이 한꺼번에 돌아온다.';
+  } else if (act.type === 'carve') {
+    const carving = judgeCarving(state, act, success);
+    Object.assign(fx, carving.fx);
+    tell = carving.tell;
   } else if (act.type === 'deal') {
     const deal = judgeDeal(state, spot, act, success);
     Object.assign(fx, deal.fx);
@@ -1164,7 +1173,6 @@ function wordSpreads(state, npc, by, badge) {
 
 const GUEST_MOST = { people: 5, factions: 2, skills: 5 };
 const KIND_OF = { 무공: 'martial', 무기: 'martial', 마법: 'magic', 이능력: 'psychic', 영물: 'summon', '신조·교리': 'exorcism', 도구: 'magic' };
-const YOUNG = /(어린이|어린 |소년|소녀|아이|아기|꼬마|초등|중학|고등학|여고|남고|미성년)|(^|[^0-9])([0-9]|1[0-8]) ?(세|살)|(열|열한|열두|열세|열네|열다섯|열여섯|열일곱|열여덟|일곱|여덟|아홉|여섯|다섯) ?살/;
 
 /** How many more of each this game can take in. */
 /** The vault keys of those already here. */
@@ -1617,6 +1625,8 @@ export function worldNow(world, state) {
 /** What walking together adds to an act: { label, by } or null. */
 export function helpFrom(state, stat) {
   const open = openOf(state);
+  const carved = open && carvedHelp(state, open.companions, stat);
+  if (carved) return carved;
   const friend = open?.companions.map(id => personOf(state, id)).find(n => n?.stats?.[stat] >= 14);
   return friend ? { label: `함께 있는 ${friend.name}`, by: 1 } : null;
 }
@@ -1688,13 +1698,13 @@ export function openEpilogue(state, cityState, soulText) {
     const npc = personOf(state, id);
     const to = !npc.isAlive || npc.trust <= TRUST.foe || troubleOf(open, npc) === 'missing' ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
     const last = open.mem[id]?.at(-1);
-    return { id, name, to, text: endOf(npc, after[FATE_ORDER.indexOf(to)]), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
+    return { id, name, to, text: endOf(npc, after[FATE_ORDER.indexOf(to)]) + carvedEnd(state, id), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null };
   });
   const others = state.npcs.filter(n => !n.guest && n.id !== DAUGHTER && !PEOPLE.some(p => p.id === n.id) && open.met.includes(n.id) && isEventful(open, n)).slice(0, 5);
   for (const npc of [...state.npcs.filter(n => n.guest && open.met.includes(n.id)), ...others]) {
     const to = !npc.isAlive || npc.trust <= TRUST.foe ? 'bad' : npc.trust >= TRUST.good ? 'good' : 'middle';
     const last = open.mem[npc.id]?.at(-1);
-    cast.push({ id: npc.id, name: npc.name, guest: true, to, text: endOf(npc, fill(GUEST_AFTER[to], { n: npc.name })), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null });
+    cast.push({ id: npc.id, name: npc.name, guest: true, to, text: endOf(npc, fill(GUEST_AFTER[to], { n: npc.name })) + carvedEnd(state, npc.id), record: recordOf(open, npc), cause: last ? { scene: last.split(': ')[0], choice: last.split(': ').slice(1).join(': ') } : null });
   }
   if (isBoundFoe(state, 'boss')) cast.push({ id: 'boss', name: truth.boss.name, to: 'bad', bound: true, text: `${truth.boss.name}의 그림자는 경전 안에서 문을 연다. 이제는 당신이 열라고 한 문만 연다.`, cause: null });
   const place = cityState(state.story.stability);

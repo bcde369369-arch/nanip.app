@@ -45,6 +45,9 @@ export const SPOTS = [
 ];
 
 /** day and night: where somebody is. knows: what they can tell, by truth and clue number. */
+/** Words that tell somebody is a child. Children are kept out of every hurt, bargain and party. */
+export const YOUNG = /(어린이|어린 |소년|소녀|아이|아기|꼬마|초등|중학|고등학|여고|남고|미성년)|(^|[^0-9])([0-9]|1[0-8]) ?(세|살)|(열|열한|열두|열세|열네|열다섯|열여섯|열일곱|열여덟|일곱|여덟|아홉|여섯|다섯) ?살/;
+
 export const PEOPLE = [
   { id: 'malsun', name: '박말순', role: '국밥집 주인', faction: '마을 사람', day: 'soup', night: 'soup', trust: 45, voice: '의성 사투리. “마, 묵고 가그라.” 정 많고 말이 짧다', goal: '산에서 내려오는 사람을 굶기지 않는다', stats: { PWR: 7, AGI: 7, VIT: 13, ARC: 6, SNS: 15, INF: 13 }, after: ['말순네 국밥은 문을 닫지 않았다. 벽에 붙은 사진 가운데 한 장이 떼어졌다. 찾았기 때문이다.', '말순네 국밥은 오늘도 문을 연다. 돈을 받지 않는 날이 더 많다.', '국밥집 문에 종이가 붙어 있다. ‘당분간 쉽니다.’ 글씨가 바랬다.'] },
   { id: 'hayun', name: '정하윤', role: '대피소 간호사', faction: '마을 사람', day: 'shelter', night: 'shelter', trust: 35, voice: '존댓말. 지쳤지만 또박또박 말한다', goal: '명단의 빈칸을 모두 채운다', stats: { PWR: 8, AGI: 11, VIT: 12, ARC: 8, SNS: 14, INF: 13 }, after: ['정하윤은 명단의 마지막 빈칸에 이름을 적고, 그 자리에서 열두 시간을 잤다.', '정하윤은 다른 대피소로 옮겨 갔다. 여전히 명단을 들고 다닌다.', '정하윤은 명단을 태웠다. 그 뒤로 아무도 그를 보지 못했다.'] },

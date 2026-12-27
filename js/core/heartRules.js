@@ -40,7 +40,7 @@ const priceEvery = (art, n) => (n >= art.stages ? PRICE_EVERY + 2 : n > art.stag
 const needOf = n => 4 + 2 * n;
 const isWall = (art, n) => n % 3 === 0 && n < art.stages;
 export const TRAIN_HOURS = 4;
-const TRAIN_STAT = { emotion: 'INF', pain: 'VIT', memory: 'SNS', calm: 'SNS', nature: 'ARC', soul: 'ARC' };
+export const TRAIN_STAT = { emotion: 'INF', pain: 'VIT', memory: 'SNS', calm: 'SNS', nature: 'ARC', soul: 'ARC' };
 const HEALTHY = { train: 10, wall: 25 }; // 체력 it takes to try
 
 /** Where an art stands: { n, points, need, most, isDone, atWall }. `atWall`: only a trial leads further. */

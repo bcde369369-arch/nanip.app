@@ -19,12 +19,12 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { settlePrice } from './closeCall.js?v=1.34.0';
-import { guarded, openForms } from './forms.js?v=1.6.0';
+import { settlePrice } from './closeCall.js?v=1.37.0';
+import { guarded, openForms } from './forms.js?v=1.9.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.4.0';
-import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.10.0';
+import { bindingStatus, openBook, takeGift } from './soulBinding.js?v=1.13.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.5.0';
-import { marginOf } from './contest.js?v=1.36.0';
+import { marginOf } from './contest.js?v=1.39.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -33,9 +33,10 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.37.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.28.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.6.0';
+} from './questBrain.js?v=2.40.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.31.0';
+import { settleCarving } from './carving.js?v=1.0.0';
+import { isAtWall, settleHearts } from './heartRules.js?v=1.9.0';
 import {
   createStoryState,
   placeInScene,
@@ -47,7 +48,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.43.0';
+} from './storyArc.js?v=1.46.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -494,6 +495,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   const hearts = isOpen(next) && !storyResult?.ending
     ? settleHearts(state, next, { verdict, roll, text: actionText, spot: spotOf(next.story.open, next.story.open.spot), cost: choiceMeta?.skillId ? -outcome.mpDelta : 0 }) : { deltas: [], text: '' };
   if (isOpen(next) && !storyResult?.ending) {
+    const carving = settleCarving(state, next, { verdict, skillId: choiceMeta?.skillId });
+    hearts.deltas.push(...carving.deltas);
+    hearts.text = [hearts.text, carving.text].filter(Boolean).join('\n\n');
     const forms = openForms(next);
     hearts.deltas.push(...forms.deltas);
     hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');

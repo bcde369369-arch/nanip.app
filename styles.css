@@ -6388,3 +6388,18 @@ body:not(.library-open):not(.library-admin) .library-only {
 .ha-memories summary { cursor: pointer; }
 .stall-open { border-color: var(--gold); color: var(--gold-bright); }
 #livingBody [data-art] .hc-results { grid-template-columns: 1fr; }
+
+/* Engraving in others */
+.carve-form { display: grid; gap: 14px; }
+.carve-form fieldset { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.carve-form legend { padding: 0 6px; color: var(--gold); font-weight: 700; }
+.carve-pick { display: flex; gap: 10px; align-items: flex-start; min-height: 40px; padding: 6px; cursor: pointer; }
+.carve-pick input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--gold); }
+.carve-pick small { display: block; color: var(--text-soft); }
+.carve-pick.is-off { opacity: 0.55; cursor: default; }
+.carve-sum { margin-top: 14px; padding: 14px; border: 1px solid var(--border-gold); border-radius: 12px; }
+.carve-sum dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; }
+.carve-sum dt { color: var(--gold); white-space: nowrap; }
+.carve-sum dd { margin: 0; }
+.carve-gifts { margin: 8px 0 0; padding-left: 18px; }
+.carve-sum .btn-primary small { color: inherit; opacity: 0.8; }

@@ -1,9 +1,11 @@
 // The stall of the red market in the game, the memories engraved in an art, and the page of this engine for the admin.
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.1.0';
+import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.0.0';
+import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.0.0';
 import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.0.0';
-import { limitOf, rulesOf } from './core/heartRules.js?v=1.6.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.12.0';
+import { limitOf, rulesOf } from './core/heartRules.js?v=1.9.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.15.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -49,6 +51,48 @@ export function openStall(body, stall, { gold, choice, odds, onDeal }) {
   };
 }
 
+// ----- Engraving in others -----
+
+const statName = key => STAT_DEFS.find(d => d.key === key).name;
+
+/** What the player has engraved in others, for the panel of the arts. */
+export function giftsHtml(state) {
+  const gifts = giftsNow(state);
+  return gifts.length ? `<ul class="carve-gifts">${gifts.map(g => `<li><b>${esc(g.who)}</b> ‘${esc(g.name)}’ · ${g.isLost ? '떠나고 없다' : g.kind === 'servant' ? `힘 보정 +${g.by}` : `${statName(g.stat)} 판정을 도울 때 +${g.by}`}${g.memory ? ` · 떼어 준 기억 ‘${esc(MEMORIES[g.memory].name)}’ ${g.isBack ? '돌아옴' : g.isLost ? '영영 잃음' : '아직 그에게 있음'}` : ''}</li>`).join('')}</ul>` : '';
+}
+
+/** Choosing whom, what and which memory. `odds` tells the chance in words. */
+export function openCarving(body, state, { odds, onCarve }) {
+  const people = receivers(state);
+  const arts = carvable(state);
+  const pick = (name, items, checked) => items.map(i => `<label class="carve-pick${i.blocked ? ' is-off' : ''}"><input type="radio" name="${name}" value="${esc(i.id)}" ${i.blocked ? 'disabled' : ''} ${i.id === checked ? 'checked' : ''}><span><b>${esc(i.name)}</b> <small>${esc(i.blocked || i.note || '')}</small></span></label>`).join('');
+  const free = list => list.find(i => !i.blocked)?.id;
+  const who = people.map(p => ({ ...p, note: p.kind === 'servant' ? '종' : '동료' }));
+  const what = arts.map(a => ({ id: a.art.id, name: a.art.name, blocked: a.blocked, note: `${ART_GRADES[a.art.grade].name} · ${a.n}성${a.whole ? ' · 통째로 넘어감' : ' · 내 것은 남음'}` }));
+  const lost = [{ id: '', name: '기억은 떼지 않는다', note: '하급과 중급만' }, ...memoriesLeft(state).map(m => ({ id: m.id, name: m.name, note: `${m.about}. ${m.label} -${m.cost}${m.by ? `, 힘 +${m.by}` : ''}` }))];
+  body.innerHTML = `<p class="field-help">내 공력과 기억을 떼어 남의 손등에 새깁니다. 잃은 공력은 돌아오지 않습니다. 기억은 ${CARVE_RULES.BACK_DAYS}일 뒤부터 그 사람과 이야기하거나 그 종을 부르면 돌려받을 수 있지만, 그가 죽으면 영영 잃습니다.</p>
+    <form class="carve-form"><fieldset><legend>누구에게</legend>${pick('to', who, free(who)) || '<p>함께 다니는 동료나 종이 없습니다.</p>'}</fieldset>
+      <fieldset><legend>무엇을</legend>${pick('art', what, free(what))}</fieldset>
+      <fieldset><legend>함께 떼어 줄 기억</legend>${pick('memory', lost, '')}</fieldset></form>
+    <div class="carve-sum" aria-live="polite"></div>`;
+  const form = body.querySelector('form');
+  const sum = body.querySelector('.carve-sum');
+  const show = () => {
+    const wish = { to: form.elements.to?.value || '', art: form.elements.art?.value || '', memory: form.elements.memory.value || null };
+    const act = carveChoice(state, wish);
+    const item = arts.find(a => a.art.id === wish.art);
+    const person = people.find(p => p.id === wish.to);
+    const cost = item && carveCost(state, item.art, wish.memory);
+    sum.innerHTML = `${cost && person ? `<dl><dt>잃는 것</dt><dd>${[`체력 ${cost.hp}`, cost.maxMp && `최대 공력 ${cost.maxMp} (영구)`, cost.memory && `‘${cost.memory.name}’의 기억`, item.whole && `‘${item.art.name}’ 자체`, cost.stored && '쌓은 공력 전부', cost.last && '다시 새길 힘'].filter(Boolean).map(esc).join(', ')}</dd>
+      <dt>얻는 것</dt><dd>${esc(person.name)}의 ${person.kind === 'servant' ? `힘 보정 +${cost.by}` : `도움 +${cost.by} (${statName(cost.stat)} 판정, 함께 있을 때), 신뢰 +${CARVE_RULES.WARMTH}`}</dd></dl>` : ''}
+      ${act.blocked ? `<p class="earth-short">${esc(act.blocked)}</p>` : `<button type="button" class="btn btn-primary">새긴다 <small>${esc(odds(act))}</small></button><p class="field-help">실패하면 체력을 절반만 잃고 다른 것은 잃지 않습니다. 하루에 한 번이고 ${CARVE_RULES.HOURS}시간이 걸립니다.</p>`}`;
+    sum.querySelector('button')?.addEventListener('click', () => onCarve(act));
+  };
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', show);
+  show();
+}
+
 // ----- The page of the engine -----
 
 const PLACE = 'seomun';
@@ -58,6 +102,7 @@ export function openEngraving(root, titleBox) {
   root.innerHTML = `<p class="field-help">무공은 외우는 것이 아니라 새기는 것입니다. 심법 ${HEART_ARTS.length.toLocaleString('ko-KR')}개마다 만든 사람과 기억 세 장면이 있습니다. 사연이 자세한 사람은 ${MAKERS.length}명입니다.</p>
     ${flowHtml(['각인이 사람을 옮겨 다니는 길', [['새김', '만든 사람이 공력과 기억을 떼어 새긴다'], ['책', '각인이 머무는 곳'], ['익힘', '각인이 옮겨 오고 책은 비워진다'], ['넘김', '손등에서 새 책으로 빠져나간다'], ['사라짐', '상급부터는 남의 것이 되면 다시 얻을 수 없다']]])}
     ${flowHtml(['기억이 떠오르는 길', [['2성', '만든 사람의 하루'], ['열에 여섯', '그 사람의 아픈 일'], ['마음', '원한, 그리움, 후회, 평온이 나에게 옮는다'], ['마지막 성', '새기던 순간'], ['풀림', '마음이 풀리고 얻는 것이 있다']]])}
+    ${flowHtml(['내가 남에게 새기는 길', [['고르기', `신뢰 ${CARVE_RULES.TRUST} 이상인 동료나 종, 열에 여섯까지 익힌 심법`], ['판정', '심법에 맞는 능력으로 주사위'], ['새김', '체력, 공력, 기억이 떨어져 나간다'], ['도움', '동료의 도움과 종의 힘이 세진다'], ['돌아옴', '그 사람이 내가 잊은 날을 들려준다']]])}
     <h4>심법 하나 들여다보기</h4>
     <form class="hc-form"><fieldset data-shared><legend>심법</legend><label><span>이름으로 찾기</span><input name="query" type="search" placeholder="예: 묘지기, 청산, 마공" autocomplete="off"></label>
       <label><span>등급</span><select name="grade"><option value="">모든 등급</option>${grades.map(g => `<option value="${g}">${ART_GRADES[g].name}</option>`).join('')}</select></label>
@@ -68,6 +113,8 @@ export function openEngraving(root, titleBox) {
     <div class="lv-result" data-stall aria-live="polite"></div>
     <h4>규칙의 숫자</h4>
     ${tableHtml('만드는 값', ['등급', '만든 사람이 잃은 것', '세상에 있는 수', '시장 값', '심법 수'], grades.map(g => [ART_GRADES[g].name, MAKING[g].lost, MAKING[g].copies, MAKING[g].price ? `${MAKING[g].price}만 원 안팎` : '팔지 않는다', HEART_ARTS.filter(a => a.grade === g).length]))}
+    ${tableHtml('내가 새길 때', ['등급', '체력', '최대 공력 (영구)', '기억', '내 심법', '받는 이의 힘'], grades.map(g => [ART_GRADES[g].name, `-${CARVE[g].hp}`, CARVE[g].maxMp ? `-${CARVE[g].maxMp}` : '그대로', CARVE[g].memory ? '꼭 하나' : '골라서', CARVE[g].whole ? `통째로 넘어간다${CARVE[g].last ? '. 다시는 못 새긴다' : ''}` : '남는다', `+${CARVE[g].by}`]))}
+    ${tableHtml('떼어 줄 수 있는 기억', ['기억', '내용', '잃는 것', '더해지는 힘'], Object.values(MEMORIES).map(m => [m.name, m.about, `${m.label} -${m.cost}`, m.by ? `+${m.by}` : '없음']))}
     ${tableHtml('남은 마음', ['마음', '뜻', '두 번째 기억', '마지막 기억', '심법 수'], Object.entries(FEELINGS).map(([id, f]) => [f.name, f.about, `${f.label} ${f.second > 0 ? '+' : ''}${f.second}`, `${f.label} +${f.last}`, HEART_ARTS.filter(a => makerOf(a).feeling === id).length]))}
     ${tableHtml('시장', ['규칙', '값'], [['물건이 바뀌는 날', `${MARKET.DAYS}일마다 ${MARKET.GOODS}개`], ['사연을 들으면', `값 ${percent(1 - MARKET.HEARD)} 내림 (매력, 난이도 ${MARKET.ASK_DC}부터)`], ['훔치기', `민첩, 난이도 ${MARKET.STEAL_DC}부터. 성공해도 쫓기고 미움을 산다`], ['시장이 나를 좋아하면', `평판 ${MARKET.FRIEND_FROM}부터 ${percent(1 - MARKET.FRIEND)} 내림`], ['시장이 나를 미워하면', `평판 ${MARKET.FOE_FROM}부터 거래 거절`], ['내 각인을 넘길 때', `기준 값의 ${percent(MARKET.SELL)}`], ['상급 이상이 팔리지 않고 날이 바뀌면', '다른 사람에게 새겨져 사라진다']])}`;
   const [artForm, stallForm] = root.querySelectorAll('form');
