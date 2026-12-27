@@ -4,7 +4,8 @@ import { powerName } from './core/powers.js?v=1.2.0';
 import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.8.0';
 
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.31.0';
+import { SECTS } from './core/hiddenSects.js?v=1.6.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.32.0';
 import { reelIcon } from './reelFx.js?v=1.4.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -138,7 +139,7 @@ export function renderServants(panel, state, { busy, escapeHtml, onToggle }) {
     <ul>${servants.map(s => {
       const skill = s.skill && !s.awake ? s.skill : state.skills.find(k => k.servant === s.id);
       const full = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
-      return `<li><div><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name}${s.loyal ? ' · 진심으로 따름' : ''}${calling ? ` · 한 시간에 귀력 ${drainOf(s)}` : ''}</small><br><span>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}${s.awake ? '' : ' (깨웠을 때)'}` : ''}</span></div>
+      return `<li><div><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name}${s.loyal ? ' · 진심으로 따름' : ''}${s.post ? ` · ${SECTS[s.post].name}의 자리를 지키는 중` : ''}${calling ? ` · 한 시간에 귀력 ${drainOf(s)}` : ''}</small><br><span>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}${s.awake ? '' : ' (깨웠을 때)'}` : ''}</span></div>
         <button type="button" class="pill-btn" data-servant="${s.id}" ${busy || full ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? rest : call}">${s.awake ? rest : call}</button></li>`;
     }).join('')}</ul>
     <p>종은 얼마든지 모을 수 있고, 한 번에 일곱까지 데리고 다닙니다.${calling ? ' 힘이 센 종일수록 귀력을 빨리 씁니다. 귀력이 다하면 모두 경전으로 돌아가 잠들고, 다시 부를 수 있습니다. 쉬거나 다른 도시로 가는 동안에는 줄지 않습니다.' : ''}</p>`;

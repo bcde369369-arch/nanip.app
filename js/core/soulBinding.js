@@ -295,7 +295,7 @@ const QUIET = 2; // 귀력 that comes back in an hour with nobody out
 
 /** 귀력 an hour for one servant. The bigger the soul the more, half for one that follows willingly. */
 export const drainOf = servant => Math.ceil(SOUL_SIZES[servant.size].mp / (servant.loyal ? 2 : 1));
-export const canCall = (state, servant) => !hasPowers(state) || state.powers.ghost.now >= drainOf(servant);
+export const canCall = (state, servant) => !servant.post && (!hasPowers(state) || state.powers.ghost.now >= drainOf(servant));
 
 /** { perHour, hours } for those who are out now, or null in a game without 귀력. */
 export function callingOf(state) {

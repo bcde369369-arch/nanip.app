@@ -1,11 +1,12 @@
 // Sect Trial: four kinds of players among the hidden sects, and five ways to meet a clash, in worlds that run by the very rules of the game.
 // Only the walking about is made simpler: so many steps a day, half of them where somebody can be met. No AI, and no game is touched.
-import { successChance } from './contest.js?v=1.72.0';
+import { KEEPER } from './sectKeeper.js?v=1.0.0';
+import { successChance } from './contest.js?v=1.73.0';
 import { SECTS, SECT_IDS, SECT_RULES, coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectChoices, sectEvent, sectNow, sectOf, seatOf, settleSects } from './hiddenSects.js?v=1.6.0';
-import { newWorld } from './livingTrial.js?v=1.42.0';
+import { newWorld } from './livingTrial.js?v=1.43.0';
 import { isGone } from './livingFactions.js?v=1.8.0';
-import { dayAlone, powerIds } from './openWorld.js?v=1.64.0';
-import { ORDERS, RULERS, RULE, judgeOrder, judgeRise, orderEvent, riseEvent, risingNow, ruleOf, settleRule, waiting } from './sectRule.js?v=1.0.0';
+import { dayAlone, powerIds } from './openWorld.js?v=1.65.0';
+import { ORDERS, RULERS, RULE, judgeOrder, judgeRise, orderEvent, riseEvent, risingNow, ruleOf, settleRule, waiting } from './sectRule.js?v=1.1.0';
 import { CLASH, CLASHES, clashEvent, clashNow, isClashing, judgeClash, settleClash } from './sectClash.js?v=1.2.0';
 
 export const SECT_TRIAL = { number: 1, days: 30, skill: 60, worlds: 10, steps: 8, outside: 0.5, quiet: 3, tries: 2, bond: 60, stability: 60 };
@@ -169,6 +170,53 @@ export const CLASH_RULES = CLASH;
 
 /** What each kind of master tells them to do. `likes` stands for whatever the sect likes, `hates` for what it hates. */
 export const MASTERS = { likes: '반기는 일만 시킨다', guard: '늘 지키라고 한다', gather: '늘 거두라고 한다', strike: '늘 치라고 한다', kind: '거두게 하고, 흔들리면 나눈다', idle: '아무 말도 하지 않는다' };
+/** Whom a master who is away leaves behind. */
+export const KEEPERS = {
+  none: { name: '아무도 남기지 않는다' }, close: { name: '깊이 믿는 사람', kind: 'friend', trust: 75 }, far: { name: '덜 친한 사람', kind: 'friend', trust: 42 },
+  own: { name: '본래 맡던 사람', kind: 'own' }, soul: { name: '묶은 영혼', kind: 'soul' }
+};
+/** One master who leaves somebody behind and comes by every `visit` days to give the order the sect likes, or never (0). */
+export function keeperTrial(options = {}) {
+  const { number, days, sect: id, keeper, bent, visit } = { ...SECT_TRIAL, sect: 'magyo', keeper: 'none', bent: 'guard', visit: 0, ...options };
+  const { state } = trialWorld(number);
+  const { open } = state.story;
+  Object.assign(open.sects, { [id]: { signs: 3, known: 1, met: 1, last: 1, step: 3, rest: 0, took: false, learnt: false, end: 'mine' } });
+  state.factions.push({ id, name: SECTS[id].name, rep: 80 });
+  open.found = true;
+  const { kind, trust } = KEEPERS[keeper];
+  const friend = state.npcs.find(n => n.id === 'hayun');
+  if (kind === 'friend') friend.trust = trust - KEEPER.THANKS;
+  if (kind === 'soul') state.story.souls = { ...state.story.souls, servants: [{ id: 'trial', name: '묶은 영혼', size: 'grudge', awake: false }] };
+  const who = { kind, id: { friend: 'hayun', soul: 'trial' }[kind] || 'own', name: KEEPERS[keeper].name, bent: kind === 'own' ? RULERS[id].likes : bent };
+  const log = [];
+  const seen = [];
+  const counts = { done: 0, failed: 0 };
+  const start = state.gold;
+  let added = 0;
+  const run = (fx, day) => {
+    const { deltas } = settleRule(state, state, { verdict: { kind: 'open', act: { type: 'wait' }, fx }, powerIds });
+    for (const { label } of deltas) {
+      if (/^명령 .*완수$/.test(label)) counts.done += 1;
+      if (/^명령 .*실패$/.test(label)) counts.failed += 1;
+      if (/주인|명령|흔들린다|기운다|잃었|남겼|비었|무너/.test(label)) log.push({ day, kind: /실패|잃었|무너|흔들|기운다|비었|주인이 되었다/.test(label) ? 'missing' : 'mine', text: label });
+    }
+    state.turn += 1;
+  };
+  run({}, 1);
+  if (kind) run({ rule: { id, how: 'keep', keeper: who } }, 1);
+  for (let i = 0; i < days; i++) {
+    const day = dayAlone(state);
+    Object.assign(open, { event: null });
+    if (kind === 'friend') { friend.isAlive = true; delete friend.away; } // Only the keeping is looked at, not the dangers of the road
+    const was = state.story.stability;
+    const isVisit = visit && i % visit === visit - 1 && ruleOf(open, id) && !ruleOf(open, id).order;
+    run(isVisit ? { rule: { id, how: RULERS[id].likes, ...(RULERS[id].likes === 'strike' ? { target: orderEvent(state, id, false).target } : {}) } } : {}, day);
+    added += state.story.stability - was;
+    seen.push({ day, loyal: ruleOf(open, id)?.loyal ?? null, hold: ruleOf(open, id)?.keeper?.hold ?? null });
+  }
+  const { rule } = open.sects[id];
+  return { keeper, counts, days: seen, over: rule.over || null, lastDay: rule.over ? rule.ended : null, loyal: ruleOf(open, id)?.loyal ?? null, hold: rule.keeper?.hold ?? null, gold: state.gold - start, stability: added, log };
+}
 /** One master of one sect in one world, from the day after the last room. Whoever revolts is put down or heard as the master is. */
 export function ruleTrial(options = {}) {
   const { number, days, skill, master, sect: id } = { ...SECT_TRIAL, master: 'likes', sect: 'magyo', ...options };

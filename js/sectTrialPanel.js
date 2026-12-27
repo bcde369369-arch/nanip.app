@@ -2,11 +2,13 @@
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.6.0';
 import { CLASH, CLASHES } from './core/sectClash.js?v=1.2.0';
-import { CLASH_WAYS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.2.0';
-import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.0.0';
+import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.0.0';
+import { BENTS } from './core/keeperStory.js?v=1.0.0';
+import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.3.0';
+import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.1.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.13.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.48.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.14.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.49.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));
@@ -126,6 +128,33 @@ Object.assign(PAGES.rule, {
   average: (all, opts) => tableHtml(`${captionOf(opts)} 평균`, ['어떤 주인', '아직 따르는 세계', '반란', '번 돈', '세계 안정'], RULE_WAYS.map((master, i) => [MASTERS[master], `${all.filter(w => !w[i].over).length}/${all.length}`, `${once(meanOf(all, i, t => t.counts.rose))}번`, moneyText(Math.round(meanOf(all, i, t => t.gold))), whole(meanOf(all, i, t => t.stability))]))
 });
 
+const KEEPER_WAYS = Object.keys(KEEPERS);
+const keepersOf = opts => KEEPER_WAYS.map(keeper => keeperTrial({ ...opts, keeper }));
+const keptText = t => (t.over ? `${t.lastDay}일째에 ${{ lost: '떠났다', gone: '전쟁에서 무너졌다', taken: '빼앗겼다' }[t.over]}` : `남아 있다 (충성 ${t.loyal})`);
+PAGES.keeper = {
+  title: '남겨 둘 사람 엔진',
+  about: '주인이 자리를 비운 사이 세력을 맡은 사람이 무엇을 하는지 정합니다. 맡은 사람은 제 성격대로 명령하고, 세력 사람들은 날마다 조금씩 그쪽으로 기웁니다. 기운 정도는 늘 숫자로 보입니다.',
+  flows: [
+    ['자리를 맡기는 길', [['부른다', '안전한 곳에서 세력 사람을 불러들인다'], ['고른다', `믿음 ${KEEPER.TRUST} 이상인 사람, 묶은 영혼, 본래 맡던 사람`], ['떠난다', '동료였다면 근거지로 간다'], [`${KEEPER.EVERY}일 말이 없으면`, '제 성격대로 명령한다']]],
+    ['빼앗기는 길', [['날마다', '사람들이 맡은 사람 쪽으로 기운다'], [`${KEEPER.SIGN}이 되면`, '이상한 편지가 온다'], ['붙잡는 법', `직접 명령하면 ${KEEPER.CALL}, 돈을 나누면 ${KEEPER.SHARE}`], [`${KEEPER.TAKES}이 되면`, '맡은 사람이 새 주인이 된다']]]
+  ],
+  note: '한 세력에 서로 다른 다섯 가지로 사람을 남기고 게임과 똑같은 규칙으로 돌립니다. 딸을 찾은 뒤로 치고, 맡은 사람이 죽거나 실종되는 일은 빼고 봅니다. 들를 때는 그 세력이 반기는 명령을 내립니다.',
+  field: selectHtml('sect', '어느 세력', SECT_IDS.map(id => [id, SECTS[id].name]), 'magyo') + selectHtml('bent', '남긴 사람의 성격', Object.entries(BENTS).map(([id, b]) => [id, b.name]), 'guard')
+    + selectHtml('visit', '얼마나 자주 들르나', [['0', '들르지 않는다'], ['5', '5일마다'], ['10', '10일마다']], '0'),
+  tables: () => tableHtml('사람들이 기우는 정도', ['누구', '날마다', '아무것도 안 하면 빼앗기는 날'], [['믿음 60 이상', { kind: 'friend', bent: 'guard' }, 60], ['믿음 50에서 59', { kind: 'friend', bent: 'guard' }, 50], ['믿음 40에서 49', { kind: 'friend', bent: 'guard' }, 40], ['본래 맡던 사람', { kind: 'own' }, 0], ['묶은 영혼', { kind: 'soul' }, 0]].map(([name, who, trust]) => { const by = leanOf(who, trust); return [name, signed(by), by ? `${Math.ceil(KEEPER.TAKES / by)}일` : '빼앗지 않는다']; }))
+    + `<p class="field-help">셈하는 사람과 싸우는 사람은 날마다 ${signed(KEEPER.GREED)}이 더 붙습니다.</p>`
+    + tableHtml('충성이 날마다 바뀌는 폭', ['세력', ...Object.values(BENTS).map(b => b.name)], SECT_IDS.map(id => [SECTS[id].name, ...Object.keys(BENTS).map(bent => signed(loyalOf({ kind: 'friend', bent }, id, 50)))]))
+    + `<p class="field-help">믿음 ${KEEPER.CLOSE} 이상이면 날마다 ${signed(KEEPER.KIND)}이고, 그 세력이 싫어하는 일은 스스로 시키지 않습니다. 묶은 영혼이면 ${KEEPER.SOUL_EVERY}일마다 ${KEEPER.SOUL}입니다. 맡은 사람이 올릴 수 있는 충성은 ${KEEPER.CAP}까지입니다.</p>`
+    + tableHtml('맡은 사람이 스스로 내린 명령', ['무엇', '값'], [['거둬라로 버는 돈', percent(KEEPER.GOLD)], ['딸과의 유대', `${KEEPER.BOND} (직접 시키면 -3)`], ['반기거나 싫어하는 일의 충성', `직접 시켰을 때의 ${percent(KEEPER.ORDER)}`], ['성격과 반대되는 명령을 직접 내리면', `맡은 사람의 믿음 ${KEEPER.AGAINST}`]]),
+  read: e => ({ sect: e.sect.value, bent: e.bent.value, visit: Number(e.visit.value) }), one: keepersOf,
+  result: opts => {
+    const trials = keepersOf(opts);
+    return tableHtml(`${SECTS[opts.sect].name}에 사람을 남긴 지 ${opts.days}일 뒤`, ['누구를 남겼나', '마지막', '기운 정도', '이룬 명령', '실패', '번 돈', '세계 안정'], trials.map(t => [KEEPERS[t.keeper].name, keptText(t), t.hold ?? '-', `${t.counts.done}번`, `${t.counts.failed}번`, moneyText(t.gold), whole(t.stability)]))
+      + trials.map(t => logHtml(`${KEEPERS[t.keeper].name}: 날마다의 기록`, t.log, '', '아무 일도 없었습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`${captionOf(opts)} 평균`, ['누구를 남겼나', '아직 내 것인 세계', '이룬 명령', '번 돈', '세계 안정'], KEEPER_WAYS.map((k, i) => [KEEPERS[k].name, `${all.filter(w => !w[i].over).length}/${all.length}`, `${once(meanOf(all, i, t => t.counts.done))}번`, moneyText(Math.round(meanOf(all, i, t => t.gold))), whole(meanOf(all, i, t => t.stability))]))
+};
+
 export const SECT_KINDS = Object.keys(PAGES);
-/** Opens the page of 'sects', 'clash' or 'rule'. */
+/** Opens the page of 'sects', 'clash', 'rule' or 'keeper'. */
 export const openSectTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { ...PAGES[kind], trial: SECT_TRIAL });

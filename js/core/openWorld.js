@@ -5,7 +5,7 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.2.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.31.0';
+import { isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.32.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.2.0';
@@ -13,9 +13,9 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.8.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.6.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.0.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.7.0';
+import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.7.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.1.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.8.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.6.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.26.0';
@@ -23,7 +23,8 @@ import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.0.0';
+import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.0.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.1.0';
 import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.2.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
@@ -163,6 +164,7 @@ function whereIs(open, npc) {
   if (npc.id === DAUGHTER) return open.found ? open.spot : 'offstage';
   if (open.companions.includes(npc.id)) return open.spot;
   if (npc.away) return npc.away.spot || 'offstage'; // Fled, or gone missing
+  if (npc.post) return npc.post; // Minds a sect for the player
   if (npc.at) return npc.at;
   const written = PEOPLE.find(p => p.id === npc.id);
   return written ? (isNight(open.hours) ? written.night : written.day) : 'offstage';
@@ -851,6 +853,8 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'sect') return { ...end, ...judgeSect(state, { event, way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'sectCore') return { ...end, ...judgeCore(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
+  if (event.type === 'sectKeeper') return { ...end, ...judgeKeeper(event, { way, success }) };
+  if (event.type === 'sectOrder' && way?.how === 'keeper' && success) return { ...end, event: keeperEvent(state, event.sect) };
   if (event.type === 'sectOrder') return { ...end, ...judgeOrder(event, { way, path: plan.path, success }) };
   if (event.type === 'sectRise') return { ...end, ...judgeRise(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: riseLost(words) }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
@@ -952,7 +956,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.dies) { note(open, personOf(state, fx.dies), today, 'killed'); personOf(state, fx.dies).isAlive = false; badge(`${personOf(state, fx.dies).name} 사망`, -1); if (personOf(state, fx.dies).ties) wordSpreads(state, personOf(state, fx.dies), -75, badge); }
   if (fx.violent) for (const id of open.companions) if (id !== fx.violent) personOf(state, id).trust = clamp(personOf(state, id).trust - (fx.dies ? 25 : 8), 0, 100);
   if (fx.comfort) { const npc = personOf(state, fx.comfort); if (comfort(open, npc, clockOf(open.hours).day)) badge(`${npc.name}의 마음을 붙잡았다`, 1); }
-  if (fx.join) { note(open, personOf(state, fx.join), today, 'joined'); delete personOf(state, fx.join).away; open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
+  if (fx.join) { note(open, personOf(state, fx.join), today, 'joined'); delete personOf(state, fx.join).away; delete personOf(state, fx.join).post; open.companions.push(fx.join); badge(`${withParticle(personOf(state, fx.join).name, '이')} 함께 간다`, 1); }
   if (fx.part) note(open, personOf(state, fx.part), today, 'parted');
   if (fx.part) open.companions = open.companions.filter(id => id !== fx.part);
   for (const id of [...open.companions]) {
@@ -1126,7 +1130,7 @@ function warNews(state, day, gauge, texts, called) {
 
 // ----- People who live on their own -----
 
-const homeOf = npc => npc.at || PEOPLE.find(p => p.id === npc.id)?.day || null;
+const homeOf = npc => npc.post || npc.at || PEOPLE.find(p => p.id === npc.id)?.day || null;
 const lives = (open, npc) => npc.isAlive && npc.id !== DAUGHTER && !(open.found && npc.id === 'jisu') && !npc.young && !YOUNG.test(npc.role) && Boolean(homeOf(npc)) && (!npc.id.startsWith('p-') || Boolean(open.mem[npc.id]));
 const UNHEARD = /^sign-|^(calmed|returned|sighted)$/; // Of strangers only the larger things reach the news
 
@@ -1727,7 +1731,7 @@ function choicesNow(state) {
   if (job && open.jobs[job.id] === undefined) add(`‘${job.title}’, 도움이 필요하다는 말을 들어 본다.`, { type: 'take' }, { roll: false, note: `부탁 · 보수 ${job.reward}만 원` });
   else if (job) add(`‘${job.title}’ — ${withoutDa(job.steps[open.jobs[job.id]])}.`, { type: 'case', id: job.id }, { path: 'angel', stat: job.stat || ['SNS', 'AGI', 'INF'][open.jobs[job.id]], dc: 13, note: '부탁' });
   const people = hereIn(state).filter(n => n.id !== DAUGHTER);
-  const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && joinable(n) && !rivalOf(state, n));
+  const friend = open.companions.length < MAX_COMPANIONS && people.find(n => !open.companions.includes(n.id) && n.trust >= TRUST.joins && !n.post && joinable(n) && !rivalOf(state, n));
   if (friend) add(`${friend.name}에게 함께 가자고 한다.`, { type: 'join', who: friend.id }, joinsGladly(state, friend) ? { roll: false, note: '동료' } : { path: 'human', stat: 'INF', dc: 11, foe: friend.id, note: '동료' });
   for (const idea of open.ideas) {
     if (list.length >= 5) break;
