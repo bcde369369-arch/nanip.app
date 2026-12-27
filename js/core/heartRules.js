@@ -19,7 +19,8 @@ const EDGE = { none: 0.3, art: 0.12 }; // Less than this part of all 공력 left
 const HURT = 6;
 
 const isOpen = state => Boolean(state.story?.open);
-const heartsOf = state => state.story?.hearts || { main: null, known: [], used: 0, taken: 0, grown: 0, taught: [], tries: 0 };
+/** What the hero knows of 심법. The default is never kept until something changes. */
+export const heartsOf = state => state.story?.hearts || { main: null, known: [], used: 0, taken: 0, grown: 0, taught: [], tries: 0 };
 export const artById = id => BY_ID.get(id) || null;
 /** How many of an art's three memories have come up. */
 export const memoriesOf = (state, art) => heartsOf(state).memories?.[art.id] || 0;

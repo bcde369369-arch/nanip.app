@@ -5,7 +5,8 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.2.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling } from './soulBinding.js?v=1.34.0';
+import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.35.0';
+import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.0.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.3.0';
@@ -16,12 +17,12 @@ import { darkResult } from './darkScenes.js?v=1.0.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
 import { report, sampleDay, spread, stamp } from './newsWire.js?v=1.1.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.10.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.6.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.12.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.11.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.7.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.13.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.7.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
-import { formLine } from './forms.js?v=1.27.0';
+import { formLine } from './forms.js?v=1.28.0';
 import { COLOR, losesDay } from './coloring.js?v=1.9.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.7.0';
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.6.0';
@@ -35,9 +36,9 @@ import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?
 import { offersOf } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.6.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.13.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.14.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
-import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.22.0';
+import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.23.0';
 import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.17.0';
 
 export { fill, withParticle };
@@ -469,6 +470,7 @@ export function judgeOpen(world, state, text, meta, roll) {
     tell = '손이 움직이지 않는다. 그런 일은 이 이야기 안에서 일어나지 않는다.';
   } else if (act.type === 'event') {
     Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: 1, trust: {}, mem: [] });
+    if (success && fx.eventEnd) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
     tell = fx.tell;
   } else if (act.type === 'talk' && act.comfort && roll) {
     const trouble = troubleOf(open, npc);
@@ -551,7 +553,7 @@ export function judgeOpen(world, state, text, meta, roll) {
     Object.assign(fx, { heat: success && act.kill ? 2 : 1, violent: act.who });
     fx.trust[npc.id] = -40;
     remember(npc.id, '당신이 먼저 덤볐다');
-    if (success && act.kill && !open.companions.includes(npc.id)) { fx.dies = npc.id; fx.deed = { text: `${withParticle(npc.name, '을')} 쓰러뜨리고 돌아서지 않았다`, good: -2 }; }
+    if (success && act.kill && !open.companions.includes(npc.id)) { fx.dies = npc.id; if (!YOUNG.test(`${npc.role} ${npc.about || ''}`)) fx.fallen = { name: npc.name, foe: { name: npc.name, stats: npc.stats }, size: sizeOf(npc), human: true, part: 1, ask: true, worth: WORTH[sizeOf(npc)] }; fx.deed = { text: `${withParticle(npc.name, '을')} 쓰러뜨리고 돌아서지 않았다`, good: -2 }; }
     tell = success ? `${withParticle(npc.name, '이')} 바닥에 쓰러진다. 보던 사람들이 한 걸음씩 물러선다.` : `${withParticle(npc.name, '이')} 당신의 손목을 꺾는다. 구경하던 사람이 어딘가로 전화를 건다.`;
   } else if (act.type === 'steal') {
     const gold = 10 + Math.floor(number * 30);
@@ -1117,9 +1119,12 @@ export function applyOpen(state, world, verdict, told, paths) {
   // Souls belong to what happened here: a fallen thing, a place near the other side, the one behind it all
   story.scene = Math.min(10, open.clues.length * 2);
   const near = fx.violentBoss || (fx.settled?.ok) ? meetFoeSoul(state, { foeSoul: { npc: 'boss', name: `${truthOf(open).boss.name}의 그림자`, ...BOSS_SHADOW } }, verdict.path)
-    : fx.soul && !open.event ? meetInScene(state, { soul: seeded(open.seed, 230000 + state.turn) < 0.6 })
+    : fx.soul && !fx.fallen?.ask && !open.event ? meetInScene(state, { soul: seeded(open.seed, 230000 + state.turn) < 0.6 })
       : fx.look && spotBefore.gate && !open.event ? meetStray(state) : null;
   if (near) deltas.push(near);
+  const drunk = takeFallen(state, fx.fallen, !open.event && !state.isEnding);
+  deltas.push(...drunk.deltas);
+  if (drunk.text) texts.push(drunk.text);
   // The other side leaks through, and magic drinks it
   if (spotBefore.gate && !fx.rest && isOpened(state, 'mana')) { const by = changePower(state, 'mana', POWER_START.gate); if (by) badge(`마력 +${by} · 게이트에서 새어 나온 기운`, 1); }
 

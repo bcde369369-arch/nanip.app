@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.70.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.71.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -407,7 +407,7 @@
       <div class="panel">
         <button type="button" id="heroPortrait" class="hero-portrait hidden" title="크게 보기"></button>
         <div class="panel-title">
-          <span>캐릭터 상태</span>
+          <span>캐릭터 상태<small id="statusOf" class="status-of hidden">칠혼기록경의 눈</small></span>
           <span id="levelGoldLabel" style="color:var(--gold-bright);">Lv.1 · 120G</span>
         </div>
         <div class="open-world-only" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
@@ -424,7 +424,7 @@
           <div class="bar-track"><div id="mpBar" class="bar-fill mp" style="width: 100%"></div></div>
         </div>
         <div class="stat-row">
-          <div class="stat-head"><span>경험치 (XP)</span><span id="xpVal">0 / 100</span></div>
+          <div class="stat-head"><span id="xpName">경험치 (XP)</span><span id="xpVal">0 / 100</span></div>
           <div class="bar-track"><div id="xpBar" class="bar-fill" style="width: 0%"></div></div>
         </div>
       </div>
@@ -1561,6 +1561,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=8.5.0"></script>
+  <script type="module" src="./js/app.js?v=8.6.0"></script>
 </body>
 </html>

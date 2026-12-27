@@ -5,8 +5,8 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.8.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.34.0';
-import { payOf } from './core/forms.js?v=1.27.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.35.0';
+import { payOf } from './core/forms.js?v=1.28.0';
 import { bodyOf, hasBody } from './core/servantBody.js?v=1.0.0';
 import { reelIcon } from './reelFx.js?v=1.4.0';
 

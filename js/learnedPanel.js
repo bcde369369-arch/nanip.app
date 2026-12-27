@@ -1,6 +1,6 @@
 // 익힌 것: heart arts, martial arts, magic and summoning at a glance, under the bars of the hero. Each line opens for more.
 // The servants of the scripture are drawn into [data-servants] by soulPanel.js.
-import { learnedStatus, starWord } from './core/learned.js?v=1.2.0';
+import { learnedStatus, starWord } from './core/learned.js?v=1.3.0';
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const line = (key, name, value, more) => `<details data-key="${esc(key)}"><summary><span>${esc(name)}</span><b>${esc(value)}</b></summary><p>${more.filter(Boolean).map(esc).join('<br>')}</p></details>`;

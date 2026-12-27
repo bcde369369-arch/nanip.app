@@ -1,7 +1,7 @@
 // Prologue screen: the author's prologue scene by scene, then the bottle and the first die, then the game.
 import { PROLOGUE_SCENES } from './core/sevenSoulsPrologue.js?v=1.2.0';
-import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.0.0';
-import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.38.0';
+import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.1.0';
+import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.39.0';
 import { showSpin } from './reelFx.js?v=1.4.0';
 import { playD20RollAnimation } from './diceFx.js?v=1.4.0';
 
@@ -88,7 +88,7 @@ export function openPrologue({ hasBottle, replacesSave, escapeHtml, onRoll, onAn
       </header>
       <article class="prologue-text" tabindex="-1">
         ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}
-        ${rest.map(block => block.split('\n').map(line => `<p>${escapeHtml(line)}</p>${line.includes(after) ? picture : ''}`).join('')).join('<div class="prologue-gap"></div>')}
+        ${rest.map(block => block.split('\n').map(line => `<p>${escapeHtml(line)}</p>${line.includes(after) ? picture : ''}`).join('')).map(html => (html.startsWith('<p>[ ') ? `<div class="prologue-status">${html}</div>` : html)).join('<div class="prologue-gap"></div>')}
       </article>
       <footer class="prologue-nav">
         <button type="button" class="btn btn-secondary ${at ? '' : 'hidden'}" data-back>이전</button>
