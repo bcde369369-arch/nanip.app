@@ -21,21 +21,21 @@ import {
 } from './gameBrain.js';
 import { withHouses } from './chaebol.js?v=1.7.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.2.0';
-import { settleVenture } from './venture.js?v=1.14.0';
-import { settleIntrigue } from './intrigue.js?v=1.12.0';
+import { settleVenture } from './venture.js?v=1.15.0';
+import { settleIntrigue } from './intrigue.js?v=1.13.0';
 import { settleSects } from './hiddenSects.js?v=1.6.0';
 import { settleHunt } from './bookHunt.js?v=1.6.0';
 import { settleTrade } from './bookTrade.js?v=1.5.0';
 import { settleMagic } from './magic.js?v=1.6.0';
 import { learnedRise } from './learned.js?v=1.3.0';
-import { settlePrice } from './closeCall.js?v=1.83.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.29.0';
+import { settlePrice } from './closeCall.js?v=1.84.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.30.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
 import { isReal } from './realClock.js?v=1.1.0';
-import { creatureOf, growCalled, shareWound } from './servantBody.js?v=1.1.0';
-import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.36.0';
+import { creatureOf, shareWound } from './servantBody.js?v=1.2.0';
+import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.37.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
-import { marginOf } from './contest.js?v=1.85.0';
+import { marginOf } from './contest.js?v=1.86.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.4.0';
 import {
@@ -44,13 +44,13 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.86.0';
-import { settleGroup } from './ownHouse.js?v=1.8.0';
+} from './questBrain.js?v=2.87.0';
+import { settleGroup } from './ownHouse.js?v=1.9.0';
 import { settleLeague } from './sectLeague.js?v=1.0.0';
 import { settleMuster } from './sectMuster.js?v=1.1.0';
 import { settleRule } from './sectRule.js?v=1.3.0';
 import { settleClash } from './sectClash.js?v=1.4.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.76.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.77.0';
 import { settleColor } from './coloring.js?v=1.9.0';
 import { settleCarving } from './carving.js?v=1.14.0';
 import { isTrial, settleHearts } from './heartRules.js?v=1.23.0';
@@ -65,7 +65,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.92.0';
+} from './storyArc.js?v=1.93.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -357,9 +357,6 @@ function withIntegerDeltas(outcome) {
   return safe;
 }
 
-/** Whether somebody or something was beaten this turn, so that those who stood there learn from it. */
-const wonFight = (verdict, roll) => Boolean(verdict?.success && roll && (roll.duel || ['fight', 'gate'].includes(verdict.act?.type) || verdict.fx?.fallen));
-
 /** The ability on 공력 that was used this turn: chosen, or unfolded in a duel. */
 function wieldedOf(state, chosen, roll) {
   const skill = chosen || (roll?.duel?.some(r => r.held) ? state.skills?.find(s => s.gift) : null);
@@ -423,8 +420,8 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     next.gold = Math.max(0, (next.gold || 0) + outcome.goldDelta);
     deltas.push({ label: `골드 ${outcome.goldDelta > 0 ? '+' : ''}${outcome.goldDelta}G`, kind: outcome.goldDelta > 0 ? 'pos' : 'neg' });
   }
-  if (outcome.xpGain) {
-    const learned = learnedNow(next, outcome.xpGain);
+  const learned = learnedNow(next, outcome.xpGain);
+  if (learned) {
     const levelNotices = applyXpAndLevel(next, learned);
     deltas.push({ label: `${LEARNED(next)} +${learned}`, kind: 'pos' });
     for (const notice of levelNotices) {
@@ -481,9 +478,10 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
       next.gold = (next.gold || 0) + q.reward.gold;
       deltas.push({ label: `보상 +${q.reward.gold}G`, kind: 'pos' });
     }
-    if (q.reward?.xp) {
-      const lvUps = applyXpAndLevel(next, q.reward.xp);
-      deltas.push({ label: `보상 +${q.reward.xp}XP`, kind: 'pos' });
+    const reward = learnedNow(next, q.reward?.xp || 0);
+    if (reward) {
+      const lvUps = applyXpAndLevel(next, reward);
+      deltas.push({ label: `보상 +${reward}XP`, kind: 'pos' });
       for (const n of lvUps) deltas.push({ label: n, kind: 'div' });
     }
     if (q.reward?.item) {
@@ -528,6 +526,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   }
   deltas.push(...settleSoulPrice(next, choiceMeta?.skillId));
   if (verdict) deltas.push(...settleReels(next, { roll, hpDelta: outcome.hpDelta, used: Boolean(roll?.charge) }));
+  if (isOpen(next) && next.story.souls) { if (creatureOf(next, acting)) next.story.souls.last = acting.id; else delete next.story.souls.last; } // Whose power won what falls now
   const storyResult = verdict ? applyStoryTurn(next, world, verdict, outcome.told || null) : null;
   if (next.story?.adventure && verdict?.kind === 'scene') {
     const result = describeStoryTurn(verdict, actionText).replace(/\s+/g, ' ');
@@ -577,9 +576,6 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     const forms = openForms(next);
     hearts.deltas.push(...forms.deltas);
     hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');
-    const grown = wonFight(verdict, roll) ? growCalled(next, acting) : { deltas: [], text: '' };
-    hearts.deltas.push(...grown.deltas);
-    hearts.text = [hearts.text, grown.text].filter(Boolean).join('\n\n');
     const fallen = settleFallen(next);
     hearts.deltas.push(...fallen.deltas);
     hearts.text = [hearts.text, fallen.text].filter(Boolean).join('\n\n');

@@ -1,10 +1,10 @@
-// Soul Drink: whoever falls leaves a soul, the scripture drinks it, and that is what makes the hero grow.
+// Soul Drink: whoever falls leaves a soul, the scripture drinks it, and nothing else makes the hero and those who are called grow.
 // Beasts are drunk at once; the strong and the human are always asked about, in the meeting of soulBinding.js.
 
 /** What a soul is worth when it is drunk, by its size, and what else a big one leaves behind. */
-export const WORTH = { wisp: 40, grudge: 80, great: 180, king: 360, god: 700 };
+export const WORTH = { wisp: 50, grudge: 105, great: 235, king: 470, god: 900 };
 export const DRUNK_MAX = { great: 5, king: 8, god: 12 }; // More room for 귀력, only once it is weakened
-export const LEAK = 0.4; // The part of ordinary learning that is left: what drifts past
+export const SHARE = { called: 0.08, used: 0.16, fed: 0.4 }; // What of a soul's worth reaches those who are called: standing by, having won it, or getting it whole
 /** What stays of a soul by the way a thing was ended: beaten down, sent off, or only seen off. */
 export const PART = { demon: 1, angel: 0.5, human: 0.5, watcher: 0.3 };
 export const TIRES = { step: 0.1, least: 0.3, kinds: 60 }; // The same kind again and again feeds less
@@ -16,7 +16,7 @@ export const isDrinking = state => Boolean(state.story?.open && state.story.soul
 const sum = foe => Object.values(foe.stats || {}).reduce((a, b) => a + b, 0) || 66;
 /** A soul's size from what the living one could do. */
 export const sizeOf = foe => (sum(foe) < 66 ? 'wisp' : sum(foe) < 80 ? 'grudge' : 'great');
-export const beastWorth = foe => Math.max(30, Math.min(140, (sum(foe) - 50) * 3));
+export const beastWorth = foe => Math.max(40, Math.min(180, (sum(foe) - 50) * 4));
 
 /** How much of its worth the same kind still gives. */
 export const freshness = (book, name) => Math.max(TIRES.least, 1 - TIRES.step * (book.drunk?.[name] || 0));

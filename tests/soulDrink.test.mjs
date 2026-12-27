@@ -35,7 +35,7 @@ test('the prologue shows the status, and the game starts with the one soul of th
   assert.equal(s.xp, 1);
   assert.equal(LEARNED(s), '흡수한 혼');
   assert.ok(s.log.some(l => /물음표 셋이/.test(l.text || '')));
-  assert.equal(learnedNow(s, 35), 14);
+  assert.equal(learnedNow(s, 35), 0);
   assert.deepEqual([learnedNow({}, 35), LEARNED({})], [35, 'XP'], 'a fixed story keeps its own way');
 });
 
@@ -81,11 +81,11 @@ test('the soul of a person always waits for an answer, and drinking it costs', (
   s.story.bond = 50;
   const eaten = s.story.hearts?.eaten || 0;
   const drunk = actOnSoul(s, 'absorb').state;
-  assert.match(lastLabels(drunk), /흡수한 혼 \+120/);
+  assert.match(lastLabels(drunk), /흡수한 혼 \+158/);
   assert.equal(drunk.story.bond, 48);
   assert.equal(drunk.story.hearts.eaten, eaten + 4);
   const sent = actOnSoul(s, 'release').state;
-  assert.match(lastLabels(sent), /흡수한 혼 \+40/);
+  assert.match(lastLabels(sent), /흡수한 혼 \+53/);
   assert.equal(sent.story.bond, 50);
   assert.equal(actOnSoul({ ...s, mp: s.maxMp }, 'bind', dice(20)).state.story.souls.servants[0].name, '검은 두루마기의 혼');
   const full = structuredClone(s);
@@ -96,7 +96,7 @@ test('the soul of a person always waits for an answer, and drinking it costs', (
 test('when no soul can stand up now, a person is not drunk unasked', () => {
   const s = begin();
   const r = takeFallen(s, D.fallenOf({ type: 'hunter', foe: KILLER }, null, 'demon'), false);
-  assert.match(labels(r), /\+40 · 그 자리에 남은 넋/);
+  assert.match(labels(r), /\+53 · 그 자리에 남은 넋/);
   assert.equal(bindingStatus(s), null);
 });
 

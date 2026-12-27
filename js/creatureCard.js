@@ -1,12 +1,12 @@
-// The bars of somebody who is called, a servant or a summoned beast: 체력, how long the hero's 귀력 lasts for it, and what it has learned in fights.
-import { GROWTH, creatureStatus } from './core/servantBody.js?v=1.1.0';
+// The bars of somebody who is called, a servant or a summoned beast: 체력, how long the hero's 귀력 lasts for it, and the souls it has eaten.
+import { GROWTH, creatureStatus } from './core/servantBody.js?v=1.2.0';
 
 const bar = (kind, part, words) => `<span class="servant-hp"><span class="bar-track"><span class="bar-fill ${kind}" style="width:${Math.round(Math.max(0, Math.min(1, part)) * 100)}%"></span></span><small>${words}</small></span>`;
 /** `ghost`: { now, max, words } of 귀력, or null where it is told elsewhere. */
 export function creatureBars(state, skill, who, ghost = null) {
   const c = creatureStatus(state, skill, who);
   if (!c) return '';
-  return `${bar('hp', c.hp / c.max, `체력 ${c.hp} / ${c.max}`)}${ghost ? bar('mp', ghost.now / Math.max(1, ghost.max), ghost.words) : ''}${bar('xp', c.xp / c.need, `경험 ${c.xp} / ${c.need}`)}`;
+  return `${bar('hp', c.hp / c.max, `체력 ${c.hp} / ${c.max}`)}${ghost ? bar('mp', ghost.now / Math.max(1, ghost.max), ghost.words) : ''}${bar('xp', c.xp / c.need, `먹은 혼 ${c.xp} / ${c.need}`)}`;
 }
 /** What a tap on it tells. */
 export function creatureWords(state, skill, who) {

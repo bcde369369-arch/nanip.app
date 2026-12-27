@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { WORLDS } from '../js/worlds.js';
 import { adventureWorld, newOpenGame } from '../js/core/adventure.js';
 import { createCampaignState, executeTurnCommit, settleGift } from '../js/core/turnPipeline.js';
-import { drink, lossesOf, setAwake } from '../js/core/soulBinding.js';
+import { actOnSoul, bindingActions, bindingStatus, drink, lossesOf, setAwake } from '../js/core/soulBinding.js';
 import { getSkillBonus } from '../js/core/skillBrain.js';
 import { payOf } from '../js/core/forms.js';
 import * as B from '../js/core/servantBody.js';
@@ -23,29 +23,31 @@ function game() {
 }
 const servant = (s, id) => s.story.souls.servants.find(x => x.id === id);
 const skillOf = (s, id) => s.skills.find(k => k.servant === id || k.id === id);
-/** One act with the power of `id`: a fight against somebody or something harmless. */
-function act(s, id, won, { hpDelta = 0, type = 'gate' } = {}) {
+/** One act with the power of `id`: against a beast that leaves a soul worth 104, or something harmless. */
+function act(s, id, won, { hpDelta = 0, type = 'event', name = `개${s.turn}` } = {}) {
   s.hp = s.maxHp;
-  s.story.open.event = null;
+  s = { ...s, story: { ...s.story, souls: { ...s.story.souls, now: null }, open: { ...s.story.open, quiet: 9, event: type === 'event' ? { type: 'creature', title: name, text: '', level: 1, tries: 0, ways: [], foe: { id: 'x', name, faction: '게이트 너머', stats: { PWR: 13, AGI: 15, VIT: 12, ARC: 10, SNS: 17, INF: 9 } } } : null } } };
   const skill = skillOf(s, id);
   return executeTurnCommit(s, adventureWorld(WORLDS[0], s), {
-    turnId: `t${s.turn}`, actionText: '부른다.', skillId: skill.id, choiceMeta: { tag: 'open', act: { type }, skillId: skill.id, mpCost: 1 },
+    turnId: `t${s.turn}`, actionText: '부른다.', skillId: skill.id, choiceMeta: { tag: 'open', act: { type }, path: 'demon', skillId: skill.id, mpCost: 1 },
     roll: { outcome: won ? 'success' : 'fail', d20: won ? 15 : 3, total: won ? 15 : 3, dc: 12, mod: 0, statKey: 'ARC' },
-    outcome: { narrative: '', hpDelta, mpDelta: -1, goldDelta: 0, xpGain: 0, divergenceDelta: 0 }
+    outcome: { narrative: '', hpDelta, mpDelta: -1, goldDelta: 0, xpGain: 40, divergenceDelta: 0 }
   }).state;
 }
 const labels = s => s.log.flatMap(l => (l.deltas || []).map(d => d.label)).join(' | ');
 
-test('a won fight teaches all who stand there, the one that won it twice as much; peace and defeat teach nothing', () => {
+test('a soul that is drunk feeds all who are called, the one that won it twice as much; peace and defeat feed nobody', () => {
   const learnt = who => (who?.xp || 0) + (who?.lv > 1 ? B.needOf({ size: who.size, lv: 1 }) : 0);
   let s = act(game(), 'a', true);
-  assert.deepEqual([learnt(servant(s, 'a')), learnt(servant(s, 'b')), skillOf(s, 'wolf').beast], [20, 10, undefined]);
+  assert.deepEqual([learnt(servant(s, 'a')), learnt(servant(s, 'b')), skillOf(s, 'wolf').beast], [17, 8, undefined]);
+  const hero = s.xp;
   s = act(s, 'a', false);
   s = act(s, 'a', true, { type: 'free' });
-  assert.deepEqual([learnt(servant(s, 'a')), learnt(servant(s, 'b'))], [20, 10]);
+  assert.deepEqual([learnt(servant(s, 'a')), learnt(servant(s, 'b'))], [17, 8]);
+  assert.equal(s.xp, hero, 'nor the hero');
   s = act(s, 'wolf', true);
-  assert.deepEqual([servant(s, 'a').lv, learnt(servant(s, 'b')), learnt(skillOf(s, 'wolf').beast)], [2, 20, 20]);
-  assert.match(labels(s), /종a Lv\.2 · 최대 체력 \+10/);
+  assert.deepEqual([servant(s, 'a').lv, learnt(servant(s, 'b')), learnt(skillOf(s, 'wolf').beast)], [2, 16, 17]);
+  assert.match(labels(s), /종a Lv\.\d · 최대 체력 \+10/);
 });
 
 test('five levels add one to the roll, never more than five, and bigger souls grow slower', () => {
@@ -71,6 +73,7 @@ test('one that falls comes back at the first level with its ability and its hear
     assert.match(labels(s), /위태로움.*Lv\.\d+ → Lv\.1/);
     const skill = id === 'b' ? servant(s, 'b').skill : skillOf(s, 'wolf');
     assert.ok(!skill.growth && skill.uses > uses);
+    s.story.souls.now = null;
     if (id === 'b') {
       assert.equal(setAwake(s, 'b', true), s);
       s.story.open.hours += 24;
@@ -96,4 +99,24 @@ test('time alone mends and never harms; what is lost with a servant names its le
   assert.ok(B.creatureStatus(s, skillOf(s, 'wolf')).hp > hp);
   assert.match(lossesOf(s, 'a').join(), /Lv\.\d/);
   assert.equal(B.creatureOf({ story: {}, skills: [] }, skillOf(s, 'wolf')), null, 'a fixed story knows no bodies');
+});
+
+test('a soul can be given whole to one of them, and then nothing of it is left for the hero', () => {
+  let s = game();
+  const soul = (over = {}) => { s = structuredClone(s); s.story.souls.now = { soul: { id: 's9', size: 'great', name: '큰 것', kind: 'body', look: '', story: '', fallen: true, worth: 235, skill: { ...skillOf(s, 'a') }, ...over }, weak: null, heard: null, seized: false }; };
+  const ids = () => bindingActions(s).map(a => a.id).filter(id => id.startsWith('feed:'));
+  soul();
+  assert.deepEqual(ids(), [], 'too big before it is weakened');
+  s.story.souls.now.weak = true;
+  assert.deepEqual(ids().sort(), ['feed:wolf', ...['a', 'b'].map(id => `feed:${skillOf(s, id).id}`)].sort());
+  const { xp, level } = s;
+  const { maxHp } = s;
+  const eaten = s.story.hearts?.eaten || 0;
+  s = actOnSoul(s, 'feed:wolf').state;
+  assert.deepEqual([s.xp, s.level, s.maxHp, bindingStatus(s)], [xp, level, maxHp, null]);
+  assert.ok(B.levelOf(skillOf(s, 'wolf').beast) >= 4 && B.levelOf(servant(s, 'a')) === 1);
+  soul({ human: true, weak: true, size: 'wisp' });
+  s = actOnSoul(s, `feed:${skillOf(s, 'a').id}`).state;
+  assert.equal(s.story.hearts.eaten, eaten + 2);
+  assert.match(labels(s), /사람의 혼을 먹임/);
 });

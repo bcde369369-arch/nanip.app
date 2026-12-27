@@ -3,12 +3,12 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.8.0';
-import { formCost, strengthOf } from './forms.js?v=1.29.0';
+import { formCost, strengthOf } from './forms.js?v=1.30.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.2.0';
-import { bodyOf, creatureOf, hasBody, isBeast, isDown, levelOf, mend, resetLevel } from './servantBody.js?v=1.1.0';
+import { bodyOf, creatureOf, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel } from './servantBody.js?v=1.2.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.0.0';
 import { heartsOf } from './heartRules.js?v=1.23.0';
-import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, LEAK, REMAINS, TIRES, WORTH } from './soulDrink.js?v=1.0.0';
+import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that
@@ -188,14 +188,17 @@ const foeServant = state => bookOf(state)?.servants.find(s => s.foe) || null;
 
 // ----- The souls of the fallen: what they are worth, and who grows by them -----
 
-/** What is learned in one turn. With the scripture it is only what drifts past. */
-export const learnedNow = (state, xpGain) => (isDrinking(state) ? Math.round(xpGain * LEAK) : xpGain);
+/** What is learned in one turn. With the scripture nothing but souls makes anybody grow. */
+export const learnedNow = (state, xpGain) => (isDrinking(state) ? 0 : xpGain);
 export const LEARNED = state => (isDrinking(state) ? '흡수한 혼' : 'XP');
 
-/** Drinks what a soul is worth. Changes the given state; returns badges. */
-function drinkIn(state, worth, words = '') {
+/** Drinks what a soul is worth. A part of it reaches those who are called, twice as much the one that won it. Changes the given state; returns badges, and tells of it in `say`. */
+function drinkIn(state, worth, words = '', say = () => {}) {
   const by = Math.max(1, Math.round(worth));
-  return [{ label: `흡수한 혼 +${by}${words && ` · ${words}`}`, kind: 'pos' }, ...applyXpAndLevel(state, by).map(label => ({ label, kind: 'div' }))];
+  const { last } = bookOf(state);
+  const grown = growCalled(state, skill => by * (skill.id === last ? SHARE.used : skill.servant ? SHARE.called : 0)); // A beast is only there when it is called
+  if (grown.text) say(grown.text);
+  return [...grown.deltas, { label: `흡수한 혼 +${by}${words && ` · ${words}`}`, kind: 'pos' }, ...applyXpAndLevel(state, by).map(label => ({ label, kind: 'div' }))];
 }
 
 /** The soul of somebody who fell stands up and waits for an answer. Changes the given state; returns a badge. */
@@ -233,9 +236,10 @@ export function takeFallen(state, fallen, canStand) {
   const isWhole = fallen.part === 1 && !fallen.human; // A person is never drunk without being asked about
   const fresh = isWhole ? freshness(book, fallen.name) : 1;
   const part = isWhole ? 1 : Math.min(fallen.part, 0.5);
-  const deltas = drinkIn(state, fallen.worth * part * fresh, isWhole ? (fresh <= TIRES.least ? `${fallen.name}, 이제 거의 배가 차지 않는다` : fallen.name) : '그 자리에 남은 넋');
+  const texts = [];
+  const deltas = drinkIn(state, fallen.worth * part * fresh, isWhole ? (fresh <= TIRES.least ? `${fallen.name}, 이제 거의 배가 차지 않는다` : fallen.name) : '그 자리에 남은 넋', text => texts.push(text));
   if (isWhole) countDrunk(book, fallen.name);
-  return { deltas, text: isWhole && book.drunk[fallen.name] === 1 ? GULPS[Math.floor(seeded(book.seed, 96000 + state.turn) * GULPS.length)].replaceAll('{n}', fallen.name) : '' };
+  return { deltas, text: [isWhole && book.drunk[fallen.name] === 1 ? GULPS[Math.floor(seeded(book.seed, 96000 + state.turn) * GULPS.length)].replaceAll('{n}', fallen.name) : '', ...texts].filter(Boolean).join('\n\n') };
 }
 
 const worthOf = soul => Math.round((soul.worth || WORTH[soul.size]) * (soul.human ? HUMAN.more : 1));
@@ -305,7 +309,7 @@ export function bindingActions(state) {
     ...(heard === null ? [{ id: 'talk', label: '무엇이 맺혔는지 묻는다', hint: `성공 ${percent(chanceFor(state, weighTalk(state)))} · 구속 +15%` }] : []),
     isFull(state) ? { id: 'bind', label: '묶는다 · 혼박금제', blocked: true, hint: '일곱 자리가 모두 찼다. 먼저 종 하나를 하늘로 돌려보내야 한다' }
       : { id: 'bind', label: '묶는다 · 혼박금제', hint: `성공 ${percent(bind.chance)} · ${name} -${bind.cost} · 실패하면 체력을 잃거나 몸을 빼앗길 수 있음` },
-    ...(isDrinking(state) ? [drinkAction(soul, weak)] : size.absorb ? [{ id: 'absorb', label: '들이켠다 · 혼흡귀납', hint: `${name}을 가득 채우고 최대 ${name} +${size.absorb}` }] : []),
+    ...(isDrinking(state) ? [drinkAction(soul, weak), ...feedActions(state, soul, weak)] : size.absorb ? [{ id: 'absorb', label: '들이켠다 · 혼흡귀납', hint: `${name}을 가득 채우고 최대 ${name} +${size.absorb}` }] : []),
     { id: 'release', label: '보내 준다', hint: `${isDrinking(state) ? `흡수한 혼 +${Math.round(worthOf(soul) / (soul.human ? HUMAN.more : 1) / 2)} · ` : ''}세계 안정 +${size.release}${hasPowers(state) ? ` · 귀력 +${THANKS}` : ''}` }
   ];
 }
@@ -316,6 +320,12 @@ function drinkAction(soul, weak) {
   if (!SOUL_SIZES[soul.size].absorb && !weak) return { ...action, blocked: true, hint: '너무 크다. 먼저 기세를 꺾어야 들이켤 수 있다' };
   return { ...action, hint: `흡수한 혼 +${worthOf(soul)} · 최대 귀력 +${more} · 귀력 가득${soul.human ? ` · 사람의 혼이다: 잠식 +${HUMAN.eaten}, 유대 -${HUMAN.bond}` : ''}` };
 }
+/** The whole soul for one of those who are called: nothing of it is left for the hero. */
+function feedActions(state, soul, weak) {
+  if (!SOUL_SIZES[soul.size].absorb && !weak) return [];
+  return eaters(state).map(e => ({ id: `feed:${e.id}`, label: `${e.name}에게 먹인다`, hint: `Lv.${levelOf(e.who)} · 먹은 혼 +${fedWorth(soul)} · 당신에게는 남지 않음${soul.human ? ` · 사람의 혼이다: 잠식 +${HUMAN.eaten / 2}, 유대 -${HUMAN.bond}` : ''}` }));
+}
+const fedWorth = soul => Math.round(worthOf(soul) * SHARE.fed);
 const moreRoom = soul => (soul.human ? HUMAN.room : 0) || SOUL_SIZES[soul.size].absorb || DRUNK_MAX[soul.size];
 
 function rollFor(state, { stat, dc, bonus }, statName, rng) {
@@ -460,6 +470,13 @@ export function letGo(state, id) {
   return next;
 }
 
+/** {n} eats {s}. */
+const FED = {
+  small: '당신이 턱을 한 번 끄덕인다. {n} {s} 두 손으로 움켜쥐고 고개를 묻는다. 씹는 소리는 나지 않는다. 다 먹고 나서 빈 손바닥을 오래 핥는다.',
+  big: '{n} {s} 올려다본다. 저보다 몇 배는 크다. 그래도 입을 벌린다. 턱이 빠지는 소리가 나고, 그 뒤로 한참 동안 삼키는 소리만 이어진다. 바닥에 남은 그림자까지 뜯어 먹고서야 당신을 돌아본다. 배가 부른 눈이 아니다.',
+  human: '당신은 고개를 돌린다. 등 뒤에서 {n} {s} 먹는다. 누가 어머니를 부르다 만다. 소리가 그치고 돌아보니 {n} 입가를 닦으며 웃고 있다. 방금 먹은 사람의 웃음이다.'
+};
+
 /** What the scripture shows when one more place is taken than ever before. */
 const PLACES = {
   1: '경전의 첫 장이 저절로 넘어간다. 빈 종이에 손자국 하나가 배어 나온다. 당신의 손보다 작다.',
@@ -504,8 +521,19 @@ export function actOnSoul(state, action, rng = Math.random) {
     next.story.history = [...(next.story.history || []), { scene: `${size.name} ‘${soul.name}’`, did, ok, result }].slice(-24);
   };
 
+  /** What the soul of a person costs, whoever swallows it. */
+  const eatenMore = (by, words) => {
+    lose('bond', '딸과의 유대', HUMAN.bond);
+    const hearts = next.story.hearts = structuredClone(heartsOf(next));
+    const was = hearts.eaten || 0;
+    hearts.eaten = Math.max(was, Math.min(EAT.most - 1, was + by));
+    if (hearts.eaten > was) deltas.push({ label: `잠식 +${hearts.eaten - was} (${hearts.eaten}/${EAT.most}) · ${words}`, kind: 'neg' });
+    for (const [mark, sign] of EAT_SIGNS) if (was < mark && hearts.eaten >= mark) say(`── 잠식 ──\n\n${sign}`);
+  };
+
   if (action === 'fight') {
     const plan = weighFight(state);
+    if (creatureOf(state, plan.gift)) book.last = plan.gift.id;
     const roll = rollFor(state, plan, plan.gift ? plan.gift.name : '맨몸', rng);
     if (plan.mp) spend(powerOf(plan.gift), plan.mp);
     now.weak = roll.won;
@@ -582,23 +610,28 @@ export function actOnSoul(state, action, rng = Math.random) {
     changePower(next, held, Infinity);
     book.given.absorb += 1;
     deltas.push({ label: `최대 ${name} +${more}`, kind: 'pos' });
-    if (isDrinking(next)) deltas.push(...drinkIn(next, worthOf(soul), soul.name));
+    if (isDrinking(next)) deltas.push(...drinkIn(next, worthOf(soul), soul.name, say));
     say(`당신은 숨을 들이켠다. ${iga(soul.name)} 연기처럼 손바닥으로 빨려 든다. 가슴 한가운데가 무거워진다. 마지막 순간 혼이 무언가 말하려 했지만 듣지 못했다.`);
     if (soul.human && isDrinking(next)) {
-      lose('bond', '딸과의 유대', HUMAN.bond);
-      const hearts = next.story.hearts = structuredClone(heartsOf(next));
-      const was = hearts.eaten || 0;
-      hearts.eaten = Math.max(was, Math.min(EAT.most - 1, was + HUMAN.eaten));
-      if (hearts.eaten > was) deltas.push({ label: `잠식 +${hearts.eaten - was} (${hearts.eaten}/${EAT.most}) · 사람의 혼을 들이켬`, kind: 'neg' });
-      for (const [mark, words] of EAT_SIGNS) if (was < mark && hearts.eaten >= mark) say(`── 잠식 ──\n\n${words}`);
+      eatenMore(HUMAN.eaten, '사람의 혼을 들이켬');
       say('입안에 남의 하루가 남는다. 아침에 먹은 것, 하지 못한 전화, 오른쪽 무릎이 쑤시던 날씨. 침을 세 번 삼켜도 내려가지 않는다. 몸은 더 달라고 한다.');
     }
     leave('혼흡귀납으로 들이켰다', true, `혼은 사라지고 ${name}이 커졌다.`);
+  } else if (action.startsWith('feed:')) {
+    const eater = eaters(next).find(e => `feed:${e.id}` === action);
+    const by = fedWorth(soul);
+    deltas.push({ label: `${eater.name} · 먹은 혼 +${by}`, kind: 'pos' });
+    say(FED[soul.human ? 'human' : size.big ? 'big' : 'small'].replaceAll('{n}', iga(eater.name)).replaceAll('{s}', eul(soul.name)));
+    const grown = growCalled(next, skill => (skill.id === eater.id ? by : 0));
+    deltas.push(...grown.deltas);
+    if (grown.text) say(grown.text);
+    if (soul.human) eatenMore(HUMAN.eaten / 2, '사람의 혼을 먹임');
+    leave(`${eater.name}에게 먹였다`, true, '혼은 한 조각도 남지 않았다.');
   } else {
     const before = next.story.stability;
     next.story.stability = Math.min(100, before + size.release);
     book.given.release += 1;
-    if (isDrinking(next)) deltas.push(...drinkIn(next, (soul.worth || WORTH[soul.size]) / 2, '떠난 넋이 두고 간 것'));
+    if (isDrinking(next)) deltas.push(...drinkIn(next, (soul.worth || WORTH[soul.size]) / 2, '떠난 넋이 두고 간 것', say));
     const thanked = hasPowers(next) ? changePower(next, 'ghost', THANKS) : 0;
     if (thanked) deltas.push({ label: `귀력 +${thanked}`, kind: 'pos' });
     if (next.story.stability > before) deltas.push({ label: `세계 안정 +${next.story.stability - before}`, kind: 'pos' });
