@@ -9,13 +9,13 @@ import { RATE } from './core/realClock.js?v=1.1.0';
 import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.0.0';
 import { SECTS } from './core/hiddenSects.js?v=1.7.0';
 import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.39.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.1.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.0.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.67.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.1.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.68.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.34.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.35.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -149,7 +149,7 @@ const PAGES = {
   },
   souls: {
     title: '영혼 흡수 엔진',
-    about: '주인공은 영혼을 흡수할 때만 자랍니다. 같은 것만 잡으면 배가 차지 않고, 보내 주면 절반만 남습니다.',
+    about: '주인공은 영혼을 흡수할 때만 자랍니다. 같은 것만 잡으면 배가 차지 않고, 보내 주면 언제나 그 절반만 남습니다.',
     flows: [
       ['혼이 힘이 되는 길', [['쓰러뜨린다', '괴수, 침략자, 추격자'], ['괴수의 혼', '저절로 들이켠다'], ['큰 혼과 사람의 혼', '들이켤지, 묶을지, 보낼지 꼭 묻는다'], ['레벨', '체력과 열린 힘이 10씩 커진다']]],
       ['사람의 혼을 들이켜는 길', [['더 진하다', `${once(HUMAN.more)}배`], ['최대 귀력', `+${HUMAN.room}`], ['잠식', `+${HUMAN.eaten}`], ['딸과의 유대', `-${HUMAN.bond}`]]]
@@ -167,7 +167,7 @@ const PAGES = {
     },
     after(box) { wakeChart(box, this.days, this.series); },
     tables: () => tableHtml('혼의 값', ['혼', '들이켰을 때'], Object.entries(WORTH).map(([id, n]) => [SOUL_SIZES[id].name, n]))
-      + tableHtml('흡수의 규칙', ['규칙', '값'], [['같은 괴수를 또 들이켜면', `한 번마다 ${percent(TIRES.step)}씩 줄어 ${percent(TIRES.least)}까지`], ['보내 주면', '절반. 줄어들지 않는다'], ['평범한 행동', '경험이 오르지 않는다']])
+      + tableHtml('흡수의 규칙', ['규칙', '값'], [['같은 괴수를 또 들이켜면', `한 번마다 ${percent(TIRES.step)}씩 줄어 ${percent(TIRES.least)}까지`], ['보내 주면', '언제나 들이켤 때의 절반. 같은 괴수면 똑같이 줄어든다'], ['평범한 행동', '경험이 오르지 않는다']])
   },
   binding: {
     title: '칠혼기록경 · 영혼 구속 엔진',

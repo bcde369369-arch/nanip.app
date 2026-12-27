@@ -1,18 +1,18 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.82.0';
+import { fill, houseText } from './core/openWorld.js?v=1.83.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
 import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.64.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.38.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.26.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.37.0';
-import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.0.0';
-import { recordHtml } from './earthPanel.js?v=1.84.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.67.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.65.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.39.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.27.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.38.0';
+import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.1.0';
+import { recordHtml } from './earthPanel.js?v=1.85.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.68.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;

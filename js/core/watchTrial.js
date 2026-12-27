@@ -3,16 +3,16 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { RACE_IDS, warStatus } from './earthWar.js?v=1.8.0';
 import { endFollows, followsOf, toggleFollow } from './follow.js?v=1.0.0';
-import { newWorld } from './livingTrial.js?v=1.64.0';
+import { newWorld } from './livingTrial.js?v=1.65.0';
 import { alertOf, heardBy, missedSince, timeOf } from './newsWire.js?v=1.4.0';
-import { factionName, passHours, spotOf } from './openWorld.js?v=1.82.0';
+import { factionName, passHours, spotOf } from './openWorld.js?v=1.83.0';
 import { bornPowers, headStatus } from './powerHeads.js?v=1.0.0';
 import { RATE, START_HOUR, dayAt, startReal } from './realClock.js?v=1.1.0';
 import { rumorsOf } from './sectRumors.js?v=1.0.0';
 import { SECTS } from './hiddenSects.js?v=1.7.0';
 import { BODY, GROWTH, growCalled, growthOf, levelOf, needOf } from './servantBody.js?v=1.4.0';
 import { amountOf, levelPowers } from './powers.js?v=1.2.0';
-import { SOUL_SIZES, takeFallen, weighBinding } from './soulBinding.js?v=1.39.0';
+import { SOUL_SIZES, takeFallen, weighBinding } from './soulBinding.js?v=1.40.0';
 import { SHARE, beastWorth } from './soulDrink.js?v=1.1.0';
 import { figureStatus } from './warFigures.js?v=1.1.0';
 

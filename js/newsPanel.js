@@ -1,11 +1,11 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive, starHtml } from './livePanel.js?v=1.2.0';
+import { openLive, starHtml } from './livePanel.js?v=1.3.0';
 import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.0.0';
 import { headStatus } from './core/powerHeads.js?v=1.0.0';
 import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.0.0';
 import { figureStatus } from './core/warFigures.js?v=1.1.0';
-import { factionName, liveFeed } from './core/openWorld.js?v=1.82.0';
+import { factionName, liveFeed } from './core/openWorld.js?v=1.83.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';

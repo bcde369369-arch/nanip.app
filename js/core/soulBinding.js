@@ -234,11 +234,11 @@ export function takeFallen(state, fallen, canStand) {
   const stays = fallen.ask || (fallen.beast && fallen.part === 1 && allMet(book) && seeded(book.seed, 95000 + state.turn) < LEFT_BEHIND);
   if (stays && canStand && !book.now && !isMine) return { deltas: [standUp(state, { ...fallen, name })], text: '' };
   const isWhole = fallen.part === 1 && !fallen.human; // A person is never drunk without being asked about
-  const fresh = isWhole ? freshness(book, fallen.name) : 1;
+  const fresh = fallen.human ? 1 : freshness(book, fallen.name); // Sent off or drunk, the same kind feeds less each time, so that drinking always gives twice as much
   const part = isWhole ? 1 : Math.min(fallen.part, 0.5);
   const texts = [];
-  const deltas = drinkIn(state, fallen.worth * part * fresh, isWhole ? (fresh <= TIRES.least ? `${fallen.name}, 이제 거의 배가 차지 않는다` : fallen.name) : '그 자리에 남은 넋', text => texts.push(text));
-  if (isWhole) countDrunk(book, fallen.name);
+  const deltas = drinkIn(state, fallen.worth * part * fresh, isWhole ? (fresh <= TIRES.least ? `${fallen.name}, 이제 거의 배가 차지 않는다` : fallen.name) : fresh <= TIRES.least ? '그 자리에 남은 넋, 이제 거의 비어 있다' : '그 자리에 남은 넋', text => texts.push(text));
+  if (!fallen.human) countDrunk(book, fallen.name);
   return { deltas, text: [isWhole && book.drunk[fallen.name] === 1 ? GULPS[Math.floor(seeded(book.seed, 96000 + state.turn) * GULPS.length)].replaceAll('{n}', fallen.name) : '', ...texts].filter(Boolean).join('\n\n') };
 }
 

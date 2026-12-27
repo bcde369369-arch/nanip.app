@@ -54,3 +54,11 @@ test('nine engines have a page of their own, and every file in the list is there
   for (const [id, page] of Object.entries(pages)) { assert.equal(tools[id], `living-${page}`); assert.match(source, new RegExp(`^  ${page}: \\{`, 'm')); }
   for (const e of NANIP_ENGINES) for (const f of e.files) assert.ok(fs.existsSync(f), `${e.id}: ${f}`);
 });
+
+test('drinking always feeds more than sending off, whatever is hunted', () => {
+  const total = o => T.drinkTrial(o).at(-1);
+  for (const kinds of [1, 5, 20]) for (const days of [10, 60]) {
+    const [drunk, sent] = ['demon', 'angel'].map(path => total({ kinds, days, path }));
+    assert.ok(drunk.level > sent.level, `${kinds} kinds, ${days} days: ${drunk.level} and ${sent.level}`);
+  }
+});
