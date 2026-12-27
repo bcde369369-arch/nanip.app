@@ -6445,3 +6445,9 @@ body:not(.library-open):not(.library-admin) .library-only {
 :is(#heartArtPanel, #earthBody) .fit-born { color: var(--gold-bright); font-weight: 700; }
 :is(#heartArtPanel, #earthBody) .fit-good { color: #8fd6b0; }
 :is(#heartArtPanel, #earthBody) .fit-clash { color: #f0a08c; }
+
+/* Which form works against the one in front */
+.foe-shape { flex-basis: 100%; }
+.foe-shape b { color: var(--gold); margin-right: 4px; }
+.skill-btn.match-good { border-color: #8fd6b0; }
+.skill-btn.match-bad { border-style: dashed; }

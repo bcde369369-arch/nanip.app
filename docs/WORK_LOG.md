@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**초식 상성** (Claude, 2026-12-27)
-- 목표: 상대를 큰 상대, 빠른 상대, 여럿, 맞수로 나누고 초식마다 잘 듣는 상대와 안 듣는 상대를 둔다. 싸우기 전에 화면에 보여 준다.
-- [ ] `js/core/matchup.js`와 `forms.js`, 화면, 계산기, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 초식 상성 (Claude)
+- 표와 숫자는 `js/core/matchup.js`(SHAPES, FORM_MATCHES, MATCH, shapeOf). 쓰는 곳은 `forms.js`의 `foeShape`, `matchNow`, `pressOf`, `formCost`.
+- 저장되는 값은 없다. 지금 벌어진 사건의 종류, 상대의 능력치, 괴수 설명의 낱말로 그때그때 정한다. 사건에 `shape`를 적으면 그것을 따른다.
+- 성공률은 95%가 최고라 보정만으로는 차이가 묻혀 드는 힘도 바꾸었다. 대결에서 펼치는 초식은 늘 1초식이고 상성이 없다.
+- 테스트 526개 통과.
 
 ### 2026-12-27 · 심법과 무공의 궁합 (Claude)
 - 표와 숫자는 `js/core/affinity.js`(LINE_FITS, SOURCE_FITS, FITS, TAMED). 쓰는 곳은 `forms.js`의 `fitOf`, `giftFit`, `strengthOf`, `formCost`.

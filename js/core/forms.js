@@ -2,6 +2,7 @@
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
 import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.17.0';
 import { affinityOf, FIT_WORDS } from './affinity.js?v=1.0.0';
+import { matchOf, SHAPES, shapeOf } from './matchup.js?v=1.0.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.0.0';
 import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.0.0';
 import { ART_GRADES } from './heartArts.js?v=1.2.0';
@@ -94,6 +95,17 @@ export const strengthOf = (state, skill, index = 0) => (skill && !usesInner(skil
 
 const chosen = (state, meta) => { const gift = giftOf(state); return gift && meta?.skillId === gift.id ? formsOf(state).open[meta.form || 0] || null : null; };
 
+/** What stands in the way now: { id, name, sign, good, bad }, the open forms that work against it and the one that does not. Null when nobody does. */
+export function foeShape(state) {
+  const id = isOpen(state) && shapeOf(state.story.open.event);
+  const { open } = formsOf(state);
+  if (!id || !open.length) return null;
+  const one = kind => open.find(f => matchOf(id, f.id, open.length)?.id === kind) || null;
+  return { id, ...SHAPES[id], good: one('good'), bad: one('bad') };
+}
+/** How a form of the ability from the bottle does against it: see matchup.js. */
+export const matchNow = (state, form) => (form && isOpen(state) ? matchOf(shapeOf(state.story.open.event), form.id, formsOf(state).open.length) : null);
+
 /** What the art and the form add to a roll with an ability: [{ label, by }]. */
 export function pressOf(state, meta) {
   if (isOpen(state) && meta?.hold) return [{ label: '펼친 힘', by: meta.hold }];
@@ -108,6 +120,7 @@ export function pressOf(state, meta) {
     { label: '궁합', by: fitOf(state, skill, form?.index)?.by || 0 },
     { label: '한계를 넘은 힘', by: isInner && vesselOf(state)?.by || 0 },
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
+    { label: '초식 상성', by: matchNow(state, form)?.by || 0 },
     { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 },
     { label: '숙련', by: skill ? masteryOf(skill, form?.index).by : 0 },
     { label: paid?.isHollow ? '힘이 모자람' : '더 실은 힘', by: paid?.by || 0 }
@@ -129,10 +142,10 @@ export function formNote(state) {
   ].filter(Boolean).join(' ');
 }
 
-/** What a form really costs: a form used often needs less, and a heart art makes 공력 go further. */
+/** What a form really costs: a form used often needs less, so does one that works against what stands in the way, and a heart art makes 공력 go further. */
 export function formCost(state, skill, form) {
   const { saving } = isOpen(state) ? masteryOf(skill, form?.index) : MASTERY[0];
-  const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100)));
+  const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100) * (1 + (matchNow(state, form)?.cost || 0) / 100)));
   return usesInner(skill) ? Math.max(1, Math.round(costOf(state, price) * (1 + (fitOf(state, skill, form?.index)?.cost || 0) / 100))) : price;
 }
 /** The same with more power poured in, or with too little left: { cost, by, isHollow, canUse, load }. */
@@ -170,7 +183,8 @@ export function formLine(state, meta) {
   const form = chosen(state, meta);
   const paid = paidFor(state, meta);
   const words = paid?.isHollow ? '모양은 그대로인데 속이 비어 있다. 힘이 끝까지 따라오지 못하고 바람만 남는다.' : { twice: '숨을 한 번 더 들이쉬고, 실을 수 있는 것보다 더 싣는다.', all: '아끼지 않는다. 남은 것을 바닥까지 긁어 한 번에 싣는다.' }[paid?.load] || '';
-  return [form?.index ? `${form.order}, ‘${form.title}’. ${form.text}` : '', words].filter(Boolean).map(line => `${line}\n\n`).join('');
+  const match = matchNow(state, form);
+  return [form?.index ? `${form.order}, ‘${form.title}’. ${form.text}` : '', match ? `${match.words}.` : '', words].filter(Boolean).map(line => `${line}\n\n`).join('');
 }
 
 const OPENED = {
@@ -201,7 +215,9 @@ export function formDirective(state, meta) {
   const paid = paidFor(state, meta);
   const load = paid?.isHollow ? `${powerName(state.skills.find(s => s.id === meta.skillId))}이 모자란 채로 썼다. 이름만 있는 빈 껍데기처럼, 본래 위력에 한참 못 미치고 금방 꺼진다. ` : { twice: '평소의 두 배가 넘는 힘을 실었다. 평소보다 무겁고 넓게 뻗는다. ', all: '남은 힘을 모두 쏟았다. 쓰고 난 뒤 몸이 텅 빈다. ' }[paid?.load] || '';
   const naming = `${load}${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}`;
-  const last = `성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
+  const match = matchNow(state, form);
+  const against = match ? `상대는 ${SHAPES[shapeOf(state.story.open.event)].name}다. ${match.words}. ` : '';
+  const last = `${against}성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
   if (!usesInner(state.skills?.find(s => s.id === meta.skillId))) return `${naming}${last}`;
   const depth = depthBonus(state);
   const fit = fitOf(state, state.skills?.find(s => s.id === meta.skillId), form?.index);
