@@ -5,9 +5,10 @@ import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.8.0';
 import { formCost, strengthOf } from './forms.js?v=1.27.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.2.0';
+import { bodyOf, hasBody, mend } from './servantBody.js?v=1.0.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
-export const AWAKE_MOST = 7; // The scripture has seven places; the others sleep in it
+export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that
 const REST_AT_MEETING = 20;
 const NEAR = -3; // This close, and the soul only gets away
 const SEIZED = -8; // This far off, and it reaches for the body
@@ -190,6 +191,9 @@ export function helpAtLast(state) {
   return servant?.awake ? { name: servant.name, by: HELP_AT_LAST + (servant.loyal ? 1 : 0) } : null;
 }
 
+/** Whether every place in the scripture is taken. Games from before may hold more: nobody is taken from them. */
+export const isFull = state => (bookOf(state)?.servants.length || 0) >= AWAKE_MOST;
+
 const giftSkill = state => state.skills.find(s => s.gift);
 const chanceOf = (bonus, dc) => Math.min(19, Math.max(1, 21 - dc + bonus)) / 20;
 const stepOf = soul => SIZE_IDS.indexOf(soul.size) * 2;
@@ -241,7 +245,8 @@ export function bindingActions(state) {
   return [
     ...(weak === null ? [{ id: 'fight', label: fight.gift ? `${fight.gift.name}, 그 힘으로 기세를 꺾는다` : '맨몸으로 맞서 기세를 꺾는다', hint: `성공 ${percent(chanceFor(state, fight))} · 구속 +15%${fight.mp ? ` · ${POWERS[powerOf(fight.gift)].name} -${fight.mp}` : ''} · 실패하면 체력 -${Math.ceil(size.hp / 2)}` }] : []),
     ...(heard === null ? [{ id: 'talk', label: '무엇이 맺혔는지 묻는다', hint: `성공 ${percent(chanceFor(state, weighTalk(state)))} · 구속 +15%` }] : []),
-    { id: 'bind', label: '묶는다 · 혼박금제', hint: `성공 ${percent(bind.chance)} · ${name} -${bind.cost} · 실패하면 체력을 잃거나 몸을 빼앗길 수 있음` },
+    isFull(state) ? { id: 'bind', label: '묶는다 · 혼박금제', blocked: true, hint: '일곱 자리가 모두 찼다. 먼저 종 하나를 하늘로 돌려보내야 한다' }
+      : { id: 'bind', label: '묶는다 · 혼박금제', hint: `성공 ${percent(bind.chance)} · ${name} -${bind.cost} · 실패하면 체력을 잃거나 몸을 빼앗길 수 있음` },
     ...(size.absorb ? [{ id: 'absorb', label: '들이켠다 · 혼흡귀납', hint: `${name}을 가득 채우고 최대 ${name} +${size.absorb}` }] : []),
     { id: 'release', label: '보내 준다', hint: `세계 안정 +${size.release}${hasPowers(state) ? ` · 귀력 +${THANKS}` : ''}` }
   ];
@@ -261,12 +266,14 @@ const eul = word => word + (hasFinal(word) ? '을' : '를');
 
 /** Places a servant next to the hero, or lets it sleep in the book. Changes the given state. */
 function wake(state, servant) {
+  const hp = hasBody(state) ? bodyOf(state, servant).hp : 0;
   state.skills.push({
     id: `servant-${servant.id}`, soul: true, servant: servant.id, level: 1, uses: 0, ...fitSkill(state, { ...servant.skill }, 'ghost'),
     win: `${iga(servant.name)} 부름에 답한다. ${servant.skill.desc} 막혀 있던 길이 열린다.`,
     lose: `${iga(servant.name)} 부름에 늦게 답한다. ${servant.skill.name}, 그 힘은 반쯤 모습을 갖추다 흩어진다.`
   });
   servant.awake = true;
+  if (hasBody(state)) { servant.hp = hp; delete servant.since; delete servant.fell; }
 }
 
 export const awakeServants = state => (bookOf(state)?.servants || []).filter(s => s.awake);
@@ -286,6 +293,7 @@ function sleep(state, servant) {
   const { win, lose, id: _, soul, servant: __, ...skill } = state.skills.find(s => s.servant === servant.id); // Keeps what it has learned
   servant.skill = skill;
   servant.awake = false;
+  if (hasBody(state)) servant.since = state.story.open.hours; // From now on it mends
   state.skills = state.skills.filter(s => s.servant !== servant.id);
 }
 
@@ -295,7 +303,7 @@ const QUIET = 2; // 귀력 that comes back in an hour with nobody out
 
 /** 귀력 an hour for one servant. The bigger the soul the more, half for one that follows willingly. */
 export const drainOf = servant => Math.ceil(SOUL_SIZES[servant.size].mp / (servant.loyal ? 2 : 1));
-export const canCall = (state, servant) => !servant.post && (!hasPowers(state) || state.powers.ghost.now >= drainOf(servant));
+export const canCall = (state, servant) => !servant.post && !(hasBody(state) && bodyOf(state, servant).wait) && (!hasPowers(state) || state.powers.ghost.now >= drainOf(servant));
 
 /** { perHour, hours } for those who are out now, or null in a game without 귀력. */
 export function callingOf(state) {
@@ -307,6 +315,7 @@ export function callingOf(state) {
 /** What `hours` do to 귀력. In sleep and on a long road the servants wait in the book. Changes the given state; returns badges. */
 export function settleCalling(state, { hours, isAway = false }) {
   const calling = callingOf(state);
+  if (calling && isAway && hours > 0 && hasBody(state)) for (const servant of awakeServants(state)) mend(servant, hours);
   if (!calling || isAway || !(hours > 0)) return [];
   const { perHour } = calling;
   if (!perHour) {
@@ -321,12 +330,74 @@ export function settleCalling(state, { hours, isAway = false }) {
   return [...deltas, { label: `귀력이 다해 ${out.length > 1 ? `종 ${out.length}명이` : iga(out[0].name)} 경전으로 돌아가 잠듦`, kind: 'neg' }];
 }
 
+/** Those who took more than they could go back to the scripture for a day. Nobody is lost this way. Changes the state; returns { deltas, text }. */
+export function settleFallen(state) {
+  const fallen = hasBody(state) ? awakeServants(state).filter(s => s.hp === 0) : [];
+  for (const servant of fallen) { sleep(state, servant); servant.fell = true; }
+  return {
+    deltas: fallen.map(s => ({ label: `${iga(s.name)} 쓰러져 경전으로 돌아감 · 하루 동안 부를 수 없음`, kind: 'neg' })),
+    text: fallen.map(s => `── 쓰러진 종 ──\n\n${iga(s.name)} 당신 앞에서 찢어진다. 비명은 없다. 젖은 종이처럼 갈라진 몸이 한 줄씩 글자로 풀려 경전 안으로 빨려 들어간다. 덮인 표지 밑에서 오래도록 긁는 소리가 난다. 아직 거기 있다.`).join('\n\n')
+  };
+}
+
+// ----- Letting go for good: the servant goes up to heaven and never comes back -----
+
+const FAREWELLS = {
+  wisp: '작은 불씨 같은 것이 손바닥 위로 떠오른다. “저를 기억하는 사람이 하나는 있었네요.” 그 말을 마치기도 전에 꺼진다.',
+  grudge: '손목에 감겨 있던 글자가 한 줄씩 떨어진다. 종은 풀린 손목을 오래 들여다본다. “가도 됩니까.” 두 번 묻는다. 두 번째는 대답을 기다리지 않는다.',
+  great: '커다란 것이 천천히 일어선다. 묶여 있는 동안에는 한 번도 허리를 펴지 않았다는 것을 그제야 안다. “다음에 만나면 나는 너를 모를 것이다.” 천장이 잠깐 하늘이 된다.',
+  king: '방 안의 모든 그림자가 한쪽으로 눕는다. 무릎 꿇었던 것이 일어나 당신을 내려다본다. “너는 나를 부렸고, 나는 그것을 잊지 않겠다. 원망은 아니다.” 새벽이 한 시간 일찍 온다.',
+  god: '하늘 어디선가 종이 울린다. 온 도시의 개가 한 방향으로 엎드린다. 이름을 부를 수 없는 것이 당신의 이마에 손가락을 한 번 댄다. 차갑고, 그 뒤로 며칠 동안 아무 꿈도 꾸지 않는다.'
+};
+/** What is lost with a servant, for the question before it. */
+export function lossesOf(state, id) {
+  const servant = bookOf(state)?.servants.find(s => s.id === id);
+  if (!servant) return [];
+  const skill = servant.awake ? state.skills.find(s => s.servant === id) : servant.skill;
+  return [
+    `능력 ‘${skill.name}’${skill.uses ? `과 지금까지 키운 솜씨(${skill.uses}번 씀)` : ''}`,
+    servant.loyal && '진심으로 따르던 마음',
+    servant.foe && '마지막 선택에서 곁에 서 주는 도움',
+    servant.post && '맡겨 둔 세력의 자리',
+    state.story.hearts?.gifts?.some(g => g.kind === 'servant' && g.to === id) && '당신이 새겨 준 각인'
+  ].filter(Boolean);
+}
+/** Whether somebody can be let go now: also while another soul waits, to make room for it. */
+export const canLetGo = state => !state.isEnding && !state.story?.duel && !state.story?.pending && !bindingStatus(state)?.seized && !bindingStatus(state)?.bottle;
+/** Sends a servant up to heaven. Returns the same state when that is not possible. */
+export function letGo(state, id) {
+  if (!canLetGo(state) || !bookOf(state)?.servants.some(s => s.id === id)) return state;
+  const next = structuredClone(state);
+  const book = next.story.souls;
+  const servant = book.servants.find(s => s.id === id);
+  book.servants = book.servants.filter(s => s.id !== id);
+  book.gone = [...(book.gone || []), id];
+  next.skills = next.skills.filter(s => s.servant !== id);
+  next.story.history = [...(next.story.history || []), { scene: `${SOUL_SIZES[servant.size].name} ‘${servant.name}’`, did: '묶은 것을 풀어 하늘로 돌려보냈다', ok: true, result: '다시는 만날 수 없다.' }].slice(-24);
+  next.log.push(
+    { type: 'narrator', turn: next.turn, text: `── 하늘로 돌아간 ${servant.name} ──\n\n${FAREWELLS[servant.size]}${servant.loyal ? '\n\n다 사라진 줄 알았는데, 옷자락을 잡았던 자국 하나가 남아 있다. 가장 늦게까지 놓지 않은 쪽은 당신이 아니었다.' : ''}\n\n경전의 한 자리가 비었다.` },
+    { type: 'system', deltas: [{ label: `${eul(servant.name)} 하늘로 돌려보냄 · 종 ${book.servants.length} / ${AWAKE_MOST}`, kind: 'div' }] }
+  );
+  return next;
+}
+
+/** What the scripture shows when one more place is taken than ever before. */
+const PLACES = {
+  1: '경전의 첫 장이 저절로 넘어간다. 빈 종이에 손자국 하나가 배어 나온다. 당신의 손보다 작다.',
+  2: '등 뒤의 발소리가 하나 늘었다. 돌아보면 아무도 없고, 멈추면 한 걸음 늦게 멈춘다.',
+  3: '그림자의 수를 센다. 셋이다. 불빛은 하나뿐이다.',
+  4: '무덤가의 풀이 당신이 지나가는 쪽으로 눕는다. 밑에서 누가 이름을 묻는다. 대답하지 않는 편이 좋다.',
+  5: '새벽마다 문밖에 젖은 발자국이 줄을 선다. 모두 안쪽을 보고 서 있다. 남은 자리를 세는 것이다.',
+  6: '숨을 들이쉬면 다른 사람들이 함께 들이쉰다. 가슴 안이 붐빈다. 그중 몇은 아직 자기가 죽은 줄 모른다.',
+  7: '경전의 마지막 장이 채워진다. 일곱 자리가 모두 당신을 바라본다. 여덟 번째 자리가 하나 더 보인다. 거기에는 당신의 이름이 적혀 있다.'
+};
+
 /**
  * Does one thing with the soul that is near. Returns { state, event }, where event is what to show:
  * { roll, title, spin, spinText } (roll and spin may be missing), or null when the action is not possible.
  */
 export function actOnSoul(state, action, rng = Math.random) {
-  if (!bindingActions(state).some(a => a.id === action)) return { state, event: null };
+  if (!bindingActions(state).some(a => a.id === action && !a.blocked)) return { state, event: null };
   const next = structuredClone(state);
   const book = next.story.souls;
   const { now } = book;
@@ -388,6 +459,8 @@ export function actOnSoul(state, action, rng = Math.random) {
       event.spinText = { triple: '진심으로 따른다 · 보정 +2, 쓸 때 대가 없음', pair: `${name} +10`, mixed: '덤 없음' }[luck];
       show(roll, `${size.name} 구속`, '구속 성공');
       say(`손바닥의 문양이 검게 타오른다. 사슬 같은 글자가 ${eul(soul.name)} 감는다. ${luck === 'triple' ? '사슬이 다 감기기도 전에 그 혼이 먼저 무릎을 꿇는다.' : '한참을 버티던 혼이 이윽고 당신의 등 뒤에 무릎을 꿇는다.'}\n\n✦ ${size.name} ${skill.kindName} ‘${skill.name}’\n${skill.desc}`);
+      const taken = book.servants.length;
+      if (PLACES[taken] && taken > (book.reached || 0)) { book.reached = taken; say(`── ${taken}종 ──\n\n${PLACES[taken]}`); }
       leave('혼박금제로 묶었다', true, `${iga(soul.name)} 종이 되었다.`);
     } else {
       const part = { triple: 0, pair: 0.5, mixed: 1 }[luck];
@@ -450,7 +523,7 @@ export function autoMeeting(state, rng) {
   let now = state;
   if (bindingStatus(now)?.bottle) return takeGift(drink(now, Object.keys(DRINKS)[Math.floor(rng() * 3)], rng));
   for (let i = 0; i < 6 && bindingStatus(now); i++) {
-    const ids = bindingActions(now).map(a => a.id);
+    const ids = bindingActions(now).filter(a => !a.blocked).map(a => a.id);
     const pick = list => list[Math.floor(rng() * list.length)];
     now = actOnSoul(now, ids.includes('bind') && !ids.includes('fight') && !ids.includes('talk') ? 'bind' : pick(ids), rng).state;
   }
@@ -465,7 +538,7 @@ export function bindingDirective(state, skillId) {
   const used = skillId ? state.skills.find(s => s.id === skillId && s.soul) : null;
   return [
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
-    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name})`).join(', ')}. 부르지 않으면 나서지 않는다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
+    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. 부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
     used && used.priceText !== '대가 없음' ? `쓰고 나면 대가로 ${used.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '',

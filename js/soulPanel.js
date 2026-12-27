@@ -5,7 +5,9 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.8.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.33.0';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.34.0';
+import { payOf } from './core/forms.js?v=1.27.0';
+import { bodyOf, hasBody } from './core/servantBody.js?v=1.0.0';
 import { reelIcon } from './reelFx.js?v=1.4.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -122,28 +124,44 @@ export function renderBinding(box, state, { busy, escapeHtml, onAct }) {
     ${soul.foe ? `<p class="duel-line">당신이 넘어선 큰 적입니다. ${heard ? '이미 마음이 열렸습니다. ' : weak ? '이미 힘이 빠졌습니다. ' : ''}종이 되어 곁에 서면 마지막 선택의 성공 확률이 10% 오르고, 그의 뒷이야기가 달라집니다.</p>` : ''}
     ${size.big ? '<p class="duel-line">큰 영혼입니다. 주사위 뒤에 세 문양이 돌아 결과를 더 좋게 만들 수 있습니다. 나빠지지는 않습니다.</p>' : ''}`}`;
   box.appendChild(card);
-  for (const action of bindingActions(state)) choiceButton(box, action, busy, () => onAct(action.id));
+  for (const action of bindingActions(state)) choiceButton(box, action, busy || Boolean(action.blocked), () => onAct(action.id));
 }
 
-/** The servants in the book: who walks along and who sleeps. */
-export function renderServants(panel, state, { busy, escapeHtml, onToggle }) {
+/**
+ * The servants in the scripture: who walks along, who sleeps, how they are, and the two ways to part from one.
+ * `canPart`: letting go is possible also while another soul waits. In the open world this stands in the status, elsewhere under the story.
+ */
+export function renderServants(panel, state, { busy, canPart, escapeHtml, onToggle, onRestAll, onPart }) {
   const servants = state.story?.souls?.servants || [];
-  panel.classList.toggle('hidden', !servants.length);
-  if (!servants.length) return;
+  const isOpenWorld = hasBody(state);
   const awake = awakeServants(state).length;
   const calling = callingOf(state);
   const { now, max } = calling ? state.powers.ghost : {};
-  const [call, rest] = calling ? ['부르기', '돌려보내기'] : ['깨우기', '재우기'];
-  panel.innerHTML = `<summary><strong>칠혼기록경</strong> 데리고 다니는 종 ${awake} / ${AWAKE_MOST}${servants.length > awake ? ` · 잠든 종 ${servants.length - awake}` : ''}${calling?.perHour ? ` · 앞으로 ${calling.hours ? `${calling.hours}시간` : '한 시간도 안 남음'}` : ''}</summary>
-    ${calling ? `<p class="calling">귀력 ${now} / ${max}. ${calling.perHour ? `불러 둔 종이 한 시간에 ${calling.perHour}씩 씁니다.` : '아무도 부르지 않아 조금씩 찹니다.'}</p>` : ''}
-    <ul>${servants.map(s => {
-      const skill = s.skill && !s.awake ? s.skill : state.skills.find(k => k.servant === s.id);
-      const full = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
-      return `<li><div><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name}${s.loyal ? ' · 진심으로 따름' : ''}${s.post ? ` · ${SECTS[s.post].name}의 자리를 지키는 중` : ''}${calling ? ` · 한 시간에 귀력 ${drainOf(s)}` : ''}</small><br><span>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}${s.awake ? '' : ' (깨웠을 때)'}` : ''}</span></div>
-        <button type="button" class="pill-btn" data-servant="${s.id}" ${busy || full ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? rest : call}">${s.awake ? rest : call}</button></li>`;
-    }).join('')}</ul>
-    <p>종은 얼마든지 모을 수 있고, 한 번에 일곱까지 데리고 다닙니다.${calling ? ' 힘이 센 종일수록 귀력을 빨리 씁니다. 귀력이 다하면 모두 경전으로 돌아가 잠들고, 다시 부를 수 있습니다. 쉬거나 다른 도시로 가는 동안에는 줄지 않습니다.' : ''}</p>`;
+  const opened = new Set([...panel.querySelectorAll('details[open]')].map(d => d.dataset.key));
+  const [call, rest] = ['부르기', '재우기'];
+  const row = s => {
+    const skill = s.skill && !s.awake ? s.skill : state.skills.find(k => k.servant === s.id);
+    const body = isOpenWorld ? bodyOf(state, s) : null;
+    const blocked = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
+    const cost = isOpenWorld ? payOf(state, skill, null, 'once').cost : skill.mpCost;
+    const at = s.post ? `${SECTS[s.post].name}의 자리를 지키는 중` : s.awake ? '깨어 있음' : body?.wait ? `쓰러짐 · 게임 ${Math.ceil(body.wait)}시간 뒤 부를 수 있음` : '잠듦';
+    return `<li><details data-key="${escapeHtml(s.id)}"><summary><b>${escapeHtml(s.name)}</b> <small>${SOUL_SIZES[s.size].name} · ${at}</small>
+        ${body ? `<span class="servant-hp"><span class="bar-track"><span class="bar-fill hp" style="width:${Math.round(body.hp / body.max * 100)}%"></span></span><small>체력 ${body.hp} / ${body.max}</small></span>` : ''}</summary>
+        <p>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.loyal ? ' · 진심으로 따름' : ''}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}` : ''}<br>${escapeHtml(skill.desc)}
+        ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}</p>
+        <button type="button" class="servant-part" data-part="${escapeHtml(s.id)}" ${canPart ? '' : 'disabled'}>해제 · 하늘로 돌려보내기</button></details>
+      <button type="button" class="pill-btn" data-servant="${escapeHtml(s.id)}" ${busy || blocked ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? rest : call}">${s.awake ? rest : call}</button></li>`;
+  };
+  panel.classList.toggle('hidden', !servants.length && !isOpenWorld);
+  panel.classList.add('servant-list');
+  panel.innerHTML = `${panel.tagName === 'DETAILS' ? '<summary>' : '<p class="servant-head">'}<strong>칠혼기록경의 종</strong> ${servants.length} / ${AWAKE_MOST}${awake ? ` · 깨어 있는 종 ${awake}` : ''}${panel.tagName === 'DETAILS' ? '</summary>' : '</p>'}
+    ${servants.length ? `<ul>${servants.map(row).join('')}</ul>` : '<p>묶어 둔 종이 없습니다.</p>'}
+    ${calling ? `<p>귀력 ${now} / ${max}. ${calling.perHour ? `불러 둔 종이 한 시간에 ${calling.perHour}씩 씁니다. 앞으로 ${calling.hours ? `${calling.hours}시간` : '한 시간도 안 남음'}.` : '종이 하는 모든 일에 당신의 귀력이 듭니다.'}</p>` : ''}
+    ${awake > 1 ? `<button type="button" class="pill-btn" data-rest-all ${busy ? 'disabled' : ''}>모두 재우기</button>` : ''}`;
+  for (const d of panel.querySelectorAll('details[data-key]')) d.open = opened.has(d.dataset.key);
   for (const btn of panel.querySelectorAll('[data-servant]')) btn.addEventListener('click', () => onToggle(btn.dataset.servant, btn.textContent === call));
+  for (const btn of panel.querySelectorAll('[data-part]')) btn.addEventListener('click', () => onPart(btn.dataset.part));
+  panel.querySelector('[data-rest-all]')?.addEventListener('click', onRestAll);
 }
 
 /** Three turning words that stop one after another on the ability already decided. */

@@ -6582,4 +6582,20 @@ body:not(.library-open):not(.library-admin) .library-only {
 .learned details[open] summary span::before { content: '▾ '; }
 .learned summary b { flex: 0 0 auto; font-size: 0.8rem; }
 .learned p { margin: 0 0 6px; color: var(--text-soft); font-size: 0.8rem; line-height: 1.6; }
-.learned .learned-sub { display: flex; justify-content: space-between; margin: 8px 0 2px; color: var(--gold); }
+
+/* The servants of the scripture */
+.servant-list .servant-head { display: block; margin: 8px 0 2px; }
+.servant-list strong { color: var(--gold); }
+.servant-list ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.servant-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+.servant-list li details { flex: 1 1 auto; min-width: 0; }
+.servant-list li summary { display: block; min-height: 0; padding: 4px 0; cursor: pointer; }
+.servant-list li summary b { font-size: 0.86rem; }
+.servant-list small { color: var(--text-soft); font-size: 0.76rem; }
+.servant-list .servant-hp { display: block; margin-top: 4px; }
+.learned .servant-list .servant-hp::before, .learned .servant-list .servant-hp span::before { content: none; }
+.servant-list .servant-hp .bar-track, .servant-list .servant-hp .bar-fill { display: block; }
+.servant-list .pill-btn { flex: 0 0 auto; }
+.servant-list .pill-btn:disabled, .servant-part:disabled { opacity: 0.4; }
+.servant-part { min-height: 36px; padding: 6px 0; border: 0; background: none; color: var(--text-soft); font-size: 0.78rem; text-decoration: underline; cursor: pointer; }
+.servant-part:hover:not(:disabled), .servant-part:focus-visible { color: #ff9b8a; }

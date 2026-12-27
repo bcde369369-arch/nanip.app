@@ -232,7 +232,7 @@ export const NANIP_ENGINES = [
     version: 'v1.0.0',
     status: 'active',
     files: ['js/core/learned.js', 'js/core/spells.js'],
-    summary: '상태창에 심법, 무공, 마법, 소환술과 종을 한데 모아 보여 준다. 무공은 쓴 횟수로 1성에서 12성까지, 마법은 최대 마력으로 1서클에서 9서클까지, 소환술은 최대 귀력으로 1혼에서 7혼까지 나눈다. 오르는 순간 짧은 장면이 나온다. 성공률과 위력은 바꾸지 않는다.',
+    summary: '상태창에 심법, 무공, 마법, 소환술을 한데 모아 보여 준다. 무공은 쓴 횟수로 1성에서 12성까지, 마법은 최대 마력으로 1서클에서 9서클까지 나눈다. 오르는 순간 짧은 장면이 나온다. 성공률과 위력은 바꾸지 않는다.',
     nextUpdate: '성과 서클에 따른 효과'
   },
   {
@@ -293,7 +293,7 @@ export const NANIP_ENGINES = [
     version: 'v1.5.0',
     status: 'active',
     files: ['js/core/soulBook.js', 'js/core/soulEngine.js', 'js/core/soulBinding.js'],
-    summary: '기운, 쓰는 법, 대가, 알맞은 때를 짝지어 이능력을 만든다. 영혼은 크기가 클수록 묶기 어렵고, 묶으면 종이 된다.',
+    summary: '기운, 쓰는 법, 대가, 알맞은 때를 짝지어 이능력을 만든다. 영혼은 크기가 클수록 묶기 어렵고, 묶으면 종이 된다. 종은 모두 일곱까지이고, 쓸 때마다 귀력이 들고, 상처를 나누어 받으며, 해제하면 하늘로 떠나 돌아오지 않는다.',
     nextUpdate: '종의 배신 사건'
   },
   {

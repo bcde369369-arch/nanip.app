@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { WORLDS } from '../js/worlds.js';
 import { newAdventure, newOpenGame, adventureWorld } from '../js/core/adventure.js';
 import { createCampaignState, executeTurnCommit, settleGift } from '../js/core/turnPipeline.js';
-import { actOnSoul, bindingActions, awakeServants, bindingDirective, bindingStatus, callingOf, canCall, drainOf, drink, meetInScene, setAwake, settleCalling } from '../js/core/soulBinding.js';
+import { actOnSoul, bindingActions, awakeServants, bindingDirective, bindingStatus, callingOf, canCall, drainOf, drink, meetInScene, setAwake, settleCalling, settleFallen } from '../js/core/soulBinding.js';
 import { depthBonus, formCost, formsOf, openForms, pressOf, strengthOf } from '../js/core/forms.js';
 import { HEART_ARTS } from '../js/core/heartArts.js';
 import * as P from '../js/core/powers.js';
+import * as B from '../js/core/servantBody.js';
 
 const rngOf = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const fresh = (seed, how = 'sip') => {
@@ -194,4 +195,34 @@ test('a fixed story has no time limit on servants', () => {
   const state = settleGift(drink(createCampaignState(world, '', cls, { ...cls.stats }), 'sip', () => 0.3), world);
   assert.equal(callingOf(state), null);
   assert.deepEqual(settleCalling(state, { hours: 50 }), []);
+});
+
+test('a servant takes half of the wound, falls for a day and mends in the scripture. Its power is the 귀력 of the hero', () => {
+  let s = withServants(['wisp']);
+  Object.assign(s.story.open, { event: null, piece: null, quiet: 9 });
+  const servant = () => s.story.souls.servants[0];
+  Object.assign(s.skills.find(k => k.servant), { id: 'servant-s0', price: {}, priceText: '대가 없음' });
+  const use = hpDelta => {
+    const skill = s.skills.find(k => k.servant === 's0');
+    s.powers.ghost.now = s.powers.ghost.max;
+    s.story.open.event = null;
+    s = executeTurnCommit(s, adventureWorld(WORLDS[0], s), { turnId: `w${s.turn}`, actionText: '종을 부른다.', roll: { outcome: 'fail', d20: 3, total: 3, dc: 12, mod: 0, statKey: 'ARC' }, skillId: skill.id, choiceMeta: { tag: 'open', act: { type: 'free' }, skillId: skill.id, mpCost: 9 }, outcome: { narrative: '', hpDelta, mpDelta: -9, goldDelta: 0, xpGain: 0, divergenceDelta: 0, npcTrustDelta: [], newItem: '', omen: '', choices: [], isEnding: false, endingTitle: '' } }).state;
+  };
+  const { hp } = s;
+  use(-13);
+  assert.deepEqual([hp - s.hp, B.bodyOf(s, servant()).hp], [7, 24]);
+  assert.ok(s.powers.ghost.now <= s.powers.ghost.max - 9);
+  s = setAwake(s, 's0', false);
+  s.story.open.hours += 3;
+  assert.equal(B.bodyOf(s, servant()).hp, 28);
+  s = setAwake(s, 's0', true);
+  assert.equal(servant().hp, 28);
+  for (let i = 0; i < 5 && servant().awake; i++) { s.hp = s.maxHp; use(-12); }
+  assert.ok(!servant().awake && servant().fell, 'it fell');
+  assert.ok(s.log.some(l => /쓰러진 종/.test(l.text || '')));
+  s.powers.ghost.now = s.powers.ghost.max;
+  assert.equal(setAwake(s, 's0', true), s, 'not on the same day');
+  s.story.open.hours += 24;
+  s = setAwake(s, 's0', true);
+  assert.deepEqual([servant().awake, servant().hp, servant().fell], [true, 30, undefined]);
 });

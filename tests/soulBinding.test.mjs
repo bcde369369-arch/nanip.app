@@ -6,7 +6,7 @@ import { adventureBook, newAdventure } from '../js/core/adventure.js';
 import { ADVERSARIES } from '../js/core/adventurePeople.js';
 import { FOE_SOULS } from '../js/core/foeSouls.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from '../js/core/turnPipeline.js';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, actOnSoul, awakeServants, bindingActions, bindingDirective, bindingStatus, drink, giftOf, helpAtLast, isBoundFoe, meetFoeSoul, meetInScene, meetStray, setAwake, weighBinding } from '../js/core/soulBinding.js';
+import { AWAKE_MOST, DRINKS, SOUL_SIZES, actOnSoul, awakeServants, bindingActions, bindingDirective, bindingStatus, drink, giftOf, helpAtLast, isBoundFoe, isFull, letGo, lossesOf, meetFoeSoul, meetInScene, meetStray, setAwake, weighBinding } from '../js/core/soulBinding.js';
 import { WILD_SOULS } from '../js/core/wildSouls.js';
 import { addFortune, oddsLabel, rollAction, weighAction } from '../js/core/contest.js';
 import { settleFortune, spinSymbols } from '../js/core/fateReels.js';
@@ -149,26 +149,39 @@ test('Small souls can be taken in to grow; big ones cannot', () => {
   assert.ok(actOnSoul(free, 'release').state.story.stability >= free.story.stability);
 });
 
-test('There is no limit to the servants, but only seven walk along', () => {
+test('The scripture holds seven servants, and one has to be let go before an eighth', () => {
   let s = begin();
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 9; i++) {
     meetInScene(s, { soul: true });
     s = actOnSoul({ ...s, mp: s.maxMp }, 'bind', dice(20)).state;
+    if (bindingStatus(s)) { assert.equal(i, 7, 'the eighth waits'); break; }
   }
+  assert.equal(s.story.souls.servants.length, AWAKE_MOST);
+  assert.equal(s.story.souls.reached, AWAKE_MOST);
+  assert.ok(s.log.some(l => /── 3종 ──/.test(l.text || '')));
+  assert.equal(bindingActions(s).find(a => a.id === 'bind').blocked, true);
+  assert.equal(actOnSoul(s, 'bind', dice(20)).event, null);
+  const [first] = s.story.souls.servants;
+  assert.match(lossesOf(s, first.id)[0], new RegExp(first.skill?.name || '능력'));
+  const free = letGo(s, first.id);
+  assert.equal(free.story.souls.servants.length, 6);
+  assert.ok(!free.skills.some(k => k.servant === first.id) && s.skills.some(k => k.servant === first.id));
+  assert.equal(letGo(free, first.id), free, 'gone for good');
+  assert.ok(!bindingActions(free).find(a => a.id === 'bind').blocked);
+  assert.equal(actOnSoul(free, 'bind', dice(20)).state.story.souls.servants.length, 7);
+  assert.deepEqual(JSON.parse(JSON.stringify(free)), free);
+});
+
+test('A game from before keeps the servants it has beyond seven', () => {
+  let s = begin();
+  meetInScene(s, { soul: true });
+  s = actOnSoul({ ...s, mp: s.maxMp }, 'bind', dice(20)).state;
+  const [one] = s.story.souls.servants;
+  s.story.souls.servants.push(...Array.from({ length: 10 }, (_, i) => ({ ...one, id: `old${i}`, awake: false, skill: { ...giftOf(s) } })));
   assert.equal(s.story.souls.servants.length, 11);
-  assert.equal(new Set(s.story.souls.servants.map(v => v.name)).size, 11);
-  assert.equal(awakeServants(s).length, AWAKE_MOST);
-  assert.equal(s.skills.length, AWAKE_MOST + 1);
-  const sleeper = s.story.souls.servants.find(v => !v.awake);
-  assert.equal(setAwake(s, sleeper.id, true), s, 'full');
-  const first = awakeServants(s)[0];
-  s.skills.find(k => k.servant === first.id).level = 3;
-  s = setAwake(s, first.id, false);
-  s = setAwake(s, sleeper.id, true);
-  assert.equal(awakeServants(s).length, AWAKE_MOST);
-  s = setAwake(setAwake(s, sleeper.id, false), first.id, true);
-  assert.equal(s.skills.find(k => k.servant === first.id).level, 3, 'it keeps what it learned');
-  assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
+  assert.ok(isFull(s) && isFull(letGo(s, 'old1')));
+  s = setAwake(setAwake(s, one.id, false), one.id, true);
+  assert.equal(s.story.souls.servants.length, 11);
 });
 
 test('Looking around sometimes brings a small soul, decided by the save', () => {

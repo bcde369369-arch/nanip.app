@@ -47,30 +47,24 @@ test('the circles begin where the books of each grade can be read', () => {
   assert.ok(CIRCLES.every((c, i) => !i || c > CIRCLES[i - 1]));
 });
 
-test('everything stands in its own group, and a servant only among the servants', () => {
+test('everything stands in its own group, and what a servant does in none', () => {
   const state = withGift('martial');
   const art = HEART_ARTS[0];
   state.story.hearts = Object.assign(state.story.hearts || {}, { known: [art.id], main: art.id });
   state.skills.push(spellSkill(SPELLS.find(s => s.grade === 1)), { id: 'servant-1', servant: 1, soul: true, kind: 'magic', name: '벼락', uses: 0 }, { id: 'plain', name: '응급 처치' });
   state.powers.mana = { now: 75, max: 75 };
-  state.story.souls.servants = [{ id: 2, name: '잠든 이', size: 'wisp', awake: false, skill: { name: '속삭임', desc: '' } }, { id: 1, name: '무당', size: 'grudge', awake: true }];
   const l = L.learnedStatus(state);
-  assert.deepEqual([l.martial.length, l.magic.length, l.other.length, l.hearts.length, l.awake], [1, 1, 0, 1, 1]);
-  assert.deepEqual(l.servants.map(s => [s.name, s.skill.name]), [['무당', '벼락'], ['잠든 이', '속삭임']]);
+  assert.deepEqual([l.martial.length, l.magic.length, l.other.length, l.summon.length, l.hearts.length], [1, 1, 0, 0, 1]);
   assert.deepEqual([l.circle.n, l.circle.next, l.magic[0].circle], [3, 90, 3]);
   assert.match(L.learnedDirective(state), /1성.*3서클/);
   assert.equal(L.learnedStatus({ skills: [], story: {} }), null);
 });
 
-test('summoning is a way of its own, told by the size of 귀력', () => {
+test('summoning is a way of its own', () => {
   const state = withGift('summon');
   assert.deepEqual([L.learnedStatus(state).summon.length, L.learnedStatus(state).other.length], [1, 0]);
-  const at = max => { const s = structuredClone(state); s.powers.ghost = { now: 0, max }; return s; };
-  assert.deepEqual([90, 100, 129, 130, 450, 900].map(max => L.soulsOf(at(max))), [0, 1, 1, 2, 7, 7]);
   assert.equal(L.groupOf({ kind: 'exorcism' }), 'summon');
   assert.equal(L.groupOf({ kind: 'psychic' }), 'other');
-  assert.match(L.learnedDirective(at(170)), /소환술 3혼/);
-  for (let n = 1; n < L.SOULS.length; n++) { const r = L.learnedRise(at(L.SOULS[n - 1]), at(L.SOULS[n])); assert.equal(r.deltas.length, 1); assert.doesNotMatch(r.text, /undefined/); }
 });
 
 test('a scene and a badge come in the turn something rises, and only then', () => {

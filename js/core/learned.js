@@ -1,21 +1,17 @@
-// What the hero has learned, in one list: the servants of the scripture, the heart arts, the martial arts, the magic, the summoning, and other powers.
-// The 성 of a martial art comes from how often it was used, the 서클 from the size of 마력, the 혼 from the size of 귀력. All are names for what the rules already count: they change no roll.
+// What the hero has learned, in one list: the heart arts, the martial arts, the magic, the summoning, and other powers.
+// The 성 of a martial art comes from how often it was used, the 서클 from the size of 마력. Both are names for what the rules already count: they change no roll.
 import { ART_GRADES } from './heartArts.js?v=1.5.0';
 import { knownArts, mainArt, stageOf } from './heartRules.js?v=1.22.0';
 import { usesOf } from './pour.js?v=1.1.0';
 import { amountOf, hasPowers } from './powers.js?v=1.2.0';
-import { AWAKE_MOST, SOUL_SIZES, awakeServants, drainOf } from './soulBinding.js?v=1.33.0';
 import { CIRCLES, GRADE_CIRCLES, circleOf, spellById } from './spells.js?v=1.1.0';
 
 /** Uses that lead to each 성, from the first to the twelfth. Every form of an ability counts. */
 export const STARS = [0, 3, 8, 13, 18, 24, 31, 39, 47, 55, 63, 72];
-/** 최대 귀력 that makes each 혼, from the first to the seventh, as the scripture has seven places. */
-export const SOULS = [100, 130, 170, 220, 280, 350, 450];
 const RANK_CIRCLES = { wild: 3, low: 1, middle: 3, high: 5, highest: 7, legend: 9 };
 
 const isOpen = state => Boolean(state?.story?.open);
 const mostOf = (state, id) => (hasPowers(state) ? amountOf(state, id).max : 0);
-export const soulsOf = state => SOULS.filter(s => s <= mostOf(state, 'ghost')).length;
 const usedOf = skill => (skill.formUses ? skill.formUses.reduce((sum, _, i) => sum + usesOf(skill, i), 0) : skill.uses || 0);
 /** Where an ability stands: { n, most, uses, more }, `more` uses to the next, or 0 at the end. */
 export function starOf(skill) {
@@ -34,26 +30,21 @@ export function groupOf(skill) {
 export const starWord = skill => (groupOf(skill) === 'martial' ? '성' : '단계');
 export const circleOfSkill = skill => (skill.spell ? GRADE_CIRCLES[spellById(skill.spell)?.grade ?? 0] : RANK_CIRCLES[skill.rank] || 1);
 
-/** For the panel: { servants, awake, hearts, martial, magic, summon, other, circle, soul }, or null outside the open world. */
+/** For the panel: { hearts, martial, magic, summon, other, circle }, or null outside the open world. */
 export function learnedStatus(state) {
   if (!isOpen(state)) return null;
   const of = group => state.skills.filter(s => groupOf(s) === group);
   const main = mainArt(state);
   const mana = mostOf(state, 'mana');
-  const souls = soulsOf(state);
   const n = circleOf(mana);
   return {
-    awake: awakeServants(state).length, places: AWAKE_MOST,
-    servants: (state.story.souls?.servants || []).map(s => ({ id: s.id, name: s.name, size: SOUL_SIZES[s.size]?.name || '', awake: Boolean(s.awake), drain: drainOf(s), skill: s.skill && !s.awake ? s.skill : state.skills.find(k => k.servant === s.id) || s.skill || null }))
-      .sort((a, b) => b.awake - a.awake),
     hearts: knownArts(state).map(art => ({ id: art.id, name: art.name, grade: ART_GRADES[art.grade].name, isMain: art.id === main?.id, at: stageOf(state, art) })),
     hasHeart: Boolean(main),
     martial: of('martial').map(skill => ({ skill, star: starOf(skill) })),
     magic: of('magic').map(skill => ({ skill, star: starOf(skill), circle: circleOfSkill(skill) })),
     summon: of('summon').map(skill => ({ skill, star: starOf(skill) })),
     other: of('other').map(skill => ({ skill, star: starOf(skill) })),
-    circle: { n, mana, most: CIRCLES.length, next: CIRCLES[n] || null },
-    soul: { n: souls, ghost: mostOf(state, 'ghost'), most: SOULS.length, next: SOULS[souls] || null }
+    circle: { n, mana, most: CIRCLES.length, next: CIRCLES[n] || null }
   };
 }
 
@@ -87,16 +78,6 @@ const CIRCLE_LINES = {
   9: '아홉 번째 고리가 닫힌다. 심장이 한 번 멈추고, 고리들이 그 일을 대신한다. 그리고 심장이 다시 뛴다. 이제 어느 쪽이 당신을 살리고 있는지 알 수 없다.'
 };
 
-const SOUL_LINES = {
-  1: '경전의 첫 장이 저절로 넘어간다. 빈 종이에 손자국 하나가 배어 나온다. 당신의 손보다 작다.',
-  2: '등 뒤의 발소리가 하나 늘었다. 돌아보면 아무도 없고, 멈추면 한 걸음 늦게 멈춘다.',
-  3: '그림자의 수를 센다. 셋이다. 불빛은 하나뿐이다.',
-  4: '무덤가의 풀이 당신이 지나가는 쪽으로 눕는다. 밑에서 누가 이름을 묻는다. 대답하지 않는 편이 좋다.',
-  5: '이제 부르지 않아도 온다. 새벽마다 문밖에 젖은 발자국이 줄을 선다. 모두 안쪽을 보고 서 있다.',
-  6: '숨을 들이쉬면 다른 사람들이 함께 들이쉰다. 가슴 안이 붐빈다. 그중 몇은 아직 자기가 죽은 줄 모른다.',
-  7: '경전의 마지막 장이 열린다. 일곱 자리가 모두 당신을 바라본다. 여덟 번째 자리가 하나 더 보인다. 거기에는 당신의 이름이 적혀 있다.'
-};
-
 /** What rose in a turn. Pure; returns { deltas, text }. */
 export function learnedRise(before, after) {
   if (!isOpen(before) || !isOpen(after)) return { deltas: [], text: '' };
@@ -111,11 +92,6 @@ export function learnedRise(before, after) {
     const word = starWord(skill);
     deltas.push({ label: `${skill.name} ${n}${word}`, kind: 'div' });
     texts.push(`── ${skill.name} ${n}${word} ──\n\n${word === '성' ? STAR_LINES[n] : STEP_LINES[n % STEP_LINES.length]}`);
-  }
-  const souls = soulsOf(after);
-  if (souls > soulsOf(before)) {
-    deltas.push({ label: `소환술 ${souls}혼에 오름`, kind: 'div' });
-    texts.push(`── 소환술 ${souls}혼 ──\n\n${SOUL_LINES[souls]}`);
   }
   const circle = circleOf(mostOf(after, 'mana'));
   if (circle > circleOf(mostOf(before, 'mana'))) {
@@ -132,8 +108,7 @@ export function learnedDirective(state) {
   const words = [
     ...l.hearts.filter(h => h.isMain).map(h => `심법 ‘${h.name}’ ${h.at.n}성`),
     ...[...l.martial, ...l.summon, ...l.other].map(({ skill, star }) => `‘${skill.name}’ ${star.n}${starWord(skill)}`),
-    ...(l.circle.n ? [`마법 ${l.circle.n}서클`] : []),
-    ...(l.soul.n ? [`소환술 ${l.soul.n}혼`] : [])
+    ...(l.circle.n ? [`마법 ${l.circle.n}서클`] : [])
   ];
   return words.length ? `주인공이 익힌 정도: ${words.join(', ')}. 이 정도에 맞는 솜씨로 그리고, 숫자를 바꾸거나 더 올랐다고 쓰지 마라.` : '';
 }
