@@ -122,10 +122,10 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.38.0';
+} from './core/engineRegistry.js?v=7.39.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.23.0';
 import { openMapEngine } from './mapPanel.js?v=1.27.0';
-import { openLiving } from './livingPanel.js?v=1.30.0';
+import { openLiving } from './livingPanel.js?v=1.31.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.35.0';
 import {
   CODEX_RELATION_TYPES,

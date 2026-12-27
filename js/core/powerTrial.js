@@ -1,0 +1,198 @@
+// Power Trial: what the three powers, the trade in books and magic bring to a player over some weeks, by the very rules of the game.
+// No AI, and no game is touched.
+import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.0.0';
+import { settleTrade } from './bookTrade.js?v=1.1.0';
+import { rollAction } from './contest.js?v=1.59.0';
+import { newWorld } from './livingTrial.js?v=1.29.0';
+import { MAGIC_RULES, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.2.0';
+import { offersOf } from './bookTrade.js?v=1.1.0';
+import { spotOf, spotsIn } from './openWorld.js?v=1.51.0';
+import { amountOf, canPay, changePower, fillPowers, levelPowers } from './powers.js?v=1.0.0';
+import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.28.0';
+
+export const POWER_TRIAL = { number: 1, days: 30, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
+
+// ----- 귀력: how long servants can stay -----
+
+export const RESTS = { full: '안전한 곳에서 잔다 (모두 참)', half: '길에서 잔다 (60% 참)', none: '자지 못한다' };
+const SLEEP = 8;
+/** One routine kept for a week, for each size of soul: [{ size, perHour, stays, days: [{ hours, left, fell }] }]. */
+export function callingTrial(options = {}) {
+  const { level, count, loyal, out, rest } = { ...POWER_TRIAL, ...options };
+  const { state: base } = newWorld({ number: 1 });
+  for (let i = 1; i < level; i++) levelPowers(base);
+  return Object.keys(SOUL_SIZES).map(size => {
+    let state = structuredClone(base);
+    state.story.souls.servants = Array.from({ length: count }, (_, i) => ({ id: `trial-${i}`, name: SOUL_SIZES[size].name, size, loyal, story: '', awake: false, skill: { name: SOUL_SIZES[size].name, kind: 'summon', power: 'ghost', stat: 'PWR', bonus: 1, mpCost: 5, price: {} } }));
+    const callAll = awake => { for (const s of state.story.souls.servants) state = setAwake(state, s.id, awake); };
+    const days = [];
+    for (let day = 1; day <= 7; day++) {
+      callAll(true);
+      let hours = 0;
+      let fell = false;
+      for (let h = 0; h < out; h++) {
+        const were = awakeServants(state).length;
+        settleCalling(state, { hours: 1 });
+        if (were) hours += 1;
+        if (were && !awakeServants(state).length) fell = true;
+      }
+      callAll(false);
+      settleCalling(state, { hours: 24 - SLEEP - out + (rest === 'none' ? SLEEP : 0) });
+      const left = amountOf(state, 'ghost').now;
+      if (rest !== 'none') fillPowers(state, rest === 'full' ? 1 : 0.6, { part: true });
+      days.push({ day, hours, left, fell });
+    }
+    const perHour = drainOf({ size, loyal }) * count;
+    return { size, perHour, stays: Math.floor(amountOf(state, 'ghost').max / perHour), days };
+  });
+}
+
+// ----- What the trials below share: one act of the rules done to a world -----
+
+/** `before` is only read by the rules, so its outer layers are enough. */
+const glance = state => ({ ...state, skills: [...state.skills], story: { ...state.story, open: { ...state.story.open } } });
+function settle(state, before, verdict, { spot = null, skill = null } = {}) {
+  const { fx } = verdict;
+  state.gold = Math.max(0, state.gold + (fx.gold || 0));
+  for (const [id, by] of Object.entries(fx.rep || {})) { const f = state.factions.find(x => x.id === id); f.rep = Math.max(-100, Math.min(100, f.rep + by)); }
+  settleMagic(before, state, { verdict, skill, spot });
+  settleTrade(before, state, { verdict, spot });
+  settleHunt(before, state, { verdict });
+  state.turn += 1;
+}
+const verdictOf = (act, fx, success = true) => ({ kind: 'open', act, fx, success });
+
+// ----- The trade: the way to the first book -----
+
+export const BUYERS = { money: '돈만 모은다', scale: '괴수도 잡는다', errand: '부탁을 맡는다', keep: '상자를 가로챈다' };
+const STALL = 'seomun';
+export function tradeTrial(options = {}) {
+  const { number, days, skill, income, way } = { ...POWER_TRIAL, way: 'money', ...options };
+  const { state, dice } = newWorld({ number });
+  const { open } = state.story;
+  open.spot = STALL;
+  const stall = spotOf(open, STALL);
+  const spots = spotsIn(open, stall.city);
+  state.gold = 0;
+  state.story.trade = { ...state.story.trade, heard: 'dusik' };
+  const wins = () => dice() * 100 < skill;
+  const counts = { books: 0, learnt: 0, hunters: 0, lost: 0, spent: 0 };
+  const log = [];
+  let first = null;
+  let most = 0;
+  const seen = [];
+  for (let i = 1; i <= days; i++) {
+    const before = glance(state);
+    open.hours += 24;
+    settle(state, before, verdictOf({ type: 'wait' }, {}));
+    const day = i;
+    const write = text => log.push({ day, text });
+    const does = (act, fx, success = true, spot = stall) => settle(state, glance(state), verdictOf(act, fx, success), { spot });
+    const gotBook = name => { counts.books += 1; first ??= day; write(`‘${name}’ 책을 얻었다`); };
+
+    // The day's work
+    const errand = (way === 'errand' || way === 'keep') && (errandNow(state) || errandOffer(state, stall, spots));
+    if (errand && !errandNow(state)) { const { act } = takeErrand(errand); does(act, judgeErrand(state, act, true, stall, spots).fx); write('시장의 부탁을 맡았다'); }
+    if (errandNow(state)) for (let step = 0; step < 2 && errandNow(state); step++) { // Two things of the errand fit into a day
+      const mine = errandNow(state);
+      const spot = mine.box ? stall : spotOf(open, mine.spot);
+      const list = errandChoices(state, spot);
+      const { act } = (mine.box && way === 'keep' && list.find(c => c.act.how === 'keep')) || list[0];
+      const ok = act.how !== 'step' || wins();
+      const { fx } = judgeErrand(state, act, ok, spot, spots);
+      does(act, fx, ok, spot);
+      if (act.how !== 'step') {
+        if (act.how === 'keep') write('시장의 상자를 가로챘다');
+        if (fx.deal) { // An art as pay. What is done with it later is not looked at here
+          const hearts = state.story.hearts ||= { known: [], main: null, stages: {} };
+          hearts.known.push(fx.deal.art);
+          hearts.main ||= fx.deal.art;
+        }
+        gotBook(fx.deal ? bookName({ kind: 'art', id: fx.deal.art }) : spellById(fx.magic.got).name);
+      } else if (!errandNow(state)) write('부탁을 그르쳤다');
+    } else if (way === 'scale' && i % 2 === 0) {
+      open.event = { type: 'creature', level: stall.danger + 1 };
+      const at = glance(state);
+      open.event = null;
+      const ok = wins();
+      const had = state.story.magic?.books.length || 0;
+      settle(state, at, verdictOf({ type: 'event' }, ok ? { eventEnd: 'creature' } : {}, ok), { spot: stall });
+      if ((state.story.magic?.books.length || 0) > had) gotBook(spellById(state.story.magic.books.at(-1).id).name);
+    } else state.gold += income;
+
+    // The market, the cheapest first
+    const sale = [...(booksOnSale(state, stall) || [])].sort((a, b) => a.price - b.price)[0];
+    if (sale) {
+      const give = [];
+      let worth = 0;
+      for (const o of way === 'money' ? [] : offersOf(state).filter(x => x.kind === 'lump').sort((a, b) => b.worth - a.worth)) if (worth < sale.price) { give.push(o.key); worth += o.worth; }
+      const choice = buyChoice(state, stall, sale.spell.id, give);
+      if (!choice.blocked) {
+        does(choice.act, judgeMagic(state, choice.act, null, stall).fx);
+        counts.spent += sale.price;
+        gotBook(sale.spell.name);
+      }
+    }
+    const read = readChoice(state);
+    if (!read.blocked) {
+      const ok = wins();
+      does(read.act, judgeMagic(state, read.act, { outcome: ok ? 'success' : 'fail' }, stall).fx, ok);
+      if (ok) { counts.learnt += 1; write('책을 읽어 마법을 배웠다'); }
+    }
+    for (let check = 0; check < POWER_TRIAL.checks; check++) {
+      if (!isHunted(state, dice())) continue;
+      const ok = wins();
+      const fx = { ...judgeHunter(state, { way: null, path: 'watcher', success: ok }), eventEnd: 'hunter' };
+      counts.hunters += 1;
+      if (!ok) { counts.lost += 1; write(`추격자에게 빼앗겼다: ${fx.lose.name}`); } else write('추격자를 따돌렸다');
+      does({ type: 'event' }, fx, ok);
+    }
+    most = Math.max(most, wordOf(state));
+    seen.push({ day, gold: state.gold, word: wordOf(state), books: counts.books });
+  }
+  return { way, first, most, counts, days: seen, log, gold: state.gold };
+}
+
+// ----- Magic: how fast it grows -----
+
+export const MAGES = { read: '책만 읽는다', gather: '마력을 모은다', cast: '마법을 쓴다', both: '모으고 쓴다' };
+export function magicTrial(options = {}) {
+  const { number, days, skill, arc, casts, way } = { ...POWER_TRIAL, way: 'both', ...options };
+  const { state, world, dice } = newWorld({ number });
+  const { open } = state.story;
+  const gate = { id: 'trial-gate', gate: true, danger: 1 };
+  state.stats.ARC = arc;
+  const log = [];
+  const seen = [];
+  let first = null;
+  for (let day = 1; day <= days; day++) {
+    const morning = glance(state);
+    open.hours += 24;
+    fillPowers(state, 1, { part: true });
+    settle(state, morning, verdictOf({ type: 'wait' }, {}));
+    const books = () => state.story.magic?.books.length || 0;
+    const had = books();
+    const ok = dice() * 100 < skill;
+    settle(state, glance(state), verdictOf({ type: 'search' }, {}, ok), { spot: gate });
+    if (books() > had) log.push({ day, text: `마법서 ‘${spellById(state.story.magic.books.at(-1).id).name}’ 발견` });
+    const tries = choice => {
+      if (choice.blocked) return null;
+      const roll = rollAction(world, state, choice.text, choice, dice);
+      const success = roll.outcome.includes('success');
+      settle(state, glance(state), verdictOf(choice.act, judgeMagic(state, choice.act, roll, gate).fx, success), { spot: gate });
+      return success;
+    };
+    const book = readChoice(state);
+    if (tries(book)) { first ??= day; log.push({ day, text: `‘${spellById(book.act.id).name}’ 배움`, mine: true }); }
+    if (way === 'gather' || way === 'both') tries(gatherChoice(state, gate));
+    if (way === 'cast' || way === 'both') for (let i = 0; i < casts; i++) {
+      const spell = [...knownSpells(state)].sort((a, b) => a.mpCost - b.mpCost)[0];
+      if (!spell || !canPay(state, spell, spell.mpCost)) break;
+      changePower(state, 'mana', -spell.mpCost);
+      settle(state, glance(state), verdictOf({ type: 'free' }, {}), { spot: null, skill: spell });
+    }
+    seen.push({ day, max: amountOf(state, 'mana').max, spells: knownSpells(state).length });
+  }
+  const { max } = amountOf(state, 'mana');
+  return { way, first, max, spells: knownSpells(state).length, unread: state.story.magic?.books.length || 0, grade: max ? SPELL_GRADES.filter(g => g.need <= max).at(-1).name : null, days: seen, log };
+}
