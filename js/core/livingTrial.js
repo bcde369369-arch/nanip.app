@@ -1,5 +1,5 @@
 // Living Trial: lets a world of its own live for some days by the very rules of the game, to look at what the living engines do.
-import { WORLDS } from '../worlds.js?v=5.17.0';
+import { WORLDS } from '../worlds.js?v=5.18.0';
 import { adventureWorld, newOpenGame } from './adventure.js?v=1.79.0';
 import { comfort, troubleOf } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';

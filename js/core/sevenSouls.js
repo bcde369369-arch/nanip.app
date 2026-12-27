@@ -319,7 +319,7 @@ export const SEVEN_SOULS = {
   id: 'seven-souls',
   theme: 'urban',
   genreLabel: '코즈믹 호러 판타지',
-  art: { src: '/assets/lobby/sky.webp?v=1', alt: '불타는 산과 도시 위로 찢어진 하늘, 그 안에서 내려다보는 거대한 눈과 수많은 눈, 절벽 끝에서 올려다보는 윤대성' },
+  art: { src: '/assets/lobby/sky.webp?v=1', eyes: true, alt: '불타는 산과 도시 위로 찢어진 하늘, 그 안에서 내려다보는 거대한 눈과 수많은 눈, 절벽 끝에서 올려다보는 윤대성' },
   title: '도시괴전기',
   premise: '산불 속으로 딸을 찾으러 간 회사원 윤대성은 천 년 된 절 아래로 떨어진다. 시체의 산 위에서 연 상자에는 경전이 있었고, 머릿속에서 늙은 음성이 울린다. 여기까지는 모두에게 같은 이야기다. 그다음은 주사위가 정한 당신의 이능력에서, 당신만의 이야기로 갈라진다.',
   originalFate: '정해진 운명: 경전을 연 사람은 존재 자체가 지워진다.',

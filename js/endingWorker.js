@@ -1,5 +1,5 @@
 // Runs one Ending Engine task outside the page, so the editor never freezes.
-import { WORLDS } from './worlds.js?v=5.17.0';
+import { WORLDS } from './worlds.js?v=5.18.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
 import { findReachable, findRoute, playCount, simulatePlays } from './core/endingEngine.js?v=1.91.0';
 import { tuneEnding } from './core/endingTuner.js?v=1.89.0';
