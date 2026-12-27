@@ -13,9 +13,9 @@ import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.6.0';
 import { FEUD_WAYS, POWER_NEWS, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.3.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.3.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.2.0';
-import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf } from './chaebol.js?v=1.3.0';
+import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.4.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.3.0';
+import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.4.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.3.0';
 import { formLine } from './forms.js?v=1.24.0';
 import { COLOR, losesDay } from './coloring.js?v=1.4.0';
@@ -1154,12 +1154,18 @@ function factionDay(state, day, texts, gauge) {
 // ----- The houses of money -----
 
 const HOUSE_HEARD = /^(due|ill)$/; // Small things that are signs of larger ones. The rest is only read in the book of houses
-export const houseText = (open, e, day) => fill(pick(CHAEBOL_NEWS[e.kind], chance(open, `house-${e.kind}-${day}${[e.a, e.b].every(id => !id || houseOf(id).wide) ? '' : '-home'}`)), chaebolWords(e, id => getCity(id).name));
-/** Whether news of the houses comes to the player: the wide ones are heard of everywhere, those of one country there, and wherever the player has to do with them. */
-function isHeardOf(open, e) {
+const isLarge = id => !id || Boolean(houseOf(id).wide);
+/** One saying for the large houses, one for those at home, and one for each small one, so that two things of one day do not sound alike. */
+const voiceOf = e => ([e.a, e.b].every(isLarge) ? '' : [e.a, e.b].some(id => id && houseOf(id).small) ? `-${e.a}` : '-home');
+export const houseText = (open, e, day) => fill(pick(CHAEBOL_NEWS[e.kind], chance(open, `house-${e.kind}-${day}${voiceOf(e)}`)), chaebolWords(e, id => getCity(id).name));
+/** Which houses the player hears of, as a test for an id: those of this country, the first ten of the world, and whoever the player has to do with. */
+export function housesHeard(open) {
+  if (!open.chaebol) return () => true;
   const here = countryOf(spotOf(open, open.spot).city);
-  const isMine = id => Boolean(grudgeOf(open, id) || open.intrigue?.favour?.[id] || Object.keys(open.venture?.stakes || {}).some(firm => open.chaebol.firms[firm] === id));
-  return e.kind === 'fall' || [e.a, e.b].filter(Boolean).some(id => houseOf(id).wide || countryOf(houseOf(id).city) === here || isMine(id));
+  const known = new Set([...topHouses(open), ...Object.keys(open.venture?.stakes || {}).map(firm => open.chaebol.firms[firm]), ...Object.keys(open.intrigue?.favour || {}), ...Object.keys(open.intrigue?.grudge || {})]);
+  if (open.venture?.squeeze) known.add(open.venture.squeeze.house);
+  if (open.intrigue?.job) { known.add(open.intrigue.job.client); known.add(open.intrigue.job.target); }
+  return id => known.has(id) || countryOf(houseOf(id).city) === here;
 }
 /** A day of the great houses, heard as news. */
 function houseDay(state, day, went, texts, gauge) {
@@ -1170,11 +1176,14 @@ function houseDay(state, day, went, texts, gauge) {
     lost: city => isHeld(open.war, city), fell: went?.fell.length || 0,
     kept: id => Boolean(houseOf(id).faction) && !isGone(open, houseOf(id).faction), ends: id => Boolean(houseOf(id).faction) && isGone(open, houseOf(id).faction)
   };
-  for (const e of chaebolDay(open, day, world)) {
+  const moves = chaebolDay(open, day, world);
+  const isHeard = housesHeard(open);
+  for (const e of moves) {
+    const hears = [e.a, e.b].filter(Boolean).some(isHeard);
     events.push(e);
     const text = houseText(open, e, day);
-    if ((e.big || HOUSE_HEARD.test(e.kind)) && isHeardOf(open, e)) addNews(open, text, Boolean(e.big));
-    if (e.kind === 'fall') { texts.push(`── 경제 속보 ──\n\n${text}`); gauge('stability', '세계 안정', houseOf(e.b).wide ? -2 : -1); }
+    if ((e.big || HOUSE_HEARD.test(e.kind)) && hears) addNews(open, text, Boolean(e.big));
+    if (e.kind === 'fall' && (hears || !houseOf(e.b).small)) { texts.push(`── 경제 속보 ──\n\n${text}`); if (!houseOf(e.b).small) gauge('stability', '세계 안정', houseOf(e.b).wide ? -2 : -1); }
     // A house that is also a power grows and shrinks with its companies
     if (e.firm && /^(won|seized|betrayed|spite)$/.test(e.kind)) {
       const [to, from] = e.kind === 'spite' ? [e.b, e.a] : [e.a, e.b];
@@ -1188,7 +1197,8 @@ function houseDay(state, day, went, texts, gauge) {
 function houseAfter(open) {
   if (!open.chaebol) return '';
   const list = chaebolStatus(open);
-  const gone = list.filter(h => h.gone).map(h => h.name);
+  const lost = list.filter(h => h.gone).sort((x, y) => x.small - y.small).map(h => h.name);
+  const gone = lost.length > 4 ? [...lost.slice(0, 3), `그 밖의 ${lost.length - 3}집`] : lost;
   return ` ${gone.length ? `${withParticle(gone.join(', '), '은')} 간판까지 팔렸다. ` : ''}세상의 돈은 ${withParticle(list[0].name, '으로')} 가장 많이 흐른다.`;
 }
 

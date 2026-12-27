@@ -196,7 +196,7 @@ test('rebuilding steadies the world once in two days', () => {
 test('a save from before the market goes on, and nothing changes for those who keep their money', () => {
   const s = at(1000);
   assert.equal(s.story.open.venture, undefined);
-  assert.equal(O.housesHere(s).money.firms.length, 51);
+  assert.equal(O.housesHere(s).money.firms.length, 230);
   assert.equal(turn(s, O.plainChoice('기다린다', 'wait')).gold, 1000);
   s.story.open.event = { type: 'x', ways: [] };
   no(s, 'buy', 'manjo-0:1000');

@@ -197,5 +197,6 @@ test('grudges fade, and a very deep one freezes money once', () => {
 
 test('texts tell nothing of children and leave no holes', () => {
   for (const text of [...I.SECRETS.map(s => s.text), ...Object.values(I.MEN), ...Object.values(I.WORKS).flatMap(w => [w.ask, ...w.steps.flatMap(s => [s.text, s.win, s.lose])])]) assert.ok(!/아이들?[은이을]/.test(text), text);
-  assert.deepEqual(Object.keys(I.MEN).sort(), C.HOUSES.map(h => h.id).sort());
+  assert.deepEqual(Object.keys(I.MEN).sort(), C.HOUSES.filter(h => !h.small).map(h => h.id).sort());
+  for (const h of C.HOUSES) assert.ok(I.menText(h.id).length > 40 && !/[{}]/.test(I.menText(h.id)));
 });

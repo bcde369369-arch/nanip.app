@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../js/core/chaebol.js';
+import { housesHeard } from '../js/core/openWorld.js';
 import { runTrial } from '../js/core/livingTrial.js';
 import { openDirective } from '../js/core/openDirective.js';
 import { houseText, openStatus, trialAt } from '../js/core/openWorld.js';
@@ -10,13 +11,16 @@ const R = C.CHAEBOL_RULES;
 const live = (seed, days, world = {}, from = 1) => { const open = { seed }; const all = []; for (let d = from; d < from + days; d++) all.push(...C.chaebolDay(open, d, world).map(e => ({ ...e, day: d }))); return { open, all }; };
 const many = (n, days, world) => Array.from({ length: n }, (_, i) => live(i * 7919 + 3, days, world));
 
-test('ten houses in Korea and seven elsewhere, made up, each in a real city with three companies and a weakness', () => {
+test('a hundred houses, ten of them in Korea, made up, each in a real city with three companies and a weakness', () => {
   assert.equal(C.HOUSES.filter(h => C.countryOf(h.city) === 'KR').length, 10);
-  assert.equal(C.HOUSES.length, 17);
-  assert.equal(Object.keys(C.FIRMS).length, 51);
-  for (const key of ['id', 'name', 'head', 'trade', 'about']) assert.equal(new Set(C.HOUSES.map(h => h[key])).size, 17, key);
-  assert.equal(new Set(C.HOUSES.flatMap(h => [h.head, ...h.heirs])).size, 51);
-  for (const h of C.HOUSES) assert.ok(getCity(h.city) && C.WEAK[h.weak] && h.heirs.length === 2, h.id);
+  assert.equal(C.HOUSES.length, 100);
+  assert.deepEqual([C.HOUSES.filter(h => h.wide).length, C.HOUSES.filter(h => h.small).length], [21, 70]);
+  assert.equal(Object.keys(C.FIRMS).length, 230);
+  assert.equal(new Set(Object.values(C.FIRMS).map(f => f.name)).size, 230);
+  for (const id of Object.keys(C.REGIONS)) assert.ok(C.HOUSES.filter(h => C.regionOf(h.city) === id && h.small).length >= 7, id);
+  for (const key of ['id', 'name', 'head', 'trade', 'about']) assert.equal(new Set(C.HOUSES.map(h => h[key])).size, key === 'trade' ? new Set(C.HOUSES.map(h => h.trade)).size : 100, key);
+  assert.equal(new Set(C.HOUSES.flatMap(h => [h.head, ...h.heirs])).size, 160);
+  for (const h of C.HOUSES) assert.ok(getCity(h.city) && C.WEAK[h.weak] && h.heirs.length === (h.small ? 0 : 2) && h.firms.length === (h.small ? 2 : 3) && h.weak !== (h.small ? 'heirs' : ''), h.id);
 });
 
 test('the same world lives the same, another one does not, and it survives being saved', () => {
@@ -42,11 +46,11 @@ test('an old game begins with nobody already in arrears', () => {
 test('every company always has one standing owner, and numbers stay in bounds', () => {
   for (const { open } of many(40, 90, { fell: 2, lost: c => c === 'CN1' })) {
     const c = open.chaebol;
-    assert.equal(Object.keys(c.firms).length, 51);
+    assert.equal(Object.keys(c.firms).length, 230);
     for (const owner of Object.values(c.firms)) assert.equal(c.f[owner].gone, null);
     for (const f of Object.values(c.f)) assert.ok(f.cash >= 0 && f.cash <= 120 && f.fame >= 1 && f.fame <= 100);
-    const gone = wide => C.HOUSES.filter(h => Boolean(h.wide) === wide && c.f[h.id].gone).length;
-    assert.ok(gone(true) <= R.MOST_FALLEN && gone(false) <= R.HOME_FALLEN);
+    const gone = is => C.HOUSES.filter(h => is(h) && c.f[h.id].gone).length;
+    assert.ok(gone(h => h.wide) <= R.MOST_FALLEN && gone(h => !h.wide && !h.small) <= R.HOME_FALLEN && gone(h => h.small) <= R.SMALL_FALLEN);
     for (const h of C.chaebolStatus(open)) assert.equal(Boolean(h.gone), h.firms.length === 0);
   }
 });
@@ -104,22 +108,24 @@ test('the AI is told whose city this is and not to invent a new owner', () => {
 });
 
 test('houses fight only within their circle, and Korea is as lively as the world', () => {
-  const n = { wide: 0, home: 0 };
+  const n = { wide: 0, home: 0, small: 0 };
   for (const { all } of many(30, 60)) for (const e of all) if (['rumour', 'deal', 'smear', 'probe', 'pact'].includes(e.kind)) {
     const [a, b] = [C.houseOf(e.a), C.houseOf(e.b)];
-    assert.ok((a.wide && b.wide) || C.countryOf(a.city) === C.countryOf(b.city), `${e.a} ${e.b}`);
-    n[a.wide && b.wide ? 'wide' : 'home'] += 1;
+    const isSmall = Boolean(a.small || b.small);
+    assert.ok((a.wide && b.wide) || C.countryOf(a.city) === C.countryOf(b.city) || (isSmall && C.regionOf(a.city) === C.regionOf(b.city)), `${e.a} ${e.b}`);
+    n[isSmall ? 'small' : a.wide && b.wide ? 'wide' : 'home'] += 1;
   }
-  assert.ok(n.home > n.wide * 0.7 && n.home < n.wide * 1.4, JSON.stringify(n));
+  assert.ok(n.home > n.wide * 0.35 && n.home < n.wide && n.small > n.wide, JSON.stringify(n));
 });
 
 test('a game from before the nine houses lets them in and keeps what was there', () => {
   const { state } = runTrial({ number: 3, days: 20 });
   const { open } = state.story;
   const old = structuredClone(state);
+  const OLD = ['novaren', 'shirohane', 'morwick', 'greyhorn', 'manjo', 'nujair', 'rantapur', 'montecerro'];
   const c = old.story.open.chaebol;
-  for (const h of C.HOUSES.filter(x => !x.wide)) { delete c.f[h.id]; h.firms.forEach((_, i) => delete c.firms[`${h.id}-${i}`]); for (const key of Object.keys(c.ties)) if (key.split('|').includes(h.id)) delete c.ties[key]; }
-  for (const key of ['bids', 'debts']) c[key] = c[key].filter(x => Object.values(x).every(v => typeof v !== 'string' || !C.houseOf(v) || C.houseOf(v).wide));
+  for (const h of C.HOUSES.filter(x => !OLD.includes(x.id))) { delete c.f[h.id]; h.firms.forEach((_, i) => delete c.firms[`${h.id}-${i}`]); for (const key of Object.keys(c.ties)) if (key.split('|').includes(h.id)) delete c.ties[key]; }
+  for (const key of ['bids', 'debts']) c[key] = c[key].filter(x => Object.values(x).every(v => typeof v !== 'string' || !C.houseOf(v) || OLD.includes(v)));
   Object.assign(c, { quarrel: null, ill: null, pacts: [] });
   for (const id of Object.keys(c.firms)) if (!c.f[c.firms[id]]) c.firms[id] = 'manjo';
   const before = structuredClone(old);
@@ -127,11 +133,39 @@ test('a game from before the nine houses lets them in and keeps what was there',
   assert.deepEqual(old, before, 'the given state is untouched');
   assert.equal(C.withHouses(next), next);
   const now = next.story.open.chaebol;
-  assert.equal(Object.keys(now.f).length, 17);
+  assert.equal(Object.keys(now.f).length, 100);
   for (const id of Object.keys(c.f)) assert.deepEqual(now.f[id], c.f[id]);
   for (const id of Object.keys(c.firms)) assert.equal(now.firms[id], c.firms[id]);
-  assert.equal(C.chaebolStatus(old.story.open).length, 17, 'also before it was let in');
+  assert.equal(C.chaebolStatus(old.story.open).length, 100, 'also before it was let in');
   assert.ok(now.debts.every(d => d.due > 20));
   for (let d = 30; d < 60; d++) C.chaebolDay(next.story.open, d);
   assert.ok(open.chaebol.log.length);
+});
+
+test('ranks: one to a hundred, compared with last week, and a small house can take a company of a large one', () => {
+  let took = 0;
+  for (const { open, all } of many(12, 60)) {
+    const list = C.chaebolStatus(open);
+    assert.deepEqual(list.map(h => h.rank), list.map((_, i) => i + 1));
+    assert.deepEqual(C.topHouses(open), list.slice(0, 10).map(h => h.id));
+    const up = list.filter(h => !h.gone).length;
+    assert.ok(up >= 100 - R.MOST_FALLEN - R.HOME_FALLEN - R.SMALL_FALLEN && list.slice(up).every(h => h.gone && h.moved === 0));
+    assert.ok(open.chaebol.week.ids.length === 100);
+    took += all.filter(e => e.kind === 'won' && C.houseOf(e.a).small && !C.houseOf(e.b).small).length;
+  }
+  assert.ok(took >= 3, String(took));
+});
+
+test('the player hears of the houses that concern them, and no small thing of a small house fills the book', () => {
+  const { state } = runTrial({ number: 4, days: 40 });
+  const { open } = state.story;
+  const hears = housesHeard(open);
+  for (const id of C.topHouses(open)) assert.ok(hears(id));
+  for (const h of C.HOUSES.filter(x => C.countryOf(x.city) === 'KR')) assert.ok(hears(h.id));
+  assert.ok(C.HOUSES.filter(h => hears(h.id)).length < 30);
+  const far = C.HOUSES.find(h => h.small && !hears(h.id));
+  open.venture = { ...open.venture, stakes: { [Object.keys(open.chaebol.firms).find(f => open.chaebol.firms[f] === far.id) || `${far.id}-0`]: { n: 1, paid: 1 } } };
+  if (!open.chaebol.f[far.id].gone) assert.ok(housesHeard(open)(far.id));
+  for (const e of open.chaebol.log) if ([e.a, e.b].some(id => id && C.houseOf(id).small)) assert.ok(!['deal', 'smear', 'probe', 'loan', 'due', 'paid', 'begged'].includes(e.kind));
+  assert.ok(JSON.stringify(open.chaebol).length < 60000);
 });

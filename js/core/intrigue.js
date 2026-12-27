@@ -1,6 +1,6 @@
 // Intrigue: the player steps into the quarrels of the great houses. Work for one house, what the bound souls know, and the grudge of the other.
 // All pay is named before the work is taken and nothing is drawn. What a document does to a house is decided here, never by the AI.
-import { FIRMS, HOUSES, countryOf, houseOf, nudge } from './chaebol.js?v=1.3.0';
+import { FIRMS, HOUSES, countryOf, houseOf, nudge, regionOf } from './chaebol.js?v=1.4.0';
 import { fill } from './particles.js?v=1.0.0';
 import { SOUL_SIZES, awakeServants } from './soulBinding.js?v=1.29.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -54,7 +54,13 @@ function stakesOf(open) {
   const c = open.chaebol;
   const ids = standing(open);
   const tie = (a, b) => c.ties[[a, b].sort().join('|')];
-  const worst = id => ids.filter(x => x !== id && tie(id, x) !== undefined).sort((x, y) => tie(id, x) - tie(id, y))[0];
+  const low = {}; // The worst enemy of each house still standing
+  for (const [key, n] of Object.entries(c.ties)) {
+    const [a, b] = key.split('|');
+    if (c.f[a].gone || c.f[b].gone) continue;
+    for (const [x, y] of [[a, b], [b, a]]) if (!low[x] || n < low[x].n) low[x] = { id: y, n };
+  }
+  const worst = id => low[id]?.id;
   const list = c.bids.flatMap(b => [{ kind: 'guard', client: b.from, target: b.by, firm: b.firm }, { kind: 'steal', client: b.by, target: b.from, firm: b.firm }]);
   if (c.quarrel && worst(c.quarrel.house)) c.f[c.quarrel.house].heirs.forEach((who, heir) => list.push({ kind: 'heir', client: c.quarrel.house, target: worst(c.quarrel.house), who, heir }));
   for (const d of c.debts) list.push({ kind: 'debt', client: d.to, target: d.from });
@@ -80,7 +86,9 @@ export function offersFrom(state, city, spots) {
   if (!places.length) return [];
   const isFar = s => Number(countryOf(houseOf(s.client).city) !== countryOf(city)); // Those of this country call first
   const seen = new Set();
-  return stakesOf(open).filter(s => grudgeOf(open, s.client) < GRUDGE.SIGN)
+  // A small house of another part of the world does not know the player
+  const isStrange = s => houseOf(s.client).small && regionOf(houseOf(s.client).city) !== regionOf(city);
+  return stakesOf(open).filter(s => grudgeOf(open, s.client) < GRUDGE.SIGN && !isStrange(s))
     .map(s => ({ s, key: [s.kind, s.client, s.target, s.firm || s.heir || ''].join('/') }))
     .sort((x, y) => RANK[x.s.kind] - RANK[y.s.kind] || isFar(x.s) - isFar(y.s) || number(x.key) - number(y.key))
     .filter(({ s }) => { const stake = s.firm || s.kind + s.client; return !seen.has(stake) && seen.add(stake); }) // Not both sides of one quarrel at once
@@ -133,7 +141,7 @@ export function secretOf(open, soul) {
   const number = name => seeded(open.seed, codeOf(`secret-${soul.id}-${name}`));
   if (!soul.foe && number('knows') >= SECRET.KNOWS[soul.size]) return null;
   const secret = Math.floor(number('what') * SECRETS.length);
-  return { house: pick(standing(open), number('house')), secret, soul: soul.name, pay: cut(SECRET.WORTH[soul.size] * (0.9 + number('worth') * 0.3)) };
+  return { house: pick(standing(open).filter(id => !houseOf(id).small), number('house')), secret, soul: soul.name, pay: cut(SECRET.WORTH[soul.size] * (0.9 + number('worth') * 0.3)) };
 }
 
 const USES = {
@@ -231,7 +239,20 @@ export const MEN = {
   eunchimdang: '소독약 냄새가 난다. 하얀 장갑을 낀 사람들이 소리 없이 다가선다. 손가락 사이에서 긴 은침이 빛난다. “움직이지 않으시면 아프지 않습니다. 저희는 그 점을 자랑으로 여깁니다.”',
   ssaldok: '됫박을 든 노인이 길 한가운데 앉아 있다. 뒤에 선 사람들이 자루를 편다. 노인이 됫박을 뒤집어 바닥을 두드린다. “꾸어 간 것은 한 되인데, 갚을 것은 한 말이올시다.”',
   nurukjae: '길에 장독이 줄지어 놓여 있다. 앞치마를 두른 사람들이 뚜껑을 하나씩 연다. 독 하나는 비어 있다. “밥값을 못 하게 하셨으니, 품으로 갚으셔야지요.” 말투는 끝까지 다정하다.',
-  horanggasi: '등에 가시 무늬를 새긴 각성자 넷이 네 방향에서 걸어온다. 걸음이 똑같다. 맨 앞사람이 시계를 본다. “계약 시간은 오 분입니다. 저희는 늦은 적이 없습니다.”'
+  horanggasi: '등에 가시 무늬를 새긴 각성자 넷이 네 방향에서 걸어온다. 걸음이 똑같다. 맨 앞사람이 시계를 본다. “계약 시간은 오 분입니다. 저희는 늦은 적이 없습니다.”',
+  waldenhor: '쇠를 두드리는 소리가 일정하게 다가온다. 어깨가 문보다 넓은 사람들이 망치를 들고 줄을 맞춰 선다. 망치마다 날짜가 찍혀 있다. 오늘 날짜다. “새 물건을 처음 쓰는 날입니다.”',
+  orbeline: '향수 냄새가 먼저 온다. 흰 장갑을 낀 사람이 당신의 어깨너비를 눈으로 잰다. 뒤에 선 사람이 검은 옷 한 벌을 펼친다. 상복이다. “치수는 맞을 겁니다. 저희는 틀리지 않으니까요.”',
+  montalbeni: '골목의 석상이 어제는 셋이었다. 오늘은 다섯이다. 두 개가 고개를 든다. 돌가루를 뒤집어쓴 사람들이 끌을 꺼낸다. “가만히 계시면 오래 남게 해 드리겠습니다.”',
+  lunzel: '회색 외투를 입은 사람이 작은 열쇠를 내민다. 번호가 적혀 있다. 당신의 생일이다. “선생님 이름으로 금고를 하나 비워 두었습니다. 크기는 넉넉합니다. 들어가 보시겠습니까.”',
+  volkovar: '입김이 하얗게 언다. 이 도시는 그렇게 춥지 않은데도. 털모자를 쓴 사람들이 말없이 원을 좁힌다. 한 사람이 가스 밸브를 돌리는 손짓을 한다. “집에 난방은 잘됩니까?”',
+  sarven: '찻잔이 하나 앞에 놓인다. 언제 놓였는지 모른다. 맞은편에 앉은 사람이 저울을 꺼내 한쪽에 동전을 올린다. 다른 쪽은 비어 있다. “값을 정하러 왔습니다. 흥정은 한 번만 합니다.”',
+  merhari: '당신의 이름이 적힌 탑승권을 든 사람들이 길을 막는다. 돌아오는 편은 적혀 있지 않다. “탑승 시간이 지났습니다.” 뒤에 선 두 사람이 큰 여행 가방의 지퍼를 연다. 가방은 비어 있다.',
+  lanshou: '무언가 아주 작은 것이 귓가를 지나간다. 벌레가 아니다. 흰 옷을 입은 사람이 손바닥만 한 화면을 본다. 화면 속에는 당신의 뒷모습이 있다. “열두 대가 떠 있습니다. 지금 숨을 참으셨군요.”',
+  stellowin: '조명이 켜진다. 한밤의 골목이 대낮처럼 밝다. 의자에 앉은 사람이 확성기를 든다. “이 장면은 한 번에 갑니다.” 칼을 든 배우들이 걸어 나온다. 칼은 소품이 아니다.',
+  quintlo: '모퉁이를 돌자 사람들이 이미 서 있다. 되돌아가자 거기에도 서 있다. 안경을 쓴 사람이 시계를 보고 고개를 끄덕인다. “구십사 퍼센트로 이 길이었습니다. 다음에 무엇을 하실지도 적혀 있고요.”',
+  obsir: '휴대전화가 울린다. 받자 앞에 선 사람의 입 모양과 목소리가 겹친다. “끊지 마십시오. 이 동네에서 되는 전화는 지금 그것 하나입니다.” 뒤에서 시멘트 차가 천천히 돌아간다.',
+  nkosar: '전화기에 돈이 들어왔다는 알림이 뜬다. 곧 빠져나갔다는 알림이 뜬다. 다시 들어오고, 다시 빠져나간다. 밝은 색 옷을 입은 사람들이 웃으며 다가온다. “잔액이 모자라십니다. 그래서 저희가 왔지요.”',
+  karrustone: '땅이 짧게 울린다. 머리에 등을 단 사람들이 맨홀에서 하나씩 올라온다. 얼굴이 검고 눈만 희다. 맨 앞사람이 곡괭이로 바닥을 두 번 두드린다. 밑에서 두 번 대답한다. “같이 내려가시죠.”'
 };
 const SIGNS = '길 건너에 같은 차가 사흘째 서 있다. 창문은 검고, 시동은 꺼진 적이 없다. 번호판 밑에 {b}의 작은 표식이 있다.';
 const FROZEN = '현금 인출기가 카드를 삼키고 돌려주지 않는다. 은행 직원이 화면을 보다가 고개를 든다. “{b}에서 요청이… 아닙니다. 확인 중이라고만 말씀드릴게요.”';
@@ -240,6 +261,14 @@ const MEN_WAYS = [
   { path: 'watcher', stat: 'AGI', text: '사람 많은 쪽으로 뛰어들어 사라진다.', win: '시장, 지하도, 다시 시장. 모자를 하나 사서 쓴다. 그들이 당신의 옆을 지나간다. 한 사람이 “죄송합니다” 하고 어깨를 비킨다.', lose: '막다른 길이다. 이 동네 지도를 그들이 더 오래 보았다.' },
   { path: 'human', stat: 'INF', text: '{b:이} 당신들도 언제 버릴지 묻는다.', win: '아무도 대답하지 않는다. 한 사람이 헛기침을 한다. “…못 찾은 걸로 하죠.” 그들은 왔던 길로 돌아간다. 빈손으로 돌아가는 값은 그들이 치를 것이다.', lose: '“그런 말 많이 들었습니다.” 그들은 웃지도 않는다. 원이 한 걸음 좁아진다.' }
 ];
+/** Whom a small house sends: it has no people of its own for this. {b} is the house. */
+const HIRED = [
+  '모르는 번호로 문자가 온다. ‘뒤를 보세요.’ 뒤에는 서로 처음 보는 듯한 사람 넷이 서 있다. 한 사람이 종이를 꺼내 이름을 읽는다. 틀리게 읽는다. “{b}에서 부탁받았습니다. 저희도 오늘 처음 만났고요.”',
+  '식당의 옆자리 사람들이 한꺼번에 일어난다. 음식은 손도 대지 않았다. 한 사람이 당신의 계산서까지 집어 든다. “{b}에서 냈습니다. 그러니 이제 나가시지요.”',
+  '길 건너에서 노인이 손을 흔든다. 반가운 얼굴이다. 가까이 갈수록 노인의 뒤에 사람이 늘어난다. “{b}의 회장입니다. 작은 집이라 직접 왔습니다.”',
+  '트럭의 짐칸에서 사람들이 내린다. 작업복에 {b}의 이름이 수놓여 있다. 어제까지 물건을 나르던 손이다. 맨 앞사람이 미안한 얼굴로 쇠파이프를 고쳐 쥔다. “월급이 걸려 있어서요.”'
+];
+export const menText = house => MEN[house] || fill(pick(HIRED, seeded(1, codeOf(house))), { b: nameOf(house) });
 /** Whether they step out in this turn. Never before the player could see them waiting. */
 export function areMenSent(state, number) {
   const { open } = state.story;
@@ -251,7 +280,7 @@ export function menEvent(state) {
   const more = Math.floor((grudgeOf(state.story.open, house) - GRUDGE.SIGN) / 20);
   const b = nameOf(house);
   return {
-    type: 'houseMen', house, title: `${b}의 사람들`, text: MEN[house], habit: 'hold',
+    type: 'houseMen', house, title: `${b}의 사람들`, text: menText(house), habit: 'hold',
     men: { name: `${b}의 해결사`, role: '재벌이 보낸 사람', voice: '예의 바르고 서두르지 않는다', goal: `${b}의 손해를 돌려받는다`, stats: { PWR: 13 + more, AGI: 12 + more, VIT: 13 + more, ARC: 11, SNS: 13, INF: 11 } },
     ways: [...MEN_WAYS.map(w => ({ ...w, text: fill(w.text, { b }), dc: 13 + more })),
       { path: 'angel', easy: true, settle: true, text: `가진 돈의 ${Math.round(GRUDGE.GOLD * 100)}%를 내고 끝내자고 한다.`, win: '맨 앞사람이 전화를 한 통 건다. 오래 걸리지 않는다. “회장님께서 받으셨답니다.” 그들은 돈을 세지 않는다. 고개를 숙이고 길을 연다.', lose: '' }]

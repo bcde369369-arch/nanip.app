@@ -1,10 +1,10 @@
 // Venture: what the player's own money does. Shares in the companies of the great houses, a few small companies of one's own, and money for rebuilding or ruin.
 // There is no draw: a price is only what the houses are worth today and what has just happened to them, and all of that is announced by signs.
 // Pure rules on `open.venture`. Money is counted in 만 원.
-import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf } from './chaebol.js?v=1.3.0';
+import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf, regionOf, topHouses } from './chaebol.js?v=1.4.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { isBesieged, isHeld } from './earthWar.js?v=1.3.0';
-import { grudgeOf } from './intrigue.js?v=1.3.0';
+import { grudgeOf } from './intrigue.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -282,15 +282,16 @@ export function ventureStatus(state, { city, safe }) {
   const firms = Object.keys(FIRMS).map(id => {
     const price = priceOf(open, id);
     const stake = v.stakes[id] || null;
-    return { id, name: FIRMS[id].name, owner: nameOf(open.chaebol.firms[id]), isHome: countryOf(houseOf(FIRMS[id].home).city) === 'KR', price, change: v.last[id] ? Math.round((price / v.last[id] - 1) * 100) : 0, signs: signsOf(open, id), stake: stake && { ...stake, worth: worthOf(open, id) } };
+    return { id, name: FIRMS[id].name, owner: nameOf(open.chaebol.firms[id]), isSmall: Boolean(houseOf(FIRMS[id].home).small), region: countryOf(houseOf(FIRMS[id].home).city) === 'KR' ? 'home' : regionOf(houseOf(FIRMS[id].home).city), price, change: v.last[id] ? Math.round((price / v.last[id] - 1) * 100) : 0, signs: signsOf(open, id), stake: stake && { ...stake, worth: worthOf(open, id) } };
   });
+  const top = new Set(topHouses(open, 20)); // Nobody reads an article on a house nobody knows
   const besieged = Object.keys(open.war?.cities || {}).filter(id => isBesieged(open.war, id)).sort((a, b) => Number(b === city) - Number(a === city)).slice(0, 4);
   return {
     gold: state.gold, city, cityName: getCity(city).name, firms, made: v.made, gave: v.gave, log: v.log,
     own: Object.entries(v.own).map(([id, own]) => ({ id, ...TRADES[id], cityName: getCity(own.city).name, isShut: isShut(open, own, day), until: own.shut > day ? own.shut : null })),
     shops: Object.entries(TRADES).filter(([id]) => !v.own[id]).map(([id, t]) => ({ id, ...t })), hasRoom: Object.keys(v.own).length < OWN.MOST,
     squeeze: v.squeeze && { ...v.squeeze, house: nameOf(v.squeeze.house), name: TRADES[v.squeeze.id].name, left: Math.max(0, v.squeeze.until - day), pay: TRADES[v.squeeze.id].price * OWN.SETTLE, price: TRADES[v.squeeze.id].price },
-    targets: v.own.press ? HOUSES.filter(h => !open.chaebol.f[h.id].gone).map(h => ({ id: h.id, name: h.name })) : [], printIn: Math.max(0, OWN.PRINT_DAYS - (day - v.printed)),
+    targets: v.own.press ? HOUSES.filter(h => !open.chaebol.f[h.id].gone && (countryOf(h.city) === countryOf(city) || top.has(h.id) || grudgeOf(open, h.id) > 0)).map(h => ({ id: h.id, name: h.name })) : [], printIn: Math.max(0, OWN.PRINT_DAYS - (day - v.printed)),
     bids: open.chaebol.bids.map(b => ({ firm: b.firm, name: FIRMS[b.firm].name, by: nameOf(b.by), from: nameOf(b.from), isBacked: v.backed.includes(`${b.firm}-${b.by}`) })),
     lines: besieged.map(id => ({ id, name: getCity(id).name, help: v.help[id] || 0, isSafe: safe.has(id) })), buildIn: Math.max(0, FUND.REST - (day - v.rebuilt))
   };

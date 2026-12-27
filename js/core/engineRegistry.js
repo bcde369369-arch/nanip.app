@@ -64,10 +64,10 @@ export const NANIP_ENGINES = [
     id: 'chaebol',
     category: 'game',
     name: '재벌 1단계 · 재벌 전쟁 엔진',
-    version: 'v4.0.0',
+    version: 'v5.0.0',
     status: 'active',
-    files: ['js/core/chaebol.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
-    summary: '재벌 열일곱 집(우리나라 열 집)이 회사 쉰한 곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다.',
+    files: ['js/core/houseList.js', 'js/core/chaebol.js', 'js/chaebolPanel.js', 'js/core/livingTrial.js'],
+    summary: '세계의 재벌 100집(우리나라 열 집)이 회사 230곳을 두고 인수전, 빚 독촉, 동맹, 배신, 후계 다툼을 벌인다. 침략으로 본사 도시가 넘어가면 돈길이 끊긴다. 큰일 전에는 반드시 징조가 나온다.',
     nextUpdate: '재벌과 손잡거나 재벌이 되는 길',
     tool: 'living-houses'
   },

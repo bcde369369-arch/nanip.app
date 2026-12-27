@@ -6464,6 +6464,14 @@ body:not(.library-open):not(.library-admin) .library-only {
 .house-card summary::-webkit-details-marker { display: none; }
 .house-card summary small { display: block; font-size: 0.8rem; }
 .house-state { flex: none; text-align: right; }
+.house-who { flex: 1; min-width: 0; }
+.house-rank { flex: none; width: 34px; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.house-card .house-rank small { font-size: 0.72rem; font-weight: 400; }
+.house-card .house-rank .is-up { color: #7fd6a4; }
+.house-card .house-rank .is-down { color: #f0938c; }
+.house-part { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 0.88rem; }
+.house-part select { flex: 1; max-width: 320px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-gold); border-radius: 10px; background: var(--bg-card, #17161f); color: var(--text); font: inherit; }
+.house-book .firm-parts { margin: 14px 0 0; font-size: 0.92rem; }
 .house-card > p { margin: 0 14px 10px; color: var(--text-soft); font-size: 0.88rem; }
 .house-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 0 14px 14px; font-size: 0.88rem; }
 .house-card dt { color: var(--gold); white-space: nowrap; }
