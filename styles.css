@@ -6437,8 +6437,10 @@ body:not(.library-open):not(.library-admin) .library-only {
 .load-picker button[aria-pressed="true"] { border-color: var(--gold); background: rgba(223, 192, 138, 0.18); color: var(--gold-bright); font-weight: 700; }
 .load-picker button:disabled { opacity: 0.5; cursor: default; }
 .load-picker small { color: var(--text-soft); }
-.duel-hold { border-style: dashed; }
-.duel-hold[aria-pressed="true"] { border-style: solid; border-color: var(--gold); background: rgba(223, 192, 138, 0.14); }
+.hold-picker { margin: 10px 0; }
+.hold-picker .hold-line { flex-basis: 100%; line-height: 1.6; }
+.hold-picker .match-good { border-color: #8fd6b0; }
+.hold-picker .match-bad { border-style: dashed; }
 
 /* How an art and an ability go together */
 .fit { margin: 6px 0; font-size: 0.88rem; color: var(--text-soft); }

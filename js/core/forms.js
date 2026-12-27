@@ -1,9 +1,9 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.17.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.18.0';
 import { affinityOf, FIT_WORDS } from './affinity.js?v=1.0.0';
 import { matchOf, SHAPES, shapeOf } from './matchup.js?v=1.0.0';
-import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.0.0';
+import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';
 import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.0.0';
 import { ART_GRADES } from './heartArts.js?v=1.2.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
@@ -156,27 +156,36 @@ export function paidFor(state, meta) {
   return skill ? payOf(state, skill, chosen(state, meta), meta.load) : null;
 }
 
-/** Counts one use of the form of this turn. A hollow one teaches nothing. Changes `after`; returns badges. */
-export function settleMastery(before, after, meta, held = 0) {
-  const id = meta?.skillId || (held && giftOf(before)?.id);
+/** Counts one use of the form of this turn, or of each form unfolded in its duel (`held`: their numbers). A hollow one teaches nothing. Changes `after`; returns badges. */
+export function settleMastery(before, after, meta, held = []) {
+  const id = meta?.skillId || (held.length && giftOf(before)?.id);
   const was = isOpen(before) && before.skills?.find(s => s.id === id);
   const skill = was && after.skills.find(s => s.id === id);
   if (!skill || (meta?.skillId && paidFor(before, meta).isHollow)) return [];
-  const form = meta?.skillId ? chosen(before, meta) : null;
-  const rose = practiseForm(was, skill, form?.index);
-  return rose ? [{ label: `${form?.index ? form.title : skill.name} ${rose.name} · 드는 힘 -${rose.saving}%${rose.by ? `, 보정 +${rose.by}` : ''}`, kind: 'div' }] : [];
+  let from = was;
+  return (meta?.skillId ? [chosen(before, meta)] : [...new Set(held)].map(i => formOf(skill, i))).flatMap(form => {
+    const rose = practiseForm(from, skill, form?.index);
+    from = { ...skill };
+    return rose ? [{ label: `${form?.index ? form.title : skill.name} ${rose.name} · 드는 힘 -${rose.saving}%${rose.by ? `, 보정 +${rose.by}` : ''}`, kind: 'div' }] : [];
+  });
 }
 
-/** The ability from the bottle unfolded through a duel: { skill, cost, by, power, left }, `left` for how many exchanges it lasts. Null without one. */
-export function holdOf(state) {
+/**
+ * A form of the ability from the bottle unfolded through a duel: { skill, form, match, cost, by, power, left, canUse }, `left` for how many exchanges it lasts.
+ * Null without the ability or without that form.
+ */
+export function holdOf(state, index = 0) {
   const skill = giftOf(state);
-  if (!skill) return null;
-  const cost = formCost(state, skill, null);
-  return { skill, cost, by: Math.min(HOLD.most, Math.max(1, HOLD.by + strengthOf(state, skill) + masteryOf(skill).by)), power: powerName(skill), left: Math.floor(amountOf(state, powerOf(skill)).now / cost), canUse: canPay(state, skill, cost) };
+  const form = skill && formsOf(state).open[index];
+  if (!form) return null;
+  const cost = formCost(state, skill, form);
+  const match = matchNow(state, form);
+  const strength = HOLD.by + strengthOf(state, skill, index) + masteryOf(skill, index).by + form.by + (form.isShallow ? TOO_SHALLOW : 0);
+  return { skill, form, match, cost, by: Math.max(1, Math.min(HOLD.most + form.by / 2, strength) + (match?.by || 0)), power: powerName(skill), left: Math.floor(amountOf(state, powerOf(skill)).now / cost), canUse: canPay(state, skill, cost) };
 }
 
-/** A wound taken while guarding, or with more power around the body than was needed, is halved. Returns the new wound. */
-export const guarded = (state, meta, hpDelta) => (hpDelta < 0 && (chosen(state, meta)?.id === 'guard' || paidFor(state, meta)?.by > 0) ? Math.ceil(hpDelta / 2) : hpDelta);
+/** A wound taken while guarding, in the last exchange of a duel too, or with more power around the body than was needed, is halved. Returns the new wound. */
+export const guarded = (state, meta, hpDelta, roll = null) => (hpDelta < 0 && (roll?.duel?.at(-1).held?.form === 'guard' || chosen(state, meta)?.id === 'guard' || paidFor(state, meta)?.by > 0) ? Math.ceil(hpDelta / 2) : hpDelta);
 
 /** The first words of a turn told without the AI. */
 export function formLine(state, meta) {

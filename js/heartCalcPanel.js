@@ -1,12 +1,12 @@
 // The engine page for arts, forms and abilities: how they hang together, the numbers, and a calculator for two cases side by side.
-import { FORMS } from './core/forms.js?v=1.22.0';
+import { FORMS } from './core/forms.js?v=1.23.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS } from './core/heartArts.js?v=1.2.0';
-import { limitOf } from './core/heartRules.js?v=1.17.0';
+import { limitOf } from './core/heartRules.js?v=1.18.0';
 import { STAT_DEFS } from './worlds.js';
 import { FORM_MATCHES, MATCH, SHAPES } from './core/matchup.js?v=1.0.0';
 import { ENERGIES, FITS, LINE_FITS, SOURCE_FITS, TAMED, fitLabel } from './core/affinity.js?v=1.0.0';
-import { ALL_STEPS, HOLD, HOLLOW, LOADS, MASTERY } from './core/pour.js?v=1.0.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.30.0';
+import { ALL_STEPS, HOLD, HOLLOW, LOADS, MASTERY } from './core/pour.js?v=1.1.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.31.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.6.0';
 
 export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -32,7 +32,7 @@ const tablesHtml = () => tableHtml('심법 등급', ['등급', '끝 성', '한�
   + tableHtml('궁합 (심법과 무공)', ['궁합', '되는 때', '보정', '드는 공력'], [[FITS.born.name, '기운도 맞고 능력치도 맞음', signed(FITS.born.by), `${FITS.born.cost}%`], [FITS.good.name, '둘 가운데 하나가 맞음', signed(FITS.good.by), `${FITS.good.cost}%`], [FITS.plain.name, '맞지도 부딪치지도 않음', '0', '-'], [FITS.clash.name, '기운이 부딪침', `${signed(TAMED[0])}, 능숙하면 ${TAMED[2]}, 통달하면 ${signed(TAMED[3])}`, `+${FITS.clash.cost}%`]])
   + tableHtml('심법의 계열과 무공의 기운', ['계열', '반기는 기운', '부딪치는 기운'], Object.entries(LINE_FITS).map(([id, f]) => [ART_LINES[id].name, f.good.map(e => ENERGIES[e]).join(', '), f.bad.map(e => ENERGIES[e]).join(', ') || '-']))
   + tableHtml('심법의 원천과 능력치', ['원천', '살리는 능력치'], Object.entries(SOURCE_FITS).map(([id, keys]) => [ART_SOURCES[id].name, keys.map(k => STAT_DEFS.find(d => d.key === k).name).join(', ')]))
-  + tableHtml('대결에서 초식 펼치기', ['규칙', '값'], [['드는 공력', '합마다 1초식 한 번만큼'], ['보정', `${signed(HOLD.by)}에 심법의 깊이와 숙련을 더함 (최소 +1, 최대 ${signed(HOLD.most)})`], ['공력이 모자라면', '초식이 꺼지고 맨몸으로 싸움']])
+  + tableHtml('대결에서 초식 펼치기', ['규칙', '값'], [['고르기', '합마다 다른 초식으로 바꿀 수 있음'], ['드는 공력', '합마다 그 초식 한 번만큼'], ['보정', `${signed(HOLD.by)}에 초식, 심법의 깊이, 궁합, 숙련을 더함 (최대 ${FORMS.map((f, i) => `${i + 1}초식 ${signed(HOLD.most + f.by / 2)}`).join(', ')})`], ['상성', `그 위에 잘 통하면 ${signed(MATCH.good.by)}, 안 통하면 ${signed(MATCH.bad.by)} (최소 +1)`], ['막기', '마지막 합에서 져도 상처가 절반'], ['공력이 모자라면', '초식이 꺼지고 맨몸으로 싸움']])
   + tableHtml('한계를 넘었을 때 (내구가 넉넉한 몸)', ['넘은 정도', '위력 보정', '역류 확률', '역류하면'], overTable().map(o => [`${o.percent}%`, signed(o.by), percent(o.risk), SEVERITY[o.severity]]));
 
 const START = [{ grade: 'low', n: 5, stored: 2000, form: 0 }, { grade: 'sole', n: 12, stored: 60000, form: 0, vit: 16 }];

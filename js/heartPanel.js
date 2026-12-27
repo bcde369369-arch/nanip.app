@@ -1,11 +1,11 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.17.0';
+import { hardenChoice, hardenedOf, knownArts, limitOf, mainArt, memoriesOf, rulesOf, severityOf, stageOf, trainChoice, vesselOf } from './core/heartRules.js?v=1.18.0';
 import { knowsTrade } from './core/bookTrade.js?v=1.1.0';
 import { fitLabel } from './core/affinity.js?v=1.0.0';
-import { giftFit } from './core/forms.js?v=1.22.0';
-import { carveBlocked } from './core/carving.js?v=1.8.0';
-import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.18.0';
+import { giftFit } from './core/forms.js?v=1.23.0';
+import { carveBlocked } from './core/carving.js?v=1.9.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.19.0';
 import { makerOf } from './core/engraving.js?v=1.3.0';
 import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.2.0';
 

@@ -13,7 +13,7 @@ export const ALL_STEPS = [[2.5, 3], [5, 4], [8, 5]];
 /** Too little power: half of the price is still something. */
 export const HOLLOW = { half: -4, less: -8, strain: 3 };
 /** Unfolded in a duel: added to every exchange, with the depth of the art, for as long as the power lasts. */
-export const HOLD = { by: 2, most: 5 };
+export const HOLD = { by: 2, most: 5 }; // A stronger form may go beyond `most` by half of what it adds
 
 /** `from`: how often the form has been used. */
 export const MASTERY = [

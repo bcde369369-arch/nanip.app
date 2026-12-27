@@ -1,9 +1,9 @@
 // Duel: the great fights take up to three exchanges. In each the player picks a stance, and two exchanges decide it.
 import { getStatMod } from './gameBrain.js';
-import { rollAction, successChance, weighAction } from './contest.js?v=1.54.0';
-import { holdOf } from './forms.js?v=1.22.0';
+import { rollAction, successChance, weighAction } from './contest.js?v=1.55.0';
+import { holdOf } from './forms.js?v=1.23.0';
 import { changePower, powerOf } from './powers.js?v=1.0.0';
-import { getScene } from './storyArc.js?v=1.61.0';
+import { getScene } from './storyArc.js?v=1.62.0';
 
 const NEEDED = 2;
 const EDGE = 4; // For the stance that beats the other side's, and against the one that loses to it
@@ -45,16 +45,19 @@ export function foeLean({ habit, rounds }) {
   return Object.fromEntries(STANCE_IDS.map(id => [id, lean[id] / 2 + (id === answer ? 0.5 : 0)]));
 }
 
-/** The ability unfolded in this exchange, or null: { skill, cost, by, power, left }. It goes out when there is nothing left to feed it. */
+/** Which form is unfolded, by its number, or null. Duels saved before the forms could be chosen say only `true`. */
+export const heldForm = duel => (duel?.hold === true ? 0 : duel?.hold?.form ?? null);
+/** What is unfolded in this exchange, or null: see holdOf. It goes out when there is nothing left to feed it. */
 export function heldNow(state) {
-  const hold = state.story.duel?.hold && holdOf(state);
+  const index = heldForm(state.story.duel);
+  const hold = index !== null && holdOf(state, index);
   return hold?.canUse ? hold : null;
 }
-/** Unfolds the ability for the exchanges to come, or folds it again. Returns a new state. */
-export function setHold(state, isOn) {
-  if (!state.story.duel || (isOn && !holdOf(state)?.canUse)) return state;
+/** Unfolds a form for the exchanges to come, or with null fights without one. It may change between any two. Returns a new state. */
+export function setHold(state, index) {
+  if (!state.story.duel || (index !== null && !holdOf(state, index)?.canUse)) return state;
   const next = structuredClone(state);
-  next.story.duel.hold = isOn;
+  next.story.duel.hold = index === null ? null : { form: index };
   return next;
 }
 const metaFor = (state, stance, by) => ({ ...state.story.duel.meta, stat: STANCES[stance].stat, skillBonus: by, hold: heldNow(state)?.by || 0 });
@@ -100,9 +103,9 @@ export function playExchange(world, state, stance, rng = Math.random) {
   const held = heldNow(state);
   if (held) {
     changePower(next, powerOf(held.skill), -held.cost);
-    duel.hold = holdOf(next).canUse;
+    if (!heldNow(next)) duel.hold = null;
   }
-  const round = { ...(held ? { held: { name: held.skill.name, cost: held.cost, power: held.power, isOut: !duel.hold } } : {}), mine: stance, theirs, by, d20: rolled.d20, total: rolled.total, dc: rolled.dc, won: rolled.outcome.includes('success') };
+  const round = { ...(held ? { held: { name: held.form.title, form: held.form.id, index: held.form.index, words: held.match?.words || '', cost: held.cost, power: held.power, isOut: !duel.hold } } : {}), mine: stance, theirs, by, d20: rolled.d20, total: rolled.total, dc: rolled.dc, won: rolled.outcome.includes('success') };
   duel.rounds.push(round);
   const won = duel.rounds.filter(r => r.won).length;
   const lost = duel.rounds.length - won;
@@ -121,12 +124,14 @@ export function playExchange(world, state, stance, rng = Math.random) {
 }
 
 /** One line for each exchange, for the record. */
-export const duelLines = roll => (roll.duel || []).map((r, i) => `${i + 1}합 ${STANCES[r.mine].label} 대 ${STANCES[r.theirs].label}${r.by ? ` (${r.by > 0 ? '+' : ''}${r.by})` : ''} · ${r.total} 대 ${r.dc} · ${r.won ? '이김' : '짐'}${r.held ? ` · ${r.held.power} -${r.held.cost}` : ''}`);
+export const duelLines = roll => (roll.duel || []).map((r, i) => `${i + 1}합 ${STANCES[r.mine].label} 대 ${STANCES[r.theirs].label}${r.by ? ` (${r.by > 0 ? '+' : ''}${r.by})` : ''} · ${r.total} 대 ${r.dc} · ${r.won ? '이김' : '짐'}${r.held ? ` · ${r.held.name}, ${r.held.power} -${r.held.cost}` : ''}`);
 
 export function duelDirective(roll) {
   if (!roll?.duel) return '';
   const flow = roll.duel.map((r, i) => `${['처음', '다음', '마지막'][i]}: 주인공은 ${STANCES[r.mine].label}, 상대는 ${STANCES[r.theirs].label}, ${r.won ? '주인공이 앞섰다' : '주인공이 밀렸다'}`).join(' / ');
   const held = roll.duel.filter(r => r.held);
-  const power = held.length ? `주인공은 ${held.length}합 동안 ‘${held[0].held.name}’의 힘을 펼치고 싸웠다.${held.at(-1).held.isOut ? ' 힘이 다해 마지막에는 꺼졌다.' : ''} ` : '';
+  const names = [...new Set(held.map(r => `‘${r.held.name}’`))].join(', 그다음 ');
+  const met = [...new Set(held.map(r => r.held.words).filter(Boolean))].map(w => ` ${w}.`).join('');
+  const power = held.length ? `주인공은 ${held.length}합 동안 ${names}의 힘을 펼치고 싸웠다.${met}${held.at(-1).held.isOut ? ' 힘이 다해 마지막에는 꺼졌다.' : ''} ` : '';
   return `이 싸움은 여러 번 맞부딪쳤다. ${power}${flow}. 이 순서대로 싸움의 흐름을 그리되 이 방식 이름을 그대로 옮기지 말고 몸짓으로 보여 줘라.`;
 }

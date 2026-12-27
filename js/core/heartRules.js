@@ -4,7 +4,7 @@ import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
 import { knowsTrade, loseArt } from './bookTrade.js?v=1.1.0';
 import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.3.0';
 import { heirWords } from './heirs.js?v=1.3.0';
-import { HOLLOW } from './pour.js?v=1.0.0';
+import { HOLLOW } from './pour.js?v=1.1.0';
 import { openPower, powerDirective } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 

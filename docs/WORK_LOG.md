@@ -20,11 +20,14 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**대결에서 초식 고르기** (Claude, 2026-12-27)
-- 목표: 세 합 대결에서 합마다 펼칠 초식을 고른다. 초식 상성, 막기의 상처 절반, 숙련이 대결에도 이어진다.
-- [ ] `duel.js`와 `forms.js`의 `holdOf`, 화면, 계산기 표, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 대결에서 초식 고르기 (Claude)
+- `story.duel.hold`는 이제 `{ form: 번호 }` 또는 null이다. 예전 저장의 `true`는 1초식으로 읽는다(`duel.js`의 `heldForm`).
+- 값은 `forms.js`의 `holdOf(state, 번호)`. 합마다 `round.held`에 초식 이름, 번호, 쓴 힘을 남기고 숙련과 막기는 그것을 본다.
+- 화면은 `app.js`의 `holdPicker`. 테스트 530개 통과.
 
 ### 2026-12-27 · 초식 상성 (Claude)
 - 표와 숫자는 `js/core/matchup.js`(SHAPES, FORM_MATCHES, MATCH, shapeOf). 쓰는 곳은 `forms.js`의 `foeShape`, `matchNow`, `pressOf`, `formCost`.

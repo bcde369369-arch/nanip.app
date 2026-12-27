@@ -105,7 +105,7 @@ test('unfolded in a duel a form lasts as many exchanges as there is power for', 
   const cost = F.formCost(game(), gift(game()));
   let s = duelOf(cost * 2 + 1);
   const plain = D.stanceChance(worldOf(s), s, 'hold');
-  s = D.setHold(s, true);
+  s = D.setHold(s, 0);
   assert.equal(F.holdOf(s).left, 2);
   assert.ok(D.stanceChance(worldOf(s), s, 'hold') > plain);
   const first = D.playExchange(worldOf(s), s, 'hold', () => 0.5);
@@ -115,11 +115,11 @@ test('unfolded in a duel a form lasts as many exchanges as there is power for', 
   const second = D.playExchange(worldOf(s), first.state, 'hold', () => 0.5);
   assert.ok(second.round.held.isOut && !second.state.story.duel.hold && second.state.mp === 1);
   assert.equal(D.heldNow(second.state), null);
-  assert.equal(D.setHold(second.state, true), second.state);
+  assert.equal(D.setHold(second.state, 0), second.state);
 });
 
 test('a duel fought with it is told, counted once and not paid twice', () => {
-  let s = D.setHold(duelOf(100), true);
+  let s = D.setHold(duelOf(100), 0);
   const { actionText, meta: m } = s.story.duel;
   let roll = null;
   while (!roll) ({ state: s, roll } = D.playExchange(worldOf(s), s, 'hold', () => 0.5));
@@ -146,4 +146,62 @@ test('the calculator asks the same rules', () => {
   assert.ok(at({ uses: 18 }).cost < at().cost && at({ uses: 18 }).bonus === at().bonus + 2);
   assert.ok(at({ mp: 2 }).isHollow && at({ mp: 2 }).canPay);
   assert.ok(!at({ mp: 0 }).canPay);
+});
+
+/** The same duel with all four forms open, against a foe of one shape. */
+function openDuel(now, shape) {
+  const s = duelOf(now);
+  s.maxMp = 200;
+  s.story.hearts = { ...(s.story.hearts || {}), forms: 4 };
+  s.story.open.event = { type: 'creature', shape, foe: {}, ways: [] };
+  return s;
+}
+
+test('any open form can be unfolded, and what stands in front decides how well', () => {
+  const s = openDuel(200, 'big');
+  const all = [0, 1, 2, 3].map(i => F.holdOf(s, i));
+  assert.deepEqual(all.map(h => h.match?.id || null), ['bad', null, 'good', null]);
+  assert.ok(all[2].by > all[0].by && all[2].cost < all[3].cost);
+  assert.ok(all.every(h => h.by >= 1 && h.by <= 9));
+  assert.equal(F.holdOf(s, 7), null);
+  assert.equal(D.setHold(s, 7), s);
+  const on = D.setHold(s, 2);
+  assert.equal(D.heldNow(on).form.id, 'heavy');
+  assert.equal(D.heldNow(D.setHold(on, null)), null);
+  assert.equal(on.mp, s.mp, 'choosing costs nothing');
+});
+
+test('a duel saved before the forms could be chosen goes on with the first form', () => {
+  const s = duelOf(100);
+  s.story.duel.hold = true;
+  assert.equal(D.heldNow(s).form.id, 'base');
+  s.story.duel.hold = false;
+  assert.equal(D.heldNow(s), null);
+});
+
+test('the form can change between exchanges, and each one used is practised once', () => {
+  let s = D.setHold(openDuel(200, 'big'), 2);
+  const start = s.mp;
+  const first = D.playExchange(worldOf(s), s, 'hold', () => 0.5);
+  assert.equal(first.round.held.form, 'heavy');
+  s = first.state;
+  s.story.duel.rounds[0].won = true;
+  s = D.setHold(s, 1);
+  s.story.charge = null;
+  let last = { state: s, roll: null };
+  while (!last.roll) last = D.playExchange(worldOf(s), last.state, 'hold', () => 0.5);
+  assert.equal(last.roll.duel[1].held.form, 'guard');
+  assert.equal(start - last.state.mp, last.roll.duel.reduce((sum, r) => sum + r.held.cost, 0));
+  const words = D.duelDirective(last.roll);
+  assert.ok(words.includes(last.roll.duel[0].held.name) && words.includes(last.roll.duel[1].held.name) && words.includes('무게가 큰 몸을'));
+  const after = structuredClone(last.state);
+  F.settleMastery(last.state, after, {}, last.roll.duel.map(r => r.held.index));
+  assert.deepEqual([0, 1, 2, 3].map(i => P.usesOf(gift(after), i)), [0, 1, 1, 0]);
+});
+
+test('guarding in the last exchange halves the wound of a lost duel', () => {
+  const roll = form => ({ duel: [{ held: { form: 'guard' } }, form ? { held: { form } } : {}] });
+  assert.equal(F.guarded(game(), {}, -12, roll('guard')), -6);
+  assert.equal(F.guarded(game(), {}, -12, roll('heavy')), -12);
+  assert.equal(F.guarded(game(), {}, -12, roll(null)), -12);
 });

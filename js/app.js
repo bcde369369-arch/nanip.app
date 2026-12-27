@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.68.0';
+} from './engine.js?v=1.69.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.70.0';
+} from './ai.js?v=5.71.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,11 +122,11 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.32.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.18.0';
-import { openMapEngine } from './mapPanel.js?v=1.21.0';
-import { openLiving } from './livingPanel.js?v=1.24.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.30.0';
+} from './core/engineRegistry.js?v=7.33.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.19.0';
+import { openMapEngine } from './mapPanel.js?v=1.22.0';
+import { openLiving } from './livingPanel.js?v=1.25.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.31.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -200,36 +200,36 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.61.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.52.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.52.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.62.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.53.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.53.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.6.0';
-import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.27.0';
+import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.28.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.2.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.47.0';
-import { dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.46.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.50.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.29.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.25.0';
-import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.22.0';
+import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.48.0';
+import { dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.47.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.51.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.30.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.26.0';
+import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.23.0';
 import { fitLabel } from './core/affinity.js?v=1.0.0';
-import { LOADS, LOAD_IDS, masteryOf } from './core/pour.js?v=1.0.0';
+import { LOADS, LOAD_IDS, masteryOf } from './core/pour.js?v=1.1.0';
 import { amountOf, powerName, powerOf, powerRows, usesInner, withPowers } from './core/powers.js?v=1.0.0';
 import { portraitOf } from './core/heroPortrait.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.2.0';
-import { changeArt, setBeyond, strainOf, vesselOf } from './core/heartRules.js?v=1.17.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.31.0';
+import { changeArt, setBeyond, strainOf, vesselOf } from './core/heartRules.js?v=1.18.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.32.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.5.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.54.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.58.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.55.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.59.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.9.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
-import { trialScene } from './core/styleTrial.js?v=1.35.0';
-import { createCastEditor } from './castEditor.js?v=1.45.0';
+import { trialScene } from './core/styleTrial.js?v=1.36.0';
+import { createCastEditor } from './castEditor.js?v=1.46.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.67.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.68.0';
 import {
   chapterBrief,
   chapterLength,
@@ -239,7 +239,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.51.0';
+} from './core/scenarioChapters.js?v=1.52.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3928,6 +3928,33 @@ function loadPicker() {
   return box;
 }
 
+/** Which form is unfolded in the next exchange. Nothing is spent until a stance is taken, so all of them can be tried on. */
+function holdPicker(s) {
+  const box = document.createElement('div');
+  box.className = 'load-picker hold-picker';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', '초식 펼치기');
+  const now = heldNow(s);
+  const shape = foeShape(s);
+  const all = formsOf(s).open.map(f => holdOf(s, f.index));
+  const { power, skill } = all[0];
+  const detail = now
+    ? `<b>${escapeHtml(now.form.title)}</b> ${now.form.index ? `${now.form.about.replace('실패해도', '마지막 합에서 져도')}. ` : ''}보정 +${now.by} · 합마다 ${power} -${now.cost} · ${now.left}합 버틴다${now.match ? ` · ${now.match.id === 'good' ? '잘 통함' : '안 통함'}` : ''}`
+    : all.some(h => h.canUse) ? `맨몸으로 싸운다. 초식을 고르면 합마다 ${power}을 쓰고 더 강해진다.` : `${power}이 모자라 초식을 펼칠 수 없다.`;
+  box.innerHTML = `<b>초식 펼치기</b>${shape ? `<small class="hold-line"><b>${shape.name}</b> ${shape.sign}.</small>` : ''}
+    <button type="button" data-hold="" aria-pressed="${!now}" ${isBusy ? 'disabled' : ''}>맨몸</button>${all.map(h => `<button type="button" data-hold="${h.form.index}" class="${h.match ? `match-${h.match.id}` : ''}" aria-pressed="${now?.form.index === h.form.index}" ${isBusy || !h.canUse ? 'disabled' : ''} title="${escapeHtml(h.form.title)}">${all.length > 1 ? h.form.order : escapeHtml(skill.name)}${h.match ? ` ${h.match.id === 'good' ? '잘 통함' : '안 통함'}` : ''}</button>`).join('')}
+    <small class="hold-line">${detail}</small>`;
+  box.addEventListener('click', event => {
+    const btn = event.target.closest('[data-hold]');
+    if (!btn || btn.disabled || isBusy) return;
+    const { hold } = btn.dataset;
+    keepState(setHold(currentState, hold === '' ? null : Number(hold)));
+    renderGame();
+    document.querySelector(`[data-hold="${hold}"]`)?.focus();
+  });
+  return box;
+}
+
 function renderEncounter(w, s, box) {
   const card = document.createElement('div');
   card.className = 'encounter';
@@ -3973,17 +4000,7 @@ function renderEncounter(w, s, box) {
     <p>두 번 먼저 이기면 승리합니다. 지금 ${won} 대 ${duel.rounds.length - won}</p>
     ${duelLines({ duel: duel.rounds }).map(line => `<p class="duel-line">${escapeHtml(line)}</p>`).join('')}
     <p>${duel.rounds.length ? '상대가 방금 쓴 방법을 경계합니다.' : `상대는 ${STANCES[duel.habit].label}를 좋아합니다.`} 다음 움직임: ${STANCE_IDS.map(id => `${STANCES[id].label} ${Math.round(lean[id] * 100)}%`).join(' · ')}</p>`;
-  const hold = holdOf(s);
-  if (hold) {
-    const isOn = Boolean(heldNow(s));
-    const words = isOn ? `펼치는 중 · 보정 +${hold.by} · ${hold.power} ${hold.left}합 남음 · 누르면 거둔다`
-      : hold.canUse ? `합마다 ${hold.power} -${hold.cost} · 보정 +${hold.by} · 지금 ${hold.left}합 버틴다` : `${hold.power}이 모자라 펼칠 수 없다`;
-    button(`${withParticle(hold.skill.name, '을')} ${isOn ? '펼치고 있다' : '펼친다'}`, words, () => { keepState(setHold(currentState, !isOn)); renderGame(); });
-    const btn = box.lastElementChild;
-    btn.classList.add('duel-hold');
-    btn.setAttribute('aria-pressed', String(isOn));
-    if (!hold.canUse) btn.disabled = true;
-  }
+  if (holdOf(s)) box.appendChild(holdPicker(s));
   for (const id of STANCE_IDS) button(STANCES[id].label, `${STANCES[id].desc} · ${STAT_DEFS.find(d => d.key === STANCES[id].stat).name} · 성공 ${Math.round(stanceChance(w, s, id) * 100)}%`, () => takeExchange(id));
 }
 

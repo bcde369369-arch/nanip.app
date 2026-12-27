@@ -23,12 +23,12 @@ import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPow
 import { settleHunt } from './bookHunt.js?v=1.0.0';
 import { settleTrade } from './bookTrade.js?v=1.1.0';
 import { settleMagic } from './magic.js?v=1.2.0';
-import { settlePrice } from './closeCall.js?v=1.52.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.22.0';
+import { settlePrice } from './closeCall.js?v=1.53.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.23.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.5.0';
-import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.27.0';
+import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.28.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.6.0';
-import { marginOf } from './contest.js?v=1.54.0';
+import { marginOf } from './contest.js?v=1.55.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -37,11 +37,11 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.55.0';
-import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.46.0';
+} from './questBrain.js?v=2.56.0';
+import { beginOpen, isOpen, refresh, spotOf } from './openWorld.js?v=1.47.0';
 import { settleColor } from './coloring.js?v=1.3.0';
-import { settleCarving } from './carving.js?v=1.8.0';
-import { isAtWall, settleHearts } from './heartRules.js?v=1.17.0';
+import { settleCarving } from './carving.js?v=1.9.0';
+import { isAtWall, settleHearts } from './heartRules.js?v=1.18.0';
 import {
   createStoryState,
   placeInScene,
@@ -53,7 +53,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.61.0';
+} from './storyArc.js?v=1.62.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -376,7 +376,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     outcome.hpDelta = settled.hpDelta;
     deltas.push(...settled.deltas);
   }
-  const spared = guarded(state, choiceMeta, outcome.hpDelta);
+  const spared = guarded(state, choiceMeta, outcome.hpDelta, roll);
   if (spared !== outcome.hpDelta) {
     outcome.hpDelta = spared;
     deltas.push({ label: '막아 냈다: 상처가 절반', kind: 'pos' });
@@ -437,7 +437,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
 
   const held = (roll?.duel || []).filter(r => r.held);
   if (held.length) deltas.push({ label: `대결에 쓴 ${held[0].held.power} -${held.reduce((sum, r) => sum + r.held.cost, 0)}`, kind: 'neg' });
-  deltas.push(...settleMastery(state, next, choiceMeta, held.length));
+  deltas.push(...settleMastery(state, next, choiceMeta, held.map(r => r.held.index || 0)));
 
   // Faction reputation & Dynamic Quest tracking
   const isSuccess = roll ? (roll.outcome === 'success' || roll.outcome === 'crit_success') : true;
