@@ -283,7 +283,7 @@ import {
   playD20RollAnimation
 } from './diceFx.js?v=1.4.0';
 import { playMephisto } from './mephistoFx.js?v=1.0.0';
-import { wakeThrone } from './throneFx.js?v=1.0.0';
+import { wakeThrone } from './throneFx.js?v=1.1.0';
 import { createPlanNote } from './planNote.js?v=1.1.0';
 import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';

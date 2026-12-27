@@ -18,7 +18,18 @@ export const lidStyle = ([x, y, w, h]) =>
 /** Bring the picture in `scene` to life; `button` is what makes all the eyes look. */
 export function wakeThrone(scene, button) {
   if (!scene || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const picture = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i.decode().then(() => i); };
+  // A picture that breaks off on the way, or never comes, is asked for again
+  const picture = (src, tries = 4) => new Promise((done, fail) => {
+    const i = new Image();
+    const late = setTimeout(() => i.onerror(), 9000);
+    i.onload = () => { clearTimeout(late); done(i); };
+    i.onerror = () => {
+      clearTimeout(late);
+      i.onload = i.onerror = null;
+      if (tries > 1) setTimeout(() => picture(src, tries - 1).then(done, fail), 1200); else fail(new Error('no picture'));
+    };
+    i.src = src;
+  });
   Promise.all([picture(LIDS), picture(STARE)]).then(([, stare]) => {
     stare.className = 'throne-stare';
     stare.alt = '';
