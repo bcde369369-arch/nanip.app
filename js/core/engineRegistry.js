@@ -79,7 +79,17 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/powers.js', 'js/core/soulBinding.js'],
     summary: '종·소환수·퇴마술은 귀력, 무공·신체 능력은 공력, 마법·초능력은 마력을 쓴다. 귀력 100, 공력 0, 마력 0으로 시작하고, 이능력이나 심법을 처음 얻으면 맞는 힘이 50으로 열린다. 레벨이 오르면 열린 힘만 10씩 커진다. 불러 둔 종은 크기에 따라 한 시간에 귀력 5~20을 쓰고, 0이 되면 경전으로 돌아가 잠든다.',
-    nextUpdate: '마법을 배우고 마력을 키우는 길'
+    nextUpdate: '세 힘의 상성'
+  },
+  {
+    id: 'magic',
+    category: 'game',
+    name: '마법 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/magic.js'],
+    summary: '마법서 24권을 읽어 마법을 배운다. 붉은 시장, 게이트, 괴수, 믿어 주는 사람에게서 책을 얻고, 첫 마법이 마력을 연다. 마법을 쓰고 게이트 앞에서 마력을 모으면 최대 마력이 300까지 커지고, 그래야 높은 등급의 책이 읽힌다.',
+    nextUpdate: '마법끼리 맞물리기'
   },
   {
     id: 'engraving',

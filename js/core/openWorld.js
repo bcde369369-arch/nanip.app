@@ -16,6 +16,7 @@ import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=
 import { formLine } from './forms.js?v=1.13.0';
 import { COLOR, losesDay } from './coloring.js?v=1.1.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.1.0';
+import { gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.0.0';
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.4.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.1.0';
 import { hardenChoice, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.13.0';
@@ -31,7 +32,7 @@ const LEAD_DONE = '하고 싶은 일을 하며 산다. 안전한 곳에서 언�
 const TRUST = { joins: 50, ally: 70, foe: 15, good: 60 };
 export const BASE_COST = 100;
 const INN_COST = 3;
-const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
+const HOURS = { talk: 1, search: 2, fight: 1, steal: 1, event: 1, go: 1, rest: 8, train: TRAIN_HOURS, work: 6, wait: 4, deal: 1, carve: 4, spell: 4, heir: 1, free: 1, gate: 1, join: 1, part: 1, take: 1, case: 2, base: 1, band: 2, end: 1, refuse: 0, front: 1, hunt: 1, scene: 1 };
 
 const hasFinal = word => { const code = word.charCodeAt(word.length - 1) - 0xAC00; return code >= 0 && code < 11172 && code % 28 > 0; };
 const PARTICLES = { 이: ['이', '가'], 은: ['은', '는'], 을: ['을', '를'], 과: ['과', '와'], 도: ['도', '도'], 이다: ['이다', '다'], 으로: ['으로', '로'] };
@@ -250,6 +251,8 @@ const SAYS = {
   rest: /(잔다|잠을 |잠든|쉰다|쉬자|휴식|눈을 붙|묵는다|묵고)/,
   harden: /(몸을|몸이|체력을|체질을|근육을).{0,8}(단련|기르|기른|키우|키운|만든)|단련(한|을 한)/,
   train: /(수련|\d성의? 벽을|운기조식|운공|내공을 쌓|공력을 (쌓|모|돌)|심법을 (익히|연마|돌|닦)|좌선|명상)/,
+  spellRead: /(마법서|마도서|주문서).{0,8}(읽|펼|익)|마법을 (배운|배우|익힌|익히)/,
+  spellGather: /(마력을|마나를).{0,8}(모은|모으|모아|기른|기르|키운|키우|쌓)/,
   part: /(헤어진|헤어지|두고 간다|돌려보낸|따로 가)/,
   join: /(같이 가|함께 가|같이 다니|동료가|동료로|따라와|합류|힘을 합치)/,
   kill: /(죽인|죽여|살해|목숨을 끊|목을 벤)/,
@@ -315,6 +318,8 @@ function actOf(state, text) {
   const sent = sentIn(open, cityOf(open).id).find(e => text.includes(e.name));
   if (sent) return { type: 'scene', event: sent.id };
   const who = namedIn(state, text)?.id;
+  if (SAYS.spellGather.test(text)) return { type: 'spell', how: 'gather' };
+  if (SAYS.spellRead.test(text) && state.story.magic?.books.length) return { type: 'spell', how: 'read' };
   const place = placeWanted(state, text);
   if (place && !SAYS.join.test(text)) return place;
   if (who && SAYS.part.test(text) && open.companions.includes(who)) return { type: 'part', who };
@@ -356,6 +361,7 @@ export function readAct(state, text, meta = null) {
   }
   const act = actOf(state, text);
   if (act.type === 'train') { const train = act.body ? hardenChoice(state) : trainChoice(state); return train.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : train; }
+  if (act.type === 'spell') { const magic = magicChoice(state, act, spotOf(open, open.spot)); return magic.blocked ? { tag: 'open', act, roll: false, path: null, foe: null, duel: null } : magic; }
   const spot = spotOf(open, open.spot);
   const clue = ['talk', 'search'].includes(act.type) && cluesHere(state).find(c => c.who === act.who);
   const npc = act.who && personOf(state, act.who);
@@ -521,6 +527,10 @@ export function judgeOpen(world, state, text, meta, roll) {
   } else if (act.type === 'heir') {
     if (heirHere(state)) { fx.event = heirTrial(heirNow(state).art, heirNow(state).step || 0); tell = '낮은 숨소리가 들린다. 당신이 멈추면 함께 멈춘다. 소리가 나는 쪽으로 걷는다. 뒤를 돌아보면 온 길이 보이지 않는다.'; }
     else tell = '귀를 기울이지만 아무 소리도 나지 않는다. 오늘은 여기까지다.';
+  } else if (act.type === 'spell') {
+    const magic = judgeMagic(state, act, roll, spot);
+    Object.assign(fx, magic.fx);
+    tell = magic.tell;
   } else if (act.type === 'carve') {
     const carving = judgeCarving(state, act, success);
     Object.assign(fx, carving.fx);
@@ -713,7 +723,7 @@ function troubleAt(state, spot, act, fx) {
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
   const hater = [...FACTION_IDS, ...houses(open).map(f => f.id)].find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
-  if (spot.gate && ['search', 'wait', 'free', 'train'].includes(act.type) && other < 0.35) return creatureEvent(open, number);
+  if (spot.gate && (['search', 'wait', 'free', 'train'].includes(act.type) || act.how === 'gather') && other < 0.35) return creatureEvent(open, number);
   return null;
 }
 
@@ -1587,6 +1597,9 @@ function choicesNow(state) {
   if (list.length < 5 && spot.id.endsWith(':center')) add('하루 품을 팔 일자리를 구한다.', { type: 'work' }, { roll: false, note: '돈벌이 · 6시간' });
   const train = trainChoice(state);
   if (!train.blocked && (train.note.startsWith('벽') ? list.length < 6 : spot.safe && list.length < 5 && !train.note.includes('지쳤다'))) list.push(train);
+  const magic = spot.gate ? gatherChoice(state, spot) : { blocked: true };
+  const reading = spot.safe ? readChoice(state) : { blocked: true };
+  for (const choice of [reading, magic]) if (!choice.blocked && list.length < 6) list.push(choice);
   if (spot.safe && state.hp < state.maxHp * 0.5) add('문을 잠그고 눈을 붙인다.', { type: 'rest' }, { roll: false, note: '쉬기 · 8시간' });
   if (open.settled && spot.safe) add('여기서 이야기를 맺는다.', { type: 'end' }, { roll: false, note: '결말' });
   return list;
