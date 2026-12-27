@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { WORLDS } from '../js/worlds.js';
 import { newAdventure, newOpenGame, adventureWorld } from '../js/core/adventure.js';
 import { createCampaignState, executeTurnCommit, settleGift } from '../js/core/turnPipeline.js';
-import { actOnSoul, bindingActions, bindingStatus, drink, meetInScene, setAwake } from '../js/core/soulBinding.js';
+import { actOnSoul, bindingActions, awakeServants, bindingDirective, bindingStatus, callingOf, canCall, drainOf, drink, meetInScene, setAwake, settleCalling } from '../js/core/soulBinding.js';
 import { depthBonus, formCost, formsOf, openForms, pressOf, strengthOf } from '../js/core/forms.js';
 import { HEART_ARTS } from '../js/core/heartArts.js';
 import * as P from '../js/core/powers.js';
@@ -97,10 +97,11 @@ test('souls are held with 귀력, and a servant is called with it whatever it ca
   assert.match(bindingActions(s).find(a => a.id === 'bind').hint, /귀력 -/);
   const bound = actOnSoul(s, 'bind', () => 0.99).state;
   assert.ok(bound.powers.ghost.now < s.powers.ghost.now && bound.mp === s.mp);
-  const servant = bound.skills.find(k => k.servant);
-  assert.equal(P.powerOf(servant), 'ghost');
-  const back = setAwake(setAwake(bound, servant.servant, false), servant.servant, true);
-  assert.equal(P.powerOf(back.skills.find(k => k.servant)), 'ghost');
+  const [servant] = bound.story.souls.servants;
+  assert.ok(!servant.awake && !bound.skills.some(k => k.servant), 'waits in the book until it is called');
+  const out = setAwake(bound, servant.id, true);
+  const back = setAwake(setAwake(out, servant.id, false), servant.id, true);
+  for (const state of [out, back]) assert.equal(P.powerOf(state.skills.find(k => k.servant)), 'ghost');
   s.powers.ghost.now = 50;
   assert.equal(actOnSoul(s, 'release').state.powers.ghost.now, 60);
   const size = bindingStatus(s).soul.size;
@@ -139,4 +140,57 @@ test('a fixed story still has one power', () => {
 test('the AI is told which power is missing', () => {
   assert.match(P.powerDirective(games.martial.state), /아직 마력이 없으니/);
   assert.match(P.powerDirective(games.summon.state), /공력과 마력이 없으니/);
+});
+
+/** A game with servants of these sizes, all called. */
+const withServants = (...sizes) => {
+  let s = structuredClone(games.martial.state);
+  s.story.souls.servants = sizes.map(([size, loyal], i) => ({ id: `s${i}`, name: `혼${i}`, size, loyal: Boolean(loyal), awake: false, story: '', skill: { ...s.skills[0], gift: false, name: `힘${i}` } }));
+  for (const { id } of s.story.souls.servants) s = setAwake(s, id, true);
+  return s;
+};
+
+test('귀력 runs down by the hour, faster for bigger souls and half for a loyal one', () => {
+  assert.deepEqual(['wisp', 'grudge', 'great', 'king', 'god'].map(size => drainOf({ size })), [5, 8, 12, 16, 20]);
+  assert.equal(drainOf({ size: 'god', loyal: true }), 10);
+  const s = withServants(['wisp'], ['great', true]);
+  assert.deepEqual(callingOf(s), { perHour: 11, hours: Math.floor(s.powers.ghost.now / 11) });
+  const was = s.powers.ghost.now;
+  assert.match(settleCalling(s, { hours: 2 })[0].label, /귀력 -22 · 종을 불러 둔 2시간/);
+  assert.equal(s.powers.ghost.now, was - 22);
+  assert.deepEqual(settleCalling(s, { hours: 9, isAway: true }), [], 'nothing in sleep or on a long road');
+  assert.deepEqual(settleCalling(s, { hours: 0 }), []);
+});
+
+test('with no 귀력 left everybody goes back to the book, keeps what was learned, and can be called again', () => {
+  const s = withServants(['king'], ['wisp']);
+  s.skills.find(k => k.servant === 's0').uses = 7;
+  const told = settleCalling(s, { hours: 30 });
+  assert.match(told.at(-1).label, /귀력이 다해 종 2명이 경전으로 돌아가 잠듦/);
+  assert.ok(!awakeServants(s).length && !s.skills.some(k => k.servant) && s.powers.ghost.now === 0);
+  assert.equal(s.story.souls.servants.length, 2);
+  assert.match(bindingDirective(s), /모두 경전 안에 잠들어 있다/);
+  assert.equal(setAwake(s, 's0', true), s, 'nothing to call with');
+  assert.match(settleCalling(s, { hours: 8 })[0].label, /귀력 \+16/);
+  assert.ok(canCall(s, s.story.souls.servants[0]));
+  assert.equal(setAwake(s, 's0', true).skills.find(k => k.servant === 's0').uses, 7);
+});
+
+test('a turn takes 귀력 for its hours, and a night of rest fills it', () => {
+  let s = withServants(['wisp']);
+  s.story.open.event = null; s.story.open.piece = null; s.story.open.quiet = 9;
+  s.powers.ghost.now = 60;
+  const play = (state, text) => executeTurnCommit(state, adventureWorld(WORLDS[0], state), { turnId: `p${state.turn}`, actionText: text, roll: null, choiceMeta: { tag: 'custom' }, outcome: { narrative: '', hpDelta: 0, mpDelta: 0, goldDelta: 0, xpGain: 0, divergenceDelta: 0 } }).state;
+  const next = play(s, '기다린다.');
+  const hours = next.story.open.hours - s.story.open.hours;
+  assert.ok(hours > 0);
+  assert.equal(next.powers.ghost.now, 60 - 5 * hours);
+});
+
+test('a fixed story has no time limit on servants', () => {
+  const world = newAdventure(WORLDS[0], () => 0.37);
+  const cls = world.origins[0].classes[0];
+  const state = settleGift(drink(createCampaignState(world, '', cls, { ...cls.stats }), 'sip', () => 0.3), world);
+  assert.equal(callingOf(state), null);
+  assert.deepEqual(settleCalling(state, { hours: 50 }), []);
 });

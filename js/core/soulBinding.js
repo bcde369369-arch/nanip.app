@@ -275,17 +275,51 @@ export const awakeServants = state => (bookOf(state)?.servants || []).filter(s =
 /** Lets a servant walk along or sleep. Returns the same state when that is not possible. */
 export function setAwake(state, id, awake) {
   const servant = bookOf(state)?.servants.find(s => s.id === id);
-  if (!servant || servant.awake === awake || bindingStatus(state) || (awake && awakeServants(state).length >= AWAKE_MOST)) return state;
+  if (!servant || servant.awake === awake || bindingStatus(state) || (awake && (awakeServants(state).length >= AWAKE_MOST || !canCall(state, servant)))) return state;
   const next = structuredClone(state);
   const mine = next.story.souls.servants.find(s => s.id === id);
   if (awake) wake(next, mine);
-  else {
-    const { win, lose, id: _, soul, servant: __, ...skill } = next.skills.find(s => s.servant === id); // Keeps what it has learned
-    mine.skill = skill;
-    mine.awake = false;
-    next.skills = next.skills.filter(s => s.servant !== id);
-  }
+  else sleep(next, mine);
   return next;
+}
+
+function sleep(state, servant) {
+  const { win, lose, id: _, soul, servant: __, ...skill } = state.skills.find(s => s.servant === servant.id); // Keeps what it has learned
+  servant.skill = skill;
+  servant.awake = false;
+  state.skills = state.skills.filter(s => s.servant !== servant.id);
+}
+
+// ----- The time a servant can stay: 귀력 runs down with every hour somebody is out -----
+
+const QUIET = 2; // 귀력 that comes back in an hour with nobody out
+
+/** 귀력 an hour for one servant. The bigger the soul the more, half for one that follows willingly. */
+export const drainOf = servant => Math.ceil(SOUL_SIZES[servant.size].mp / (servant.loyal ? 2 : 1));
+export const canCall = (state, servant) => !hasPowers(state) || state.powers.ghost.now >= drainOf(servant);
+
+/** { perHour, hours } for those who are out now, or null in a game without 귀력. */
+export function callingOf(state) {
+  if (!hasPowers(state)) return null;
+  const perHour = awakeServants(state).reduce((sum, s) => sum + drainOf(s), 0);
+  return { perHour, hours: perHour ? Math.floor(state.powers.ghost.now / perHour) : null };
+}
+
+/** What `hours` do to 귀력. In sleep and on a long road the servants wait in the book. Changes the given state; returns badges. */
+export function settleCalling(state, { hours, isAway = false }) {
+  const calling = callingOf(state);
+  if (!calling || isAway || !(hours > 0)) return [];
+  const { perHour } = calling;
+  if (!perHour) {
+    const got = changePower(state, 'ghost', QUIET * hours);
+    return got ? [{ label: `귀력 +${got} · 종이 모두 쉬는 동안`, kind: 'pos' }] : [];
+  }
+  const by = changePower(state, 'ghost', -perHour * hours);
+  const deltas = by ? [{ label: `귀력 ${by} · 종을 불러 둔 ${hours}시간`, kind: 'neg' }] : [];
+  if (state.powers.ghost.now > 0) return deltas;
+  const out = awakeServants(state);
+  for (const servant of out) sleep(state, servant);
+  return [...deltas, { label: `귀력이 다해 ${out.length > 1 ? `종 ${out.length}명이` : iga(out[0].name)} 경전으로 돌아가 잠듦`, kind: 'neg' }];
 }
 
 /**
@@ -347,10 +381,11 @@ export function actOnSoul(state, action, rng = Math.random) {
       if (luck === 'pair') { const got = changePower(next, held, 10); if (got) deltas.push({ label: `${name} +${got}`, kind: 'pos' }); }
       const servant = { id: soul.id, name: soul.name, size: soul.size, loyal: luck === 'triple', story: now.heard ? soul.story : '', awake: false, skill, ...(soul.foe ? { foe: soul.foe } : {}) };
       book.servants.push(servant);
-      if (awakeServants(next).length < AWAKE_MOST) wake(next, servant);
+      if (hasPowers(next)) fitSkill(next, servant.skill, 'ghost'); // Waits in the book until it is called
+      else if (awakeServants(next).length < AWAKE_MOST) wake(next, servant);
       book.given.bind += 1;
       deltas.push({ label: `새로운 종: ${soul.name}`, kind: 'div' });
-      if (!servant.awake) deltas.push({ label: '일곱 자리가 모두 차서 경전 안에 잠들었다', kind: 'pos' });
+      if (!servant.awake) deltas.push({ label: hasPowers(next) ? `경전 안에 잠들었다 · 부르면 한 시간에 귀력 ${drainOf(servant)}` : '일곱 자리가 모두 차서 경전 안에 잠들었다', kind: 'pos' });
       event.spinText = { triple: '진심으로 따른다 · 보정 +2, 쓸 때 대가 없음', pair: `${name} +10`, mixed: '덤 없음' }[luck];
       show(roll, `${size.name} 구속`, '구속 성공');
       say(`손바닥의 문양이 검게 타오른다. 사슬 같은 글자가 ${eul(soul.name)} 감는다. ${luck === 'triple' ? '사슬이 다 감기기도 전에 그 혼이 먼저 무릎을 꿇는다.' : '한참을 버티던 혼이 이윽고 당신의 등 뒤에 무릎을 꿇는다.'}\n\n✦ ${size.name} ${skill.kindName} ‘${skill.name}’\n${skill.desc}`);
@@ -431,7 +466,7 @@ export function bindingDirective(state, skillId) {
   const used = skillId ? state.skills.find(s => s.id === skillId && s.soul) : null;
   return [
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
-    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name})`).join(', ')}. 부르지 않으면 나서지 않는다.` : '주인공이 묶은 종은 아직 없다.',
+    mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name})`).join(', ')}. 부르지 않으면 나서지 않는다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
     used && used.priceText !== '대가 없음' ? `쓰고 나면 대가로 ${used.priceText.replace(/ \(.*\)$/, '')}. 이 대가도 장면에 보여 줘라.` : '',

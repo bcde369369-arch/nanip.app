@@ -97,7 +97,7 @@ test('a servant grows stronger, asleep or awake', () => {
   for (const awake of [true, false]) {
     let state = together(art);
     const skill = { name: '그림자 손', baseId: 'x', stat: 'STR', bonus: 2, mpCost: 5, desc: '', price: {}, priceText: '대가 없음' };
-    state.story.souls.servants.push({ id: 'soul-t', name: '우물지기', size: 'small', awake, skill: awake ? null : skill });
+    state.story.souls.servants.push({ id: 'soul-t', name: '우물지기', size: 'wisp', awake, skill: awake ? null : skill });
     if (awake) state.skills.push({ ...skill, id: 'soul-t', servant: 'soul-t', soul: true, owner: '우물지기' });
     state = turn(state, C.carveChoice(state, { art: art.id, to: 'soul-t' }));
     const now = awake ? state.skills.find(s => s.servant === 'soul-t') : state.story.souls.servants.at(-1).skill;

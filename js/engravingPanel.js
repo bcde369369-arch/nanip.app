@@ -7,7 +7,7 @@ import { STAT_DEFS } from './worlds.js?v=5.16.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.0.0';
 import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.1.0';
 import { limitOf, rulesOf } from './core/heartRules.js?v=1.13.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.19.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.20.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
