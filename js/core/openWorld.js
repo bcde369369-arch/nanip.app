@@ -21,15 +21,15 @@ import { formLine } from './forms.js?v=1.26.0';
 import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.4.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.0.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.5.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.1.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.12.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.21.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.13.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.14.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
