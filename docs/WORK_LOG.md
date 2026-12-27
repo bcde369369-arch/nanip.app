@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**초식 숙련과 공력 싣기** (Claude, 2026-12-27)
-- 목표: 공력이 모자라면 빈 초식, 초식마다 숙련, 공력을 두 배나 전부 싣기, 세 합 대결에서 초식을 펼쳐 버티기. 계산기에도 넣는다.
-- [ ] `js/core/pour.js`(숫자)와 `forms.js`, `duel.js`, 화면, 계산기, 테스트, 배포
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 초식 숙련과 공력 싣기 (Claude)
+- 숫자는 `js/core/pour.js`(LOADS, HOLLOW, HOLD, MASTERY), 쓰는 곳은 `forms.js`의 `payOf`, `paidFor`, `settleMastery`, `holdOf`.
+- 고른 만큼은 `choiceMeta.load`('twice', 'all')로 전해지고 값은 `openOutcome`이 다시 셈한다. 숙련은 `skill.formUses[초식 번호]`에 쌓인다. 예전 저장은 `skill.uses`를 1초식의 횟수로 본다.
+- 대결에서 펼친 상태는 `story.duel.hold`. 공력은 합마다 바로 빠지고, 턴을 마칠 때 다시 빠지지 않는다.
+- 고정 시나리오에는 적용되지 않는다. 테스트 512개 통과.
 
 ### 2026-12-27 · 상태창의 주인공 그림 (Claude)
 - 그림 `assets/hero/{calm,hurt,fading,savior,conqueror,watcher}.webp`(1000x750). `/api/image`에 사용자가 준 윤대성 그림을 참고로 넣어 한 번 그려 저장했다. 바꾸면 `heroPortrait.js`의 `?v=`를 올린다.

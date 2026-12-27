@@ -1,7 +1,8 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.15.0';
-import { usesInner } from './powers.js?v=1.0.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.17.0';
+import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.0.0';
+import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.0.0';
 import { ART_GRADES } from './heartArts.js?v=1.2.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -89,15 +90,20 @@ const chosen = (state, meta) => { const gift = giftOf(state); return gift && met
 
 /** What the art and the form add to a roll with an ability: [{ label, by }]. */
 export function pressOf(state, meta) {
+  if (isOpen(state) && meta?.hold) return [{ label: '펼친 힘', by: meta.hold }];
   if (!isOpen(state) || !meta?.skillId) return [];
   const form = chosen(state, meta);
   const isInner = usesInner(state.skills?.find(s => s.id === meta.skillId));
+  const skill = state.skills?.find(s => s.id === meta.skillId);
+  const paid = skill && payOf(state, skill, form, meta.load);
   const depth = isInner ? depthBonus(state) : 0;
   return [
     { label: depth < 0 ? '심법 없음' : '심법의 깊이', by: depth },
     { label: '한계를 넘은 힘', by: isInner && vesselOf(state)?.by || 0 },
     { label: form ? `${form.order}` : '', by: form?.by || 0 },
-    { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 }
+    { label: '심법이 얕음', by: form?.isShallow ? TOO_SHALLOW : 0 },
+    { label: '숙련', by: skill ? masteryOf(skill, form?.index).by : 0 },
+    { label: paid?.isHollow ? '힘이 모자람' : '더 실은 힘', by: paid?.by || 0 }
   ].filter(r => r.by);
 }
 
@@ -116,16 +122,48 @@ export function formNote(state) {
   ].filter(Boolean).join(' ');
 }
 
-/** What a form really costs. */
-export const formCost = (state, skill, form) => (usesInner(skill) ? costOf(state, Math.round(skill.mpCost * (form?.cost || 1))) : Math.round(skill.mpCost * (form?.cost || 1)));
+/** What a form really costs: a form used often needs less, and a heart art makes 공력 go further. */
+export function formCost(state, skill, form) {
+  const { saving } = isOpen(state) ? masteryOf(skill, form?.index) : MASTERY[0];
+  const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100)));
+  return usesInner(skill) ? costOf(state, price) : price;
+}
+/** The same with more power poured in, or with too little left: { cost, by, isHollow, canUse, load }. */
+export const payOf = (state, skill, form, load) => pour(formCost(state, skill, form), amountOf(state, powerOf(skill)).now, load);
+/** The same for what the player chose. Null when it was no ability. */
+export function paidFor(state, meta) {
+  const skill = isOpen(state) && meta?.skillId && state.skills?.find(s => s.id === meta.skillId);
+  return skill ? payOf(state, skill, chosen(state, meta), meta.load) : null;
+}
 
-/** A wound taken while guarding is halved. Returns the new wound. */
-export const guarded = (state, meta, hpDelta) => (hpDelta < 0 && chosen(state, meta)?.id === 'guard' ? Math.ceil(hpDelta / 2) : hpDelta);
+/** Counts one use of the form of this turn. A hollow one teaches nothing. Changes `after`; returns badges. */
+export function settleMastery(before, after, meta, held = 0) {
+  const id = meta?.skillId || (held && giftOf(before)?.id);
+  const was = isOpen(before) && before.skills?.find(s => s.id === id);
+  const skill = was && after.skills.find(s => s.id === id);
+  if (!skill || (meta?.skillId && paidFor(before, meta).isHollow)) return [];
+  const form = meta?.skillId ? chosen(before, meta) : null;
+  const rose = practiseForm(was, skill, form?.index);
+  return rose ? [{ label: `${form?.index ? form.title : skill.name} ${rose.name} · 드는 힘 -${rose.saving}%${rose.by ? `, 보정 +${rose.by}` : ''}`, kind: 'div' }] : [];
+}
+
+/** The ability from the bottle unfolded through a duel: { skill, cost, by, power, left }, `left` for how many exchanges it lasts. Null without one. */
+export function holdOf(state) {
+  const skill = giftOf(state);
+  if (!skill) return null;
+  const cost = formCost(state, skill, null);
+  return { skill, cost, by: Math.min(HOLD.most, Math.max(1, HOLD.by + strengthOf(state, skill) + masteryOf(skill).by)), power: powerName(skill), left: Math.floor(amountOf(state, powerOf(skill)).now / cost), canUse: canPay(state, skill, cost) };
+}
+
+/** A wound taken while guarding, or with more power around the body than was needed, is halved. Returns the new wound. */
+export const guarded = (state, meta, hpDelta) => (hpDelta < 0 && (chosen(state, meta)?.id === 'guard' || paidFor(state, meta)?.by > 0) ? Math.ceil(hpDelta / 2) : hpDelta);
 
 /** The first words of a turn told without the AI. */
 export function formLine(state, meta) {
   const form = chosen(state, meta);
-  return form?.index ? `${form.order}, ‘${form.title}’. ${form.text}\n\n` : '';
+  const paid = paidFor(state, meta);
+  const words = paid?.isHollow ? '모양은 그대로인데 속이 비어 있다. 힘이 끝까지 따라오지 못하고 바람만 남는다.' : { twice: '숨을 한 번 더 들이쉬고, 실을 수 있는 것보다 더 싣는다.', all: '아끼지 않는다. 남은 것을 바닥까지 긁어 한 번에 싣는다.' }[paid?.load] || '';
+  return [form?.index ? `${form.order}, ‘${form.title}’. ${form.text}` : '', words].filter(Boolean).map(line => `${line}\n\n`).join('');
 }
 
 const OPENED = {
@@ -153,7 +191,9 @@ export function openForms(state) {
 export function formDirective(state, meta) {
   if (!isOpen(state) || !meta?.skillId) return '';
   const form = chosen(state, meta);
-  const naming = `${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}`;
+  const paid = paidFor(state, meta);
+  const load = paid?.isHollow ? `${powerName(state.skills.find(s => s.id === meta.skillId))}이 모자란 채로 썼다. 이름만 있는 빈 껍데기처럼, 본래 위력에 한참 못 미치고 금방 꺼진다. ` : { twice: '평소의 두 배가 넘는 힘을 실었다. 평소보다 무겁고 넓게 뻗는다. ', all: '남은 힘을 모두 쏟았다. 쓰고 난 뒤 몸이 텅 빈다. ' }[paid?.load] || '';
+  const naming = `${load}${form?.index ? `이번에 쓰는 것은 ${form.order} ‘${form.title}’이다. ${form.text} ` : ''}`;
   const last = `성공과 실패는 위에서 정해진 대로 쓴다. 새 ${form ? calledOf(giftOf(state)) : '기술'} 이름을 지어내지 마라.`;
   if (!usesInner(state.skills?.find(s => s.id === meta.skillId))) return `${naming}${last}`;
   const depth = depthBonus(state);

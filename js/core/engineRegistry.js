@@ -64,10 +64,10 @@ export const NANIP_ENGINES = [
     id: 'heart-forms',
     category: 'game',
     name: '심법 · 초식 · 무공 엔진',
-    version: 'v1.2.0',
+    version: 'v1.3.0',
     status: 'active',
-    files: ['js/core/heartRules.js', 'js/core/forms.js', 'js/core/heartArts.js', 'js/core/heartCalc.js'],
-    summary: '심법 1,000개, 수련과 벽 넘기, 쌓은 공력과 한계치, 한계 넘기와 역류, 심법의 깊이로 정해지는 무공의 위력, 성에 따라 열리는 초식 네 개.',
+    files: ['js/core/heartRules.js', 'js/core/forms.js', 'js/core/pour.js', 'js/core/heartArts.js', 'js/core/heartCalc.js'],
+    summary: '심법 1,000개, 수련과 벽 넘기, 쌓은 공력과 한계치, 한계 넘기와 역류, 심법의 깊이로 정해지는 무공의 위력, 성에 따라 열리는 초식 네 개. 초식마다 숙련이 쌓이고, 공력을 두 배나 전부 실을 수 있다. 공력이 모자라면 빈 초식이 되고, 대결에서는 공력이 남은 합만큼 초식이 이어진다.',
     nextUpdate: '심법과 무공의 궁합, 상대에 맞춰 초식 고르기',
     tool: 'heart'
   },

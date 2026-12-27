@@ -4,6 +4,7 @@ import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.2.0';
 import { knowsTrade, loseArt } from './bookTrade.js?v=1.1.0';
 import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.3.0';
 import { heirWords } from './heirs.js?v=1.3.0';
+import { HOLLOW } from './pour.js?v=1.0.0';
 import { openPower, powerDirective } from './powers.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.6.0';
 
@@ -266,7 +267,8 @@ export function strainOf(state, cost) {
   const art = mainArt(state);
   if ((state.mp - cost) / (state.maxMp || 1) >= (art ? EDGE.art : EDGE.none)) return null;
   const upTo = art ? Math.max(1, HURT_UP_TO.arts[LEVEL[art.grade]] - (stageOf(state, art).isDone ? 1 : 0)) + Math.ceil(vesselOf(state).short / 2) : HURT_UP_TO.none;
-  return { upTo, chance: upTo / 20 };
+  const most = Math.min(20, upTo + (cost > state.mp ? HOLLOW.strain : 0)); // Reaching for what is not there
+  return { upTo: most, chance: most / 20 };
 }
 
 // ----- Coming by one -----

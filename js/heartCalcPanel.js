@@ -1,8 +1,9 @@
 // The engine page for arts, forms and abilities: how they hang together, the numbers, and a calculator for two cases side by side.
-import { FORMS } from './core/forms.js?v=1.15.0';
+import { FORMS } from './core/forms.js?v=1.17.0';
 import { ART_GRADES, HEART_ARTS } from './core/heartArts.js?v=1.2.0';
-import { limitOf } from './core/heartRules.js?v=1.15.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.23.0';
+import { limitOf } from './core/heartRules.js?v=1.17.0';
+import { ALL_STEPS, HOLD, HOLLOW, LOADS, MASTERY } from './core/pour.js?v=1.0.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.25.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.6.0';
 
 export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -22,6 +23,9 @@ export const tableHtml = (caption, heads, rows) => `<div class="hc-table"><table
 const tablesHtml = () => tableHtml('심법 등급', ['등급', '끝 성', '한계', '공력 아낌', '위력 보정', '알맞은 내구', '무리할 때 다칠 확률', '여는 초식'], gradeTable().map(g => [
   g.name, g.stages ? `${g.stages}성` : '-', g.limit === null ? '끝없음' : g.limit ? range(g.limit, number) : '-', g.grade ? range(g.saving, n => `${n}%`) : '-', range(g.strength, signed), g.vit || '-', percent(g.strain), `${g.forms}개`]))
   + tableHtml('초식', ['초식', '열리는 성', '보정', '드는 공력', '쓰임'], FORMS.map((f, i) => [`${i + 1}초식 ${f.name}`, `${f.from}성`, signed(f.by), `${f.cost}배`, f.about]))
+  + tableHtml('공력 싣기 (두 배나 전부는 실패해도 상처가 절반)', ['싣는 만큼', '드는 공력', '보정'], [[LOADS.once.name, '1배', '0'], [LOADS.twice.name, `${LOADS.twice.times}배`, signed(LOADS.twice.by)], [LOADS.all.name, '남은 공력 모두', ALL_STEPS.map(([times, by]) => `${times}배부터 ${signed(by)}`).join(', ')], ['빈 초식 (절반 이상 남음)', '남은 공력 모두', signed(HOLLOW.half)], ['빈 초식 (절반도 없음)', '남은 공력 모두', signed(HOLLOW.less)]])
+  + tableHtml('초식 숙련', ['숙련', '쓴 횟수', '드는 공력', '보정'], MASTERY.map(m => [m.name, `${m.from}번부터`, m.saving ? `-${m.saving}%` : '-', signed(m.by)]))
+  + tableHtml('대결에서 초식 펼치기', ['규칙', '값'], [['드는 공력', '합마다 1초식 한 번만큼'], ['보정', `${signed(HOLD.by)}에 심법의 깊이와 숙련을 더함 (최소 +1, 최대 ${signed(HOLD.most)})`], ['공력이 모자라면', '초식이 꺼지고 맨몸으로 싸움']])
   + tableHtml('한계를 넘었을 때 (내구가 넉넉한 몸)', ['넘은 정도', '위력 보정', '역류 확률', '역류하면'], overTable().map(o => [`${o.percent}%`, signed(o.by), percent(o.risk), SEVERITY[o.severity]]));
 
 const START = [{ grade: 'low', n: 5, stored: 2000, form: 0 }, { grade: 'sole', n: 12, stored: 60000, form: 0, vit: 16 }];
@@ -36,12 +40,15 @@ const caseHtml = (start, i) => `<fieldset data-case="${i}"><legend>${'가나'[i]
   ${numberField('쌓은 공력', 'stored', start.stored, 0, 1000000, 100)}
   ${numberField('내구', 'vit', start.vit || DEFAULTS.vit, 1, 20)}
   ${field('초식', `<select name="form">${options(FORMS.map((f, k) => [k, `${k + 1}초식 ${f.name}`]), start.form)}</select>`)}
+  ${field('공력 싣기', `<select name="load">${options(Object.entries(LOADS).map(([id, l]) => [id, l.name]), 'once')}</select>`)}
+  ${field('초식 숙련', `<select name="uses">${options(MASTERY.map(m => [m.from, `${m.name} (${m.from}번)`]), 0)}</select>`)}
   </fieldset>`;
 
 function resultHtml(r, i) {
   const { vessel: v } = r;
   const notes = [
     !r.canPay && '공력이 모자라 쓸 수 없습니다.',
+    r.isHollow && '공력이 모자라 빈 초식이 됩니다. 남은 공력이 모두 사라지고 몸이 상하기 쉽습니다.',
     !r.isOpen && (r.art ? `${r.given.n}성에서는 아직 열리지 않는 초식입니다. 더 깊은 심법으로 열어 두고 갈아탄 경우의 값입니다.` : '심법 없이는 열 수 없는 초식입니다. 심법으로 열어 둔 뒤의 값으로 보여 드립니다.'),
     v?.short && `내구가 ${v.short} 모자라 더 쉽게 다칩니다.`,
     v?.over && `한계를 ${percent(v.over)} 넘었습니다.`

@@ -6429,3 +6429,13 @@ body:not(.library-open):not(.library-admin) .library-only {
 @keyframes hero-in { from { opacity: 0; } }
 @media (max-width: 900px) { .hero-portrait { aspect-ratio: 16 / 9; } }
 @media (prefers-reduced-motion: reduce) { .hero-portrait img { animation: none; } }
+
+/* Pouring power into a form */
+.load-picker { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.85rem; }
+.load-picker b { color: var(--gold); margin-right: 4px; }
+.load-picker button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.load-picker button[aria-pressed="true"] { border-color: var(--gold); background: rgba(223, 192, 138, 0.18); color: var(--gold-bright); font-weight: 700; }
+.load-picker button:disabled { opacity: 0.5; cursor: default; }
+.load-picker small { color: var(--text-soft); }
+.duel-hold { border-style: dashed; }
+.duel-hold[aria-pressed="true"] { border-style: solid; border-color: var(--gold); background: rgba(223, 192, 138, 0.14); }

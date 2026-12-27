@@ -31,7 +31,7 @@ test('the calculator says the same as a real game', () => {
   O.refresh(state);
   state.story.open.companions = [];
   const gift = state.skills.find(s => s.gift);
-  gift.when = 'known'; // Its moment does not count here
+  Object.assign(gift, { when: 'known', mpCost: 12, uses: 0, power: 'inner' }); // Its moment does not count here, and the price is that of the middle rank
   for (const grade of Object.keys(ART_GRADES)) for (const form of FORMS.keys()) for (const over of [0.5, 1.3]) {
     const art = artOf(grade);
     const stored = Math.round((limitOf(art) || 60000) * over);
@@ -44,7 +44,8 @@ test('the calculator says the same as a real game', () => {
     const rank = 'middle';
     const got = C.reckon({ artId: art.id, n, stored, vit: 9, form, rank, stat: state.stats[gift.stat], dc: 13, mp: 20, maxMp: 100 });
     assert.equal(got.bonus - got.parts.find(p => p.label === '이능력').by, real.bonus + Math.floor((state.stats[gift.stat] - 10) / 2) - getSkillBonus(gift), `${grade} ${form}`);
-    if (gift.mpCost === 12) { assert.equal(got.cost, cost); assert.equal(got.strain, strainOf(state, cost)?.chance || 0); }
+    assert.equal(got.cost, cost);
+    assert.equal(got.strain, strainOf(state, cost)?.chance || 0);
     assert.equal(got.backlash, vesselOf(state).risk);
   }
 });
@@ -56,7 +57,8 @@ test('whatever is typed, the answer makes sense', () => {
     assert.ok([r.strain, r.backlash].every(p => p >= 0 && p <= 1));
     if (r.art) assert.ok(r.given.n <= r.art.stages);
   }
-  assert.equal(C.reckon({ mp: 1 }).canPay, false);
+  assert.equal(C.reckon({ mp: 0 }).canPay, false);
+  assert.ok(C.reckon({ mp: 1 }).canPay && C.reckon({ mp: 1 }).isHollow);
 });
 
 test('a deeper art wins with the same form, and a form not open yet is said to be so', () => {

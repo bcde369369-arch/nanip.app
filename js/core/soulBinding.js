@@ -3,9 +3,8 @@
 import { getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.5.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.6.0';
-import { strengthOf } from './forms.js?v=1.15.0';
-import { costOf } from './heartRules.js?v=1.15.0';
-import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, usesInner, widenPower } from './powers.js?v=1.0.0';
+import { formCost, strengthOf } from './forms.js?v=1.17.0';
+import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.0.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places; the others sleep in it
@@ -217,7 +216,7 @@ function weighFight(state) {
   const { soul } = bindingStatus(state);
   const gift = giftSkill(state);
   const dc = 12 + stepOf(soul);
-  const cost = gift && (usesInner(gift) ? costOf(state, gift.mpCost) : gift.mpCost);
+  const cost = gift && formCost(state, gift);
   if (gift && canPay(state, gift, cost)) return { stat: gift.stat, dc, bonus: gift.bonus + gift.level - 1 + strengthOf(state, gift), mp: cost, gift };
   return { stat: state.stats.PWR >= state.stats.AGI ? 'PWR' : 'AGI', dc, bonus: 0, mp: 0, gift: null };
 }
