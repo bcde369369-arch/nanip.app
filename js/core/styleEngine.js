@@ -25,7 +25,7 @@ export const SCENE_KINDS = [
     words: /하지만|그러나|이유|방법|계획|생각|때문|결국|그런데|만약|사실/g }
 ];
 const KIND = Object.fromEntries(SCENE_KINDS.map(k => [k.id, k]));
-export const kindLabel = id => KIND[id]?.label || id;
+export const kindLabel = id => KIND[id]?.label || (id === 'horror' ? '공포' : id); // horror is the game's own, it is not looked for in novels
 
 // ----- counting -----
 

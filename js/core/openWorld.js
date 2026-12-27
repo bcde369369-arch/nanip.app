@@ -35,7 +35,7 @@ import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoi
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.12.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.21.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.14.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.15.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';

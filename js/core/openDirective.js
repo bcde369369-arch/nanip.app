@@ -1,9 +1,9 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.44.0';
+import { rulerHere } from './powerMap.js?v=1.45.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.6.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.83.0';
+import { STORY_PATHS } from './storyArc.js?v=1.84.0';
 import { formDirective } from './forms.js?v=1.26.0';
 import { colorWords } from './coloring.js?v=1.6.0';
 import { carvingWords } from './carving.js?v=1.12.0';
@@ -20,7 +20,7 @@ import { musterDirective } from './sectMuster.js?v=1.1.0';
 import { ruleDirective } from './sectRule.js?v=1.3.0';
 import { clashDirective } from './sectClash.js?v=1.4.0';
 import { bindingDirective } from './soulBinding.js?v=1.32.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.68.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.69.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -29,17 +29,27 @@ const STYLE = '짧고 담백한 문장. 대사가 아닌 문장은 현재형 ‘
 const STYLE_LEFT = '대사가 아닌 문장은 현재형 ‘~다’로 끝낸다(‘걸었다’가 아니라 ‘걷는다’). 나머지는 아래 [문체]의 방식을 따른다. 정리하거나 다짐하는 문장으로 끝내지 말고 보이는 장면에서 끝낸다.';
 
 const FIGHTS = new Set(['fight', 'gate', 'front', 'hunt']);
+/** The child is found and stands beside the player. */
+export const isChildHere = state => Boolean(state.story.open.found && state.story.open.scene.npcs.includes(DAUGHTER));
+
 /** What kind of scene a turn is, for the style: the main kind first, then what it is mixed with. */
 export function sceneKinds(state, verdict, text = '') {
-  const { event } = state.story.open;
+  const { open } = state.story;
+  const { event } = open;
   const { type } = verdict.act || {};
   if (verdict.kind === 'final') return ['feeling', 'hook'];
   if (type === 'refuse') return [];
+  if (type === 'gate' && !isChildHere(state)) return ['horror', 'battle'];
+  if (type === 'event' && event?.type === 'creature' && !isChildHere(state)) return ['battle', 'horror'];
   if (FIGHTS.has(type) || (type === 'event' && event?.foe)) return ['battle', 'hook'];
   if (event?.type === 'reunion') return ['feeling', 'talk'];
   const speaks = type === 'free' && /(묻는다|물어|말을 건|말한다|대화|이야기를 나|인사|[“"])/.test(text);
   if (speaks || ['talk', 'join', 'part', 'band'].includes(type)) return ['talk', 'feeling'];
-  if (verdict.fx?.spot || verdict.fx?.made || ['wait', 'free', 'search', 'travel', 'go', 'scene'].includes(type)) return ['mood', 'method'];
+  if (verdict.fx?.spot || verdict.fx?.made || ['wait', 'free', 'search', 'travel', 'go', 'scene'].includes(type)) {
+    if (isChildHere(state) || open.piece !== null) return ['mood', 'method'];
+    const { warHere, city, hour } = openStatus(state);
+    return warHere ? ['horror', 'mood'] : [0, 3].includes(hour.phaseIndex) || beastsIn(open, city.id).length ? ['mood', 'horror'] : ['mood', 'method'];
+  }
   return type === 'rest' ? ['feeling', 'mood'] : ['method', 'mood'];
 }
 

@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.90.0';
+} from './engine.js?v=1.91.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.92.0';
+} from './ai.js?v=5.93.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -123,10 +123,10 @@ import {
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.56.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.40.0';
-import { openMapEngine } from './mapPanel.js?v=1.44.0';
-import { openLiving } from './livingPanel.js?v=1.49.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.52.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.41.0';
+import { openMapEngine } from './mapPanel.js?v=1.45.0';
+import { openLiving } from './livingPanel.js?v=1.50.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.53.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -200,18 +200,18 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.9.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.83.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.74.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.74.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.84.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.75.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.75.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
 import { actOnSoul, bindingStatus, drink, setAwake } from './core/soulBinding.js?v=1.32.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.4.0';
-import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.69.0';
-import { openChaebol } from './chaebolPanel.js?v=1.19.0';
-import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.68.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.72.0';
+import { notesHtml, recordHtml, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.70.0';
+import { openChaebol } from './chaebolPanel.js?v=1.20.0';
+import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, plainChoice, readAct, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.69.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.73.0';
 import { openPrologue, soulRollShown } from './prologue.js?v=1.34.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.47.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.48.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.26.0';
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.0.0';
@@ -224,15 +224,15 @@ import { renderMagicPanel } from './magicPanel.js?v=1.5.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.21.0';
 import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.36.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.7.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.76.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.80.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.77.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.81.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.12.0';
-import { castDocId, loadLiveCast } from './castStore.js?v=1.15.0';
-import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.0.0';
-import { trialScene } from './core/styleTrial.js?v=1.57.0';
-import { createCastEditor } from './castEditor.js?v=1.67.0';
+import { castDocId, loadLiveCast } from './castStore.js?v=1.16.0';
+import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.1.0';
+import { trialScene } from './core/styleTrial.js?v=1.58.0';
+import { createCastEditor } from './castEditor.js?v=1.68.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.89.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.90.0';
 import {
   chapterBrief,
   chapterLength,
@@ -242,7 +242,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.73.0';
+} from './core/scenarioChapters.js?v=1.74.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -257,7 +257,7 @@ import {
   encodeWorldShareCode,
   decodeWorldShareCode,
   exportPublishedNovelHtml
-} from './core/storyDna.js?v=1.17.0';
+} from './core/storyDna.js?v=1.18.0';
 import {
   loadPublishedWorlds,
   savePublishedWorld,
@@ -282,10 +282,11 @@ import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.16.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.17.0';
 import { createVaultPanel } from './vaultPanel.js?v=1.9.0';
-import { budgetEstimate } from './core/budgetRead.js?v=1.1.0';
-import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.1.0';
+import { budgetEstimate } from './core/budgetRead.js?v=1.2.0';
+import { DARKNESS, readDarkness } from './core/houseStyle.js?v=1.0.0';
+import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.2.0';
 import { readingCost } from './core/personaVault.js?v=1.9.0';
 import { cleanNovel, fromQuickLook, hasEntries, isRead, publicPersona, splitNovel, styleOnly } from './core/workBook.js?v=1.8.0';
 import { importNovelFile, paginateChapterText } from './core/novelImporter.js?v=1.3.3';
@@ -2642,6 +2643,9 @@ let trialStyle = null;
 const needLiveAI = () => { if (!['byok', 'server'].includes(aiSettings.mode)) throw new Error('실시간 AI를 켠 뒤에 눌러 주세요.'); };
 
 /** One scene told in each of the styles, the last being the new one, and what a reader who knows no names likes best. */
+/** How dark this player wants the story: kept on this device, the strongest only for adults. */
+const playerDarkness = () => readDarkness(localStorage.getItem('nanip_dark'), localStorage.getItem('nanip_adult') === 'yes');
+
 async function tellInStyles(styles, kind) {
   needLiveAI();
   const { world, state, text, meta, roll } = trialScene(WORLDS[0], kind);
@@ -4157,7 +4161,7 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
     if (aiSettings.mode === 'byok' || aiSettings.mode === 'server') {
       try {
         const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
-        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta, style: currentWorld.isPreview ? trialStyle : liveCast?.cast.style });
+        const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta, style: currentWorld.isPreview ? trialStyle : liveCast?.cast.style, darkness: playerDarkness() });
         result = validateAIOutcome(currentWorld, currentState, actionText, choiceMeta, roll, aiResult);
       } catch (err) {
         showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
@@ -6428,6 +6432,22 @@ function initEvents() {
     trpgLenSel.addEventListener('change', (e) => {
       localStorage.setItem('nanip_trpg_len', e.target.value);
       showToast(`📖 TRPG 턴 분량이 '${e.target.options[e.target.selectedIndex]?.text}'(으)로 설정되었습니다.`);
+    });
+  }
+
+  const darkSel = $('trpgDarkness');
+  if (darkSel) {
+    const show = () => { darkSel.value = playerDarkness(); darkSel.title = DARKNESS[darkSel.value].about; };
+    show();
+    darkSel.addEventListener('change', () => {
+      const level = darkSel.value;
+      if (DARKNESS[level].adult && localStorage.getItem('nanip_adult') !== 'yes') {
+        if (!window.confirm('‘처절함’은 잘려 나간 몸과 끔찍한 시신까지 그립니다.\n만 19세 이상이신가요? 성인만 고를 수 있습니다.')) { show(); return; }
+        localStorage.setItem('nanip_adult', 'yes');
+      }
+      localStorage.setItem('nanip_dark', level);
+      show();
+      showToast(`어둠의 세기: ${DARKNESS[level].label}. ${DARKNESS[level].about} 다음 장면부터 바뀝니다.`);
     });
   }
 

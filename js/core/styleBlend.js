@@ -1,6 +1,6 @@
 // One new style out of two or three novels. Not their average: every kind of scene takes the strongest ways of
 // telling and keeps the rhythm of one of them. Pure: no DOM, no network, no storage.
-import { SCENE_KINDS, checkStyle, kindLabel, measure, numbersInWords } from './styleEngine.js?v=1.1.0';
+import { SCENE_KINDS, checkStyle, kindLabel, measure, numbersInWords } from './styleEngine.js?v=1.2.0';
 
 export const BLEND_MOST = 3;
 const KINDS_A_CALL = 2;

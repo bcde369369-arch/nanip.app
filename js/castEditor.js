@@ -1,10 +1,10 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.14.0';
-import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.1.0';
-import { BLEND_MOST } from './core/styleBlend.js?v=1.0.0';
-import { TRIALS } from './core/styleTrial.js?v=1.57.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.12.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.15.0';
+import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.2.0';
+import { BLEND_MOST } from './core/styleBlend.js?v=1.1.0';
+import { TRIALS } from './core/styleTrial.js?v=1.58.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.13.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
@@ -167,13 +167,13 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     // Picks made here explain the draft only while both say the same
     const known = !cast.style || sameStyle(cast.style, composeCraft(picks, new Map(styles.map(s => [s.id, s.craft]))));
     return `<p class="field-help">장면마다 어느 작품의 문체를 쓸지 고릅니다. 섞지 않고 그대로 씁니다.${known ? '' : ' 여기서 고르면 지금 문체를 바꿉니다.'}</p>
-      <div class="cast-styles">${STYLE_PICKS.map(([key, label]) => { const now = known ? picks[key] || '' : ''; return `<label>${label}<select data-style-pick="${key}">${option('', key === 'main' ? '게임의 원래 문체' : '기본과 같게', now)}${styles.filter(s => key === 'main' || s.craft.scenes[key]).map(s => option(s.id, s.title, now)).join('')}</select></label>`; }).join('')}</div>`;
+      <div class="cast-styles">${STYLE_PICKS.map(([key, label]) => { const now = known ? picks[key] || '' : ''; return `<label>${label}<select data-style-pick="${key}">${option('', key === 'main' ? '다크호러 문체 (게임 기본)' : '기본과 같게', now)}${styles.filter(s => key === 'main' || s.craft.scenes[key]).map(s => option(s.id, s.title, now)).join('')}</select></label>`; }).join('')}</div>`;
   }
 
   /** What the style is laid beside: the novels it was mixed from, or what the games have now. */
   function rivals() {
     const mix = way === 'mix' ? mixOf(getStyles()) : [];
-    return mix.length > 1 ? mix.map(s => ({ title: s.title, style: readStyle(s.craft) })) : [{ title: live.cast.style ? '지금 나가 있는 문체' : '게임의 원래 문체', style: live.cast.style }];
+    return mix.length > 1 ? mix.map(s => ({ title: s.title, style: readStyle(s.craft) })) : [{ title: live.cast.style ? '지금 나가 있는 문체' : '다크호러 문체 (게임 기본)', style: live.cast.style }];
   }
 
   function styleHtml() {
@@ -181,11 +181,11 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     const exact = cast.style && styles.find(s => sameStyle(s.craft, cast.style));
     way ||= (picks.mix?.length && !exact) ? 'mix' : cast.style && !exact ? 'parts' : 'one';
     const isSent = sameStyle(cast.style, live.cast.style);
-    const title = exact ? `《${esc(exact.title)}》` : cast.style ? '새로 만든 문체 (아직 이름 없음)' : '게임의 원래 문체';
+    const title = exact ? `《${esc(exact.title)}》` : cast.style ? '새로 만든 문체 (아직 이름 없음)' : '다크호러 문체 (게임 기본)';
     const others = rivals();
     const off = making || trial?.busy ? 'disabled' : '';
     return `<div class="cast-form"><h4>게임에 쓸 문체</h4>
-      <p><b>${isSent ? '지금 게임에 나가 있는 문체' : '보낼 문체'}</b> ${title}${cast.style ? '' : isSent ? '' : ' (보내면 모두의 게임이 원래 문체로 돌아갑니다)'}</p>
+      <p><b>${isSent ? '지금 게임에 나가 있는 문체' : '보낼 문체'}</b> ${title}${cast.style ? '' : isSent ? '' : ' (보내면 모두의 게임이 기본 문체로 돌아갑니다)'}</p>
       ${styles.length ? `<div class="cast-buttons" role="group" aria-label="문체를 정하는 방법">${STYLE_WAYS.map(([id, label]) => `<button type="button" class="pill-btn ${way === id ? 'active' : ''}" aria-pressed="${way === id}" data-style-way="${id}">${label}</button>`).join('')}</div>${wayHtml(styles, exact)}` : '<p class="omen-box">아직 뽑은 문체가 없습니다. 서재의 ‘1. 페르소나’나 작품 도감에서 소설의 문체를 먼저 뽑아 주세요. 다른 기기에서 뽑았다면 같은 Google 계정으로 로그인해 주세요.</p>'}
       ${cast.style ? `<div class="cast-made"><p><b>이 문체의 쓰는 법</b></p>${made?.note ? `<p class="field-help" role="status">${esc(made.note)}</p>` : ''}
         ${styleDetails(cast.style, made?.why)}</div>
@@ -197,7 +197,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
         ${exact ? '' : `<label>이름 붙여 저장<input type="text" class="free-input" maxlength="30" data-style-name value="${esc(styleName)}" placeholder="예: 도시괴전기 문체" ${off}></label>
         <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-style-save ${off}>내 문체로 저장</button></div>
         <p class="field-help">저장하면 ‘하나만 쓰기’에 ★로 나오고, 서재에서 소설을 쓸 때도 고를 수 있습니다.</p>`}
-        <div class="cast-buttons"><button type="button" class="pill-btn" data-style-off ${off}>게임의 원래 문체로 되돌리기</button></div>` : ''}
+        <div class="cast-buttons"><button type="button" class="pill-btn" data-style-off ${off}>게임 기본 문체로 되돌리기</button></div>` : ''}
       <p class="field-help">쓰는 법과 새로 쓴 본보기 글만 보냅니다. 작품 제목과 원작의 글은 보내지 않습니다.</p></div>`;
   }
 
