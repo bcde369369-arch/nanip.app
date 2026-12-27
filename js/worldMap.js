@@ -34,8 +34,8 @@ const spots = CITIES.map(city => ({ city, ...project(city) }));
 const firsts = new Set(COUNTRIES.map(c => c.cities[0].id));
 
 /**
- * `info` tells what is so today: { here, goal, seen: Set, stateOf(cityId) → { state, by } | undefined, powers: null | { map, colors, wars, allies } }.
- * Returns { focus(city, w), from(city), route(city), show('world' | 'powers'), select(powerId), zoom(by) }.
+ * `info` tells what is so today: { live: whether it is watched as it goes, here, goal, seen: Set, stateOf(cityId) → { state, by } | undefined, powers: null | { map, colors, wars, allies } }.
+ * Returns { focus(city, w), draw(), flare(cityId, color), from(city), route(city), show('world' | 'powers'), select(powerId), zoom(by) }.
  */
 export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }) {
   const ctx = canvas.getContext('2d');
@@ -58,6 +58,11 @@ export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }
   }).observe(canvas);
   loadShapes().then(p => { paths = p; draw(); }).catch(() => {});
 
+  // Watched live, the cities that are fought over breathe, and one that has just changed hands flares up
+  const flares = new Map();
+  if (info.live && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const beat = setInterval(() => { if (!canvas.isConnected) clearInterval(beat); else if (!document.hidden) draw(); }, 80);
+  }
   const at = p => toScreen(view, tall, width, p);
   const disc = (p, r, fill, line = '', thick = 1.5) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = thick; ctx.stroke(); } };
   const isIn = p => p.x > -40 && p.y > -40 && p.x < width + 40 && p.y < width * tall + 40;
@@ -162,9 +167,21 @@ export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }
       if (war?.state === 'held') disc(p, small + 1.6, RACE_COLORS[war.by], '#0a0d14', 1);
       else if (war?.state === 'siege') disc(p, small + 2.4, 'rgba(10, 13, 20, 0.6)', RACE_COLORS[war.by], 2);
       else if (!isHere && !isGoal && (mode === 'world' || isNear)) disc(p, isSeen ? small + 0.8 : small, isSeen ? '#a9c4e8' : '#f5f2eb', '#0a0d14', 1);
+      if (info.live && war && (war.state === 'siege' || war.rise)) {
+        const wave = (performance.now() / 1600 + (p.x % 7) / 7) % 1;
+        ctx.globalAlpha = 1 - wave;
+        disc(p, small + 3 + wave * 15, '', war.rise ? '#fff' : RACE_COLORS[war.by], 2);
+        ctx.globalAlpha = 1;
+      }
+      const flare = flares.get(id);
+      if (flare) {
+        const gone = (performance.now() - flare.at) / 2600;
+        if (gone >= 1) flares.delete(id);
+        else { ctx.globalAlpha = 1 - gone; disc(p, 6 + gone * 46, `${flare.color}55`, flare.color, 3); ctx.globalAlpha = 1; }
+      }
       if (isHere || isGoal) { disc(p, 13, isHere ? 'rgba(244, 63, 94, 0.3)' : 'rgba(223, 192, 138, 0.3)'); disc(p, 6, isHere ? '#f43f5e' : '#dfc08a', '#fff', 2); }
       const rank = isHere ? 0 : isGoal ? 1 : mode === 'world' && id === target?.id ? 2 : war?.state === 'siege' ? 3 : isSeen ? 4 : firsts.has(id) ? 5 : 6;
-      const isNamed = rank <= 2 || (rank <= 4 && view.w < 200) || (rank === 5 && view.w < 95) || view.w < 45;
+      const isNamed = rank <= 2 || (rank <= 4 && view.w < 200) || (rank === 3 && info.live) || (rank === 5 && view.w < 95) || view.w < 45;
       const half = s.city.name.length * 6.5;
       if (isNamed && p.x > half && p.x < width - half && p.y > 24) shown.push({ ...p, text: s.city.name, rank });
     }
@@ -212,7 +229,8 @@ export function worldMap(canvas, info, { onCity = () => {}, onPower = () => {} }
   canvas.parentElement.querySelector('[data-home]')?.addEventListener('click', () => focus(info.here, 40));
 
   return {
-    zoom, focus,
+    zoom, focus, draw,
+    flare(id, color = '#fff') { flares.set(id, { at: performance.now(), color }); draw(); },
     from(city) { info.here = city; here = project(city); draw(); },
     route(city) { target = city; if (city && !isIn(at(project(city)))) { const p = project(city); view = fitView({ x: (p.x + here.x) / 2, y: (p.y + here.y) / 2, w: Math.max(view.w, Math.abs(p.x - here.x) * 1.35, Math.abs(p.y - here.y) * 1.35 / tall) }, tall); } draw(); },
     show(next) { mode = next; if (next === 'powers') view = fitView({ ...view, w: MAP.w }, tall); draw(); },

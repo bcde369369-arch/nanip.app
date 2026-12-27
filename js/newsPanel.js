@@ -1,15 +1,17 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { factionName } from './core/openWorld.js?v=1.79.0';
-import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.7.0';
+import { openLive } from './livePanel.js?v=1.0.0';
+import { figureStatus } from './core/warFigures.js?v=1.0.0';
+import { factionName, liveFeed } from './core/openWorld.js?v=1.80.0';
+import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.7.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.1.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, timeOf } from './core/newsWire.js?v=1.2.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
-const TABS = [['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠']];
+const TABS = [['live', '관전'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '전사자']];
 const two = n => String(n).padStart(2, '0');
 const clock = x => `${two(x.h ?? 0)}:${two(x.m ?? 0)}`;
 /** In hours of the real world: that is what the player plans by. */
@@ -18,25 +20,30 @@ const realWords = hours => (hours / RATE < 24 ? `${Math.floor(hours / RATE)}시�
 
 let turning = null;
 /** The line over the story. `now`: hours of the game with the minutes as a part. */
-export function renderTicker(box, state, { now, escapeHtml, onOpen }) {
+export function renderTicker(box, state, { nowOf, escapeHtml, onOpen }) {
   clearInterval(turning);
   const open = state?.story?.open;
-  const list = open ? heardBy(open, now).slice(0, 5) : [];
   box.classList.toggle('hidden', !open || open.piece !== null);
   if (!open || open.piece !== null) return;
   box.innerHTML = '<button type="button" class="news-ticker"><b>속보</b><span></span><i aria-hidden="true">›</i></button>';
   const line = box.querySelector('span');
   let i = 0;
+  let said = '';
   const show = () => {
-    const x = list[i % (list.length || 1)];
-    line.innerHTML = x ? `<time>${clock(x)}</time> ${escapeHtml(x.t)}` : '아직 들어온 소식이 없습니다.';
+    // The newest from the fronts, and every third time one of the last larger things
+    const now = nowOf();
+    const live = liveFeed(state, now - 2, now).reverse();
+    const list = i % 3 === 2 || !live.length ? heardBy(open, now).slice(0, 5) : live.slice(0, 3);
+    const x = list.find(l => l.t !== said) || list[0];
+    said = x?.t;
+    line.innerHTML = x ? `<time>${clock(x)}</time> ${x.city ? `<em>${escapeHtml(x.city)}</em> ` : ''}${escapeHtml(x.t)}` : '아직 들어온 소식이 없습니다.';
     line.classList.remove('is-new');
     void line.offsetWidth;
     line.classList.add('is-new');
     i += 1;
   };
   show();
-  if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) turning = setInterval(() => { if (!document.hidden) show(); }, 7000);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) turning = setInterval(() => { if (!document.hidden) show(); }, 7000);
   box.querySelector('button').addEventListener('click', onOpen);
 }
 
@@ -164,19 +171,33 @@ function tidesHtml(state, size, escapeHtml) {
   };
 }
 
+/** Who fell, who is feared, and who still stands. */
+function deadHtml(open, today, escapeHtml) {
+  const s = figureStatus(open);
+  if (!s) return '<p class="earth-none">아직 전쟁이 시작되지 않았습니다.</p>';
+  const feared = s.champs.filter(c => c.took).slice(0, 6);
+  return `
+    <h4>가장 두려운 이름</h4>${feared.length ? `<ol class="name-list">${feared.map(c => `<li><i style="background:${RISE_COLORS[c.race]}"></i><b>${escapeHtml(c.name)}</b><span>${escapeHtml(c.raceName)}의 선봉장 · 무너뜨린 도시 ${c.took}곳</span>${c.hunters.length ? `<small>쫓는 사람: ${c.hunters.map(h => escapeHtml(`${h.name}(${h.tie})`)).join(', ')}</small>` : ''}</li>`).join('')}</ol>` : '<p class="earth-none">아직 이름난 자가 없습니다.</p>'}
+    <h4>도시를 지키는 이름</h4>${s.caps.length ? `<ol class="name-list">${s.caps.slice(0, 6).map(c => `<li><i></i><b>${escapeHtml(c.name)}</b><span>${escapeHtml(c.city)}의 ${escapeHtml(c.role)} · ${c.wins}번 지켜 냄</span></li>`).join('')}</ol>` : '<p class="earth-none">아직 도시를 지켜 낸 사람이 없습니다.</p>'}
+    <h4>쓰러진 이름 <small>${s.dead.length}</small></h4>${s.dead.length ? s.dead.slice(0, 80).map(x => `<p class="wire-line dead-line${x.s === 'foe' ? ' is-foe' : ''}"><time>${x.d === today ? '오늘' : `${x.d}일째`}</time><span><b>${escapeHtml(x.n)}</b> <small>${escapeHtml(x.r)}</small><br>${escapeHtml(x.city)}에서 ${escapeHtml(x.w)}</span></p>`).join('') : '<p class="earth-none">아직 아무도 적히지 않았습니다.</p>'}`;
+}
+
 /** The whole window. `digest`: what was missed, shown first. */
-export function openNews(body, state, { now, escapeHtml, tab = 'wire', digest = null }) {
-  const { open } = state.story;
-  const today = Math.floor((22 + now) / 24) + 1;
+export function openNews(body, { stateOf, nowOf, escapeHtml, tab = 'live', digest = null, canGo = () => false, onGo = () => {} }) {
   const draw = which => {
+    const state = stateOf();
+    const { open } = state.story;
+    const now = nowOf();
+    const today = Math.floor((22 + now) / 24) + 1;
     const list = heardBy(open, now);
     const size = sizeNow();
     const tides = which === 'tides' ? tidesHtml(state, size, escapeHtml) : null;
     body.innerHTML = `
       <div class="map-tabs news-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" class="pill-btn${id === which ? ' active' : ''}" role="tab" aria-selected="${id === which}" data-news="${id}">${name}</button>`).join('')}</div>
       ${digest && which === 'wire' ? `<div class="news-digest"><h4>당신이 없던 현실 ${digest.real}(게임 ${digest.long}), 가장 큰일</h4>${digest.war ? `<p class="earth-next">${digest.war}</p>` : ''}${digest.lines.map(x => `<p class="wire-line"><time>${x.d === today ? '오늘' : `${x.d}일째`} ${clock(x)}</time><span>${escapeHtml(x.t)}</span></p>`).join('')}</div>` : ''}
-      ${which === 'wire' ? (list.length ? wireHtml(list.slice(0, 90), today, escapeHtml) : '<p class="earth-none">아직 들어온 소식이 없습니다. 세상은 지금도 움직이고 있습니다.</p>') : which === 'now' ? nowHtml(state, now, escapeHtml) : tides.html}`;
+      ${which === 'live' ? '<div class="live-box"></div>' : which === 'dead' ? deadHtml(open, today, escapeHtml) : which === 'wire' ? (list.length ? wireHtml(list.slice(0, 90), today, escapeHtml) : '<p class="earth-none">아직 들어온 소식이 없습니다. 세상은 지금도 움직이고 있습니다.</p>') : which === 'now' ? nowHtml(state, now, escapeHtml) : tides.html}`;
     for (const btn of body.querySelectorAll('[data-news]')) btn.addEventListener('click', () => draw(btn.dataset.news));
+    if (which === 'live') openLive(body.querySelector('.live-box'), { stateOf, nowOf, escapeHtml, canGo, onGo });
     if (tides?.lines) hover(body.querySelector('.rise-chart'), tides.lines, size, escapeHtml);
   };
   draw(tab);

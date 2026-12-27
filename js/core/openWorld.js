@@ -10,16 +10,18 @@ import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.3.0';
-import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, endRising, endSiege, isBesieged, isHeld, isRising, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.7.0';
+import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.8.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
 import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { darkResult } from './darkScenes.js?v=1.0.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { report, sampleDay, spread, stamp } from './newsWire.js?v=1.1.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.2.0';
+import { frontOf, settleFigures } from './warFigures.js?v=1.0.0';
+import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.0.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.15.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.11.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.17.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.12.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.18.0';
 import { CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.7.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.32.0';
@@ -39,7 +41,7 @@ import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoi
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.14.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.23.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.17.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.18.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -740,11 +742,13 @@ function creatureEvent(open, number) {
   return { type: 'creature', ...(c.thin ? { thin: true } : {}), title: c.name, text: c.look, foe: withFoe({ name: c.name, role: '게이트에서 나온 것', voice: '말하지 않는다. 소리만 낸다', goal: '배를 채운다', stats: c.stats }, '게이트 너머'), habit: c.habit, ways: waysFrom(CREATURE_WAYS, { n: c.name }) };
 }
 const LINE = { savior: ' 방어선의 사람들이 당신을 알아본다. “그 사람이다. 그 사람이 왔다.”', conqueror: ' 방어선의 사람들이 당신을 알아본다. 아무도 말을 걸지 않는다.', watcher: ' 누군가 당신을 알아보고 고개를 돌린다. “저 사람은 어차피 갈 거야.”' };
+/** Who else stands at this line, by name. */
+const frontWords = (open, cityId) => { const f = frontOf(open, cityId); return f ? ` 맨 앞줄에는 선봉장 ‘${f.champ.name}’의 깃발이 보인다. 이쪽을 지키는 사람은 ${f.cap.role} ${f.cap.name}이다.`.replace(`${f.cap.name}이다`, withParticle(f.cap.name, '이다')) : ''; };
 function siegeEvent(open, cityId) {
   const race = raceIn(open, cityId);
   const { by, day } = warAt(open.war, cityId);
   const called = calledNow(open.war);
-  return { type: 'siege', city: cityId, race: by, title: `${getCity(cityId).name} 방어선`, text: `${pick(race.looks, chance(open, `siege-${cityId}-${day}`))}\n\n${race.captain.name}. ${race.captain.role}이다. 이 도시의 운명이 오늘 정해진다.${called ? LINE[called.way] : ''}`,
+  return { type: 'siege', city: cityId, race: by, title: `${getCity(cityId).name} 방어선`, text: `${pick(race.looks, chance(open, `siege-${cityId}-${day}`))}\n\n${race.captain.name}. ${race.captain.role}이다. 이 도시의 운명이 오늘 정해진다.${frontWords(open, cityId)}${called ? LINE[called.way] : ''}`,
     foe: withFoe(race.captain, race.name), habit: race.habit, ways: waysFrom(siegeWays(by), { n: race.captain.name }) };
 }
 function revoltEvent(open, cityId) {
@@ -1043,8 +1047,10 @@ export function applyOpen(state, world, verdict, told, paths) {
   const everyday = { angel: 'savior', demon: 'conqueror', watcher: 'watcher' }[verdict.path]; // Small acts add up as well
   if (open.war && everyday && success && !fx.war && !fx.left && open.piece === null) called(everyday, 1);
   if (fx.war) {
-    if (fx.war.city) { endSiege(open.war, fx.war.city, fx.war.saved, clockOf(open.hours).day, Boolean(fx.war.mine)); const { name } = getCity(fx.war.city); badge(`${name} ${fx.war.mine ? '지켜 냄' : fx.war.saved ? '버텨 냄' : '함락'}`, fx.war.saved ? 1 : -1); }
-    if (fx.war.rise && isRising(open.war, fx.war.rise)) { endRising(open.war, fx.war.rise, fx.war.freed, clockOf(open.hours).day); const { name } = getCity(fx.war.rise); badge(`${name} ${fx.war.freed ? '되찾음' : '봉기가 꺾임'}`, fx.war.freed ? 1 : -1); addNews(open, `${name}${fx.war.freed ? '의 깃발이 내려왔다. 사람들은 앞장선 이의 얼굴을 기억한다고 한다.' : '의 봉기가 하룻밤 만에 꺾였다.'}`, true, 'war'); }
+    const { day: warDayNow, hour: warHour } = clockOf(open.hours);
+    const settled = (city, kind, isMine) => { if (warAt(open.war, city)) tellFigures(open, { kind, city, by: warAt(open.war, city).by }, { day: warDayNow, hour: warHour, minute: open.real?.minute || 0 }, isMine ? state.playerName : ''); };
+    if (fx.war.city) { settled(fx.war.city, fx.war.saved ? 'held' : 'fell', fx.war.saved && fx.war.mine); endSiege(open.war, fx.war.city, fx.war.saved, clockOf(open.hours).day, Boolean(fx.war.mine)); const { name } = getCity(fx.war.city); badge(`${name} ${fx.war.mine ? '지켜 냄' : fx.war.saved ? '버텨 냄' : '함락'}`, fx.war.saved ? 1 : -1); }
+    if (fx.war.rise && isRising(open.war, fx.war.rise)) { settled(fx.war.rise, fx.war.freed ? 'freed' : 'crushed', fx.war.freed); endRising(open.war, fx.war.rise, fx.war.freed, clockOf(open.hours).day); const { name } = getCity(fx.war.rise); badge(`${name} ${fx.war.freed ? '되찾음' : '봉기가 꺾임'}`, fx.war.freed ? 1 : -1); addNews(open, `${name}${fx.war.freed ? '의 깃발이 내려왔다. 사람들은 앞장선 이의 얼굴을 기억한다고 한다.' : '의 봉기가 하룻밤 만에 꺾였다.'}`, true, 'war'); }
     if (fx.war.way) called(fx.war.way, fx.war.by);
   }
   if (fx.left && turnedAway(open.war, fx.left)) called('watcher', 4);
@@ -1167,6 +1173,35 @@ const CALLED = {
   watcher: '사람들이 당신을 부르는 이름이 생겼다. ‘{name}’. 욕도 칭찬도 아니다. 그냥 그렇게 부른다.'
 };
 
+/** How likely a city holds out alone. */
+const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(state.story.open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85) + holdHelp(state.story.open, id);
+/** What the war did, for those who have a name: who fell, and who comes after them. */
+function tellFigures(open, move, at, mine = '') {
+  for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t });
+}
+/** A city that is fought over right now: { cap, champ, avenger, isRising, raceName, gauge, from, to, left }, or null. `now`: hours with the minutes as a part. */
+export function frontNow(state, cityId, now) {
+  const { open } = state.story;
+  const front = frontOf(open, cityId);
+  if (!front) return null;
+  const at = open.war.cities[cityId];
+  const { from, to } = spanOf(at);
+  const chanceToHold = at.rise ? TIDE.FREES : safeCities(open).has(cityId) ? 2 : holdOf(state, cityId);
+  const over = chanceToHold - luckOf(open.seed, endOf(at).day, cityId);
+  const lean = Math.sign(over || -1) * Math.min(1, 0.45 + Math.abs(over));
+  return { ...front, raceName: RACES[at.by].name, by: at.by, lean, from, to, left: Math.max(0, to - now), gauge: gaugeAt(open.seed, cityId, at, lean, now) };
+}
+/** Everything that comes in from the whole world since an hour, the oldest first: the news and the fights as they go. */
+export function liveFeed(state, since, now, only = null) {
+  const { open } = state.story;
+  const news = heardBy(open, now).filter(x => timeOf(x) > since && (!only || x.c === only)).map(x => ({ ...x, at: timeOf(x) }));
+  const fights = Object.keys(open.war?.cities || {}).filter(id => !only || id === only).flatMap(id => {
+    const front = frontNow(state, id, now);
+    return front ? beatsOf(open.seed, id, open.war.cities[id], front, front.lean, since, now) : [];
+  });
+  return mingle([...news, ...fights], only ? 6 : 24);
+}
+
 /** A day of the invasion. The player hears of it, wherever they are. */
 function warNews(state, day, gauge, texts, called, { from = 0, to = 24 } = {}) {
   const { open } = state.story;
@@ -1179,11 +1214,13 @@ function warNews(state, day, gauge, texts, called, { from = 0, to = 24 } = {}) {
     return null;
   }
   const here = cityOf(open).id;
-  const holds = id => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pact: 0.45, quiet: 0.35, fallen: 0.15 }[situationOf(open, getCity(id).country).id] + (state.story.stability - 50) / 250, 0.05, 0.85) + holdHelp(open, id);
+  const holds = id => holdOf(state, id);
   const went = warDay(open.war, open.seed, day, { here, safe: safeCities(open), facing: ['siege', 'revolt'].includes(open.event?.type) ? open.event.city : null, holds, from, to, slow: isReal(open) });
   for (const m of went.moves) {
     const words = { c: getCity(m.city).name, n: RACES[m.by].name, f: m.from ? RACES[m.from].name : '' };
-    report(open, { d: day, h: m.hour, m: Math.floor(chance(open, `minute-${m.city}-${day}`) * 60), k: 'war', b: m.kind === 'near' || (['fell', 'freed'].includes(m.kind) && m.city === here), c: m.city, t: fill(pick(WAR_WORDS[m.kind], chance(open, `war-${m.city}-${day}`)), words) });
+    const minute = Math.floor(chance(open, `minute-${m.city}-${day}`) * 60);
+    report(open, { d: day, h: m.hour, m: minute, k: 'war', b: m.kind === 'near' || (['fell', 'freed'].includes(m.kind) && m.city === here), c: m.city, t: fill(pick(WAR_WORDS[m.kind], chance(open, `war-${m.city}-${day}`)), words) });
+    tellFigures(open, m, { day, hour: m.hour, minute: Math.min(59, minute + 1) });
   }
   const cityNames = ids => ids.slice(0, 2).map(id => getCity(id).name).join(', ');
   const by = id => RACES[warAt(open.war, id).by].name;

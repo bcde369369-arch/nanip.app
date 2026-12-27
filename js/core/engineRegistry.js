@@ -277,6 +277,16 @@ export const NANIP_ENGINES = [
     nextUpdate: '모두가 함께 쓰는 하나의 세계, 휴대폰 알림'
   },
   {
+    id: 'live-world',
+    category: 'game',
+    name: '전장 중계 · 이름 있는 죽음 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/warFigures.js', 'js/core/frontLine.js', 'js/livePanel.js'],
+    summary: '싸우는 도시마다 지키는 대장과 종족의 선봉장이 이름을 갖는다. 싸움은 형세가 오르내리며 분 단위로 중계되고, 끝은 침략 전쟁 엔진의 결과와 같다. 쓰러지면 후임이 나오고, 복수하려는 사람이 선봉장을 쫓아다닌다. 문장은 규칙이 쓰므로 AI 비용이 들지 않는다. 아이와 플레이어의 사람은 죽지 않는다.',
+    nextUpdate: '세력과 재벌 우두머리의 죽음과 후계, 이름난 자와의 만남'
+  },
+  {
     id: 'contest-duel',
     category: 'game',
     name: '대결 판정 · 세 문양 엔진',

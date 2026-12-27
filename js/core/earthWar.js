@@ -145,6 +145,9 @@ export const isRising = (war, cityId) => Boolean(isHeld(war, cityId) && war.citi
 /** The hour of the game's days at which a siege or a rising is settled: { day, hour }. */
 export const endOf = at => (at.rise ? { day: at.rise.day + RISE_DAYS, hour: at.rise.hour || 0 } : { day: at.day + SIEGE_DAYS, hour: at.hour || 0 });
 
+/** The throw that settles a city on the day its time is over: under the chance to hold out it stands. */
+export const luckOf = (seed, day, id) => seeded(seed, 510000 + day * 400 + CITIES.findIndex(c => c.id === id));
+
 /**
  * One day of war, or the hours `from`-`to` of it. `here`: the player's city, `safe`: cities that never fall, `facing`: the player stands on its line right now,
  * `holds(cityId)`: how likely it holds out alone, 0 to 1. `slow`: the clock of the real world, where the war comes to the player less often.
@@ -157,7 +160,7 @@ export function warDay(war, seed, day, { here, safe, facing, holds, from = 0, to
   const hourFor = n => Math.floor(seeded(seed, 550000 + day * 60 + n) * 24);
   const move = (kind, city, by, hour) => { news[kind].push(city); news.moves.push({ kind, city, by, hour }); };
   const isDue = at => { const end = endOf(at); return day > end.day || (day === end.day && end.hour < to); };
-  const luck = id => seeded(seed, 510000 + day * 400 + CITIES.findIndex(c => c.id === id));
+  const luck = id => luckOf(seed, day, id);
 
   for (const id of listOf(war, 'siege')) {
     const at = war.cities[id];
