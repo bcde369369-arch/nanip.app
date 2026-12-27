@@ -11,7 +11,7 @@ import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEO
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.2.0';
 import { RACES, WAR_DAY, WAYS, beginWar, calledNow, endSiege, isBesieged, isHeld, markWay, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.5.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
-import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.6.0';
+import { FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.7.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.6.0';
 import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.5.0';
@@ -21,14 +21,14 @@ import { formLine } from './forms.js?v=1.26.0';
 import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.0.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.1.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.12.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.6.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.21.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.11.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.12.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';

@@ -1,17 +1,17 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
-import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.0.0';
+import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.1.0';
 import { FACTIONS } from './core/earthStory.js?v=1.3.0';
-import { fill, houseText } from './core/openWorld.js?v=1.57.0';
+import { fill, houseText } from './core/openWorld.js?v=1.58.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
-import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.6.0';
+import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.7.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.6.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.35.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.7.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.6.0';
-import { recordHtml } from './earthPanel.js?v=1.58.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.41.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.36.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.8.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.7.0';
+import { recordHtml } from './earthPanel.js?v=1.59.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.42.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -67,19 +67,22 @@ const PAGES = {
       + tableHtml('돈의 규칙', ['규칙', '값'], [['회사 하나가 하루에 버는 돈', `${C.INCOME}조 (${C.LARGE}곳까지)`], ['집을 꾸리는 돈', `하루 ${C.LIVING}조`], ['본사 도시가 넘어가면', `하루 -${C.LOST_HOME}조`], ['인수에 드는 돈', `성공 ${C.PRICE.won}조, 실패 ${C.PRICE.lost}조, 막는 쪽 ${C.PRICE.held}조`], ['인수가 될 확률', `${percent(C.ODDS[0])}~${percent(C.ODDS[1])}`], ['동맹이 보태는 돈', percent(C.ALLY)], ['빌린 돈의 이자', percent(C.FEE - 1)], ['전쟁 덕과 손해', `세계마다 ${C.LUCK[0]}~${C.LUCK[1]}배로 다르다`], ['순위를 매기는 법', `회사마다 ${C.WORTH.FIRM}, 자금 1조마다 1, 평판 1마다 ${C.WORTH.FAME}. ${C.WEEK}일마다 견준다`], ['소식이 들리는 집', '지금 있는 나라, 세계 10위 안, 플레이어와 얽힌 집'], ['움직이기 시작하는 날', `${C.START}일째`]])
   },
   sects: {
-    title: '숨은 세력 엔진 · 마교, 혈교, 북해빙궁',
+    title: '숨은 세력 엔진',
     isRules: true,
-    about: '보통 사람은 모르는 세 세력입니다. 흔적을 세 번 보아야 이름을 알게 되고, 그 뒤에 유혹하는 사람이 찾아오고, 땅끝의 근거지에서 결판이 납니다. 얻는 것과 잃는 것은 고르기 전에 단추에 모두 적혀 있습니다.',
+    about: '보통 사람은 모르는 다섯 세력(마교, 혈교, 북해빙궁, 성전의 빛, 역성단)입니다. 흔적을 세 번 보아야 이름을 알게 되고, 그 뒤에 유혹하는 사람이 찾아오고, 땅끝의 근거지에서 결판이 납니다. 얻는 것과 잃는 것은 고르기 전에 단추에 모두 적혀 있습니다.',
     flows: [
-      ['이름을 알기까지', [['평범한 하루', `${R.FROM}일째부터`], ['이상한 것', `어울리는 일을 한 뒤 ${percent(R.CHANCE)}. 흔적 사이는 ${R.GAP}일`], [`흔적 ${R.SIGNS}번`, '이름은 아직 모른다'], ['이름', '세력도와 세력 전쟁에 들어온다']]],
+      ['이름을 알기까지', [['평범한 하루', `${R.FROM}일째부터`], ['이상한 것', `어울리는 일을 한 뒤 ${percent(R.CHANCE)}. 흔적 사이는 ${R.GAP}일. 이미 본 세력이 먼저 이어진다`], [`흔적 ${R.SIGNS}번`, '이름은 아직 모른다'], ['이름', '세력도와 세력 전쟁에 들어온다']]],
       ['유혹과 대가', [['찾아온 사람', `안전하지 않은 곳에서 ${percent(R.MEET)}`], ['받는다', '힘을 얻고 무언가를 잃는다'], ['막거나 묻는다', '사람을 구하거나 약점을 듣는다'], ['거절하면', `${R.AGAIN}일 뒤 다른 사람이 한 번 더 온다`]]],
       ['땅끝의 근거지', [['들어가는 길', `목표값 ${R.STEP_DC[0]}`], ['깊은 곳', `목표값 ${R.STEP_DC[1]}`], ['마지막 방', `목표값 ${R.CORE_DC}. 실패하면 내일 다시`], ['네 갈래', '끝낸다, 갖는다, 돌려놓는다, 떠난다'], ['남는 것', '떠나지 않았다면 그 세력의 무공 하나']]]
     ],
-    tables: () => tableHtml('세 세력', ['이름', '근거지', '흔적이 보이는 때', '가르치는 것', '남는 무공'], SECT_IDS.map(id => { const s = SECTS[id]; return [s.name, `${getCity(s.city).name} ${s.place}`, { people: '사람과 이야기하거나 일할 때', fight: '싸움에서 이긴 뒤', still: '수련하거나 쉬거나 먼 길을 갈 때' }[s.signs[0].when], s.creed, s.art.name]; }))
+    tables: () => tableHtml('다섯 세력', ['이름', '근거지', '첫 흔적이 보이는 때', '가르치는 것', '남는 무공'], SECT_IDS.map(id => { const s = SECTS[id]; return [s.name, `${getCity(s.city).name} ${s.place}`, { people: '사람과 이야기하거나 일할 때', fight: '싸움에서 이긴 뒤', still: '수련하거나 쉬거나 먼 길을 갈 때' }[s.signs[0].when], s.creed, s.art.name]; }))
       + tableHtml('유혹의 값', ['세력', '얻는 것', '잃는 것', '되찾는 길'], [
         ['마교', `무력 +${OFFER.magyo.stat[1]}, 공력(없으면 귀력) 그릇 +${OFFER.magyo.room}`, `가장 가까운 사람의 신뢰 -${OFFER.magyo.trust}, 딸과의 유대 -${OFFER.magyo.bond}`, '사원을 끝내거나 돌려놓으면 돌아온다'],
         ['혈교', `죽을 상처에서 한 번 살아난다(체력 ${percent(OFFER.hyeolgyo.hp)}), 마지막 상대의 약점 하나`, `딸과의 유대 -${OFFER.hyeolgyo.bond}, 살아날 때 다시 -${OFFER.hyeolgyo.back}`, `혈거지를 끝내거나 돌려놓으면 처음 ${OFFER.hyeolgyo.bond}이 돌아온다`],
-        ['북해빙궁', `잠식 0, 역류 경고 사라짐, ${OFFER.bingung.days}일 동안 잠식 없음`, '그동안 딸과의 유대가 오르지 않는다', '날이 지나거나, 수정이를 만나면 녹는다']])
+        ['북해빙궁', `잠식 0, 역류 경고 사라짐, ${OFFER.bingung.days}일 동안 잠식 없음`, '그동안 딸과의 유대가 오르지 않는다', '날이 지나거나, 수정이를 만나면 녹는다'],
+        ['성전의 빛', `판정에 실패해 다칠 때 ${OFFER.light.times}번, 잃은 체력의 ${percent(OFFER.light.part)}를 되찾는다`, `딸과의 유대 -${OFFER.light.bond}, 영향력 -${OFFER.light.stat[1]}`, '성소를 끝내거나 돌려놓으면 돌아온다'],
+        ['역성단', `이능 +${OFFER.yeok.stat[1]}, 체력이 ${percent(OFFER.yeok.low)} 아래면 ${OFFER.yeok.times}번 ${percent(OFFER.yeok.hp)}까지 회복`, `세계 안정 -${OFFER.yeok.stability}, 회복할 때마다 다시 -${OFFER.yeok.more}`, `예배당을 끝내거나 돌려놓으면 처음 ${OFFER.yeok.stability}이 돌아온다`]])
+      + tableHtml('성전의 빛과 역성단은 원수', ['무엇을 했나', '생기는 일'], [['한쪽의 약속을 받았다', `다른 쪽의 평판 ${R.RIVAL_REP}, 다른 쪽과 한 약속은 깨진다`], ['한쪽의 마음을 돌려놓았다', `다른 쪽을 돌려놓는 목표값 -${R.HELP}`]])
       + tableHtml('마지막 방의 목표값', ['무엇을 했나', '바뀌는 값'], [['약점을 들었다', `-${R.HELP}`], ['유혹을 받았고, 갖는다', `-${R.HELP}`], ['유혹을 받았고, 사람들을 구한다', `+${R.HELP}`], [`설월심에게 딸의 이야기를 할 때 유대 ${R.WARM} 이상`, `-${R.HELP}`]])
   },
   records: {

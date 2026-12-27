@@ -30,12 +30,12 @@ export const NANIP_ENGINES = [
   {
     id: 'hidden-sects',
     category: 'game',
-    name: '숨은 세력 엔진 · 마교, 혈교, 북해빙궁',
-    version: 'v1.0.0',
+    name: '숨은 세력 엔진',
+    version: 'v1.1.0',
     status: 'active',
     files: ['js/core/hiddenSects.js', 'js/core/sectStory.js'],
-    summary: '보통 사람은 모르는 세 세력이 흔적으로만 비치다가 이름을 드러낸다. 힘을 주고 마음, 기억, 온기를 가져가는 유혹이 한 번 오고, 땅끝의 근거지에서 끝낼지, 가질지, 돌려놓을지, 떠날지를 정한다.',
-    nextUpdate: '가상의 교단과 역성단, 오독교와 남만야수궁',
+    summary: '보통 사람은 모르는 다섯 세력(마교, 혈교, 북해빙궁, 성전의 빛, 역성단)이 흔적으로만 비치다가 이름을 드러낸다. 힘을 주고 마음, 기억, 온기, 세계의 안정을 가져가는 유혹이 한 번 오고, 땅끝의 근거지에서 끝낼지, 가질지, 돌려놓을지, 떠날지를 정한다.',
+    nextUpdate: '오독교와 남만야수궁',
     tool: 'living-sects'
   },
   {

@@ -222,3 +222,80 @@ test('the writer is told what is known, and the scene can be written in every st
   const text = openDirective(world, s, O.judgeOpen(world, s, '기다린다', O.plainChoice('기다린다', 'wait'), null), null);
   assert.match(text, /숨은 세력/);
 });
+
+const plainTurn = { verdict: { kind: 'open', act: { type: 'fight' }, fx: {}, success: false } };
+test('the silver lines give back half of a wound three times, and only when something went wrong', () => {
+  const s = known(game(), 'light');
+  meet(s, 'light');
+  const take = pick(s, 'watcher');
+  assert.match(take.note, /3번.*유대 -10, 영향력 -1$/);
+  const after = turn(s, take);
+  assert.equal(after.stats.INF, s.stats.INF - 1);
+  assert.equal(after.story.open.sects.light.shields, 3);
+  let now = calm(after);
+  now.hp = 80; now.maxHp = 100;
+  const fine = structuredClone(now); fine.hp = 60;
+  H.settleSects(now, fine, { verdict: { ...plainTurn.verdict, success: true } });
+  assert.equal(fine.hp, 60, 'a price paid by choice stays paid');
+  for (const left of [2, 1, 0]) {
+    const next = structuredClone(now); next.hp = 60;
+    H.settleSects(now, next, plainTurn);
+    assert.equal(next.hp, 70);
+    assert.equal(next.story.open.sects.light.shields, left);
+    now = { ...next, hp: 80 };
+  }
+  const bare = structuredClone(now); bare.hp = 60;
+  H.settleSects(now, bare, plainTurn);
+  assert.equal(bare.hp, 60);
+});
+
+test('the miracle turned upside down heals the body and takes it from the world, twice', () => {
+  const s = known(game(), 'yeok');
+  s.story.stability = 60;
+  meet(s, 'yeok');
+  const take = pick(s, 'demon');
+  assert.match(take.note, /세계 안정 -8/);
+  let now = calm(turn(s, take));
+  assert.equal(now.stats.ARC, Math.min(20, s.stats.ARC + 2));
+  assert.ok(now.story.stability <= 52);
+  now.maxHp = 100;
+  for (const left of [1, 0]) {
+    const next = structuredClone(now); next.hp = 20;
+    H.settleSects(now, next, plainTurn);
+    assert.equal(next.hp, 60);
+    assert.equal(next.story.stability, now.story.stability - 6);
+    assert.equal(next.story.open.sects.yeok.miracles, left);
+    now = next;
+  }
+  const last = structuredClone(now); last.hp = 20;
+  H.settleSects(now, last, plainTurn);
+  assert.equal(last.hp, 20);
+});
+
+test('nobody holds the hands of both enemies, and one that was won over speaks to the other', () => {
+  const s = calm(turn(meet(known(game(), 'light'), 'light'), pick(meet(known(game(), 'light'), 'light'), 'watcher')));
+  known(s, 'yeok');
+  assert.match(H.offerNote(s, 'yeok'), /성전의 빛의 약속이 깨짐/);
+  const after = turn(meet(s, 'yeok'), pick(meet(s, 'yeok'), 'demon'));
+  assert.equal(after.story.open.sects.light.shields, 0);
+  assert.equal(after.story.open.sects.yeok.miracles, 2);
+  assert.ok(after.factions.find(f => f.id === 'light').rep <= 0);
+  const dc = () => H.coreEvent(after, 'yeok').ways.find(w => w.end === 'turned').dc;
+  const was = dc();
+  after.story.open.sects.light.end = 'turned';
+  assert.equal(dc(), was - H.SECT.HELP);
+});
+
+test('what was left with the light comes home when the vials are opened', () => {
+  const s = calm(turn(meet(known(game(), 'light'), 'light'), pick(meet(known(game(), 'light'), 'light'), 'watcher')));
+  const inf = s.stats.INF;
+  const end = turn(core(s, 'light'), pick(core(s, 'light'), 'human'));
+  assert.equal(end.story.open.sects.light.end, 'turned');
+  assert.equal(end.stats.INF, inf + 1);
+  assert.equal(end.story.open.sects.light.shields, 0);
+  assert.ok(end.skills.some(k => k.name === '은광결계참'));
+});
+
+test('no real faith, order or holy place is named', () => {
+  assert.doesNotMatch(JSON.stringify(H.SECTS), /바티칸|가톨릭|카톨릭|템플|교황|십자가|예수|성경|성당|사제단|백야행|동주/);
+});

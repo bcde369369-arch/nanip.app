@@ -923,6 +923,17 @@ button, input, select, textarea {
   white-space: nowrap;
 }
 
+.choice-btn.has-long-hint {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.has-long-hint .choice-hint {
+  white-space: normal;
+  word-break: keep-all;
+}
+
 .free-input-form {
   display: flex;
   gap: 10px;

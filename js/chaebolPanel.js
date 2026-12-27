@@ -3,9 +3,9 @@ import { CHAEBOL_RULES, FIRMS, REGIONS, chaebolOf, countryOf, chaebolStatus, hou
 import { getCity, getCountry } from './core/earthAtlas.js?v=1.1.0';
 import { WORKS, WORK, houseWorkOf, workText } from './core/intrigue.js?v=1.6.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { houseText, housesHeard } from './core/openWorld.js?v=1.57.0';
-import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.6.0';
-import { recordHtml } from './earthPanel.js?v=1.58.0';
+import { houseText, housesHeard } from './core/openWorld.js?v=1.58.0';
+import { firmsHtml, moneyHtml } from './venturePanel.js?v=1.7.0';
+import { recordHtml } from './earthPanel.js?v=1.59.0';
 
 const nameOf = id => houseOf(id).name;
 const BIG = /^(won|held|seized|betrayed|fall|quarrel|crowned|spite|pact|broken)$/;
