@@ -6663,3 +6663,6 @@ details[data-fold][open] { padding-bottom: 12px; }
 .abyss-sun { position: absolute; left: 57.9%; top: 0; margin-top: 5.2%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, transparent 11%, rgba(235, 238, 255, 0.55) 16%, rgba(130, 140, 220, 0.22) 45%, transparent 100%); mix-blend-mode: screen; transform: translate(-50%, 0); animation: abyss-sun 9s ease-in-out infinite; pointer-events: none; }
 @keyframes abyss-sun { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .abyss-sun { animation: none; opacity: 0.3; } }
+
+#lobbyView .metric-item strong, #lobbyView .metric-item span { word-break: keep-all; }
+@media (max-width: 640px) { #lobbyView .hero-metrics { grid-template-columns: 1fr; gap: 12px; } }
