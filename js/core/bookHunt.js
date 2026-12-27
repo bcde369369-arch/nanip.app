@@ -240,6 +240,9 @@ export function settleHunt(before, after, { verdict }) {
   return { deltas, text: texts.join('\n\n') };
 }
 
+/** A day has gone by on the clock of the real world: people forget a little. */
+export function fadeWord(state) { const trade = state.story.trade; if (trade?.word) trade.word = Math.max(0, trade.word - HUNT.DAY); }
+
 /** For the screen: { word, most, follows, errand }. `errand` in the shape of the other favours of the notebook. */
 export function huntStatus(state) {
   const errand = errandNow(state);

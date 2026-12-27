@@ -332,7 +332,7 @@ export function chaebolStatus(open) {
     const now = f.gone ? '무너졌다' : c.quarrel?.house === h.id ? '후계 다툼 중' : c.ill?.house === h.id ? '총수가 쓰러졌다' : f.cut ? '돈길이 끊겼다' : c.bids.some(b => b.from === h.id) ? '인수 공격을 받는 중'
       : c.bids.some(b => b.by === h.id) ? '남의 회사를 노리는 중' : f.cash < (h.small ? SMALL_POOR : POOR) ? '돈이 말랐다' : f.cash >= 60 ? '돈이 넘친다' : '버티고 있다';
     return {
-      id: h.id, rank: i + 1, moved: before < 0 || f.gone ? 0 : before - i, wide: Boolean(h.wide), small: Boolean(h.small), region: countryOf(h.city) === 'KR' ? 'home' : regionOf(h.city), country: countryOf(h.city), name: h.name, city: h.city, trade: h.trade, about: h.about, weak: WEAK[h.weak], cash: Math.round(f.cash), fame: f.fame, head: f.head, heirs: f.heirs, gone: f.gone, now,
+      id: h.id, rank: i + 1, moved: before < 0 || f.gone ? 0 : before - i, wide: Boolean(h.wide), small: Boolean(h.small), region: countryOf(h.city) === 'KR' ? 'home' : regionOf(h.city), country: countryOf(h.city), name: h.name, city: h.city, trade: h.trade, about: h.about, weak: WEAK[h.weak], cash: Math.round(f.cash), worth: f.gone ? 0 : Math.round(worthOf(c, h.id, firms.length)), fame: f.fame, head: f.head, heirs: f.heirs, gone: f.gone, now,
       firms: firms.map(id => ({ name: FIRMS[id].name, taken: FIRMS[id].home !== h.id })), allies: alliesOf(c, h.id),
       foes: foes[h.id] || [],
       owes: c.debts.filter(d => d.to === h.id), lent: c.debts.filter(d => d.from === h.id), bids: c.bids.filter(b => b.by === h.id || b.from === h.id)

@@ -6520,3 +6520,53 @@ body:not(.library-open):not(.library-admin) .library-only {
 .house-offer .is-down { color: #f0938c; }
 .house-part input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border, rgba(255,255,255,.18)); border-radius: 10px; background: rgba(255,255,255,.06); color: inherit; font: inherit; }
 .house-part input:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* The news window */
+.news-ticker { display: flex; align-items: baseline; gap: 10px; width: 100%; margin-bottom: 10px; padding: 9px 14px; border: 1px solid var(--border-gold); border-radius: 10px; background: rgba(16, 15, 22, 0.92); color: var(--text-soft); font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
+.news-ticker:hover { border-color: var(--gold); }
+.news-ticker b { flex: none; color: #ff9b5e; font-size: 0.76rem; }
+.news-ticker span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.news-ticker .is-new { animation: news-in 0.5s ease-out; }
+.news-ticker i { flex: none; color: var(--gold); font-style: normal; }
+.news-ticker time, .wire-line time { color: var(--gold); font-variant-numeric: tabular-nums; }
+@keyframes news-in { from { opacity: 0; transform: translateY(7px); } }
+.wire-line { display: flex; gap: 10px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; line-height: 1.6; word-break: keep-all; }
+.wire-line time, .wire-kind { flex: none; }
+.wire-kind { width: 2.4em; color: var(--muted); font-size: 0.78rem; line-height: 1.8; }
+.wire-line.is-big { color: var(--gold-bright); }
+.news-digest { margin-bottom: 14px; padding: 4px 16px 10px; border: 1px solid var(--border-gold); border-radius: 12px; background: rgba(223, 192, 138, 0.05); }
+.news-digest .wire-line:last-child { border: 0; }
+.news-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.news-tile { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.news-tile span { display: block; color: var(--text-soft); font-size: 0.76rem; }
+.news-tile b { font-size: 1.35rem; color: var(--text); }
+.rise-chart { position: relative; outline-offset: 4px; touch-action: pan-y; }
+.rise-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rise-chart path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rise-chart circle { stroke: var(--bg-elevated); stroke-width: 2; }
+.rise-grid { stroke: rgba(255, 255, 255, 0.09); }
+.rise-cross { stroke: rgba(255, 255, 255, 0.4); }
+.rise-axis { fill: var(--text-soft); font-size: 11px; }
+.rise-name { fill: var(--text); font-size: 12px; }
+.rise-tip { position: absolute; top: 4px; margin-left: 10px; padding: 8px 10px; border: 1px solid var(--border-gold); border-radius: 8px; background: rgba(12, 11, 16, 0.96); font-size: 0.78rem; pointer-events: none; }
+.rise-tip.hidden { display: none; }
+.rise-tip.is-left { transform: translateX(calc(-100% - 20px)); }
+.rise-tip > b, .rise-tip span { display: block; white-space: nowrap; }
+.rise-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; font-size: 0.8rem; }
+.rise-legend i, .rise-tip i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.rise-table { font-size: 0.8rem; color: var(--text-soft); }
+.rise-table table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rise-table th, .rise-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+.rise-ranks { margin: 0; padding: 0; list-style: none; }
+.rise-ranks li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 90px 2.6em 3.6em; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+.rise-ranks li.is-gone { grid-template-columns: 1.6em minmax(0, 1fr) auto; color: var(--muted); }
+.rise-ranks b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rise-ranks small, .rise-now { text-align: right; font-variant-numeric: tabular-nums; }
+.rise-place { color: var(--muted); }
+.rise-spark { width: 90px; height: 24px; }
+.rise-spark path { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 560px) {
+  .rise-ranks li { grid-template-columns: 1.3em minmax(0, 1fr) 60px 2.2em 3.2em; gap: 6px; }
+  .rise-spark { width: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .news-ticker .is-new { animation: none; } }

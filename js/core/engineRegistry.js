@@ -250,11 +250,21 @@ export const NANIP_ENGINES = [
     id: 'earth-war',
     category: 'game',
     name: '침략 전쟁과 세 갈래 길 엔진',
-    version: 'v1.0.0',
+    version: 'v2.0.0',
     status: 'active',
     files: ['js/core/earthWar.js'],
-    summary: '네 이종족이 도시를 차례로 점령한다. 플레이어의 행동에 따라 세상이 구원자, 정복자, 방관자로 부른다.',
-    nextUpdate: '빼앗긴 도시 되찾기, 점령해 다스리기'
+    summary: '네 이종족이 밀물과 썰물처럼 도시를 빼앗고 잃는다. 점령된 도시에서는 봉기가 일어나고, 종족끼리도 싸운다. 굳거나 한쪽이 다 이기는 일이 없다. 플레이어의 행동에 따라 세상이 구원자, 정복자, 방관자로 부른다.',
+    nextUpdate: '새 종족과 외계인, 점령해 다스리기'
+  },
+  {
+    id: 'real-time',
+    category: 'game',
+    name: '현실 시간 · 속보 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/realClock.js', 'js/core/newsWire.js', 'js/core/openWorld.js', 'js/newsPanel.js', 'js/worldClock.js'],
+    summary: '세계의 시계가 한국 시간과 똑같이 간다. 접속하지 않은 시간은 다시 켤 때 한꺼번에 계산하고, 그동안 플레이어의 돈, 책, 동료, 약속한 날짜는 지킨다. 일어난 일을 시각과 함께 속보로 남기고 세력의 흥망성쇠를 날마다 적는다.',
+    nextUpdate: '모두가 함께 쓰는 하나의 세계, 휴대폰 알림'
   },
   {
     id: 'contest-duel',

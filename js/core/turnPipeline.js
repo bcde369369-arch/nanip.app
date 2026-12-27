@@ -19,20 +19,21 @@ import {
   rollD20Check,
   applyXpAndLevel
 } from './gameBrain.js';
-import { withHouses } from './chaebol.js?v=1.6.0';
+import { withHouses } from './chaebol.js?v=1.7.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.2.0';
-import { settleVenture } from './venture.js?v=1.9.0';
-import { settleIntrigue } from './intrigue.js?v=1.7.0';
+import { settleVenture } from './venture.js?v=1.10.0';
+import { settleIntrigue } from './intrigue.js?v=1.8.0';
 import { settleSects } from './hiddenSects.js?v=1.6.0';
-import { settleHunt } from './bookHunt.js?v=1.4.0';
+import { settleHunt } from './bookHunt.js?v=1.5.0';
 import { settleTrade } from './bookTrade.js?v=1.4.0';
 import { settleMagic } from './magic.js?v=1.5.0';
-import { settlePrice } from './closeCall.js?v=1.76.0';
+import { settlePrice } from './closeCall.js?v=1.77.0';
 import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.26.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
-import { bindingStatus, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.32.0';
+import { isReal } from './realClock.js?v=1.0.0';
+import { bindingStatus, callingOf, openBook, takeGift, settleCalling } from './soulBinding.js?v=1.32.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
-import { marginOf } from './contest.js?v=1.78.0';
+import { marginOf } from './contest.js?v=1.79.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.3.0';
 import {
@@ -41,14 +42,14 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.79.0';
-import { settleGroup } from './ownHouse.js?v=1.3.0';
+} from './questBrain.js?v=2.80.0';
+import { settleGroup } from './ownHouse.js?v=1.4.0';
 import { settleLeague } from './sectLeague.js?v=1.0.0';
 import { settleMuster } from './sectMuster.js?v=1.1.0';
 import { settleRule } from './sectRule.js?v=1.3.0';
 import { settleClash } from './sectClash.js?v=1.4.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.70.0';
-import { settleColor } from './coloring.js?v=1.6.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.71.0';
+import { settleColor } from './coloring.js?v=1.7.0';
 import { settleCarving } from './carving.js?v=1.12.0';
 import { isTrial, settleHearts } from './heartRules.js?v=1.21.0';
 import {
@@ -62,7 +63,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.85.0';
+} from './storyArc.js?v=1.86.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -567,7 +568,7 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     hearts.text = [hearts.text, forms.text].filter(Boolean).join('\n\n');
   }
   deltas.push(...hearts.deltas);
-  if (isOpen(next) && !storyResult?.ending) deltas.push(...settleCalling(next, { hours: next.story.open.hours - state.story.open.hours, isAway: Boolean(verdict?.fx?.rest) || verdict?.act?.type === 'travel' }));
+  if (isOpen(next) && !storyResult?.ending) deltas.push(...settleCalling(next, { hours: hoursOut(state, next, verdict), isAway: Boolean(verdict?.fx?.rest) || verdict?.act?.type === 'travel' }));
   if (isOpen(next) && !storyResult?.ending && !next.story.open.finale) refresh(next); // What can be trained may have changed
 
   if (deltas.length > 0) {
@@ -610,6 +611,12 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   }
 
   return { state: next, duplicate: false };
+}
+
+/** How long the servants were out in a turn. By the clock of the real world an act takes no time, but it takes as much of them as before. */
+function hoursOut(before, after, verdict) {
+  if (!isReal(after.story.open)) return after.story.open.hours - before.story.open.hours;
+  return callingOf(after)?.perHour ? (verdict?.fx?.hours || 0) + (verdict?.fx?.extraHours || 0) : 0;
 }
 
 export function travelToRegion(state, world, targetLocId) {

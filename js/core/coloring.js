@@ -68,7 +68,7 @@ export function settleColor(before, after, { verdict, cost = 0 }) {
     const bond = after.story.bond;
     after.story.bond = Math.max(0, bond - COLOR.LOSS);
     const lost = bond - after.story.bond;
-    return { deltas: [{ label: `남의 하루 · ${COLOR.HOURS}시간을 잃음${lost ? ` · 딸과의 유대 -${lost}` : ''}`, kind: 'neg' }], text: `── 남의 하루 ──\n\n${LOST[feeling]}` };
+    return { deltas: [{ label: `남의 하루${after.story.open?.real ? '' : ` · ${COLOR.HOURS}시간을 잃음`}${lost ? ` · 딸과의 유대 -${lost}` : ''}`, kind: 'neg' }], text: `── 남의 하루 ──\n\n${LOST[feeling]}` };
   }
   if (!weight && !was) return nothing;
   const seen = hearts.memories?.[hearts.main] || 0;

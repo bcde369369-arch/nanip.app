@@ -1,6 +1,6 @@
 // Intrigue: the player steps into the quarrels of the great houses. Work for one house, what the bound souls know, and the grudge of the other.
 // All pay is named before the work is taken and nothing is drawn. What a document does to a house is decided here, never by the AI.
-import { FIRMS, HOUSES, countryOf, houseOf, nudge, regionOf } from './chaebol.js?v=1.6.0';
+import { FIRMS, HOUSES, countryOf, houseOf, nudge, regionOf } from './chaebol.js?v=1.7.0';
 import { fill } from './particles.js?v=1.0.0';
 import { SOUL_SIZES, awakeServants } from './soulBinding.js?v=1.32.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
@@ -355,6 +355,11 @@ export function settleIntrigue(before, after, { verdict }) {
     if (lost) badge('계좌 일부가 묶였다', 'neg');
   } else if (it.frozen && (it.grudge[it.frozen] || 0) < GRUDGE.SIGN) it.frozen = null;
   return { deltas, text: texts.join('\n\n') };
+}
+
+/** A day has gone by on the clock of the real world: anger cools a little. */
+export function fadeGrudge(open) {
+  if (open.intrigue?.grudge) open.intrigue = { ...open.intrigue, grudge: Object.fromEntries(Object.entries(open.intrigue.grudge).map(([id, n]) => [id, Math.max(0, n - GRUDGE.DAY)])) };
 }
 
 // ----- For the screen, the notebook and the AI -----

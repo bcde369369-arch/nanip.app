@@ -1,0 +1,55 @@
+// The news of the world as it comes in: what happened at which hour, how strong everybody was on which day, and what was missed while nobody played.
+// `open.wire` = [{ d: day, h: hour, m: minute, k: kind, b: 1 for something large, t: text, c: city }], the newest last.
+// `open.tides` = one sample a day of who holds how much, thinned out as it grows older, so that twenty years fit into a save.
+// Pure: whoever calls brings the time.
+import { dawnOf } from './realClock.js?v=1.0.0';
+import { seeded } from './soulEngine.js?v=1.8.0';
+
+export const WIRE = { KEEP: 220, BIG: 160, SAMPLES: 140, FRESH: 40, MISSED: 5 };
+export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', world: '세계' };
+/** Adds a line. Without an hour it is given one of its day later on, by `spread`. */
+export function report(open, line) {
+  const { d, h = null, m = null, k = 'world', b = false, t, c = null } = line;
+  open.wire = [...(open.wire || []), { d, h, m, k, t, ...(b ? { b: 1 } : {}), ...(c ? { c } : {}) }];
+  if (open.wire.length <= WIRE.KEEP) return;
+  // The large things stay longer than the small ones: that is the history of this world
+  const old = open.wire.slice(0, -WIRE.KEEP + WIRE.BIG / 2);
+  const large = old.filter(x => x.b).slice(-WIRE.BIG / 2);
+  open.wire = [...large, ...open.wire.slice(-WIRE.KEEP + WIRE.BIG / 2)];
+}
+/** Gives every line of a day that has no hour yet one of its own, in the order in which they came. */
+export function spread(open, seed, day) {
+  const bare = (open.wire || []).filter(x => x.h === null);
+  const times = bare.map((x, i) => Math.floor(seeded(seed, 560000 + day * 50 + i) * 1440)).sort((a, b) => a - b);
+  bare.forEach((x, i) => { x.h = Math.floor(times[i] / 60); x.m = times[i] % 60; });
+}
+/** Gives what the player just caused the hour it is now. */
+export function stamp(open, hour) { for (const x of open.wire || []) if (x.h === null) { x.h = hour; x.m = open.real?.minute || 0; } }
+/** In hours of the game, with the minutes as a part. */
+export const timeOf = x => dawnOf(x.d) + (x.h ?? 0) + (x.m ?? 0) / 60;
+/** What has come in by now, the newest first. `now`: hours of the game, with the minutes as a part. */
+export const heardBy = (open, now) => (open.wire || []).filter(x => timeOf(x) <= now).sort((a, b) => timeOf(b) - timeOf(a));
+/** The largest things since an hour, the newest first. */
+export function missedSince(open, since, now, most = WIRE.MISSED) {
+  const list = heardBy(open, now).filter(x => timeOf(x) > since);
+  const weight = x => (x.b ? 2 : 0) + ({ war: 0.6, power: 0.5, people: 0.4 }[x.k] || 0);
+  const sorted = list.map((x, i) => ({ x, i })).sort((a, b) => weight(b.x) - weight(a.x) || a.i - b.i);
+  const isExtra = p => sorted.filter(q => q.x.k === p.x.k).indexOf(p) >= 2; // Not five times the same kind of thing
+  const rank = p => (isExtra(p) ? 2 : 0) + (p.x.b ? 0 : 1);
+  return sorted.map(p => ({ ...p, rank: rank(p) })).sort((a, b) => a.rank - b.rank).slice(0, most).sort((a, b) => a.i - b.i).map(p => p.x);
+}
+
+/** One sample of a day: `w` cities by people, `f` powers, `m` houses of money, `s` how steady the world is. */
+export function sampleDay(open, sample) {
+  const list = [...(open.tides || []).filter(x => x.d !== sample.d), sample];
+  if (list.length > WIRE.SAMPLES) { const old = list.length - WIRE.FRESH; open.tides = list.filter((x, i) => i >= old || i % 2 === 0); } else open.tides = list;
+}
+/** One line of the picture: [[day, number], …]. */
+export const lineOf = (open, group, id) => (open.tides || []).filter(x => x[group]?.[id] !== undefined).map(x => [x.d, x[group][id]]);
+/** What has changed since about so many days ago, as a number. */
+export function changeOf(line, days = 30) {
+  if (line.length < 2) return 0;
+  const last = line.at(-1);
+  const from = line.findLast(p => p[0] <= last[0] - days) || line[0];
+  return last[1] - from[1];
+}

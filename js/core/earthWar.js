@@ -1,4 +1,4 @@
-// The invasion: four peoples from beyond the gates take the cities of the earth one after another.
+// The invasion: four peoples from beyond the gates take the cities of the earth, lose them again, and come back. It never ends.
 // It goes on whether the player looks or not. What the player does about it decides what the world calls them.
 // Pure rules on `open.war`: nothing here reads the clock, the screen or an AI.
 import { CITIES, distanceKm, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
@@ -6,6 +6,10 @@ import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const WAR_DAY = 2; // The day the gates widen
 export const SIEGE_DAYS = 3; // Days a city holds out before its fate is settled
+export const RISE_DAYS = 2; // Days a rising lasts
+const REST_DAYS = 12; // How long a city that held out is left alone
+/** The war as a tide. MID, SWING, YEARS: parts of all cities one people reaches for. LONG: days from one flood to the next. */
+export const TIDE = { MID: 0.055, SWING: 0.032, YEARS: 0.016, LONG: [70, 130], GROWS: 30, FREES: 0.55, HELD_DAYS: 5, QUARREL: 0.08, NEAR_SLOW: 9 };
 const NEAR_EVERY = 2; // Every so many days the war comes to where the player is
 const MOST = Math.floor(CITIES.length * 0.4); // The earth is never lost altogether
 
@@ -54,6 +58,18 @@ export function siegeWays(race) {
     { path: 'watcher', easy: true, leave: true, text: '사이렌을 등지고 걷는다. 내 싸움이 아니다.', win: '당신은 돌아선다. 달려가는 사람들과 어깨가 부딪친다. 아무도 당신을 붙잡지 않는다. 한참을 걸어도 사이렌은 작아지지 않는다.', lose: '' }
   ];
 }
+
+/** The night the people of a taken city rise. Which side the player takes is theirs to say. */
+export function revoltWays() {
+  return [
+    { path: 'angel', stat: 'VIT', dc: 13, text: '맨 앞 사람들의 앞에 서서 함께 민다.', win: '대걸레 자루를 쥔 사람이 당신의 옆에 붙는다. 그 옆에 또 한 사람이 붙는다. 한 걸음. 또 한 걸음. 새벽 네 시에 깃발이 내려온다. 사람들은 웃지 않고 바닥에 앉아 자기 손부터 본다. 손은 모두 붉다.', lose: '한 걸음 앞으로 갔다가 세 걸음 밀린다. 옆에 있던 사람이 없다. 돌아보지 않는다. 돌아보면 멈추게 된다.' },
+    { path: 'demon', stat: 'PWR', dc: 13, duel: true, text: '깃발 밑의 {n}에게 곧장 간다.', win: '{n:이} 깃대를 쥔 채 쓰러진다. 깃발이 따라 내려온다. 거리가 조용해진다. 사람들이 당신에게 길을 내준다. 고맙다는 말은 한참 뒤에 한 사람이 했다.', lose: '{n:이} 당신을 받아 낸다. 계단 위에서 아래까지 굴러떨어진다. 위에서 깃발이 그대로 펄럭인다.' },
+    { path: 'human', stat: 'INF', dc: 13, text: '문을 지키는 자들 쪽에서 먼저 문을 열게 한다.', win: '당신은 밤새 한 사람과만 이야기한다. 그 사람이 열쇠를 바닥에 내려놓고 돌아선다. 문이 안쪽에서 열린다. 이 도시는 총소리 두 번에 돌아왔다.', lose: '이야기를 듣던 사람이 고개를 끄덕인다. 그리고 종을 친다. 골목마다 발소리가 들어온다.' },
+    { path: 'demon', stat: 'INF', dc: 11, sells: true, text: '{n}에게 저항군이 모이는 곳을 알려 준다.', win: '당신은 지도 위의 한 곳을 손가락으로 짚는다. {n:이} 주머니 하나를 밀어 준다. 무겁다. 그날 밤 그 지하실의 불이 꺼진다. 다음 날 아침 문 앞에는 신발만 나란히 놓여 있다. 당신은 신발의 수를 세지 않으려고 한다. 그런데 벌써 세었다.', lose: '{n:이} 당신의 말을 끝까지 듣고 웃는다. 이미 안다고 한다. 당신이 누구인지도, 라고 덧붙인다.' },
+    { path: 'watcher', easy: true, leave: true, text: '창문을 닫고 불을 끈다. 내 싸움이 아니다.', win: '당신은 커튼을 친다. 밖에서 누군가 이 건물의 문을 두드린다. 아래층부터 하나씩. 당신의 문 앞에서 멈췄다가 지나간다. 두드리지도 않았다.' }
+  ];
+}
+export const REVOLT = '골목마다 불이 켜져 있다. 이불보에 쓴 글씨가 창문에 걸려 있다. 사람들의 손에 든 것은 대걸레 자루와 부엌칼과 소화기다. 광장 끝의 높은 계단 위에 {r}의 깃발이 있고, 그 밑에 {n:이} 서 있다.';
 
 export const patrolWays = race => [
   { path: 'demon', stat: 'PWR', dc: 12, duel: true, text: '{n:을} 소리 내기 전에 쓰러뜨린다.', win: '{n:이} 쓰러진다. 골목에 숨어 있던 노인이 그 모습을 다 보았다. 당신은 손가락을 입술에 댄다.', lose: '{n:이} 먼저 움직인다. 등이 벽에 닿는다.' },
@@ -112,39 +128,93 @@ export function beginWar(seed, day, safe) {
 /** The free cities closest to what a people already holds. */
 function nextFor(war, race, day, safe) {
   const own = [war.homes[race], ...listOf(war, 'held', race)].map(getCity);
-  return CITIES.filter(c => !safe.has(c.id) && (!war.cities[c.id] || (war.cities[c.id].state === 'saved' && day - war.cities[c.id].day > 12)))
+  return CITIES.filter(c => !safe.has(c.id) && (!war.cities[c.id] || (war.cities[c.id].state === 'saved' && day - war.cities[c.id].day > REST_DAYS)))
     .map(c => ({ c, far: Math.min(...own.map(o => distanceKm(o, c))) })).sort((a, b) => a.far - b.far).slice(0, 5).map(x => x.c);
 }
 
+/** How many cities a people reaches for on a day. It comes and goes like a tide, each people in its own time, so that the war never ends and never freezes. */
+export function tideOf(war, seed, race, past) {
+  const i = RACE_IDS.indexOf(race);
+  const long = TIDE.LONG[0] + seeded(seed, 540000 + i) * (TIDE.LONG[1] - TIDE.LONG[0]);
+  const slow = Math.sin((past / long + seeded(seed, 541000 + i)) * Math.PI * 2);
+  const slower = Math.sin((past / (long * 4.3) + seeded(seed, 542000 + i)) * Math.PI * 2); // No two years are alike
+  return Math.max(3, CITIES.length * (TIDE.MID + TIDE.SWING * slow + TIDE.YEARS * slower) * Math.min(1, (past + 6) / TIDE.GROWS));
+}
+/** Whether the people of a taken city are fighting for it right now. */
+export const isRising = (war, cityId) => Boolean(isHeld(war, cityId) && war.cities[cityId].rise);
+/** The hour of the game's days at which a siege or a rising is settled: { day, hour }. */
+export const endOf = at => (at.rise ? { day: at.rise.day + RISE_DAYS, hour: at.rise.hour || 0 } : { day: at.day + SIEGE_DAYS, hour: at.hour || 0 });
+
 /**
- * One day of war. `here`: the player's city, `safe`: cities that never fall, `facing`: the player stands on its line right now,
- * `holds(cityId)`: how likely it holds out alone, 0 to 1. Returns what happened: { fell, held, besieged, near, hereFell }.
+ * One day of war, or the hours `from`-`to` of it. `here`: the player's city, `safe`: cities that never fall, `facing`: the player stands on its line right now,
+ * `holds(cityId)`: how likely it holds out alone, 0 to 1. `slow`: the clock of the real world, where the war comes to the player less often.
+ * Returns what happened: { fell, held, besieged, near, hereFell, freed, crushed, rose, taken, moves }. `moves` tells all of it in order: { kind, city, by, hour }.
  */
-export function warDay(war, seed, day, { here, safe, facing, holds }) {
-  const news = { fell: [], held: [], besieged: [], near: null, hereFell: false };
+export function warDay(war, seed, day, { here, safe, facing, holds, from = 0, to = 24, slow = false }) {
+  const news = { fell: [], held: [], besieged: [], near: null, hereFell: false, freed: [], crushed: [], rose: [], taken: [], moves: [] };
   const past = day - war.start;
+  const isNow = hour => hour >= from && hour < to;
+  const hourFor = n => Math.floor(seeded(seed, 550000 + day * 60 + n) * 24);
+  const move = (kind, city, by, hour) => { news[kind].push(city); news.moves.push({ kind, city, by, hour }); };
+  const isDue = at => { const end = endOf(at); return day > end.day || (day === end.day && end.hour < to); };
+  const luck = id => seeded(seed, 510000 + day * 400 + CITIES.findIndex(c => c.id === id));
+
   for (const id of listOf(war, 'siege')) {
-    if (id === facing || day - war.cities[id].day < SIEGE_DAYS) continue;
-    const stands = safe.has(id) || seeded(seed, 510000 + day * 400 + CITIES.findIndex(c => c.id === id)) < holds(id);
-    if (stands) { war.cities[id] = { ...war.cities[id], state: 'saved', day }; news.held.push(id); }
-    else { war.cities[id] = { ...war.cities[id], state: 'held', day }; war.lost += 1; news.fell.push(id); news.hereFell ||= id === here; }
+    const at = war.cities[id];
+    if (id === facing || !isDue(at)) continue;
+    const hour = Math.max(from, endOf(at).day === day ? endOf(at).hour : from);
+    if (safe.has(id) || luck(id) < holds(id)) { war.cities[id] = { by: at.by, state: 'saved', day }; move('held', id, at.by, hour); } else { war.cities[id] = { by: at.by, state: 'held', day }; war.lost += 1; move('fell', id, at.by, hour); news.hereFell ||= id === here; }
   }
+  for (const id of listOf(war, 'held').filter(x => war.cities[x].rise)) {
+    const at = war.cities[id];
+    if (!isDue(at)) continue;
+    const hour = Math.max(from, endOf(at).day === day ? endOf(at).hour : from);
+    if (luck(id) < TIDE.FREES) { war.cities[id] = { by: at.by, state: 'saved', day }; war.freed = (war.freed || 0) + 1; move('freed', id, at.by, hour); } else { war.cities[id] = { by: at.by, state: 'held', day }; move('crushed', id, at.by, hour); }
+  }
+
   // It comes to where the player is, whatever city that is, unless it is there already
   const at = war.cities[here];
-  if (past > 0 && past % NEAR_EVERY === 1 && (!at || (at.state === 'saved' && day - at.day > 5))) {
+  const every = slow ? TIDE.NEAR_SLOW : NEAR_EVERY;
+  if (past > 0 && past % every === 1 && isNow(hourFor(0)) && (!at || (at.state === 'saved' && day - at.day > (slow ? REST_DAYS : 5)))) {
     const race = RACE_IDS[Math.floor(seeded(seed, 520000 + day) * RACE_IDS.length)];
-    war.cities[here] = { by: race, state: 'siege', day };
+    war.cities[here] = { by: race, state: 'siege', day, hour: hourFor(0) };
     news.near = here;
+    news.moves.push({ kind: 'near', city: here, by: race, hour: hourFor(0) });
   }
-  const count = past > 0 && listOf(war, 'held').length < MOST ? Math.min(4, 1 + Math.floor(past / 4)) : 0;
-  for (let i = 0; i < count; i++) {
-    const race = RACE_IDS[(day + i) % RACE_IDS.length];
-    const able = nextFor(war, race, day, new Set([...safe, here]));
-    if (!able.length) continue;
-    const target = able[Math.floor(seeded(seed, 530000 + day * 10 + i) * able.length)];
-    war.cities[target.id] = { by: race, state: 'siege', day };
-    news.besieged.push(target.id);
-  }
+  if (past > 0) RACE_IDS.forEach((race, i) => {
+    const own = listOf(war, 'held', race);
+    const lacks = tideOf(war, seed, race, past) - own.length;
+    const number = n => seeded(seed, 530000 + day * 40 + i * 8 + n);
+    // The tide comes in
+    const attacks = Math.min(2, Math.floor((lacks > 0 ? 0.55 + lacks / 12 : 0.2) + number(0)));
+    if (listOf(war, 'held').length < MOST) for (let n = 0; n < attacks; n++) {
+      if (!isNow(hourFor(1 + i * 3 + n))) continue;
+      const able = nextFor(war, race, day, new Set([...safe, here]));
+      if (!able.length) continue;
+      const target = able[Math.floor(number(1 + n) * able.length)];
+      war.cities[target.id] = { by: race, state: 'siege', day, hour: hourFor(1 + i * 3 + n) };
+      move('besieged', target.id, race, hourFor(1 + i * 3 + n));
+    }
+    // The tide goes out: the people of a taken city rise
+    const rises = Math.min(3, Math.floor((lacks < 0 ? 0.6 - lacks / 9 : 0.16) + number(3)));
+    for (let n = 0; n < rises; n++) {
+      const hour = hourFor(20 + i * 4 + n);
+      if (!isNow(hour)) continue;
+      const able = listOf(war, 'held', race).filter(id => id !== war.homes[race] && !war.cities[id].rise && day - war.cities[id].day >= TIDE.HELD_DAYS);
+      if (!able.length) continue;
+      const id = able[Math.floor(number(4 + n) * able.length)];
+      war.cities[id] = { ...war.cities[id], rise: { day, hour } };
+      move('rose', id, race, hour);
+    }
+    // They do not love each other either
+    if (number(7) < TIDE.QUARREL && isNow(hourFor(40 + i))) {
+      const mine = own.map(getCity);
+      const near = Object.keys(war.cities).filter(id => war.cities[id].state === 'held' && war.cities[id].by !== race && !Object.values(war.homes).includes(id))
+        .map(id => ({ id, far: Math.min(...mine.map(m => distanceKm(m, getCity(id)))) })).sort((a, b) => a.far - b.far)[0];
+      if (near) { const was = war.cities[near.id].by; war.cities[near.id] = { by: race, state: 'held', day }; news.taken.push(near.id); news.moves.push({ kind: 'taken', city: near.id, by: race, from: was, hour: hourFor(40 + i) }); }
+    }
+  });
+  news.moves.sort((a, b) => a.hour - b.hour);
   return news;
 }
 
@@ -155,6 +225,13 @@ export function endSiege(war, cityId, saved, day, mine = saved) {
   war.cities[cityId] = { ...at, state: saved ? 'saved' : 'held', day };
   if (mine) war.saved = [...war.saved.filter(id => id !== cityId), cityId];
   if (!saved) war.lost += 1;
+}
+
+/** The player's part in a rising is over. */
+export function endRising(war, cityId, freed, day) {
+  const { by } = war.cities[cityId];
+  war.cities[cityId] = { by, state: freed ? 'saved' : 'held', day };
+  if (freed) { war.freed = (war.freed || 0) + 1; war.saved = [...war.saved.filter(id => id !== cityId), cityId]; }
 }
 
 /** Turning one's back counts once for a siege. Returns true the first time. */
@@ -169,7 +246,7 @@ export function turnedAway(war, cityId) {
 export function warStatus(war) {
   if (!war) return null;
   return {
-    held: listOf(war, 'held'), besieged: listOf(war, 'siege'), saved: war.saved, left: war.left.length, total: CITIES.length, called: calledNow(war), marks: war.marks,
+    held: listOf(war, 'held'), besieged: listOf(war, 'siege'), rising: listOf(war, 'held').filter(id => war.cities[id].rise), freed: war.freed || 0, saved: war.saved, left: war.left.length, total: CITIES.length, called: calledNow(war), marks: war.marks,
     races: RACE_IDS.map(id => ({ id, name: RACES[id].name, about: RACES[id].about, talks: RACES[id].talks, held: listOf(war, 'held', id).length }))
   };
 }

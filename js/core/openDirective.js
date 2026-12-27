@@ -1,26 +1,27 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
-import { rulerHere } from './powerMap.js?v=1.46.0';
-import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.6.0';
+import { rulerHere } from './powerMap.js?v=1.47.0';
+import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.7.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.85.0';
+import { STORY_PATHS } from './storyArc.js?v=1.86.0';
 import { formDirective } from './forms.js?v=1.26.0';
-import { colorWords } from './coloring.js?v=1.6.0';
+import { colorWords } from './coloring.js?v=1.7.0';
 import { carvingWords } from './carving.js?v=1.12.0';
-import { ventureDirective } from './venture.js?v=1.9.0';
-import { intrigueDirective } from './intrigue.js?v=1.7.0';
-import { huntDirective } from './bookHunt.js?v=1.4.0';
+import { ventureDirective } from './venture.js?v=1.10.0';
+import { intrigueDirective } from './intrigue.js?v=1.8.0';
+import { huntDirective } from './bookHunt.js?v=1.5.0';
 import { tradeDirective } from './bookTrade.js?v=1.4.0';
 import { magicDirective } from './magic.js?v=1.5.0';
 import { heartDirective } from './heartRules.js?v=1.21.0';
 import { sectDirective } from './hiddenSects.js?v=1.6.0';
-import { groupDirective } from './ownHouse.js?v=1.3.0';
+import { groupDirective } from './ownHouse.js?v=1.4.0';
 import { leagueDirective } from './sectLeague.js?v=1.0.0';
 import { musterDirective } from './sectMuster.js?v=1.1.0';
 import { ruleDirective } from './sectRule.js?v=1.3.0';
 import { clashDirective } from './sectClash.js?v=1.4.0';
+import { hourOf, isReal } from './realClock.js?v=1.0.0';
 import { bindingDirective } from './soulBinding.js?v=1.32.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.70.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.71.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -125,7 +126,7 @@ function warLine(state) {
   return [
     `게이트 너머의 네 무리가 지구의 도시를 빼앗고 있다. 지금까지 ${war.held.length}곳이 넘어갔다. 어느 도시가 공격받거나 넘어갔는지는 시스템이 정하니 새로 지어내지 마라.`,
     race && warHere.state === 'siege' ? `${city.name}은(는) 지금 ${race.name}의 공격을 받고 있다. ${race.about} 사이렌, 짐을 싸는 사람, 모래주머니가 배경에 보인다. 아직 도시가 넘어가거나 지켜진 것은 아니다.` : '',
-    race && warHere.state === 'held' ? `${city.name}은(는) ${race.name}이(가) 차지한 도시다. ${race.about} 점령당한 도시의 일상을 그린다.` : '',
+    race && warHere.rise ? `${city.name}의 사람들이 지금 ${race.name}에 맞서 봉기했다. 거리에 불이 켜져 있다. 아직 끝나지 않았다.` : race && warHere.state === 'held' ? `${city.name}은(는) ${race.name}이(가) 차지한 도시다. ${race.about} 점령당한 도시의 일상을 그린다.` : '',
     war.called ? `세상은 주인공을 ${named(war.called)} 부른다(${war.called.label}). 처음 보는 사람도 소문으로 안다. ${{ savior: '반기거나 기대한다.', conqueror: '두려워하거나 잘 보이려 한다.', watcher: '기대하지 않는다.' }[war.called.way]} 서술자는 그 길을 칭찬하거나 나무라지 않는다.` : '주인공이 세상을 지킬지, 가질지, 지켜보기만 할지는 아직 정해지지 않았다. 서술자가 권하거나 나무라지 마라.'
   ].filter(Boolean).join(' ');
 }
@@ -162,6 +163,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
   const lines = [
     moved ? `떠난 곳: ${spotOf(open, open.spot).name}. 아래는 도착한 곳이다. 가는 길은 짧게 쓰고 도착한 곳을 길게 쓴다.` : '',
     `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
+    isReal(open) ? `시각은 ${hourOf(open.hours)}시이다. 이 세계의 시간은 실제 시계와 똑같이 흐르고 행동해도 앞서가지 않는다. 몇 시간이 지났다거나 날이 바뀌었다고 쓰지 마라. 낮과 밤은 이 시각에 맞춘다.` : '',
     warLine(after),
     `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
     `이 자리에 있는 사람:\n${here.filter(n => n.id !== DAUGHTER).map(n => personLine(state, n)).join('\n') || '- 이름 있는 사람은 없다'}${with_.length ? `\n이 가운데 ${with_.join(', ')}은(는) 주인공과 함께 다니는 동료다. 말없이 사라지게 하지 말고 한 번은 움직이거나 말하게 한다.` : ''}`,
