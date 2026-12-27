@@ -20,11 +20,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 토큰이 끊겨도 이어갈 수 있도록 단계마다 갱신한다. 규칙은 AGENTS.md 4장을 따른다.
 
-**내 세력 여럿이 함께 싸우기, 세력 연합 (Claude)**
-- 목표: 내가 가진 숨은 세력 둘 이상을 하나로 묶어 함께 보낸다. 서로 미워하는 세력은 먼저 화해시켜야 한다.
-- 다음 한 단계: `js/core/sectLeague.js`(순수 규칙)와 시험.
+진행 중인 작업 없음.
 
 ## 인계 기록
+
+### 2026-12-27 · 세력 연합 (Claude)
+- 결과: `js/core/sectLeague.js`(묶기, 화합, 다툼), `js/core/leagueStory.js`(글), `js/core/leagueTrial.js`(돌려 보기). 상태는 `open.sects.league`와 `open.sects.apart`. 함께 나간 세력의 `rule.order`에는 `all`과 `boost`가 있다. 앱 7.97.0, 캐시 v207.
+- 확인: 테스트 684개 통과. 무작위 긴 플레이, 컴퓨터와 휴대폰 화면 확인.
+- 알아 둘 것: 연합이 다투는 동안에는 함께 보낼 수 없다. 사이 나쁜 짝은 `CLASHES`의 짝과 같다.
+- 다음: 비급 사건, 맡은 사람끼리의 다툼(사용자 확인 뒤).
 
 ### 2026-12-27 · 다른 재벌과 동맹 맺기 (Claude)
 - 결과: `js/core/houseAlly.js`(맺기, 부탁, 신뢰, 배신). 상태는 `open.venture.group`의 `allies`, `plea`, `past`, `refused`, `owed`, `broken`. `ownHouse.js`가 불러 쓴다. `groupTrial`에 `friends`가 생겼다. 앱 7.96.0, 캐시 v206.

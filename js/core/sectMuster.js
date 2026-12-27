@@ -3,10 +3,12 @@
 // Pure rules. Those who are away have the order 'march' in `sects[id].rule.order`: { kind, day, fight, ref, a, b, how, side, foe, won, lost }.
 import { SECTS, SECT_IDS, sectOf } from './hiddenSects.js?v=1.6.0';
 import { battleOdds, isGone, makePeace, powersOf, sway, warm, warsOf } from './livingFactions.js?v=1.9.0';
-import { MUSTER_ENDS, MUSTER_WORDS } from './musterStory.js?v=1.0.0';
+import { LEAGUE_ENDS } from './leagueStory.js?v=1.0.0';
+import { LEAGUE, boostOf, leagueBack, matesOf } from './sectLeague.js?v=1.0.0';
+import { MUSTER_ENDS, MUSTER_WORDS } from './musterStory.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { RULERS } from './ruleStory.js?v=1.0.0';
-import { ruleOf, ruledSects } from './sectRule.js?v=1.2.0';
+import { ruleOf, ruledSects } from './sectRule.js?v=1.3.0';
 
 /** `HELP`: the part of a sect's power that counts for the side it stands on. `EASIER`: how much lower the target is for a player who stands there too. */
 export const MUSTER = {
@@ -26,7 +28,7 @@ const keyOf = (a, b) => [a, b].sort().join('|');
 export const marching = open => (open?.sects ? ruledSects(open) : []).map(id => ({ id, order: ruleOf(open, id).order })).filter(x => x.order?.kind === 'march');
 const at = (open, fight, ref) => marching(open).filter(m => m.order.fight === fight && m.order.ref === ref);
 /** The power they add to `side` there. */
-export const helpFor = (open, fight, ref, side) => at(open, fight, ref).filter(m => m.order.how === 'side' && m.order.side === side).reduce((sum, m) => sum + powerOf(open, m.id) * MUSTER.HELP, 0);
+export const helpFor = (open, fight, ref, side) => at(open, fight, ref).filter(m => m.order.how === 'side' && m.order.side === side).reduce((sum, m) => sum + powerOf(open, m.id) * MUSTER.HELP * (m.order.boost || 1), 0);
 export const guardsAt = (open, fight, ref) => at(open, fight, ref).filter(m => m.order.how === 'guard').map(m => m.id);
 export const warKey = war => keyOf(war.a, war.b);
 
@@ -69,6 +71,8 @@ export function musterEvent(state, id) {
   const { deputy, likes, hates } = RULERS[id];
   const n = SECTS[id].name;
   const mine = powerOf(open, id) * MUSTER.HELP;
+  const mates = matesOf(open, id);
+  const together = [id, ...mates].reduce((sum, x) => sum + powerOf(open, x), 0) * MUSTER.HELP * boostOf(open);
   const ways = [];
   const tried = ruleOf(open, id).tried || [];
   const taste = kind => (!tried.includes(kind) ? '' : likes === kind ? ' · 반긴다' : hates === kind ? ' · 싫어한다' : '');
@@ -76,14 +80,18 @@ export function musterEvent(state, id) {
     const w = { n, d: deputy.name, s: '', f: '', ...words };
     ways.push({ text: fill(MUSTER_WORDS[key][0], w), win: fill(MUSTER_WORDS[key][1], w), how: key, path, easy: true, note, march });
   };
-  for (const x of fightsFor(open, id)) {
+  fightsFor(open, id).forEach((x, i) => {
     const base = { fight: x.fight, ref: x.ref, a: x.a, b: x.b };
     const label = x.fight === 'war' ? '전쟁' : '충돌';
     const odds = (side, more) => (x.fight === 'clash' ? clashOdds(open, x.ref, side, more) : battleOdds(open, { a: x.a, b: x.b }, side, helpFor(open, 'war', x.ref, side) + more, helpFor(open, 'war', x.ref, side === x.a ? x.b : x.a)));
     const sides = x.isOwn ? [id] : [x.a, x.b].filter(s => !ruleOf(open, s) || !ruleOf(open, s === x.a ? x.b : x.a));
     for (const side of sides) {
       const foe = side === x.a ? x.b : x.a;
-      add(x.isOwn ? 'own' : 'side', 'demon', `${label} · ${nameOf(state, side)} 쪽이 이길 힘 ${percent(odds(side, 0))} → ${percent(odds(side, mine))}${taste('strike')}`, { ...base, how: 'side', side, foe }, { s: nameOf(state, side), f: nameOf(state, foe) });
+      const words = { s: nameOf(state, side), f: nameOf(state, foe) };
+      const chance = more => `${label} · ${nameOf(state, side)} 쪽이 이길 힘 ${percent(odds(side, 0))} → ${percent(odds(side, more))}`;
+      if (mates.length) add('all', 'demon', `${chance(together)} · ${[id, ...mates].map(m => SECTS[m].name).join(', ')}`, { ...base, how: 'side', side, foe, ids: [id, ...mates], boost: boostOf(open) }, words);
+      if (mates.length && i) continue; // The second fight only by all of them, or the list grows too long
+      add(x.isOwn ? 'own' : 'side', 'demon', `${chance(mine)}${taste('strike')}`, { ...base, how: 'side', side, foe }, words);
     }
     if (x.isOwn && x.fight === 'clash') add('back', 'watcher', `충돌이 없던 일이 된다. 우리 힘 ${MUSTER.POWER.back}, 충성 ${MUSTER.LOYAL.back}`, { ...base, how: 'back', foe: x.a === id ? x.b : x.a }, { f: nameOf(state, x.a === id ? x.b : x.a) });
     if (x.isOwn && x.fight === 'war') {
@@ -91,7 +99,7 @@ export function musterEvent(state, id) {
       if (powerOf(open, foe) <= powerOf(open, id) * MUSTER.ACCEPT) add('peace', 'human', `전쟁이 끝난다. 우리 힘 ${MUSTER.POWER.peace}, 세계 안정 +${MUSTER.STABILITY.peace}`, { ...base, how: 'peace', foe }, { f: nameOf(state, foe) });
     }
     if (!x.isOwn) add('guard', 'angel', `${label} · ${withoutSides(state, x)} · 세계 안정 +${MUSTER.STABILITY.guard}${taste('guard')}`, { ...base, how: 'guard' });
-  }
+  });
   add('stay', 'watcher', `${MUSTER.MUTE}일 동안 다시 묻지 않는다`, null);
   return { type: 'sectMuster', sect: id, title: '싸움터로 가는 돌', text: fill(MUSTER_WORDS.ask, { n, d: deputy.name }), habit: 'hold', foe: null, ways };
 }
@@ -113,7 +121,7 @@ export function musterDay(open, events) {
     if (e.kind === 'fall') { order.end = e.a; continue; }
     if (order.how !== 'side') continue;
     order[e.a === order.side ? 'won' : 'lost'] += 1;
-    if (order.side !== id) sway(open, id, e.a === order.side ? -1 : -3);
+    if (order.side !== id) sway(open, id, order.all ? (e.a === order.side ? 0 : -1) : e.a === order.side ? -1 : -3); // Many carry it lighter
   }
 }
 
@@ -133,6 +141,7 @@ export function settleMuster(after, { verdict, powerIds }) {
   const fame = (x, by) => { const f = after.factions.find(y => y.id === x); if (f && !ruleOf(open, x)) { f.rep = clamp(f.rep + by, -100, 100); badge(`${f.name} ${by > 0 ? '+' : ''}${by}`, by > 0 ? 'pos' : 'neg'); } };
   const steady = by => { const was = after.story.stability; after.story.stability = clamp(was + by); if (after.story.stability !== was) badge(`세계 안정 +${after.story.stability - was}`, 'pos'); };
   const taste = (id, kind) => { const { likes, hates } = RULERS[id]; return MUSTER.LOYAL[kind === likes ? 'likes' : kind === hates ? 'hates' : 'plain']; };
+  const troop = did?.ids?.filter(x => isFree(open, x)) || [];
 
   if (did && isFree(open, did.id)) {
     const { id, how } = did;
@@ -140,9 +149,12 @@ export function settleMuster(after, { verdict, powerIds }) {
     r.idle = day;
     if (how === 'stay') r.mute = day + MUSTER.MUTE;
     else if (how === 'side' || how === 'guard') {
-      r.order = { kind: 'march', day, fight: did.fight, ref: did.ref, a: did.a, b: did.b, how, ...(how === 'side' ? { side: did.side, foe: did.foe } : {}), won: 0, lost: 0 };
-      if (how === 'side') { warm(open, id, did.foe, MUSTER.TIES.foe); if (did.side !== id) warm(open, id, did.side, MUSTER.TIES.side); }
-      badge(how === 'side' ? `${SECTS[id].name}, ${did.side === id ? '싸움에 나섬' : `${nameOf(after, did.side)}의 편에 섬`}` : `${SECTS[id].name}, 사람들을 지키러 감`, 'div');
+      const goers = troop.length > 1 ? troop : [id];
+      for (const x of goers) {
+        Object.assign(ruleOf(open, x), { idle: day, order: { kind: 'march', day, fight: did.fight, ref: did.ref, a: did.a, b: did.b, how, ...(how === 'side' ? { side: did.side, foe: did.foe } : {}), ...(goers.length > 1 ? { boost: did.boost, all: goers } : {}), won: 0, lost: 0 } });
+        if (how === 'side') { warm(open, x, did.foe, MUSTER.TIES.foe); if (did.side !== x) warm(open, x, did.side, MUSTER.TIES.side); }
+      }
+      badge(goers.length > 1 ? `연합이 싸움에 나섬 · ${goers.map(x => SECTS[x].name).join(', ')}` : how === 'side' ? `${SECTS[id].name}, ${did.side === id ? '싸움에 나섬' : `${nameOf(after, did.side)}의 편에 섬`}` : `${SECTS[id].name}, 사람들을 지키러 감`, 'div');
       return { deltas, text: '' };
     } else {
       r.next = day + MUSTER.REST;
@@ -157,24 +169,29 @@ export function settleMuster(after, { verdict, powerIds }) {
     }
   }
 
+  const told = new Set();
   for (const { id, order } of marching(open)) {
     const end = endOf(open, order, day);
     if (!end) continue;
+    const isFirst = !order.all || !told.has(order.ref);
+    told.add(order.ref);
     const r = ruleOf(open, id);
     const names = { n: SECTS[id].name, d: RULERS[id].deputy.name, s: order.side ? nameOf(after, order.side) : '', f: order.foe ? nameOf(after, order.foe) : '' };
     r.order = null;
     r.idle = day;
     r.next = day + MUSTER.REST;
     r.tried = [...new Set([...(r.tried || []), order.how === 'guard' ? 'guard' : 'strike'])];
-    texts.push(`── ${names.n}의 귀환 ──\n\n${fill(MUSTER_ENDS[end === 'won' && order.side === id ? 'ownWon' : end], names)}`);
+    if (order.all && end !== 'truce') { if (isFirst) { texts.push(fill(LEAGUE_ENDS[end], { n: order.all.map(x => SECTS[x].name).join(', '), f: names.f })); leagueBack(open, end, badge); } }
+    else if (isFirst) texts.push(`── ${names.n}의 귀환 ──\n\n${fill(MUSTER_ENDS[end === 'won' && order.side === id ? 'ownWon' : end], names)}`);
     if (end === 'guard') { sway(open, id, MUSTER.POWER.guard); steady(MUSTER.STABILITY.guard); fame(order.a, MUSTER.REP.guard); fame(order.b, MUSTER.REP.guard); loyalty(id, taste(id, 'guard')); continue; }
     if (end === 'truce' || end === 'even') { loyalty(id, MUSTER.LOYAL.truce); continue; }
     badge(end === 'won' ? `${names.n}의 참전 · 승리` : `${names.n}의 참전 · 패배`, end === 'won' ? 'pos' : 'neg');
     sway(open, id, MUSTER.POWER[end]);
-    if (order.side !== id) fame(order.side, end === 'won' ? MUSTER.REP.side : Math.round(MUSTER.REP.side / 2));
-    fame(order.foe, MUSTER.REP.foe);
-    loyalty(id, taste(id, 'strike') + (end === 'lost' ? MUSTER.LOYAL.lost : 0));
-    if (open.found) { const was = after.story.bond; after.story.bond = clamp(was + MUSTER.BOND); if (after.story.bond !== was) badge(`딸과의 유대 ${after.story.bond - was}`, 'neg'); }
+    if (isFirst && order.side !== id) fame(order.side, end === 'won' ? MUSTER.REP.side : Math.round(MUSTER.REP.side / 2));
+    if (isFirst) fame(order.foe, MUSTER.REP.foe);
+    const felt = taste(id, 'strike');
+    loyalty(id, (order.all && felt < 0 ? Math.round(felt * LEAGUE.HATES) : felt) + (end === 'lost' ? MUSTER.LOYAL.lost : 0));
+    if (isFirst && open.found) { const was = after.story.bond; after.story.bond = clamp(was + MUSTER.BOND); if (after.story.bond !== was) badge(`딸과의 유대 ${after.story.bond - was}`, 'neg'); }
   }
   return { deltas, text: texts.join('\n\n') };
 }

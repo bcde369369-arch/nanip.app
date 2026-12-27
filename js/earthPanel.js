@@ -1,9 +1,9 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.43.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.44.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.4.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.67.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.68.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -71,7 +71,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     <h4>함께 가는 사람</h4>
     ${list(s.companions.map(c => `<b>${escapeHtml(c.name)}</b> ${escapeHtml(c.role)} <small>신뢰 ${c.trust}</small>`), '지금은 혼자입니다. 믿음이 쌓인 사람에게 함께 가자고 해 보세요.')}
     ${s.powers.length ? `<h4>세력의 판세</h4>${list(s.powers.map(f => `<b>${escapeHtml(f.name)}</b> ${f.isGone ? '' : `<meter min="0" max="100" value="${f.power}" aria-label="세력의 힘"></meter> `}${f.strength} <small>${escapeHtml([f.now, f.rep ? `나와의 사이 ${f.rep > 0 ? '+' : ''}${f.rep}` : ''].filter(Boolean).join(' · '))}</small>`), '')}` : ''}
-    ${s.sects.list.length ? `<h4>숨은 세력</h4>${s.sects.frozen ? `<p class="earth-next"><b>가슴의 얼음</b> ${s.sects.frozen}일 남음. 잠식이 멎고, 딸과의 유대도 오르지 않습니다.</p>` : ''}${s.sects.clash.now ? `<p class="earth-next"><b>곧 부딪칠 두 무리</b> ${escapeHtml(s.sects.clash.now)}</p>` : ''}${list(s.sects.list.map(x => `<b>${escapeHtml(x.name)}</b> <small>${escapeHtml(x.now)}</small><br>${escapeHtml(x.about)}${x.next ? `<br><small>${escapeHtml(x.next)}</small>` : ''}`), '')}${s.sects.clash.past.length ? `<h4>세력끼리의 싸움</h4>${list(s.sects.clash.past.map(x => escapeHtml(x)), '')}` : ''}` : ''}
+    ${s.sects.list.length ? `<h4>숨은 세력</h4>${s.sects.frozen ? `<p class="earth-next"><b>가슴의 얼음</b> ${s.sects.frozen}일 남음. 잠식이 멎고, 딸과의 유대도 오르지 않습니다.</p>` : ''}${s.sects.league ? `<p class="earth-next"><b>세력 연합</b> ${escapeHtml(s.sects.league)}</p>` : ''}${s.sects.clash.now ? `<p class="earth-next"><b>곧 부딪칠 두 무리</b> ${escapeHtml(s.sects.clash.now)}</p>` : ''}${list(s.sects.list.map(x => `<b>${escapeHtml(x.name)}</b> <small>${escapeHtml(x.now)}</small><br>${escapeHtml(x.about)}${x.next ? `<br><small>${escapeHtml(x.next)}</small>` : ''}`), '')}${s.sects.clash.past.length ? `<h4>세력끼리의 싸움</h4>${list(s.sects.clash.past.map(x => escapeHtml(x)), '')}` : ''}` : ''}
     ${s.lives.length ? `<h4>사람들의 지금</h4>${list(s.lives.map(l => `${l.record.length ? '<details class="life"><summary>' : ''}<b>${escapeHtml(l.name)}</b>${l.isWorry ? ' <b class="earth-big">위태로움</b>' : ''} <small>${escapeHtml([l.now, l.sign || l.mood].filter(Boolean).join('. '))}</small>${l.record.length ? `</summary>${recordHtml(l.record, escapeHtml)}</details>` : ''}`), '')}` : ''}
     <h4>당신을 기억하는 사람</h4>
     ${list(met.map(n => `<b>${escapeHtml(n.name)}</b>${n.isAlive ? '' : ' (사망)'} <small>신뢰 ${n.trust}</small><br>${escapeHtml(s.mem[n.id].at(-1))}`), '아직 없습니다.')}

@@ -31,7 +31,8 @@ const clamp = (n, low = 0, high = 100) => Math.max(low, Math.min(high, n));
 const wordsOf = (id, more = {}) => ({ d: RULERS[id].deputy.name, n: SECTS[id].name, m: moneyText(RULE.SHARE), t: '', ...more });
 export const ruleOf = (open, id) => { const s = sectOf(open, id); return s.end === 'mine' && s.rule && !s.rule.over && !isGone(open, id) ? s.rule : null; };
 export const ruledSects = open => SECT_IDS.filter(id => ruleOf(open, id));
-const isEnemy = (open, id) => Boolean(RIVALS[id] && ruleOf(open, RIVALS[id]));
+const BORNE = 40; // Harmony of the league from which sworn enemies bear each other, as LEAGUE.SMOOTH in sectLeague.js
+const isEnemy = (open, id) => Boolean(RIVALS[id] && ruleOf(open, RIVALS[id])) && !((open.sects.league?.harmony ?? 0) >= BORNE && [id, RIVALS[id]].every(x => open.sects.league.ids.includes(x)));
 
 /** How likely an order is to be carried out. */
 export function orderChance(rule, id, kind) {

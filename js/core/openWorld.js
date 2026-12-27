@@ -23,10 +23,12 @@ import { COLOR, losesDay } from './coloring.js?v=1.6.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.6.0';
 import { errandChoices, errandNow, errandOffer, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.3.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.6.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.0.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.0.0';
+import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.1.0';
 import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.0.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.2.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.3.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.3.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.4.0';
 import { offersOf } from './bookTrade.js?v=1.4.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.5.0';
@@ -568,6 +570,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const isFree = ruleOf(open, act.id) && !open.event;
     if (isFree) fx.event = orderEvent(state, act.id, clueForThem(open) !== null, canMuster(open, act.id));
     tell = isFree ? '짧은 전갈을 보낸다. 대답은 생각보다 빨리 온다.' : '전갈을 보냈지만 아무도 오지 않는다.';
+  } else if (act.type === 'league') {
+    const isReady = canGather(open);
+    if (isReady) fx.event = leagueEvent(state);
+    tell = isReady ? LEAGUE_WORDS.invite : '탁자를 빌렸지만 오겠다는 사람이 모자란다.';
   } else if (act.type === 'muster') {
     const isFree = canMuster(open, act.id) && !open.event;
     if (isFree) fx.event = musterEvent(state, act.id);
@@ -860,6 +866,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
   if (event.type === 'sectKeeper') return { ...end, ...judgeKeeper(event, { way, success }) };
   if (event.type === 'sectOrder' && way?.how === 'keeper' && success) return { ...end, event: keeperEvent(state, event.sect) };
+  if (event.type === 'sectLeague') return { ...end, ...judgeLeague(event, { way, path: plan.path, success }) };
   if (event.type === 'sectMuster') return { ...end, ...judgeMuster(event, { way, success }) };
   if (event.type === 'sectOrder' && way?.how === 'muster' && success) return { ...end, event: musterEvent(state, event.sect) };
   if (event.type === 'sectOrder') return { ...end, ...judgeOrder(event, { way, path: plan.path, success }) };
@@ -1721,7 +1728,7 @@ function choicesNow(state) {
   for (const sent of sentIn(open, spot.city).filter(e => e.city).slice(0, 1)) add(`‘${sent.name}’, 그 현장으로 간다.`, { type: 'scene', event: sent.id }, { roll: false, note: `사건 · 위험 ${'★'.repeat(sent.level)}${daysLeft(open, sent) === null ? '' : ` · ${daysLeft(open, sent)}일 남음`}` });
   const worried = hereIn(state).find(n => troubleOf(open, n));
   if (worried) add(`${worried.name}의 곁에 앉아 이야기를 끝까지 듣는다.`, { type: 'talk', who: worried.id, comfort: true }, { path: 'human', stat: 'INF', dc: 11, foe: worried.id, note: '위태로운 사람' });
-  list.push(...sectChoices(state, spot), ...musterChoices(state, spot), ...ruleChoices(state, spot));
+  list.push(...sectChoices(state, spot), ...musterChoices(state, spot), ...leagueChoices(state, spot), ...ruleChoices(state, spot));
   const sect = sectStatus(state).list.find(x => x.isKnown && x.isMet && !x.isOver && x.seat !== spot.id); // First somebody of theirs comes with an offer
   if (sect && sect.city === spot.city) add(`${withParticle(SECTS[sect.id].place, '으로')} 간다.`, { type: 'go', spot: sect.seat }, { roll: false, note: `숨은 세력 · ${sect.name}` });
   else if (sect && list.length < 3 && state.turn % 3 === 0) list.push({ ...tripChoice(state, sect.city, sect.seat), note: `${sect.name}의 근거지 · ${tripNote(tripTo(state, sect.city))}` });
@@ -1903,7 +1910,7 @@ function livesNow(state) {
     .sort((a, b) => Number(b.isWorry) - Number(a.isWorry) || Number(Boolean(b.now)) - Number(Boolean(a.now))).slice(0, 14);
 }
 
-const withRule = (state, status) => ({ ...status, list: status.list.map(x => { const rule = ruleWords(openOf(state), x.id); return { ...x, ...(rule ? { ...rule, next: [marchWords(state, x.id), rule.next].filter(Boolean).join(' ') } : {}) }; }) });
+const withRule = (state, status) => ({ ...status, league: leagueWords(state), list: status.list.map(x => { const rule = ruleWords(openOf(state), x.id); return { ...x, ...(rule ? { ...rule, next: [marchWords(state, x.id), rule.next].filter(Boolean).join(' ') } : {}) }; }) });
 export function openStatus(state) {
   const open = openOf(state);
   const spot = spotOf(open, open.spot);
@@ -1969,7 +1976,7 @@ export function openEpilogue(state, cityState, soulText) {
   index = index * 3 + FATE_ORDER.indexOf(place);
   return {
     chronicle: chronicleOf(open, { nameOf: id => factionName(open, id), met: open.met }),
-    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open, ruleAfter)}${houseAfter(open)}${ventureAfter(open)}${groupAfter(open)}` },
+    key, title: endings[key].title, text: endings[key].text, number: index + 1, cast, links: [], city: { id: 'earth', to: place, text: `${OPEN_CITY[place]}\n\n${truth.after[open.settled.ok ? 0 : 1]}${warAfter(open)}${powerAfter(open)}${sectAfter(open, ruleAfter)}${leagueAfter(open)}${houseAfter(open)}${ventureAfter(open)}${groupAfter(open)}` },
     souls: [soulText, open.band ? `‘${open.band.name}’의 이름은 이제 여러 나라 말로 불린다. 뜻은 모두 같다. 부르면 온다는 뜻이다.` : ''].filter(Boolean).join('\n\n')
   };
 }

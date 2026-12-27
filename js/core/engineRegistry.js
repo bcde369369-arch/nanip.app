@@ -79,8 +79,19 @@ export const NANIP_ENGINES = [
     status: 'active',
     files: ['js/core/sectMuster.js', 'js/core/musterStory.js', 'js/core/musterTrial.js', 'js/core/sectClash.js', 'js/core/livingFactions.js'],
     summary: '주인공이 가진 세력을 세력 충돌과 세력 전쟁에 보낸다. 편을 들거나, 사이에 낀 사람을 지키거나, 물러서거나, 화해한다. 보낸 힘만큼 이길 힘이 바뀌고, 결과에 따라 힘과 충성과 평판이 달라진다. 다섯 종류의 주인을 돌려 본다.',
-    nextUpdate: '내 세력끼리 함께 싸우기',
+    nextUpdate: '싸움터에서 벌어지는 일',
     tool: 'living-muster'
+  },
+  {
+    id: 'sect-league',
+    category: 'game',
+    name: '세력 연합 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/sectLeague.js', 'js/core/leagueStory.js', 'js/core/leagueTrial.js', 'js/core/sectMuster.js'],
+    summary: '주인공이 가진 세력 둘 이상을 하나로 묶어 함께 싸우게 한다. 화합이 높을수록 힘이 더해지고, 사이 나쁜 짝은 다툰다. 다툼을 풀지 않으면 연합이 깨진다. 네 종류의 주인을 돌려 본다.',
+    nextUpdate: '연합의 이름과 깃발',
+    tool: 'living-league'
   },
   {
     id: 'living-people',

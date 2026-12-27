@@ -1,16 +1,18 @@
 // The engine pages of the hidden sects: finding and ending them, and the days when two of them meet.
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.6.0';
-import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.3.0';
+import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.4.0';
 import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.0.0';
-import { MUSTER } from './core/sectMuster.js?v=1.0.0';
-import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.1.0';
+import { LEAGUE } from './core/sectLeague.js?v=1.0.0';
+import { LEAGUE_TRIAL, TABLES, TRIOS, leagueTrial } from './core/leagueTrial.js?v=1.0.0';
+import { MUSTER } from './core/sectMuster.js?v=1.1.0';
+import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.2.0';
 import { BENTS } from './core/keeperStory.js?v=1.0.0';
-import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.5.0';
-import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.2.0';
+import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.6.0';
+import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.3.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.16.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.51.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.17.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.52.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));
@@ -185,6 +187,29 @@ PAGES.muster = {
   average: (all, opts) => tableHtml(`다른 세계 ${MUSTER_TRIAL.worlds}개를 합쳐 (${opts.days}일) 평균`, ['어떤 주인', '아직 따르는 세계', '세력의 힘', '승리', '패배', '세계 안정'], LEADER_WAYS.map((k, i) => [LEADERS[k].name, `${all.filter(w => !w[i].over).length}/${all.length}`, once(meanOf(all, i, t => t.power)), `${once(meanOf(all, i, t => t.counts.won))}번`, `${once(meanOf(all, i, t => t.counts.lost))}번`, whole(meanOf(all, i, t => t.stability))]))
 };
 
+const TABLE_WAYS = Object.keys(TABLES);
+const tablesOf = opts => TABLE_WAYS.map(table => leagueTrial({ ...opts, table }));
+PAGES.league = {
+  trial: LEAGUE_TRIAL,
+  title: '세력 연합 엔진',
+  about: '주인공이 가진 세력 둘 이상을 하나로 묶어 함께 싸우게 합니다. 화합은 늘 숫자로 보이고, 깨지기 전에 다툼이 먼저 나옵니다.',
+  flows: [
+    ['하나로 묶는 길', [['세력이 둘 이상', `충성 ${LEAGUE.LOYAL} 이상`], ['한 탁자', '안전한 곳에서 부른다'], ['말한다', `목표값 ${LEAGUE.DC}. 사이 나쁜 짝마다 +${LEAGUE.BAD_DC}`], ['연합', `화합 ${LEAGUE.START}에서 시작`], ['함께 나간다', `힘이 많게는 ${percent(LEAGUE.BOOST)} 더해진다`]]],
+    ['깨지는 길', [['화합이 준다', `${LEAGUE.EVERY}일마다 ${LEAGUE.DRIFT}. 사이 나쁜 짝이 있으면 ${LEAGUE.DRIFT + LEAGUE.BAD}`], [`${LEAGUE.COLD} 이하`, '둘이 다툰다'], [`${LEAGUE.STAY}일 안`, '듣거나, 한쪽을 편들거나, 끝낸다'], ['그냥 두면', `연합이 깨지고 모두 충성 ${LEAGUE.LOYALTY.broken}`]]]
+  ],
+  note: '세 세력의 주인 네 종류를 게임과 똑같은 규칙으로 돌립니다. 일곱 세력의 이름을 모두 아는 세계이고, 이길 만한 싸움에 늘 보냅니다. 여기서는 판정을 두 번까지 해 봅니다.',
+  field: selectHtml('trio', '어느 셋', Object.entries(TRIOS).map(([id, t]) => [id, t.name]), LEAGUE_TRIAL.trio),
+  tables: () => tableHtml('화합이 바뀌는 때', ['무슨 일', '화합', '충성'], [['함께 이겼다', signed(LEAGUE.HARMONY.won), '저마다의 규칙'], ['함께 졌다', LEAGUE.HARMONY.lost, '저마다의 규칙'], ['상을 차렸다', signed(LEAGUE.HARMONY.feast), `모두 ${signed(LEAGUE.LOYALTY.feast)}`], ['이야기를 들었다', signed(LEAGUE.HARMONY.talk), '0'], ['다툼을 끝까지 들었다', signed(LEAGUE.HARMONY.peace), '0'], ['다툼에서 한쪽을 편들었다', signed(LEAGUE.HARMONY.side), `편든 쪽 ${signed(LEAGUE.LOYALTY.chosen)}, 다른 쪽 ${LEAGUE.LOYALTY.passed}`], ['한 세력이 떠났다', LEAGUE.HARMONY.gone, '0'], ['주인이 연합을 끝냈다', '-', `모두 ${LEAGUE.LOYALTY.end}`]])
+    + `<p class="field-help">싸움을 싫어하는 세력도 함께 나가면 잃는 충성이 ${percent(LEAGUE.HATES)}로 줄어듭니다. 전쟁에서 닳는 힘도 여럿이 나누어 듭니다. 원수끼리는 화합이 ${LEAGUE.SMOOTH} 이상이면 날마다 쌓이던 불만이 멎습니다.</p>`,
+  read: e => ({ trio: e.trio.value }), one: tablesOf,
+  result: opts => {
+    const trials = tablesOf(opts);
+    return tableHtml(`${trials[0].names.join(', ')}의 주인으로 ${opts.days}일 뒤`, ['어떤 주인', '남은 세력', '평균 충성', '함께 보냄', '따로 보냄', '승리', '패배', '평균 화합', '다툼'], trials.map(t => [TABLES[t.table].name, `${t.still}/3`, t.loyal ?? '-', `${t.counts.together}번`, `${t.counts.sent}번`, `${t.counts.won}번`, `${t.counts.lost}번`, t.harmony ?? '-', `${t.counts.quarrels}번`]))
+      + trials.map(t => logHtml(`${TABLES[t.table].name}: 날마다의 기록`, t.log, '', '아무 일도 없었습니다.')).join('');
+  },
+  average: (all, opts) => tableHtml(`다른 세계 ${LEAGUE_TRIAL.worlds}개를 합쳐 (${opts.days}일) 평균`, ['어떤 주인', '남은 세력', '세 세력의 힘', '승리', '패배', '연합으로 지낸 날', '다툼'], TABLE_WAYS.map((k, i) => [TABLES[k].name, `${once(meanOf(all, i, t => t.still))}/3`, whole(meanOf(all, i, t => t.power)).replace('+', ''), `${once(meanOf(all, i, t => t.counts.won))}번`, `${once(meanOf(all, i, t => t.counts.lost))}번`, `${once(meanOf(all, i, t => t.bound))}일`, `${once(meanOf(all, i, t => t.counts.quarrels))}번`]))
+};
+
 export const SECT_KINDS = Object.keys(PAGES);
-/** Opens the page of 'sects', 'clash', 'rule', 'keeper' or 'muster'. */
+/** Opens the page of 'sects', 'clash', 'rule', 'keeper', 'muster' or 'league'. */
 export const openSectTrial = (root, titleBox, kind) => openTrialPage(root, titleBox, { trial: SECT_TRIAL, ...PAGES[kind] });
