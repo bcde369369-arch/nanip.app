@@ -3,7 +3,7 @@
 // Pure: no DOM, no storage, no network.
 import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.1.0';
 import { dueThread, keepThreads, mayLeave, threadInWords } from './sceneThreads.js?v=1.1.0';
-import { WORN, gripLength } from './grip.js?v=1.4.0';
+import { WORN, gripLength } from './grip.js?v=1.5.0';
 
 const RECENT = 12; // So many ways back nothing comes again
 const WEIGHT = [1, 3, 9];
@@ -98,16 +98,16 @@ export const ASIDES = ['층간 소음', '분리수거 요일', '라면 물 맞�
 const KEEPS_HOUSE = new Set(['ledger', 'clumsy', 'office']);
 
 /** Everything about how one scene is told: { ways, opening, aside, due, canLeave }. */
-export function planScene({ open, turn, kinds, where, numbers, mix, likes, isChildHere, turnsTold }) {
+export function planScene({ open, turn, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTale = false }) {
   const isHard = HARD.has(kinds[0]);
-  const due = dueThread(open, turn, { isBusy: isHard || Boolean(open.event) });
-  const ways = pickWays({ seed: open.seed, turn, told: open.told, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTurn: Boolean(due) });
+  const due = dueThread(open, turn, { isBusy: isHard || hasTale || Boolean(open.event) });
+  const ways = pickWays({ seed: open.seed, turn, told: open.told, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTurn: Boolean(due) || hasTale });
   const at = { alone: 'a', person: 'p', below: 'b' }[where];
   const openings = OPENINGS.filter(o => o.at.includes(at) && !(open.openings || []).includes(o.id));
   const opening = isHard ? null : openings[Math.floor(chance(open.seed, turn, 7) * openings.length)] || null;
   const topics = ASIDES.filter(a => !(open.asides || []).includes(a));
-  const aside = kinds[0] === 'battle' ? null : ways.some(w => KEEPS_HOUSE.has(w.id)) || (!due && chance(open.seed, turn, 8) < 0.3) ? topics[Math.floor(chance(open.seed, turn, 9) * topics.length)] || null : null;
-  return { ways, opening, aside, due, canLeave: !due && !isHard && !open.event && mayLeave(open, turn) };
+  const aside = kinds[0] === 'battle' ? null : ways.some(w => KEEPS_HOUSE.has(w.id)) || (!due && !hasTale && chance(open.seed, turn, 8) < 0.3) ? topics[Math.floor(chance(open.seed, turn, 9) * topics.length)] || null : null;
+  return { ways, opening, aside, due, canLeave: !due && !hasTale && !isHard && !open.event && mayLeave(open, turn) };
 }
 
 /** What the game remembers of how the scene was told: fields for `open`. */

@@ -1,24 +1,25 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.110.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.111.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
-import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.93.0';
+import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.94.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.3.0';
-import { foeToTell, isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.95.0';
-import { contestDirective } from './core/contest.js?v=1.103.0';
-import { duelDirective } from './core/duel.js?v=1.101.0';
-import { priceDirective } from './core/closeCall.js?v=1.101.0';
+import { foeToTell, isChildHere, peopleAt, placeToTell, sceneKinds } from './core/openDirective.js?v=1.96.0';
+import { contestDirective } from './core/contest.js?v=1.104.0';
+import { duelDirective } from './core/duel.js?v=1.102.0';
+import { priceDirective } from './core/closeCall.js?v=1.102.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.7.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
-import { callYou, checkText, closeSpeech, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.3.0';
-import { FLOW_AFTER, flowInWords, freshIdeas, ideasInWords, keepFlow, planFlow } from './core/sceneFlow.js?v=1.1.0';
+import { callYou, checkText, closeSpeech, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.4.0';
+import { FLOW_AFTER, flowInWords, freshIdeas, ideasInWords, keepFlow, planFlow } from './core/sceneFlow.js?v=1.2.0';
 import { fightInWords, hurtField, keepFight, planFight, voiceInFight, woundsInWords } from './core/fightFlow.js?v=1.0.0';
-import { GRIP_AFTER, GRIP_PLAN, gripCheck, gripLength, mendBreaks } from './core/grip.js?v=1.4.0';
+import { TALE_END, TALE_ENDS, TALE_FIELD, TALE_STEPS, ASKER, beatOf, isNameless, keepTale, pastInWords, planTale, taleIdeas, taleIdeasInWords, taleInWords } from './core/askTales.js?v=1.0.0';
+import { GRIP_AFTER, GRIP_PLAN, gripCheck, gripLength, mendBreaks } from './core/grip.js?v=1.5.0';
 import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks, splitLong } from './core/styleEngine.js?v=1.4.0';
 import { wonOf } from './core/budgetRead.js?v=1.5.0';
 import { getAdminToken } from './clairvoyance.js?v=1.5.0';
@@ -313,7 +314,7 @@ ${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹�
 ${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
 3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
 4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지, narrative 안의 줄바꿈은 \\n\\n 사용):
-{${grips ? `\n  ${GRIP_PLAN}` : ''}
+{${grips ? `\n  ${GRIP_PLAN}` : ''}${world.before ? `\n  ${world.before}` : ''}
   "narrative": "서사 텍스트",
 ${world.after ? `  ${world.after}\n` : ''}${roams ? OPEN_FIELDS(wantsPlace) : `  "hpDelta": -20에서 10 사이 정수,
   "mpDelta": -15에서 10 사이 정수,
@@ -371,27 +372,31 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const grips = kinds.length && !state.story.open.finale ? { hasPeople: kinds.includes('talk') || Boolean(state.story.open.event?.foe) || getScene(world, state.story).npcs.length > 0, length: gripLength(narrativeLength, Boolean(roll)) } : null;
   // The place is the one the player comes to, not the one that was left
   const open = grips && { ...state.story.open, spot: verdict.fx?.made?.id || verdict.fx?.spot || state.story.open.spot };
+  const near = grips ? peopleAt(world, state, verdict) : [];
+  if (grips && (verdict.fx?.spot || verdict.fx?.made)) grips.hasPeople = near.length > 0 || Boolean(state.story.open.event?.foe);
+  // A story of several turns goes on, unless something greater happens
+  const tale = grips && planTale({ open, turn: state.turn, text: userAction, people: near, isWon, isBusy: kinds[0] === 'battle' || withChild || Boolean(open.event || verdict.fx?.event || verdict.reveal) || (open.fight && state.turn - open.fight.turn === 1) });
+  const beat = beatOf(tale);
   const plan = grips && planScene({
-    open, turn: state.turn, turnsTold: state.log.filter(e => e.type === 'narrator').length, kinds, numbers, mix: options.mix, likes: options.likes, isChildHere: withChild,
+    hasTale: Boolean(tale), open, turn: state.turn, turnsTold: state.log.filter(e => e.type === 'narrator').length, kinds, numbers, mix: options.mix, likes: options.likes, isChildHere: withChild,
     where: open.piece !== null ? 'below' : grips.hasPeople ? 'person' : 'alone'
   });
-  const voices = grips?.hasPeople ? getScene(world, state.story).npcs.map(id => state.npcs.find(n => n.id === id)).filter(n => n?.isAlive !== false && n?.voice).slice(0, 3) : open && open.piece !== null ? [{ name: '머릿속 음성', voice: world.story.voice.voice }] : [];
+  const voices = grips?.hasPeople ? near.filter(n => n.voice).slice(0, 3) : open && open.piece !== null ? [{ name: '머릿속 음성', voice: world.story.voice.voice }] : [];
   // Where the story goes: what this scene has to give, what has worn out, and what is known already
   const flow = grips && planFlow({
-    open, turn: state.turn, text: userAction, isHard, scenes: state.log.filter(e => e.type === 'narrator').map(e => e.text),
+    hasTale: Boolean(tale), open, turn: state.turn, text: userAction, isHard, scenes: state.log.filter(e => e.type === 'narrator').map(e => e.text),
     where: open.piece !== null ? 'below' : grips.hasPeople ? 'person' : 'alone',
     names: [...state.npcs.map(n => n.name), state.playerName],
     near: open.piece !== null ? [] : spotsIn(open, spotOf(open, open.spot).city).filter(s => !s.isNest && s.id !== 'tomb' && s.id !== open.spot).map(s => s.name).slice(state.turn % 3),
     isRevealed: Boolean(verdict.reveal), isPaid: plan.due?.step === 'reason'
   });
   // A fight: which exchange this is, what the other one is like, and what stays broken afterwards
-  const near = grips ? getScene(world, state.story).npcs.map(id => state.npcs.find(n => n.id === id)).filter(n => n && n.isAlive !== false) : [];
   const fight = grips && kinds[0] === 'battle' && !withChild ? planFight({ open: state.story.open, turn: state.turn, foe: foeToTell(state, verdict), isWon, isOver: Boolean(verdict.fx?.eventEnd || verdict.act?.type === 'fight'), hits: verdict.act?.type === 'fight' || !options.choiceMeta?.path || options.choiceMeta.path === 'demon' }) : null;
   const hurts = grips ? woundsInWords(open, state.turn, fight ? [...near, fight.foe] : near) : '';
   // The result the scene is written from is told in the same darkness
   const seenAt = dark => (kinds.length ? { ...state, story: { ...state.story, open: { ...state.story.open, dark } } } : state);
-  const systemAt = dark => buildSystemPrompt(toldAs ? { ...world, hasStyle: true, after: grips ? [FLOW_AFTER, fight && hurtField(fight), plan.canLeave && GRIP_AFTER].filter(Boolean).join('\n  ') : '' } : world, seenAt(dark), roll, userAction, narrativeLength, options.choiceMeta, toldAs && toldAs + darknessDirective(dark, { isChildHere: withChild, isShort: isBrief(kinds, state.story.open.event?.type), isCalm: !roll && !state.story.open.event && kinds[0] !== 'battle' }));
-  const userAt = dark => `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 ${grips ? '쓰세요' : '풍성하게 생성하세요'}.${toldAs ? gameStyleCheck(grips ? 0 : !roll ? 800 : { epic: 2000, fast: 500 }[narrativeLength] || 1200, (numbers?.sentence || 28) + 1) + (style === HOUSE_STYLE && (!grips || isHard) ? darkCheck(dark, kinds, isWon, !grips, fight ? { hasWound: !isWon || fight.hits } : null) : '') : ''}${grips ? gripCheck(state, { ...grips, hasPeople: grips.hasPeople || flow.gain === 'meet', isFight: Boolean(fight), ways: [fight && fightInWords(fight), hurts, flowInWords(flow), planInWords(plan), ideasInWords(flow)].filter(Boolean).join('\n'), opening: plan.opening, aside: plan.aside, isPaid: plan.due?.step === 'reason', voices: fight ? voices.map(v => ({ ...v, voice: voiceInFight(v.voice) })) : voices, isWon }) : ''}`;
+  const systemAt = dark => buildSystemPrompt(toldAs ? { ...world, hasStyle: true, before: tale?.shape ? TALE_FIELD : isNameless(tale) ? ASKER : '', after: grips ? [beat === 'pay' && TALE_END, FLOW_AFTER, fight && hurtField(fight), plan.canLeave && GRIP_AFTER].filter(Boolean).join('\n  ') : '' } : world, seenAt(dark), roll, userAction, narrativeLength, options.choiceMeta, toldAs && toldAs + darknessDirective(dark, { isChildHere: withChild, isShort: isBrief(kinds, state.story.open.event?.type), isCalm: !roll && !state.story.open.event && kinds[0] !== 'battle' }));
+  const userAt = dark => `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 ${grips ? '쓰세요' : '풍성하게 생성하세요'}.${toldAs ? gameStyleCheck(grips ? 0 : !roll ? 800 : { epic: 2000, fast: 500 }[narrativeLength] || 1200, (numbers?.sentence || 28) + 1) + (style === HOUSE_STYLE && (!grips || isHard) ? darkCheck(dark, kinds, isWon, !grips, fight ? { hasWound: !isWon || fight.hits } : null) : '') : ''}${grips ? gripCheck(state, { ...grips, hasPeople: grips.hasPeople || flow.gain === 'meet' || Boolean(tale), isFight: Boolean(fight), ways: [fight && fightInWords(fight), taleInWords(tale), beat !== 'back' && !fight && pastInWords(open, near), hurts, flowInWords(flow), planInWords(plan), ideasInWords(flow), taleIdeasInWords(tale)].filter(Boolean).join('\n'), opening: plan.opening, aside: plan.aside, steps: TALE_STEPS[beat], ending: TALE_ENDS[beat], isPaid: plan.due?.step === 'reason', voices: fight ? voices.map(v => ({ ...v, voice: voiceInFight(v.voice) })) : voices, isWon }) : ''}`;
 
   const tell = async (dark, wish = '') => {
     const res = await invokeGateway({ systemPrompt: systemAt(dark), userPrompt: userAt(dark) + wish, jsonMode: true, task: 'turn', settings });
@@ -413,7 +418,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     if (typeof told?.narrative !== 'string') return null;
     let text = grips ? callYou(dropOrders(closeSpeech(mendBreaks(told.narrative)), [...plan.ways, ...(open.wounds || []).map(w => ({ say: w.text }))])) : told.narrative;
     if (numbers) text = splitLong(settleBreaks(text, numbers), numbers);
-    return { ...told, narrative: text, ...(grips ? { ideas: freshIdeas(told.ideas, flow.worn) } : {}), faults: grips ? checkText(text, { before, length: grips.length, ways: plan.ways, needsTalk: !isHard && (grips.hasPeople || open.piece !== null || flow.gain === 'meet'), isRevealed: Boolean(verdict.reveal) }) : [] };
+    return { ...told, narrative: text, ...(grips ? { ideas: taleIdeas(tale, freshIdeas(told.ideas, flow.worn)) } : {}), faults: grips ? checkText(text, { before, length: grips.length, ways: plan.ways, needsTalk: !isHard && (grips.hasPeople || open.piece !== null || flow.gain === 'meet'), isRevealed: Boolean(verdict.reveal) }) : [] };
   };
   let best = settle(answer);
   let isAgain = false;
@@ -426,7 +431,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   if (!best) return answer;
   // For the game's own records: what the scene was told with, and what the check without an AI says
   const { faults, ...told } = best;
-  return grips ? { ...told, writing: { ...plan, gain: flow.gain, worn: flow.worn, fight: fight && { round: fight.round, phase: fight.phase, kind: fight.foe.kind }, isAgain, faults, keep: { ...rememberScene(open, state.turn, plan, best.left), ...keepFlow(open, state.turn, flow, best.fact), ...keepFight(open, state.turn, fight, { hurt: best.hurt, text: best.narrative }) } } } : told;
+  return grips ? { ...told, writing: { ...plan, gain: flow.gain, tale: tale && { beat, who: tale.tale?.who || tale.who || tale.done?.who || null, shape: tale.shape?.id || null, pick: tale.pick || null }, worn: flow.worn, fight: fight && { round: fight.round, phase: fight.phase, kind: fight.foe.kind }, isAgain, faults, keep: { ...rememberScene(open, state.turn, plan, best.left), ...keepTale(open, state.turn, tale, best), ...keepFlow(open, state.turn, flow, best.fact), ...keepFight(open, state.turn, fight, { hurt: best.hurt, text: best.narrative }) } } } : told;
 }
 
 export function buildWholeBookExcerpt(rawText, maxChars = 32000) {

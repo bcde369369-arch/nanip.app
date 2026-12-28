@@ -46,21 +46,21 @@ export const GAINS = {
 };
 
 /** Everything about where the story goes in this scene: { gain, worn, facts, near, stay }. near: names of places close by. */
-export function planFlow({ open, turn, text = '', scenes = [], where = 'alone', names = [], near = [], isHard = false, isRevealed = false, isPaid = false }) {
+export function planFlow({ open, turn, text = '', scenes = [], where = 'alone', names = [], near = [], isHard = false, isRevealed = false, isPaid = false, hasTale = false }) {
   const last = open.flow;
   const stay = last && last.spot === open.spot && last.below === (open.piece !== null) ? last.stay + 1 : 0;
   const facts = (open.facts || []).filter(f => f.spot === open.spot && f.below === (open.piece !== null)).slice(-TOLD);
-  const worn = isHard ? [] : wornThings(scenes, names);
+  const worn = wornThings(scenes, names);
   const asks = isAsking(text);
   // What the rules reveal, or a thread that is paid, is gain enough
-  const gain = isHard || open.event || isRevealed || isPaid ? null
+  const gain = hasTale || isHard || open.event || isRevealed || isPaid ? null
     : open.fight && turn - open.fight.turn === 1 && where === 'person' ? 'after'
     : stay >= LONG ? 'close'
       : where === 'below' ? null
         : where === 'alone' ? (last?.gain === 'meet' ? 'trace' : 'meet')
           : asks && last?.gain !== 'answer' ? 'answer'
             : ['want', 'bond', 'answer'].filter(g => g !== last?.gain)[(open.seed + turn) % (last && ['want', 'bond', 'answer'].includes(last.gain) ? 2 : 3)];
-  return { gain, worn, facts, near: near.slice(0, 1), stay: gain === 'close' ? 0 : stay };
+  return { gain, worn, facts, near: near.slice(0, 1), stay: gain === 'close' || hasTale ? 0 : stay };
 }
 
 export function flowInWords({ gain, worn, facts }) {

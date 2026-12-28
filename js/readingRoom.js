@@ -1,8 +1,8 @@
 // The news read like a book: a dark page, one sentence after another, a low sound beneath. When a story has no more to tell yet, the next one begins,
 // and after the last the fronts go on by themselves. Only draws; what is told comes from core/tales.js and core/frontLine.js.
-import { liveFeed } from './core/openWorld.js?v=1.93.0';
+import { liveFeed } from './core/openWorld.js?v=1.94.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
-import { toldBy } from './core/tales.js?v=1.1.0';
+import { toldBy } from './core/tales.js?v=1.2.0';
 import { playStatic, startAmbience, stopAmbience } from './diceFx.js?v=1.6.0';
 
 export const TALE_KINDS = { siege: '무너지는 도시', beast: '괴수 곁에서', still: '이상한 일', record: '발견된 기록' };

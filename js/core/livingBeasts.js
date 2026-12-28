@@ -1,7 +1,7 @@
 // The beasts from the gates live whether anybody looks or not: they are born, wander, feed, eat one another, and the few that last are given a name.
 // The oldest take a city for themselves. One that once threw the player down remembers them. Pure rules and hand-written words; no AI.
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
-import { CREATURES } from './earthLife.js?v=1.3.0';
+import { CREATURES } from './earthLife.js?v=1.4.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

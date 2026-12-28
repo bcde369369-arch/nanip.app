@@ -4,7 +4,7 @@
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { CLANS, CLAN_IDS, CLAN_WORDS } from './clanStory.js?v=1.0.0';
 import { sway, warm } from './livingFactions.js?v=1.10.0';
-import { beastBack, beastStatus, callOf, joined, takeBeast } from './livingBeasts.js?v=1.1.0';
+import { beastBack, beastStatus, callOf, joined, takeBeast } from './livingBeasts.js?v=1.2.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
