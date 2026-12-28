@@ -2,11 +2,11 @@
 // path costs, and which ending is reached. The AI only writes how the current scene plays out.
 import { STAT_DEFS } from '../worlds.js';
 import { clamp } from './gameBrain.js';
-import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.8.0';
-import { isTrial } from './heartRules.js?v=1.23.0';
-import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.41.0';
-import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.102.0';
-import { openDirective } from './openDirective.js?v=1.104.0';
+import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.9.0';
+import { isTrial } from './heartRules.js?v=1.24.0';
+import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.42.0';
+import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.103.0';
+import { openDirective } from './openDirective.js?v=1.105.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.4.0';
 
 export const STORY_PATHS = {

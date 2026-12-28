@@ -1,12 +1,12 @@
 // When two hidden sects meet: a sign first, then a day on which the player may take a side, save people, make peace or watch.
 // Without the player it ends by itself. The rules decide everything; the AI only tells it.
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { CLASHES, CLASH_LOSE, TRACES } from './clashStory.js?v=1.0.0';
-import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.8.0';
-import { ruleOf } from './sectRule.js?v=1.10.0';
-import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.8.0';
-import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.11.0';
+import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.9.0';
+import { ruleOf } from './sectRule.js?v=1.11.0';
+import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.9.0';
+import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.12.0';
 
 export { CLASHES };
 /** `GAP`: days between two clashes. `KNOWN`: days a name has been known. `WAIT`: from the sign to the day. `STAY`: how long it waits for the player before it ends without them. */

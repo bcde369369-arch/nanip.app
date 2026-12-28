@@ -1,14 +1,14 @@
 // Forms (초식): what an ability looks like from outside. The heart art (심법) says how much of its strength is really in it.
 // The ability from the bottle has four forms. The 성 of the art in use opens them one by one, and once opened they stay.
-import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.23.0';
-import { affinityOf, FIT_WORDS } from './affinity.js?v=1.2.0';
-import { changeSum, CUTS_FROM, eatenBy, eatenOf, levelOf, THIN } from './heartDepths.js?v=1.0.0';
+import { costOf, mainArt, stageOf, vesselOf } from './heartRules.js?v=1.24.0';
+import { affinityOf, FIT_WORDS } from './affinity.js?v=1.3.0';
+import { changeSum, CUTS_FROM, eatenBy, eatenOf, levelOf, THIN } from './heartDepths.js?v=1.1.0';
 import { isThin, matchOf, SHAPES, shapeOf } from './matchup.js?v=1.2.0';
-import { isDown } from './servantBody.js?v=1.4.0';
+import { isDown } from './servantBody.js?v=1.5.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';
-import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.2.0';
-import { ART_GRADES } from './heartArts.js?v=1.5.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.3.0';
+import { ART_GRADES } from './heartArts.js?v=1.6.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** The four forms. `from`: the 성 that opens it. `by`: change to the roll. `cost`: how much more 공력. */
 export const FORMS = [

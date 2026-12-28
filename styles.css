@@ -1121,6 +1121,7 @@ button, input, select, textarea {
   color: #fff;
 }
 
+.omni-stat-from { display: block; font-size: 0.72rem; color: var(--text-soft); }
 .omni-stat-mod {
   font-family: var(--font-display);
   font-size: 0.71rem;

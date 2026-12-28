@@ -1,15 +1,15 @@
 // Heart Panel: the book of 심법 and what the player has learned in this game.
 // The admin reads all of the book; a player reads what was ever learned on this device and sees how much is still hidden.
-import { changeChoice, hardenChoice, hardenedOf, knownArts, limitIn, limitOf, mainArt, memoriesOf, rulesOf, savingNow, severityOf, stageOf, trainChoice, turnInto, vesselOf } from './core/heartRules.js?v=1.23.0';
-import { canChange, CHANGE, CHANGES, changesOf, EAT, eatenOf, eatOf, giftsOf, nextChange } from './core/heartDepths.js?v=1.0.0';
-import { POWERS, usesInner } from './core/powers.js?v=1.2.0';
-import { knowsTrade } from './core/bookTrade.js?v=1.5.0';
-import { fitLabel } from './core/affinity.js?v=1.2.0';
-import { giftFit } from './core/forms.js?v=1.32.0';
-import { carveBlocked } from './core/carving.js?v=1.17.0';
-import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.78.0';
-import { makerOf } from './core/engraving.js?v=1.7.0';
-import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.5.0';
+import { changeChoice, hardenChoice, hardenedOf, knownArts, limitIn, limitOf, mainArt, memoriesOf, rulesOf, savingNow, severityOf, stageOf, trainChoice, turnInto, vesselOf } from './core/heartRules.js?v=1.24.0';
+import { canChange, CHANGE, CHANGES, changesOf, EAT, eatenOf, eatOf, giftsOf, nextChange } from './core/heartDepths.js?v=1.1.0';
+import { POWERS, usesInner } from './core/powers.js?v=1.3.0';
+import { knowsTrade } from './core/bookTrade.js?v=1.6.0';
+import { fitLabel } from './core/affinity.js?v=1.3.0';
+import { giftFit } from './core/forms.js?v=1.33.0';
+import { carveBlocked } from './core/carving.js?v=1.18.0';
+import { colorHtml, giftsHtml, memoriesHtml } from './engravingPanel.js?v=1.79.0';
+import { makerOf } from './core/engraving.js?v=1.8.0';
+import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts, soundsLike } from './core/heartArts.js?v=1.6.0';
 
 const KEY = 'nanip_heart_book_v1';
 const PAGE = 30;

@@ -1,9 +1,9 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.78.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.79.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.9.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.102.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.103.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];

@@ -1,13 +1,13 @@
 // Venture: what the player's own money does. Shares in the companies of the great houses, a few small companies of one's own, and money for rebuilding or ruin.
 // There is no draw: a price is only what the houses are worth today and what has just happened to them, and all of that is announced by signs.
 // Pure rules on `open.venture`. Money is counted in 만 원.
-import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf, regionOf, topHouses } from './chaebol.js?v=1.8.0';
+import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf, regionOf, topHouses } from './chaebol.js?v=1.9.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
-import { isBesieged, isHeld } from './earthWar.js?v=1.8.0';
-import { grudgeOf } from './intrigue.js?v=1.18.0';
+import { isBesieged, isHeld } from './earthWar.js?v=1.9.0';
+import { grudgeOf } from './intrigue.js?v=1.19.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const MARKET = { FEE: 0.03, CALM: 0.12, MOST: 30000, SUMS: [1000, 5000, 10000], BASE: [8, 24], SHOCK: [0.3, 2.5] };
 /** What an event does to the price of a company. `firm`: the one it is about, `a` and `b`: all companies of that house. */

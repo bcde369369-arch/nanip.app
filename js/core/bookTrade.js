@@ -1,7 +1,7 @@
 // The hidden trade: books of 심법 and magic are worth more than houses, and ordinary people do not know that there are any.
 // Here: who may see the back room of the red market, what can be laid on its scale instead of money, and how word of it reaches the player.
-import { HEART_ARTS } from './heartArts.js?v=1.5.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { HEART_ARTS } from './heartArts.js?v=1.6.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 import { SPELL_GRADES, spellById } from './spells.js?v=1.1.0';
 import { moneyText } from './money.js?v=1.0.0';
 

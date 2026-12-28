@@ -1,6 +1,6 @@
 // Fate Reels: three symbols that turn built-up resolve into a finishing move.
 // The odds are fixed and shown. Nothing here can be bought, and no pull is ever wasted.
-import { fillPowers } from './powers.js?v=1.2.0';
+import { fillPowers } from './powers.js?v=1.3.0';
 export const RESOLVE_FULL = 100;
 const GAIN = { crit_fail: 50, fail: 35, wounded: 10 };
 const OPENS_AT_ACT = 1; // From the awakening on

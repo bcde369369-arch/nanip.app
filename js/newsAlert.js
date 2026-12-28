@@ -1,6 +1,6 @@
 // The red line that breaks in when something large happens in the world: a picture, a few words, and the way to the window. It never waits for an answer.
 // What is worth it is decided in core/newsWire.js (alertOf). Whoever does not want it turns it off in the news window.
-import { ALERT_NAMES } from './core/newsWire.js?v=1.10.0';
+import { ALERT_NAMES } from './core/newsWire.js?v=1.11.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { playAlarm } from './diceFx.js?v=1.6.0';
 

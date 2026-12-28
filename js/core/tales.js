@@ -2,15 +2,15 @@
 // The rules only choose who, where and when. How a siege or a beast ends is never decided here: it follows the war and the lives of the beasts.
 // open.tales = { n, seen: { id: number of the story }, list: [{ i, id, kind, c, v, at, gap, end: null | { how, at }, seen }] }. Texts stay in taleScenes.js and foundRecords.js.
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
-import { RACES } from './earthWar.js?v=1.8.0';
+import { RACES } from './earthWar.js?v=1.9.0';
 import { RECORDS } from './foundRecords.js?v=1.0.0';
-import { spanOf } from './frontLine.js?v=1.0.0';
-import { beastStatus } from './livingBeasts.js?v=1.2.0';
+import { spanOf } from './frontLine.js?v=1.2.0';
+import { beastStatus } from './livingBeasts.js?v=1.3.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { dawnOf, hourOf, dayAt } from './realClock.js?v=1.1.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 import { TALES } from './taleScenes.js?v=1.0.0';
-import { legendsOf, someoneOf } from './warFigures.js?v=1.2.0';
+import { legendsOf, someoneOf } from './warFigures.js?v=1.3.0';
 
 export const TALE = {
   EVERY: 2, REST: 3, // Days between two sieges; a strange story one day, a record the next

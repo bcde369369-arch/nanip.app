@@ -1,40 +1,40 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
-import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.3.0';
-import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.1.0';
-import { SEAL, sealStatus } from './core/sealHouses.js?v=1.3.0';
+import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.4.0';
+import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.2.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.4.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.1.0';
-import { STRONG, strongStatus } from './core/strongHouses.js?v=1.2.0';
+import { STRONG, strongStatus } from './core/strongHouses.js?v=1.3.0';
 import { FORGES, TURFS } from './core/strongStory.js?v=1.1.0';
-import { DARK, darkStatus } from './core/bloodCold.js?v=1.1.0';
+import { DARK, darkStatus } from './core/bloodCold.js?v=1.2.0';
 import { CARDS, TEMPERS, TRAITS } from './core/factionCards.js?v=1.0.0';
 import { MIND, previewOf } from './core/factionMind.js?v=1.0.0';
-import { powerStatus } from './core/livingFactions.js?v=1.11.0';
-import { factionName } from './core/openWorld.js?v=1.102.0';
+import { powerStatus } from './core/livingFactions.js?v=1.12.0';
+import { factionName } from './core/openWorld.js?v=1.103.0';
 import { CUPS, KILLERS } from './core/bloodColdStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.2.0';
+import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.3.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.3.0';
-import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
-import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
-import { FOLLOW } from './core/follow.js?v=1.4.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.10.0';
-import { HEADS } from './core/powerHeads.js?v=1.0.0';
-import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.2.0';
+import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.4.0';
+import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.9.0';
+import { FRONT, LINES } from './core/frontLine.js?v=1.2.0';
+import { FOLLOW } from './core/follow.js?v=1.5.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.11.0';
+import { HEADS } from './core/powerHeads.js?v=1.1.0';
+import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.3.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
-import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.1.0';
-import { SECTS } from './core/hiddenSects.js?v=1.8.0';
-import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
+import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.2.0';
+import { SECTS } from './core/hiddenSects.js?v=1.9.0';
+import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.5.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.42.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
-import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.21.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.88.0';
+import { FIGURES, figureStatus } from './core/warFigures.js?v=1.3.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.22.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.89.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.56.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.57.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -342,7 +342,7 @@ const PAGES = {
     title: '영혼 흡수 엔진',
     about: '주인공은 영혼을 흡수할 때만 자랍니다. 같은 것만 잡으면 배가 차지 않고, 보내 주면 언제나 그 절반만 남습니다.',
     flows: [
-      ['혼이 힘이 되는 길', [['쓰러뜨린다', '괴수, 침략자, 추격자'], ['괴수의 혼', '저절로 들이켠다'], ['큰 혼과 사람의 혼', '들이켤지, 묶을지, 보낼지 꼭 묻는다'], ['레벨', '체력과 열린 힘이 10씩 커진다']]],
+      ['혼이 힘이 되는 길', [['쓰러뜨린다', '괴수, 침략자, 추격자'], ['괴수의 혼', '저절로 들이켠다'], ['큰 혼과 사람의 혼', '들이켤지, 묶을지, 보낼지 꼭 묻는다'], ['레벨', '체력과 귀력이 10씩 커진다']]],
       ['사람의 혼을 들이켜는 길', [['더 진하다', `${once(HUMAN.more)}배`], ['최대 귀력', `+${HUMAN.room}`], ['잠식', `+${HUMAN.eaten}`], ['딸과의 유대', `-${HUMAN.bond}`]]]
     ],
     note: '날마다 같은 수의 괴수를 쓰러뜨리는 사람을 돌립니다. 괴수의 가짓수에 따라 얼마나 빨리 자라는지 봅니다.',

@@ -3,7 +3,7 @@
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { CREATURES } from './earthLife.js?v=1.4.0';
 import { withParticle } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const BEASTS = {
   FIRST: 8, MOST: 26, BORN: 0.4, // How many there are at first and at most, and how often one more comes on a day

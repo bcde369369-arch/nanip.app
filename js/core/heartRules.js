@@ -1,13 +1,13 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
-import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.5.0';
-import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.5.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.7.0';
-import { heirWords } from './heirs.js?v=1.7.0';
-import { canChange, CHANGE, CHANGES, changeDc, changesOf, changeSum, EAT, EAT_SIGNS, eatenOf, eatOf, GRADE_FLOW, GRADE_TURN, levelOf, nextChange, roomTimes, shareOut, TURN_COST } from './heartDepths.js?v=1.0.0';
+import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.6.0';
+import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.6.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.8.0';
+import { heirWords } from './heirs.js?v=1.8.0';
+import { canChange, CHANGE, CHANGES, changeDc, changesOf, changeSum, EAT, EAT_SIGNS, eatenOf, eatOf, GRADE_FLOW, GRADE_TURN, levelOf, nextChange, roomTimes, shareOut, TURN_COST } from './heartDepths.js?v=1.1.0';
 import { HOLLOW } from './pour.js?v=1.1.0';
-import { amountOf as powerAmount, changePower, hasPowers, isOpened, openPower, POWERS, powerDirective } from './powers.js?v=1.2.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { amountOf as powerAmount, changePower, hasPowers, isOpened, openPower, POWERS, powerDirective } from './powers.js?v=1.3.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
 const LEVEL = Object.fromEntries(Object.keys(ART_GRADES).map((id, i) => [id, i])); // 0 for the lowest grade, 4 for the highest

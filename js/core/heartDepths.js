@@ -1,6 +1,6 @@
 // Heart Depths: what the grade of a 심법 means beyond its numbers. Only rules and words; heartRules.js puts them to use.
 // 변성: an art of the upper grades changes when it is full, and holds twice as much. 잠식: a technique too great for the art eats the one who uses it.
-import { ART_GRADES } from './heartArts.js?v=1.5.0';
+import { ART_GRADES } from './heartArts.js?v=1.6.0';
 
 const GRADES = Object.keys(ART_GRADES);
 export const levelOf = art => (art ? GRADES.indexOf(art.grade) : -1); // 0 for the lowest grade, 4 for the highest, -1 without an art

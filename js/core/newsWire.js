@@ -3,8 +3,8 @@
 // `open.tides` = one sample a day of who holds how much, thinned out as it grows older, so that twenty years fit into a save.
 // Pure: whoever calls brings the time.
 import { dawnOf } from './realClock.js?v=1.1.0';
-import { followOf, followsOf, keep } from './follow.js?v=1.4.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { followOf, followsOf, keep } from './follow.js?v=1.5.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const WIRE = { KEEP: 220, BIG: 160, SAMPLES: 140, FRESH: 40, MISSED: 5 };
 export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', dead: '전사', front: '중계', rumor: '소문', beast: '괴수', clan: '세가', school: '문파', world: '세계' };

@@ -1,3 +1,4 @@
+import { settleGrowth } from '../js/core/growth.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as H from '../js/core/bloodCold.js';
@@ -52,6 +53,7 @@ test('left alone, water turns red in the towns and somebody pays for the player,
 
 test('five cups change the body, one a day, and the cold takes each back exactly', () => {
   let state = at('yonghyeol');
+  settleGrowth(state); // What the first ability is worth comes before the cups
   const before = { ...state.stats };
   state = run(state, offer(state, 'drink'));
   assert.equal(H.cupsOf(state), 1);
@@ -147,4 +149,13 @@ test('the texts are whole and stay within what is allowed', () => {
   for (const h of Object.values(T.DARK_HOUSES)) assert.ok(getCity(h.city));
   assert.equal(T.CUPS.length, H.DARK.CUPS);
   for (const w of [...T.CALL.ways, ...T.WELL_WAYS, ...T.DRAGON.ways, ...T.NIGHT_WAYS]) assert.ok(w.easy ? w.win : w.win.length > 50 && w.lose.length > 20 && w.dc && w.stat, w.text);
+});
+
+test('what an art is worth is told in the turn it is learned', () => {
+  const state = at('yonghyeol');
+  settleGrowth(state);
+  state.skills.push({ id: 'new-art', name: '재의 칼', stat: 'PWR', kind: 'martial', kindName: '무공', rank: 'low', uses: 0 });
+  const next = run(state, offer(state, 'drink'));
+  assert.ok(next.log.some(e => (e.deltas || []).some(d => d.label === '재의 칼 · 무력 +1')));
+  assert.ok(next.log.some(e => /── 무력 \d+ ──/.test(e.text || '')));
 });

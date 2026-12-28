@@ -2,7 +2,7 @@
 // `open.heads` = { f: { power: { name, role, since } }, plot: { id, day, stage, foe, how, a, b } | null, last, houses, count, used: [names], born: [{ id, name, about, city, of, head }] }.
 // Rules only: everything follows from the seed and the day. The head of those who took the daughter does not die before that story is over.
 import { fill } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** Days of the game: a real week has 28. `CHANCE`: a day, once `GAP` days have gone by. */
 export const HEADS = { FROM: 8, GAP: 9, CHANCE: 0.09, DEATH: 2, CLAIM: 1, UNREST: 2, END: 3, SPLITS: 3, HOUSE_GAP: 16, HOUSE_CHANCE: 0.05, HEIRS_AFTER: 90 };

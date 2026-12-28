@@ -5,7 +5,7 @@
 // Every house, person and company here is made up. Money is counted in 조 원.
 import { clamp } from './gameBrain.js';
 import { HOUSES, REGIONS, countryOf, regionOf } from './houseList.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** What a house is weak to. `kind` decides which blow lands twice as hard. */
 export const WEAK = {

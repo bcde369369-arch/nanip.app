@@ -1,7 +1,7 @@
 // Soul Engine: meeting a soul, the die that decides its rank, and what becomes of it.
 // The result comes from a seed kept in the save, so reloading the page never gives another draw.
 import { clamp } from './gameBrain.js';
-import { amountOf, changePower, hasPowers, powerOf } from './powers.js?v=1.2.0';
+import { amountOf, changePower, hasPowers, powerOf } from './powers.js?v=1.3.0';
 import { SOUL_ABILITIES, SOUL_ELEMENTS, SOUL_KINDS, SOUL_MOMENTS, SOUL_PRICES, SOUL_WAYS } from './soulBook.js?v=1.1.0';
 
 export const SOUL_SLOTS = 7;

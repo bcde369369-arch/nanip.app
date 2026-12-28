@@ -1,11 +1,11 @@
 // The fight for a city as it goes, minute by minute, between the siren and the end that earthWar.js decides.
 // Nothing is kept: every line follows from the city, the day it began and the minute, so whoever looks in later reads the same. `lean`: -1 to 1, how the fight will end as things stand.
-import { RISE_DAYS, SIEGE_DAYS, endOf } from './earthWar.js?v=1.8.0';
+import { RISE_DAYS, SIEGE_DAYS, endOf } from './earthWar.js?v=1.9.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { dawnOf } from './realClock.js?v=1.1.0';
 import { MORE } from './frontWords.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const FRONT = { STEP: 0.15, LOW: 25, HIGH: 72, TURN: 5 }; // STEP: hours of the game between two lines of one city
 const PLACES = ['서쪽 다리', '시청 광장', '지하철 환승 통로', '병원 옥상', '고가도로', '시장 골목', '정수장', '버스 차고지', '도서관', '소방서 뒷길', '철교', '방송탑', '주차장 5층', '종탑', '곡물 창고', '발전소 정문', '우체국 계단', '경기장 북문', '터널 입구', '호텔 로비', '공사장', '세관 건물', '동쪽 언덕', '강변도로'];

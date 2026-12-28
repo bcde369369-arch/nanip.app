@@ -1,7 +1,7 @@
 // Affinity (궁합): how well a heart art and an ability of the body go together.
 // The line of the art meets the energy of the ability, and what the art draws 공력 from meets the ability score it uses.
 import { STAT_DEFS } from '../worlds.js';
-import { ART_LINES, ART_SOURCES } from './heartArts.js?v=1.5.0';
+import { ART_LINES, ART_SOURCES } from './heartArts.js?v=1.6.0';
 
 export const ENERGIES = { angel: '맑은 기운', demon: '거친 기운', human: '땅의 기운', watcher: '고요한 기운' };
 export const LINE_FITS = {

@@ -5,11 +5,11 @@
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { AGENDAS, COUNCIL_WORDS, FORCE, LEAVE_ONE, TURNS, VOICES } from './councilStory.js?v=1.0.0';
 import { CLANS, CLAN_IDS } from './clanStory.js?v=1.0.0';
-import { beastStatus, takeBeast } from './livingBeasts.js?v=1.2.0';
-import { makePeace, sway, warm } from './livingFactions.js?v=1.11.0';
+import { beastStatus, takeBeast } from './livingBeasts.js?v=1.3.0';
+import { makePeace, sway, warm } from './livingFactions.js?v=1.12.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const COUNCIL = {
   FROM: 4, REST: 6, DAYS: 4, NEAR: 0.7, MOVES: 0.4, AGAIN: 3, // Days after the houses came out, between two sittings and of one; how often one is near the player; how often a vote moves by itself; sittings before a matter comes back

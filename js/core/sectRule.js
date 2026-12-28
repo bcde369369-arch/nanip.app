@@ -1,13 +1,13 @@
 // After a sect has become the player's: orders, what they bring, and the day its people have had enough.
 // The rules decide what comes of an order. Loyalty is a number the player can see, and no revolt comes without a sign. The AI only tells it.
-import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, release, takeOver, takenAfter } from './sectKeeper.js?v=1.5.0';
+import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, release, takeOver, takenAfter } from './sectKeeper.js?v=1.6.0';
 import { BY_KEEPER } from './keeperStory.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
-import { RIVALS, SECT_IDS, SECTS, sectOf } from './hiddenSects.js?v=1.8.0';
-import { isGone, powersOf, sway } from './livingFactions.js?v=1.11.0';
+import { RIVALS, SECT_IDS, SECTS, sectOf } from './hiddenSects.js?v=1.9.0';
+import { isGone, powersOf, sway } from './livingFactions.js?v=1.12.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { CHILD_KNOWS, CROWNED, LEFT_QUIETLY, ORDER_FAILED, ORDER_WORDS, RISE_LOST, RISE_WORDS, RULERS } from './ruleStory.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export { RULERS };
 /** `DAYS`: until an order is done. `REST`: days until they ask again. `SIGN`: below this a revolt is in the air. `CALM`: from here on it is over. */

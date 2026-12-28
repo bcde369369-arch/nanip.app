@@ -3,7 +3,7 @@
 // No text here says who it is. No child is harmed or afraid in them, and nobody hurts themselves.
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SECTS, SECT_IDS } from './sectStory.js?v=1.3.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const RUMOR = { FROM: 2, GAP: 2, STAY: 8, MOST: 2, TRAILS: 2, NEAR: 0.65, AROUND: 10 };
 /** [what is said, what is seen there]. The first of every sect has a picture: assets/rumor/<sect>.webp */

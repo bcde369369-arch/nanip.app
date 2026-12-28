@@ -3,8 +3,8 @@
 // Everything follows from the seed, the day and the city, so that the world is the same however often somebody looks in. Grown people only: nobody of the player's own ever stands here.
 import { getCity, getCountry } from './earthAtlas.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
-import { RACES, RACE_IDS } from './earthWar.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
+import { RACES, RACE_IDS } from './earthWar.js?v=1.9.0';
 
 export const FIGURES = { CHAMPIONS: 3, OWED: 10, DEAD: 160, FALLS: 0.12, REVENGE: 0.3, FEARED: 0.06, DIES: 0.5, FLEES: 0.32, GREAT: 3 };
 const words = text => text.split(' ');

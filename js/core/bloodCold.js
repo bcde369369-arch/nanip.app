@@ -4,7 +4,7 @@
 import { CITIES, getCity } from './earthAtlas.js?v=1.1.0';
 import { CALL, COOL, CUPS, DARK_HOUSES, DARK_IDS, DARK_NEWS, DARK_WORDS, DRAGON, KILLERS, NIGHT_WAYS, WELLS, WELL_WAYS } from './bloodColdStory.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export { DARK_HOUSES, DARK_IDS };
 export const DARK = {

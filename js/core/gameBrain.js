@@ -1,7 +1,7 @@
 // Game Brain: Authoritative D20, Level/XP, Gold, Usable Items & Turn Idempotency
 
 import { STAT_DEFS } from '../worlds.js';
-import { fillPowers, hasPowers, levelPowers } from './powers.js?v=1.2.0';
+import { fillPowers, hasPowers, levelPowers } from './powers.js?v=1.3.0';
 
 export const ITEM_EFFECTS = {
   '금창약': { hp: 30, desc: '체력 +30 회복' },
@@ -94,7 +94,7 @@ export function applyXpAndLevel(state, xpGain) {
     if (!hasPowers(state)) state.maxMp = (state.maxMp || 100) + 10;
     state.hp = state.maxHp;
     if (hasPowers(state)) levelPowers(state); else state.mp = state.maxMp;
-    notices.push(`레벨 업! Lv.${state.level} (최대 체력${hasPowers(state) ? '과 열린 힘' : '·에너지'} +10, 완전 회복)`);
+    notices.push(`레벨 업! Lv.${state.level} (최대 체력${hasPowers(state) ? '과 귀력' : '·에너지'} +10, 완전 회복)`);
     need = getXpToNextLevel(state.level);
   }
   return notices;

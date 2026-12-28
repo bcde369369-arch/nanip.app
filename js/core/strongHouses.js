@@ -4,7 +4,7 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { BOSS, FLEE, FORGES, FORGE_LEAVE, GATE, PEAK_NEWS, PEAK_WORDS, STRONG_HOUSES, STRONG_IDS, TURFS, TURF_LEAVE, TURF_NEWS, TURF_WORDS } from './strongStory.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
-import { seeded } from './soulEngine.js?v=1.8.0';
+import { seeded } from './soulEngine.js?v=1.9.0';
 
 export { STRONG_HOUSES, STRONG_IDS };
 export const STRONG = {

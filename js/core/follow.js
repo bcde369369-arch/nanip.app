@@ -1,10 +1,10 @@
 // The names and cities somebody keeps an eye on: every line about them is kept as their own story, and their news comes first.
 // `open.follow` = [{ id, kind: 'name' | 'city', name, role, c, w, since, log: [{ d, h, m, t }], end: null | { d, w } }]. `c`, `w`: a city or a word one of which must stand in the line too, since a first name alone may belong to two people.
 import { getCity } from './earthAtlas.js?v=1.1.0';
-import { warAt } from './earthWar.js?v=1.8.0';
-import { headsOf } from './powerHeads.js?v=1.0.0';
-import { beastStatus } from './livingBeasts.js?v=1.2.0';
-import { legendsOf } from './warFigures.js?v=1.2.0';
+import { warAt } from './earthWar.js?v=1.9.0';
+import { headsOf } from './powerHeads.js?v=1.1.0';
+import { beastStatus } from './livingBeasts.js?v=1.3.0';
+import { legendsOf } from './warFigures.js?v=1.3.0';
 
 export const FOLLOW = { MOST: 8, LOG: 60 };
 export const followsOf = open => open?.follow || [];

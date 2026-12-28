@@ -1,5 +1,5 @@
 // Which picture of the hero stands in the status panel. Wounds show first, then the way the world has seen him go.
-import { calledNow } from './earthWar.js?v=1.8.0';
+import { calledNow } from './earthWar.js?v=1.9.0';
 
 /** At or below these parts of the full health. */
 export const WOUNDS = { FADING: 0.2, HURT: 0.5 };

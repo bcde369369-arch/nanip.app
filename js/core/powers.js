@@ -57,12 +57,10 @@ export function fillPowers(state, by, { part = false } = {}) {
   });
 }
 
-/** Everything opened grows with a level, and is full again. */
+/** A level comes from souls, so it widens 귀력 alone. Everything opened is full again. */
 export function levelPowers(state) {
-  for (const id of opened(state)) {
-    widenPower(state, id, POWER_START.level);
-    changePower(state, id, Infinity);
-  }
+  widenPower(state, 'ghost', POWER_START.level);
+  for (const id of opened(state)) changePower(state, id, Infinity);
 }
 
 /** An ability told and paid in its own power. Changes and returns the skill. */

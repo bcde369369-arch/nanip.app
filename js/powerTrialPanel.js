@@ -1,14 +1,14 @@
 // The engine pages of what the player uses and learns: the three powers, the hidden trade in books, and magic.
-import { ERRAND, HUNT } from './core/bookHunt.js?v=1.7.0';
-import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.5.0';
-import { MARKET } from './core/engraving.js?v=1.7.0';
-import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.6.0';
+import { ERRAND, HUNT } from './core/bookHunt.js?v=1.8.0';
+import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.6.0';
+import { MARKET } from './core/engraving.js?v=1.8.0';
+import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.7.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.56.0';
-import { POWERS, POWER_START } from './core/powers.js?v=1.2.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.88.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.56.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.57.0';
+import { POWERS, POWER_START } from './core/powers.js?v=1.3.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.42.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.89.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.57.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;
@@ -29,7 +29,7 @@ const PAGES = {
     title: '세 가지 힘 엔진 · 귀력, 공력, 마력',
     about: '귀력은 종을 불러 두는 시간, 공력은 무공, 마력은 마법에 씁니다. 서로 바꿔 쓰지 못합니다.',
     flows: [
-      ['힘이 열리는 길', [['시작', `귀력 ${POWER_START.ghost}, 공력 0, 마력 0`], ['무공이나 심법을 얻는다', `공력이 ${POWER_START.opened}으로 열린다`], ['마법이나 초능력을 얻는다', `마력이 ${POWER_START.opened}으로 열린다`], ['레벨이 오른다', `열린 힘만 ${signed(POWER_START.level)}, 가득 찬다`]]],
+      ['힘이 열리는 길', [['시작', `귀력 ${POWER_START.ghost}, 공력 0, 마력 0`], ['무공이나 심법을 얻는다', `공력이 ${POWER_START.opened}으로 열린다`], ['마법이나 초능력을 얻는다', `마력이 ${POWER_START.opened}으로 열린다`], ['레벨이 오른다', `귀력만 ${signed(POWER_START.level)}, 열린 힘은 가득 찬다`]]],
       ['종이 머무는 시간', [['부른다', `한꺼번에 ${AWAKE_MOST}명까지`], ['한 시간마다', '영혼이 클수록 귀력을 많이 쓴다'], ['0이 되면', '모두 경전으로 돌아가 잠든다'], ['쉬게 하면', '귀력이 조금씩 돌아온다']]]
     ],
     note: '종을 날마다 같은 시간만큼 불러 두는 7일을 영혼의 크기별로 돌립니다. 자는 동안에는 귀력을 쓰지 않습니다. 마지막 한 시간은 귀력이 모자라도 채워 줍니다.',

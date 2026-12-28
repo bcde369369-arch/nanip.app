@@ -1,9 +1,9 @@
 // What the hero has learned, in one list: the heart arts, the martial arts, the magic, the summoning, and other powers.
 // The 성 of a martial art comes from how often it was used, the 서클 from the size of 마력. Both are names for what the rules already count: they change no roll.
-import { ART_GRADES } from './heartArts.js?v=1.5.0';
-import { knownArts, mainArt, stageOf } from './heartRules.js?v=1.23.0';
+import { ART_GRADES } from './heartArts.js?v=1.6.0';
+import { knownArts, mainArt, stageOf } from './heartRules.js?v=1.24.0';
 import { usesOf } from './pour.js?v=1.1.0';
-import { amountOf, hasPowers } from './powers.js?v=1.2.0';
+import { amountOf, hasPowers } from './powers.js?v=1.3.0';
 import { CIRCLES, GRADE_CIRCLES, circleOf, spellById } from './spells.js?v=1.1.0';
 
 /** Uses that lead to each 성, from the first to the twelfth. Every form of an ability counts. */

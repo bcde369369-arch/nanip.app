@@ -1,14 +1,14 @@
 // Heart Calc: what one use of an ability comes to, for a chosen art, 성, body and form. For the writer's engine page.
 // It has no rules of its own: it sets up a small game and asks the rules that the real game asks.
 import { getStatMod } from './gameBrain.js';
-import { successChance } from './contest.js?v=1.112.0';
+import { successChance } from './contest.js?v=1.113.0';
 import { SHAPES } from './matchup.js?v=1.2.0';
-import { ENERGIES, SOURCE_FITS } from './affinity.js?v=1.2.0';
-import { fitOf, FORMS, formsOf, payOf, pressOf } from './forms.js?v=1.32.0';
-import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.5.0';
-import { limitOf, rulesOf, savingNow, setBeyond, severityOf, stageOf, strainOf, vesselOf } from './heartRules.js?v=1.23.0';
-import { SOUL_RANKS } from './soulEngine.js?v=1.8.0';
-import { canChange, CHANGES, eatOf } from './heartDepths.js?v=1.0.0';
+import { ENERGIES, SOURCE_FITS } from './affinity.js?v=1.3.0';
+import { fitOf, FORMS, formsOf, payOf, pressOf } from './forms.js?v=1.33.0';
+import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.6.0';
+import { limitOf, rulesOf, savingNow, setBeyond, severityOf, stageOf, strainOf, vesselOf } from './heartRules.js?v=1.24.0';
+import { SOUL_RANKS } from './soulEngine.js?v=1.9.0';
+import { canChange, CHANGES, eatOf } from './heartDepths.js?v=1.1.0';
 import { LOADS } from './pour.js?v=1.1.0';
 import { getSkillBonus } from './skillBrain.js?v=1.4.0';
 
