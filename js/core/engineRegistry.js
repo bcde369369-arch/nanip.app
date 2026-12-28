@@ -665,6 +665,16 @@ export const NANIP_ENGINES = [
     nextUpdate: '치명타·레벨업·전투 승리 전용 사운드 이펙트 및 독서 ASMR 배경음'
   },
   {
+    id: 'ai-spending',
+    category: 'platform',
+    name: 'AI 비용 지킴이',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['functions/_lib/spending.mjs', 'functions/_lib/adminToken.mjs', 'functions/api/turn.js', 'functions/api/image.js'],
+    summary: '한 사람이 하루 100번, 사이트 전체가 하루 3,000원까지만 AI를 쓰게 한다. 그림과 소설 추출은 관리자만. 넘으면 게임이 써 둔 글로 이어진다. 접속 주소는 매일 바뀌는 이름으로 가려서 센다.',
+    nextUpdate: '저장소(D1) 연결로 정확히 세기, 로그인한 사람마다 세기'
+  },
+  {
     id: 'clairvoyance-admin',
     category: 'platform',
     name: '천리안(Clairvoyance) 통계 & 관리자 센터',

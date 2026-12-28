@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.112.0';
+} from './ai.js?v=5.113.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -122,7 +122,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.75.0';
+} from './core/engineRegistry.js?v=7.76.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.62.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.16.0';
 import { canAlert, showAlert } from './newsAlert.js?v=1.4.0';
@@ -292,10 +292,10 @@ import { createPlanNote } from './planNote.js?v=1.1.0';
 import { createLibrarySync } from './core/librarySync.js?v=1.0.0';
 import { loadLink, saveLink, onLibraryChange } from './libraryStore.js?v=1.0.0';
 import { dropWork, listWorks, loadText, putWork, saveText, workStamp } from './workStore.js?v=1.1.0';
-import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
-import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.17.0';
+import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
+import { createWorkPanel, workSkillsHtml } from './workPanel.js?v=1.18.0';
 import { createVaultPanel } from './vaultPanel.js?v=1.9.0';
-import { budgetEstimate } from './core/budgetRead.js?v=1.2.0';
+import { budgetEstimate } from './core/budgetRead.js?v=1.3.0';
 import { DARKNESS, readDarkness } from './core/houseStyle.js?v=1.0.0';
 import { SCENE_KINDS, compareStyle, hasCraft, kindLabel, mergeCraft, numbersInWords } from './core/styleEngine.js?v=1.2.0';
 import { readingCost } from './core/personaVault.js?v=1.9.0';
@@ -315,8 +315,9 @@ import {
   getAdminRoadmap,
   logoutAdminSession,
   recheckAdminSession,
+  loadSpending,
   verifyAdminPassword
-} from './clairvoyance.js?v=1.4.0';
+} from './clairvoyance.js?v=1.5.0';
 
 let currentWorld = null;
 
@@ -401,6 +402,7 @@ let allocatedStats = { ...ORIGINS[0].classes[0].stats };
 let bonusPoints = 5;
 let aiSettings = loadAISettings();
 let isBusy = false;
+let toldTrouble = ''; // why the AI last did not answer, as told to the player
 let studioStep = 1;
 let studioWriteMode = 'ai'; // 'ai' | 'direct'
 let studioExtractedPersona = extractPersonaFromNovel('');
@@ -2777,7 +2779,25 @@ function startScenarioPreview(scenario, sceneIndex, setup = {}) {
   showToast('미리 플레이입니다. ‘세계관 로비’를 누르면 편집기로 돌아갑니다.');
 }
 
+/** What the AI cost, day by day. */
+async function renderSpending() {
+  const box = $('spendingBody');
+  const report = await loadSpending();
+  if (!report) { box.textContent = '비용을 읽지 못했습니다. 잠시 뒤에 다시 열어 주세요.'; return; }
+  const won = n => `${Math.round(n).toLocaleString('ko-KR')}원`;
+  const { limits, days, isExact } = report;
+  const sum = d => d.all.won + d.owner.won + d.pictures.won;
+  $('spendingToday').textContent = `오늘 약 ${won(sum(days[0]))}`;
+  box.innerHTML = `<p>플레이어 몫 오늘 ${won(days[0].all.won)} / ${won(limits.won)}. 한 사람은 하루 ${limits.turns}번까지. 넘으면 게임이 써 둔 글로 이어집니다.</p>
+    <div class="spending-table"><table><thead><tr><th>날</th><th>합</th><th>플레이어</th><th>관리자</th><th>그림</th></tr></thead><tbody>${days.map(d => `<tr><td>${d.day.slice(5)}</td><td>${won(sum(d))}</td><td>${d.all.n}번 · ${won(d.all.won)}</td><td>${d.owner.n}번 · ${won(d.owner.won)}</td><td>${d.pictures.n}장 · ${won(d.pictures.won)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="field-help">공개된 가격으로 셈한 짐작입니다. 실제 청구 금액은 Google AI Studio에서 보세요.${isExact ? '' : ' 지금은 저장소가 연결되지 않아 접속한 통신 센터마다 따로 셉니다. 그래서 실제보다 적게 보일 수 있습니다.'}</p>`;
+}
+
+/** A picture costs as much as dozens of turns, so it is drawn only when that is really wanted. */
+const wantsPicture = () => confirm('AI로 그림 한 장을 그리면 약 60~200원이 듭니다.\n챗GPT로 그려서 올리면 이 비용이 들지 않습니다.\n\n지금 그릴까요?');
+
 function renderAdminDashboard() {
+  renderSpending();
   renderLibraryAccess();
   mountScenarioEditor();
   mountCastEditor();
@@ -4316,8 +4336,11 @@ async function finishTurn(actionText, choiceMeta, roll, { shown = false } = {}) 
         const trpgLen = $('trpgNarrativeLength')?.value || localStorage.getItem('nanip_trpg_len') || 'novel';
         const aiResult = await requestAITurn(currentWorld, currentState, actionText, aiSettings, roll, { narrativeLength: trpgLen, choiceMeta, style: currentWorld.isPreview ? trialStyle : liveCast?.cast.style, darkness: playerDarkness() });
         result = validateAIOutcome(currentWorld, currentState, actionText, choiceMeta, roll, aiResult);
+        toldTrouble = '';
       } catch (err) {
-        showToast(`실시간 AI 연결 실패 → 스토리 엔진으로 자동 전환 (${err.message})`);
+        // The same reason turn after turn is told once
+        if (err.message !== toldTrouble) showToast(`${aiTrouble(err.message).text} 그동안은 게임이 써 둔 글로 이어집니다.`);
+        toldTrouble = err.message;
       }
     }
     await animPromise;
@@ -5038,7 +5061,7 @@ function initEvents() {
       wrap.querySelectorAll('[data-cfac-aiimg]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const item = codexCache.factions.find(x => x.id === btn.dataset.cfacAiimg);
-          if (!item) return;
+          if (!item || !wantsPicture()) return;
           const orig = btn.textContent;
           btn.disabled = true;
           btn.textContent = '🎨 생성중...';
@@ -5272,7 +5295,7 @@ function initEvents() {
     wrap.querySelectorAll('[data-cchar-aiimg]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const item = codexCache.characters.find(x => x.id === btn.dataset.ccharAiimg);
-        if (!item) return;
+        if (!item || !wantsPicture()) return;
         const orig = btn.textContent;
         btn.disabled = true;
         btn.textContent = '🎨 그리는 중...';

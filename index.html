@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4.88.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.89.0" />
 </head>
 <body>
   <!-- Top Bar -->
@@ -171,6 +171,11 @@
           <button id="adminLogoutBtn" class="pill-btn" type="button">로그아웃</button>
         </div>
       </div>
+
+      <details class="panel" style="margin-bottom:18px" open>
+        <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">AI 비용 · <span id="spendingToday">읽는 중</span></summary>
+        <div id="spendingBody"></div>
+      </details>
 
       <details class="panel" style="margin-bottom:18px">
         <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">개발 로드맵 · 100개 과제</summary>
@@ -1581,6 +1586,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=8.23.0"></script>
+  <script type="module" src="./js/app.js?v=8.24.0"></script>
 </body>
 </html>

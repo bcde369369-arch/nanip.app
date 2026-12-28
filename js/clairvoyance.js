@@ -265,6 +265,9 @@ const adminSession = () => {
 // Admin session verified by /api/admin only
 export const isAdminAuthenticated = () => Boolean(adminSession()?.token);
 
+/** Shows the AI server that the owner is asking. Empty for everybody else. */
+export const getAdminToken = () => adminSession()?.token || '';
+
 export const getAdminRoadmap = () => adminSession()?.roadmap || '';
 
 export function logoutAdminSession() {
@@ -276,6 +279,16 @@ const askAdminServer = body => fetch('/api/admin', {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body)
 });
+
+/** What the AI cost in the last days, or null when the server does not say. */
+export async function loadSpending() {
+  try {
+    const res = await askAdminServer({ token: getAdminToken(), spending: true });
+    return res.ok ? (await res.json()).spending || null : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function verifyAdminPassword(password) {
   try {

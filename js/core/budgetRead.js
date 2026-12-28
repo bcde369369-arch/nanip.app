@@ -7,7 +7,7 @@ const SKIM_SIZE = 20000;
 const AT_ONCE = 5;
 const DOLLAR = 1450;
 // Dollars for a million tokens, in and out
-const PRICES = [[/3\.1-flash-lite/, 0.25, 1.5], [/2\.5-flash/, 0.3, 2.5], [/flash/, 0.5, 3], [/./, 2, 12]];
+const PRICES = [[/3\.1-flash-lite/, 0.25, 1.5], [/2\.5-flash/, 0.3, 2.5], [/3\.5-flash/, 1.5, 9], [/flash/, 0.5, 3], [/./, 2, 12]];
 const TOKENS_PER_LETTER = 0.61; // Korean, measured; used when the server does not say
 
 /** What one answer cost, in won. */

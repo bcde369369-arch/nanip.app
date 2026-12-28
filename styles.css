@@ -6917,3 +6917,9 @@ details[data-fold][open] { padding-bottom: 12px; }
 .dragon-table .is-yes { background: #f4f1ea; }
 .dragon-table .is-no { background: #0b0a0d; }
 .dragon-table li span { border-left: 3px solid var(--clan); padding-left: 8px; }
+
+/* What the AI cost */
+.spending-table { overflow-x: auto; }
+.spending-table table { width: 100%; border-collapse: collapse; font-size: .88rem; white-space: nowrap; }
+.spending-table th, .spending-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line, #2a2733); font-variant-numeric: tabular-nums; }
+.spending-table th:first-child, .spending-table td:first-child { text-align: left; }

@@ -1,6 +1,9 @@
 // Cloudflare Pages Function: Server-side AI Character/Faction Portrait Generator (v4.2.0)
 // Supports Gemini native image generation + Imagen 3 fallback using existing GEMINI_API_KEY.
 
+import { isValidToken } from '../_lib/adminToken.mjs';
+import { add, dayOf, wonOfPicture } from '../_lib/spending.mjs';
+
 const PRIMARY_MODEL = 'gemini-nano-banana-3';
 const CORS_HEADERS = {
   'X-Nanip-Image-Primary': PRIMARY_MODEL,
@@ -88,17 +91,27 @@ export async function onRequestPost(context) {
     if (!references) return jsonResponse({ error: `참고 그림은 JPG, PNG, WebP로 ${MAX_REFERENCES}장까지 넣을 수 있습니다.` }, 400);
     const aspectRatio = ASPECT_RATIOS.includes(body?.aspectRatio) ? body.aspectRatio : '';
 
+    // A picture costs as much as dozens of turns, so the site's key draws for the owner only
+    const isOwnKey = Boolean(String(body?.userApiKey || '').trim());
+    if (!isOwnKey && !await isValidToken(context.env, body?.adminToken)) {
+      return jsonResponse({ error: '그림은 관리자로 로그인했을 때만 그릴 수 있습니다.' }, 403);
+    }
+
     const apiKey = (body?.userApiKey || context.env?.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return jsonResponse({ error: '서버에 GEMINI_API_KEY가 설정되어 있지 않습니다.' }, 503);
     }
 
     const candidates = [PRIMARY_MODEL, 'gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+    const drawn = async out => {
+      if (!isOwnKey) await add(context.env, dayOf(), 'pictures', 1, wonOfPicture(out.modelUsed));
+      return jsonResponse(out, 200);
+    };
     let lastErr = null; // The first to refuse says why: the ones after it are only there in case it is gone
     for (const m of candidates) {
       try {
         const out = await callGeminiImageModel(apiKey, m, prompt, references, aspectRatio);
-        return jsonResponse(out, 200);
+        return await drawn(out);
       } catch (err) {
         lastErr ||= err;
       }
@@ -108,13 +121,13 @@ export async function onRequestPost(context) {
     if (!references.length) {
       try {
         const out = await callImagen3(apiKey, prompt);
-        return jsonResponse(out, 200);
+        return await drawn(out);
       } catch (err) {
         lastErr ||= err;
       }
     }
 
-    return jsonResponse({ error: lastErr?.message || 'AI 초상화 생성에 실패했습니다.' }, 500) // Cloudflare hides the body of a 502, and with it the reason;
+    return jsonResponse({ error: lastErr?.message || 'AI 초상화 생성에 실패했습니다.' }, 500); // Cloudflare hides the body of a 502, and with it the reason
   } catch (err) {
     return jsonResponse({ error: err?.message || '이미지 생성 요청 처리 오류' }, 500);
   }

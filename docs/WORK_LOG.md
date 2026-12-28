@@ -22,6 +22,16 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-28 · AI 비용 막기 (Claude)
+- 끝낸 일: 8.24.0. `functions/_lib/spending.mjs`(한도와 셈), `functions/_lib/adminToken.mjs`(관리자 확인). `api/turn.js`와 `api/image.js`는 사이트 키를 쓰기 전에 이 둘을 거친다.
+- 한도는 `LIMITS`. 배포 없이 바꾸려면 Cloudflare 환경 변수 `DAILY_TURNS`, `DAILY_WON`.
+- 저장: D1 데이터베이스를 `USAGE_DB`라는 이름으로 연결하면 정확히 센다(표는 스스로 만든다). 연결 전에는 통신 센터마다 따로 센다.
+- 플레이어가 부를 수 있는 일은 `turn`과 `draft`뿐이다. 새 AI 기능을 플레이어에게 열려면 `PLAYER_TASKS`를 본다.
+- 예전 배포 주소(`<해시>.nanip-app.pages.dev`)는 막기 전 코드와 키를 그대로 갖고 있을 수 있다. AI 키를 새로 만들면 닫힌다. 사용자에게 알림.
+- 그림: 사용자가 정한 방식은 '프롬프트만 써 주면 챗GPT로 그려 올린다'이다. 도구가 사이트의 그림 기능으로 그리지 않는다.
+- 확인 못 한 것: 충전금이 없어 실제 AI 답으로 돈을 세는 것, 새 예비 모델의 글맛, 진짜 관리자 로그인으로 보는 비용 표.
+- 테스트: 805 / 805 통과
+
 ### 2026-12-28 · 오룡회 (Claude)
 - 끝낸 일: 8.23.0. `js/core/dragonCouncil.js`(순수 규칙, `open.clans.council`), 글은 `js/core/councilStory.js`. `fiveClans.js`는 이 파일을 부르지 않고 `open.clans.due`(다음 짐승을 약속받은 가문)와 `open.clans.out`(제명된 가문)만 읽는다.
 - 하루에 한 번 `councilDay`. 세상을 바꾸는 일은 openWorld가 넘겨 준 도구(`free` 등)로만 한다. 결정할 때 세상이 이미 바뀌었으면(도시가 풀렸거나 괴수가 없으면) 아무 일도 일어나지 않고 소식도 없다.

@@ -2,7 +2,7 @@ import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
 import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.103.0';
-import { aiTrouble } from './core/aiTrouble.js?v=1.0.0';
+import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
 import { isOpen } from './core/openWorld.js?v=1.87.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.0.0';
 import { isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.88.0';
@@ -16,7 +16,8 @@ import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
 import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks, splitLong } from './core/styleEngine.js?v=1.2.0';
-import { wonOf } from './core/budgetRead.js?v=1.2.0';
+import { wonOf } from './core/budgetRead.js?v=1.3.0';
+import { getAdminToken } from './clairvoyance.js?v=1.5.0';
 import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
 import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
 
@@ -114,7 +115,8 @@ async function invokeGateway({ systemPrompt, userPrompt, jsonMode = true, task =
           jsonMode,
           task,
           tier: tierOverride || settings.tier || 'hybrid',
-          provider: 'auto'
+          provider: 'auto',
+          adminToken: getAdminToken() || undefined
         })
       });
 
@@ -1082,7 +1084,7 @@ export async function requestAICodexPortrait(entry, kind = 'character', settings
     prompt,
     ...(settings?.mode === 'byok' && settings?.provider === 'gemini' && settings?.apiKey
       ? { userApiKey: settings.apiKey }
-      : {})
+      : { adminToken: getAdminToken() || undefined })
   };
   const endpoints = ['/api/image'];
   if (typeof window !== 'undefined' && window.location?.hostname === 'nanip.app') {
@@ -1099,6 +1101,7 @@ export async function requestAICodexPortrait(entry, kind = 'character', settings
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.imageDataUrl) return data;
       lastErr = new Error(data?.error || `이미지 생성 오류 (${res.status})`);
+      if (res.status === 403) break; // the other address says the same
     } catch (err) {
       lastErr = err;
     }

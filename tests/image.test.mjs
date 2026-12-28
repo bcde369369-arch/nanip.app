@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequestPost } from '../functions/api/image.js';
+import { issueToken } from '../functions/_lib/adminToken.mjs';
+
+const env = { GEMINI_API_KEY: 'mock', ADMIN_PASSWORD: 'right' };
+const adminToken = await issueToken(env);
 
 for (const fallback of [false, true]) {
   test(fallback ? 'Portrait falls back after model error' : 'Portrait uses Nano Banana 3 first', async t => {
@@ -15,9 +19,9 @@ for (const fallback of [false, true]) {
     });
     const response = await onRequestPost({
       request: new Request('https://example.test/api/image', {
-        method: 'POST', body: JSON.stringify({ prompt: 'portrait' })
+        method: 'POST', body: JSON.stringify({ prompt: 'portrait', adminToken })
       }),
-      env: { GEMINI_API_KEY: 'mock' }
+      env
     });
     assert.equal(response.headers.get('X-Nanip-Image-Primary'), 'gemini-nano-banana-3');
     const expected = ['gemini-nano-banana-3'];
@@ -28,8 +32,8 @@ for (const fallback of [false, true]) {
 }
 
 const ask = body => onRequestPost({
-  request: new Request('https://example.test/api/image', { method: 'POST', body: JSON.stringify(body) }),
-  env: { GEMINI_API_KEY: 'mock' }
+  request: new Request('https://example.test/api/image', { method: 'POST', body: JSON.stringify({ adminToken, ...body }) }),
+  env
 });
 
 test('Reference pictures and the shape of the picture reach the model', async t => {
@@ -59,4 +63,12 @@ test('A model that cannot see the reference pictures is not used instead', async
   assert.equal(refused.status, 500); // a 502 would lose the reason on the way
   assert.ok((await refused.json()).error);
   assert.ok(models.length && !models.some(url => url.includes('imagen')));
+});
+
+test('The site draws for the owner only, but anybody may draw with a key of their own', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => Response.json({ candidates: [{ content: { parts: [{ inlineData: { data: 'YQ==' } }] } }] }));
+  for (const token of [undefined, '', 'x', `1.${'0'.repeat(64)}`]) assert.equal((await ask({ prompt: 'scene', adminToken: token })).status, 403);
+  assert.equal(calls.mock.callCount(), 0);
+  assert.equal((await ask({ prompt: 'scene', adminToken: undefined, userApiKey: 'mine' })).status, 200);
+  assert.match(String(calls.mock.calls[0].arguments[0]), /key=mine/);
 });

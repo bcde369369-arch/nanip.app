@@ -2,11 +2,18 @@
 // Unified Multi-AI Gateway: Google Gemini, OpenAI (ChatGPT), Anthropic (Claude)
 // Supports both server environment secrets and stateless BYOK proxy + cross-origin failover.
 
+import { isValidToken } from '../_lib/adminToken.mjs';
+import { open, wonOf } from '../_lib/spending.mjs';
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type'
 };
+
+// What a player's browser asks for. Reading novels and planning are the owner's
+const PLAYER_TASKS = ['turn', 'draft'];
+const PLAYER_LETTERS = 40000;
 
 function jsonRes(data, status = 200) {
   return Response.json(data, { status, headers: CORS_HEADERS });
@@ -25,7 +32,7 @@ function resolveGeminiModelChain(tier = 'hybrid', task = 'turn', requestedModel 
   if (envModel) return [envModel, 'gemini-2.5-flash'];
   if (tier === 'pro') return ['gemini-3.1-pro-preview', 'gemini-2.5-flash'];
   if (tier === 'fast') return ['gemini-2.5-flash'];
-  return ['gemini-2.5-flash', 'gemini-3.5-flash'];
+  return ['gemini-2.5-flash', 'gemini-3.1-flash-lite']; // the second costs no more than the first
 }
 
 const FICTION_SAFETY_SETTINGS = [
@@ -67,7 +74,10 @@ async function callGemini({ apiKey, models, systemPrompt, userPrompt, jsonMode, 
       clearTimeout(timer);
       if (!res.ok) {
         lastStatus = res.status;
-        reasons.push(`${model} HTTP ${res.status}`);
+        // Used up credits come as "too many requests", which would send the owner the wrong way
+        const isEmpty = res.status === 429 && /credits? (are|is) depleted|prepay/i.test(await res.text().catch(() => ''));
+        reasons.push(`${model} HTTP ${isEmpty ? 402 : res.status}`);
+        if (isEmpty) break;
         continue;
       }
       const data = await res.json();
@@ -161,7 +171,8 @@ export async function onRequestPost(context) {
     tier = 'hybrid',
     provider = 'auto',
     model = '',
-    userApiKey = ''
+    userApiKey = '',
+    adminToken = ''
   } = body || {};
 
   if (!systemPrompt || !userPrompt) {
@@ -183,34 +194,42 @@ export async function onRequestPost(context) {
     return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
   }
 
-  // 2) Server Environment Secrets (respect requested provider if configured, else auto-fallback)
-  if (provider === 'claude' && env.ANTHROPIC_API_KEY) {
-    const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: model || env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
-  }
-  if (provider === 'openai' && env.OPENAI_API_KEY) {
-    const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: model || env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
-  }
-  if (env.GEMINI_API_KEY) {
-    const models = resolveGeminiModelChain(tier, task, model, env.GEMINI_MODEL || '');
-    const out = await callGemini({ apiKey: env.GEMINI_API_KEY, models, systemPrompt, userPrompt, jsonMode, task });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
-    if (!env.OPENAI_API_KEY && !env.ANTHROPIC_API_KEY) {
-      return jsonRes({ error: out.error }, UPSTREAM_FAILED);
-    }
-  }
-  if (env.ANTHROPIC_API_KEY) {
-    const out = await callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: env.CLAUDE_MODEL, systemPrompt, userPrompt });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
-  }
-  if (env.OPENAI_API_KEY) {
-    const out = await callOpenAI({ apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
-    if (out.ok) return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage });
-  }
+  // 2) The site's own keys, which cost the owner money
+  const isOwner = await isValidToken(env, adminToken);
+  if (!isOwner && !PLAYER_TASKS.includes(task)) return jsonRes({ error: '이 기능은 관리자로 로그인해야 쓸 수 있습니다.' }, 403);
+  const letters = String(systemPrompt).length + String(userPrompt).length;
+  if (!isOwner && letters > PLAYER_LETTERS) return jsonRes({ error: '한 번에 보낼 수 있는 글보다 깁니다.' }, 413);
 
-  return jsonRes(
-    { error: 'No server AI key configured (set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY)' },
-    503
-  );
+  const purse = await open(env, request, isOwner);
+  if (purse.refused) return jsonRes({ error: purse.refused }, 429);
+  let out;
+  try {
+    // Only the owner picks a model, for the others could pick a dear one
+    out = await askServer(env, { systemPrompt, userPrompt, jsonMode, task, ...(isOwner ? { tier, provider, model } : { tier: 'hybrid', provider: 'auto', model: '' }) });
+  } finally {
+    await purse.close(out?.ok ? wonOf(out.modelUsed, out.usage, letters) : 0);
+  }
+  if (!out.ok) return jsonRes({ error: out.error }, out.isUnset ? 503 : UPSTREAM_FAILED);
+  return jsonRes({ text: out.text, modelUsed: out.modelUsed, provider: out.provider, usage: out.usage, left: purse.left });
+}
+
+/** Asks the wanted provider when it has a key, or else the first that answers. */
+async function askServer(env, { systemPrompt, userPrompt, jsonMode, task, tier, provider, model }) {
+  const claude = m => callClaude({ apiKey: env.ANTHROPIC_API_KEY, model: m || env.CLAUDE_MODEL, systemPrompt, userPrompt });
+  const openai = m => callOpenAI({ apiKey: env.OPENAI_API_KEY, model: m || env.OPENAI_MODEL, systemPrompt, userPrompt, jsonMode });
+  const gemini = () => callGemini({ apiKey: env.GEMINI_API_KEY, models: resolveGeminiModelChain(tier, task, model, env.GEMINI_MODEL || ''), systemPrompt, userPrompt, jsonMode, task });
+  const asks = [
+    provider === 'claude' && env.ANTHROPIC_API_KEY && (() => claude(model)),
+    provider === 'openai' && env.OPENAI_API_KEY && (() => openai(model)),
+    env.GEMINI_API_KEY && gemini,
+    env.ANTHROPIC_API_KEY && (() => claude()),
+    env.OPENAI_API_KEY && (() => openai())
+  ].filter(Boolean);
+  let first = null;
+  for (const ask of asks) {
+    const out = await ask();
+    if (out.ok) return out;
+    first ||= out;
+  }
+  return first || { ok: false, isUnset: true, error: 'No server AI key configured (set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY)' };
 }
