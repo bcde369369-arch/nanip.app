@@ -4256,7 +4256,7 @@ body.editor-zen-active .studio-modal {
     border-color: var(--gold-bright);
     color: var(--gold-bright);
   }
-  .game-shell {
+  .game-shell:not(.hidden) {
     display: block !important;
     padding: 10px 10px calc(24px + env(safe-area-inset-bottom)) !important;
   }
