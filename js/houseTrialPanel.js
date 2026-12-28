@@ -1,10 +1,10 @@
 // The engine pages of the player among the great houses: the work and the grudges, and the player's own money.
 import { CHAEBOL_RULES, FIRMS } from './core/chaebol.js?v=1.9.0';
-import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.64.0';
+import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.65.0';
 import { ALLY } from './core/houseAlly.js?v=1.20.0';
-import { ALLY_TRIAL, FRIENDS, GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.51.0';
+import { ALLY_TRIAL, FRIENDS, GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.52.0';
 import { GROUP, POLICIES, RISES } from './core/ownHouse.js?v=1.22.0';
-import { chanceAt } from './core/sectTrial.js?v=1.53.0';
+import { chanceAt } from './core/sectTrial.js?v=1.54.0';
 import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.25.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { SOUL_SIZES } from './core/soulBinding.js?v=1.48.0';

@@ -11,7 +11,7 @@ import { DEMONS } from './demons.js?v=1.3.0';
 import { firstDemon, firstSoul, giftOf } from './soulBinding.js?v=1.48.0';
 import { PEOPLE, TRUTHS } from './earthStory.js?v=1.6.0';
 import { openBook, openEndings, worldNow } from './openWorld.js?v=1.110.0';
-import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.3.0';
+import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.4.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
 const MIDDLE = ['friend1', 'trace', 'foe', 'price', 'friend2']; // These may come in any order

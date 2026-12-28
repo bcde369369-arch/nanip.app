@@ -1,6 +1,6 @@
 // Prologue screen: the author's prologue scene by scene, then the bottle and the first die, then the game.
 import { PROLOGUE_SCENES } from './core/sevenSoulsPrologue.js?v=1.2.0';
-import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.3.0';
+import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.4.0';
 import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.58.0';
 import { showSpin } from './reelFx.js?v=1.7.0';
 import { playD20RollAnimation } from './diceFx.js?v=1.6.0';
@@ -24,9 +24,9 @@ export const PROLOGUE_ART = [
   { after: '무릎 꿇고 절하던 사람들이', alt: '횃불을 들고 대문 앞에 몰려온 사람들, 문틈으로 내다보는 아이' },
   { after: '그리고 돌아오지 않았어', alt: '바위틈에 웅크린 아이와 불타는 집으로 돌아가는 늙은 호위의 등' },
   { after: '일곱 개의 빈자리를', alt: '등잔불 아래 경전을 쓰는 노인, 벽에 파인 사람 모양의 빈자리 일곱 개' },
-  { after: '병이었다. 상자 안에 있던', alt: '푸르게 비치는 작은 병을 들고 바라보는 윤대성' }
+  { after: '넷이었다. 유리 안에서', v: 3, alt: '붉은빛, 잿빛, 흰빛, 보랏빛이 도는 네 개의 봉인병 앞에 무릎을 꿇고 손을 뻗는 윤대성' }
 ];
-const artUrl = at => `/assets/prologue/${at + 1}.webp?v=2`;
+const artUrl = at => `/assets/prologue/${at + 1}.webp?v=${PROLOGUE_ART[at].v || 2}`;
 
 /** { at: the scene to go on with, read: whether the end was ever reached } */
 export function loadPrologueProgress() {

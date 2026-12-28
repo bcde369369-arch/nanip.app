@@ -130,8 +130,8 @@ import { alertOf } from './core/newsWire.js?v=1.12.0';
 import { FOLLOW, toggleFollow } from './core/follow.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.91.0';
-import { openLiving } from './livingPanel.js?v=1.99.0';
+import { openMapEngine } from './mapPanel.js?v=1.92.0';
+import { openLiving } from './livingPanel.js?v=1.100.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.96.0';
 import {
   CODEX_RELATION_TYPES,
@@ -217,8 +217,8 @@ import { openChaebol } from './chaebolPanel.js?v=1.63.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.110.0';
 import { DEEP_ART, deepPicture } from './core/deepStory.js?v=1.1.0';
 import { hintNow, isInTomb } from './core/tomb.js?v=1.6.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.114.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.56.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.115.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.57.0';
 import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.93.0';
 import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.38.0';
 import { fitLabel } from './core/affinity.js?v=1.4.0';
@@ -242,10 +242,10 @@ import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection }
 import { loadLiveScenario } from './scenarioStore.js?v=1.13.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.28.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.3.0';
-import { trialScene } from './core/styleTrial.js?v=1.102.0';
+import { trialScene } from './core/styleTrial.js?v=1.103.0';
 import { countShelf, takeFromShelf } from './core/sceneShelf.js?v=1.9.0';
 import { countCheck, readLikes, scoreLikes } from './core/writingEngine.js?v=1.7.0';
-import { createCastEditor } from './castEditor.js?v=1.114.0';
+import { createCastEditor } from './castEditor.js?v=1.115.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.136.0';
 import {

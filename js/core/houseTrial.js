@@ -2,7 +2,7 @@
 // It looks at what the engines of intrigue and of the player's money bring. No AI, and no game is touched.
 import { CHAEBOL_RULES, FIRMS, oddsOf } from './chaebol.js?v=1.9.0';
 import { areMenSent, grudgeOf, jobNow, judgeHouse, judgeMen, offersFrom, settleIntrigue, takeWork, workChoices } from './intrigue.js?v=1.25.0';
-import { newWorld } from './livingTrial.js?v=1.93.0';
+import { newWorld } from './livingTrial.js?v=1.94.0';
 import { dayAlone, spotOf, spotsIn } from './openWorld.js?v=1.110.0';
 import { MARKET, OWN, TRADES, priceOf } from './venture.js?v=1.28.0';
 

@@ -4,7 +4,7 @@ import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE 
 import { MARKET } from './core/engraving.js?v=1.9.0';
 import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.8.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.64.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.65.0';
 import { POWERS, POWER_START } from './core/powers.js?v=1.3.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.48.0';
 import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.96.0';

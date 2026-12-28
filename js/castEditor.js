@@ -9,7 +9,7 @@ import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.j
 import { SHELF_AMOUNTS } from './core/sceneShelf.js?v=1.9.0';
 import { SHELF } from './core/shelfScenes.js?v=1.1.0';
 import { FAULTS } from './core/writingEngine.js?v=1.7.0';
-import { TRIALS } from './core/styleTrial.js?v=1.102.0';
+import { TRIALS } from './core/styleTrial.js?v=1.103.0';
 import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.24.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
