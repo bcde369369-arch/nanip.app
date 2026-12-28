@@ -41,6 +41,7 @@ export const GAINS = {
   bond: '상대가 스스로 겪은 일 하나를 말한다. 잘못한 일이거나 아까운 일이다. 듣고 나면 앞서 이상해 보이던 행동이 이해된다.',
   meet: '이곳에서 일하거나 머무는 어른 한 사람이 당신에게 말을 건다. 앞 장면에서 말을 나눈 이름 없는 사람이 있으면 바로 그 사람이다. 이름이 드러나고, 지금 골치 아픈 일이 하나 있다. 당신에게 무엇을 바라는지 말한다.',
   trace: '물건이나 글씨에서 먼저 왔던 사람(이름이나 하던 일이 있는 어른)이 여기서 겪은 일 하나를 알게 된다. 누가 무엇을 하다가 어떻게 되었는지 알 수 있게 쓴다.',
+  after: '방금 끝난 싸움이 남긴 것 하나가 이야기를 움직인다. 부서진 것, 떨어뜨린 것, 본 사람 가운데 하나다. 그 일로 사이나 할 수 있는 일이 달라진다. 싸움이 없었던 듯이 이어 가지 않는다.',
   close: '여기서 이어지던 일이 이번 장면에서 매듭지어진다. 만지작거리던 물건은 쓰이거나, 임자에게 가거나, 망가져서 더 볼 것이 없어진다. 왜 그랬는지 까닭도 한 문장으로 밝혀진다. 새 물건이나 새 수수께끼를 꺼내지 않는다.'
 };
 
@@ -53,6 +54,7 @@ export function planFlow({ open, turn, text = '', scenes = [], where = 'alone', 
   const asks = isAsking(text);
   // What the rules reveal, or a thread that is paid, is gain enough
   const gain = isHard || open.event || isRevealed || isPaid ? null
+    : open.fight && turn - open.fight.turn === 1 && where === 'person' ? 'after'
     : stay >= LONG ? 'close'
       : where === 'below' ? null
         : where === 'alone' ? (last?.gain === 'meet' ? 'trace' : 'meet')

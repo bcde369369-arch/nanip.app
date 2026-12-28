@@ -1,14 +1,15 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
+import { SECTS } from './sectStory.js?v=1.3.0';
 import { frontOf } from './warFigures.js?v=1.2.0';
 import { CLANS, huntIn } from './fiveClans.js?v=1.1.0';
-import { rulerHere } from './powerMap.js?v=1.68.0';
+import { rulerHere } from './powerMap.js?v=1.69.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.8.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
-import { PEOPLE } from './earthStory.js?v=1.5.0';
-import { STORY_PATHS } from './storyArc.js?v=1.109.0';
+import { PEOPLE } from './earthStory.js?v=1.6.0';
+import { STORY_PATHS } from './storyArc.js?v=1.110.0';
 import { formDirective } from './forms.js?v=1.32.0';
 import { colorWords } from './coloring.js?v=1.9.0';
-import { carvingWords } from './carving.js?v=1.16.0';
+import { carvingWords } from './carving.js?v=1.17.0';
 import { ventureDirective } from './venture.js?v=1.21.0';
 import { intrigueDirective } from './intrigue.js?v=1.18.0';
 import { huntDirective } from './bookHunt.js?v=1.7.0';
@@ -17,15 +18,15 @@ import { magicDirective } from './magic.js?v=1.6.0';
 import { heartDirective } from './heartRules.js?v=1.23.0';
 import { sectDirective } from './hiddenSects.js?v=1.8.0';
 import { groupDirective } from './ownHouse.js?v=1.15.0';
-import { leagueDirective } from './sectLeague.js?v=1.5.0';
-import { musterDirective } from './sectMuster.js?v=1.6.0';
-import { ruleDirective } from './sectRule.js?v=1.8.0';
-import { clashDirective } from './sectClash.js?v=1.9.0';
+import { leagueDirective } from './sectLeague.js?v=1.6.0';
+import { musterDirective } from './sectMuster.js?v=1.7.0';
+import { ruleDirective } from './sectRule.js?v=1.9.0';
+import { clashDirective } from './sectClash.js?v=1.10.0';
 import { learnedDirective } from './learned.js?v=1.3.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
 import { bindingDirective } from './soulBinding.js?v=1.41.0';
 import { headStatus } from './powerHeads.js?v=1.0.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.92.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.93.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -56,6 +57,21 @@ export function sceneKinds(state, verdict, text = '') {
     return warHere ? ['horror', 'mood'] : [0, 3].includes(hour.phaseIndex) || beastsIn(open, city.id).length ? ['mood', 'horror'] : ['mood', 'method'];
   }
   return type === 'rest' ? ['feeling', 'mood'] : ['method', 'mood'];
+}
+
+const MASTERS = new Set(['sect', 'sectCore', 'sectKeeper', 'sectOrder', 'sectRise', 'sectLeague', 'clans', 'heir', 'hunter', 'council', 'councilTurn']);
+const CROWDS = new Set(['siege', 'feud', 'revolt', 'patrol', 'clash', 'sectMuster', 'chase', 'houseMen', 'ambush']);
+/** Whom the player fights in this turn, as the telling of a fight needs it: { id, name, goal, kind, isLasting }, or null. */
+export function foeToTell(state, verdict) {
+  const { open } = state.story;
+  const { event } = open;
+  if (event && verdict.act?.type === 'event') {
+    const kind = event.type === 'creature' || event.beast ? 'beast' : MASTERS.has(event.type) ? 'master' : CROWDS.has(event.type) ? 'crowd' : 'person';
+    return { id: `e-${event.type}-${event.beast || event.title}`, name: event.foe?.name || (kind === 'crowd' ? '상대편' : event.title), goal: event.foe?.goal || '', kind, isLasting: false };
+  }
+  const npc = state.npcs.find(n => n.id === verdict.act?.who);
+  if (npc) return { id: npc.id, name: npc.name, goal: npc.goal || '', kind: SECTS[npc.faction] || CLANS[npc.faction] ? 'master' : 'person', isLasting: true };
+  return verdict.act?.type === 'front' ? { id: 'front', name: '상대편', goal: '', kind: 'crowd', isLasting: false } : null;
 }
 
 const trustWords = trust => (trust >= 75 ? '깊이 믿는다' : trust >= 50 ? '믿는 편이다' : trust >= 25 ? '아직 잘 모른다' : '경계한다');

@@ -5,7 +5,7 @@ import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.0.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.92.0';
+import { factionName } from './core/openWorld.js?v=1.93.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.1.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
@@ -20,10 +20,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.11.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.78.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.12.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.79.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.45.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.46.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };

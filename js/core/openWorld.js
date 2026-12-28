@@ -10,7 +10,7 @@ import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.j
 import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
-import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.5.0';
+import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.6.0';
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.3.0';
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.8.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
@@ -39,20 +39,20 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.3.0';
-import { seatsOf } from './powerMap.js?v=1.68.0';
-import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.5.0';
+import { seatsOf } from './powerMap.js?v=1.69.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.6.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.6.0';
-import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.4.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.8.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.9.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.7.0';
+import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.5.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.9.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.10.0';
 import { offersOf } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.6.0';
-import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.16.0';
+import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.17.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.23.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.22.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.23.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -300,13 +300,13 @@ const SAYS = {
   part: /(헤어진|헤어지|두고 간다|돌려보낸|따로 가)/,
   join: /(같이 가|함께 가|같이 다니|동료가|동료로|따라와|합류|힘을 합치)/,
   kill: /(죽인|죽여|살해|목숨을 끊|목을 벤)/,
-  fight: /(공격|때린|때려|벤다|찌른|찔러|싸운|싸워|쓰러뜨|주먹|덤빈|쏜다|제압|베어|겨룬|겨루)/,
+  fight: /(공격|(?:팔|손목|목|손가락)\S* (?:꺾|비튼|비틀|조른|졸라)|걷어찬|걷어차|메어친|메친|덮친|들이받|때린|때려|벤다|찌른|찔러|싸운|싸워|쓰러뜨|주먹|덤빈|쏜다|제압|베어|겨룬|겨루)/,
   steal: /(훔친|훔쳐|훔치|빼앗|털어|턴다|소매치기|슬쩍)/,
   work: /(일자리|일을 구|일을 한다|돈을 벌|돈을 번|알바|품을 판)/,
   wait: /(기다린다|시간을 보낸|때를 기다)/,
   base: /(본거지|거점|아지트)/,
   band: /(세력을|모임을|조직을|단체를|문파를).{0,12}(만든|만들|세운|세우|꾸린|이룬)/,
-  gate: /게이트.{0,10}(들어|안쪽|안을|넘어|건너)/,
+  gate: /금 가까이 다가|게이트.{0,10}(들어|안쪽|안을|넘어|건너)/,
   front: /(방어선|전선|성벽|최전방|침략군|(도시|사람들|시민|주민)(을|를) (지키|지킨|구하|구한)|막으러|싸우러|지키러)/,
   search: /(찾는|찾아|찾기|살핀|살펴|살피|뒤진|뒤져|조사|단서|흔적|엿듣|엿본|캐낸|캐묻|알아낸|추적)/,
   press: /(설득|협박|위협|속인|속여|부탁|캐묻|추궁|털어놓|따진|따져|사정한)/,

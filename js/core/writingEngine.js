@@ -1,9 +1,9 @@
 // The writing engine: lays the style (how sentences sound) and the ways of telling (what makes a scene worth reading)
 // into one order for the AI. What is told first when they disagree: the rules and the result, then the ways, then the style.
 // Pure: no DOM, no storage, no network.
-import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.0.0';
+import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.1.0';
 import { dueThread, keepThreads, mayLeave, threadInWords } from './sceneThreads.js?v=1.1.0';
-import { WORN, gripLength } from './grip.js?v=1.3.0';
+import { WORN, gripLength } from './grip.js?v=1.4.0';
 
 const RECENT = 12; // So many ways back nothing comes again
 const WEIGHT = [1, 3, 9];
@@ -106,7 +106,7 @@ export function planScene({ open, turn, kinds, where, numbers, mix, likes, isChi
   const openings = OPENINGS.filter(o => o.at.includes(at) && !(open.openings || []).includes(o.id));
   const opening = isHard ? null : openings[Math.floor(chance(open.seed, turn, 7) * openings.length)] || null;
   const topics = ASIDES.filter(a => !(open.asides || []).includes(a));
-  const aside = ways.some(w => KEEPS_HOUSE.has(w.id)) || (!due && chance(open.seed, turn, 8) < 0.3) ? topics[Math.floor(chance(open.seed, turn, 9) * topics.length)] || null : null;
+  const aside = kinds[0] === 'battle' ? null : ways.some(w => KEEPS_HOUSE.has(w.id)) || (!due && chance(open.seed, turn, 8) < 0.3) ? topics[Math.floor(chance(open.seed, turn, 9) * topics.length)] || null : null;
   return { ways, opening, aside, due, canLeave: !due && !isHard && !open.event && mayLeave(open, turn) };
 }
 
@@ -165,7 +165,7 @@ export function dropOrders(text, ways = []) {
   const isOrder = s => {
     if (/["“”『』「」]/.test(s)) return false;
     const plain = bare(s).slice(0, -1);
-    return (plain.length >= 6 && orders.some(o => o.includes(plain))) || /^(?:그것이 )?.{0,12}되묻는 (?:버릇|말투)(?:이다|대로다)/.test(s) || /(이번 장면|뒤집히는 것은|끝맺음)/.test(s);
+    return (plain.length >= 6 && orders.some(o => o.includes(plain) || (o.length >= 10 && isAlike(o, bare(s))))) || /^(?:그것이 )?.{0,12}되묻는 (?:버릇|말투)(?:이다|대로다)/.test(s) || /(이번 장면|뒤집히는 것은|끝맺음)/.test(s);
   };
   const kept = String(text || '').split(/(\n+)/).map(p => (/^\n+$/.test(p) ? p : p.split(/(?<=[.!?…]["”’」』]?)\s+/).filter(s => !isOrder(s)).join(' '))).join('').replace(/\n{3,}/g, '\n\n').trim();
   return kept || String(text || '');
