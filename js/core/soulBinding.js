@@ -3,12 +3,13 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.34.0';
+import { formCost, strengthOf } from './forms.js?v=1.35.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
-import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.5.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.6.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
 import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
+import { DEMONS, GIFTS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.0.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that
@@ -84,6 +85,14 @@ export function firstSoul(seed) {
   const soul = list[Math.floor(number() * list.length)];
   return { size, ...soul, skill: makeAbility(die, number, soul.kind) };
 }
+/** The demon out of the bottle that was opened. The die says how much of its power is awake. */
+export const firstDemon = (seed, id) => {
+  let n = 300;
+  const number = () => seeded(seed, n++);
+  return demonSoul(id, 1 + Math.floor(number() * 20), die => makeAbility(die, number, DEMONS[id].kind));
+};
+/** What a servant is called among souls. */
+export const rankOfServant = servant => (demonNamed(servant.name) ? '고대 악마' : SOUL_SIZES[servant.size].name);
 const isFirstSoul = state => state.story?.adventure?.v >= 5 && !bookOf(state)?.now?.late;
 
 const bookOf = state => (state.story?.souls?.v === 2 ? state.story.souls : null);
@@ -99,16 +108,17 @@ export const bindingStatus = state => bookOf(state)?.now || null;
 /** Decides the first ability with its extra trait. Returns the same state when that is already done. */
 export function drink(state, how, rng = Math.random) {
   const now = bindingStatus(state);
-  if (!now?.bottle || now.offer || !DRINKS[how]) return state;
+  const demon = isFirstSoul(state) ? state.story.adventure.first.demon : null; // Chosen before the game began: it is in its plan
+  if (!now?.bottle || now.offer || (!demon && !DRINKS[how])) return state;
   const next = structuredClone(state);
-  const soul = isFirstSoul(state) ? firstSoul(next.story.souls.seed) : null;
+  const soul = demon ? firstDemon(next.story.souls.seed, demon) : isFirstSoul(state) ? firstSoul(next.story.souls.seed) : null;
   const offer = soul ? { ...soul.skill, owner: soul.name } : { ...giftOf(next.story.souls.seed), owner: '윤대성' };
-  const factor = { sip: 0.5, all: 2, endure: 1 }[how];
+  const factor = { sip: 0.5, all: 2, endure: 1 }[how] || 1;
   const priceName = offer.priceText.split(' (')[0];
   offer.price = Object.fromEntries(Object.entries(offer.price).map(([key, amount]) => [key, Math.floor(amount * factor)]));
   offer.priceText = priceWords(priceName, offer.price);
-  offer.bonus += { sip: 0, all: 2, endure: -1 }[how];
-  if (how === 'endure') widenPower(next, soulPower(next), 15);
+  offer.bonus += { sip: 0, all: 2, endure: -1 }[how] || 0;
+  if (how === 'endure' && !demon) widenPower(next, soulPower(next), 15);
   const spin = spinSymbols(next.story.paths, rng);
   const times = { triple: 2, pair: 1, mixed: 0 }[spin.kind];
   if (times) {
@@ -122,7 +132,7 @@ export function drink(state, how, rng = Math.random) {
     offer.trait.text = offer.trait.text.replace('이능력을', '힘을').replace('이능력', '힘');
     if (offer.trait.name === SMALL_TRAIT.name) offer.trait.name = '남은 온기';
     const { skill, ...who } = soul;
-    next.story.souls.now = { bottle: true, first: true, how, soul: who, offer: fitSkill(next, offer, 'ghost') };
+    next.story.souls.now = { bottle: true, first: true, how: demon || how, soul: who, offer: fitSkill(next, offer, 'ghost') };
     return next;
   }
   next.story.souls.now = { bottle: true, how, offer: fitSkill(next, offer), ...(now.late ? { late: true } : {}) };
@@ -155,13 +165,23 @@ export function takeGift(state) {
 function takeFirst(next, { soul, offer, how }) {
   const book = next.story.souls;
   const { trait, ...skill } = offer;
-  const servant = { id: 's0', name: soul.name, size: soul.size, loyal: false, story: how === 'sip' ? soul.story : '', awake: false, skill };
+  const servant = { id: 's0', name: soul.name, size: soul.size, loyal: false, story: soul.demon || how === 'sip' ? soul.story : '', awake: false, skill };
   book.now = null;
   book.servants.push(servant);
   book.seen.push(soul.name);
   book.reached = 1;
   wake(next, servant);
   if (isDrinking(next) && next.level === 1 && !next.xp) next.xp = 1;
+  if (soul.demon) {
+    const look = demonLook(soul.demon, 1);
+    next.log.push(
+      { type: 'narrator', turn: next.turn, text: DEMONS[soul.demon].comes },
+      { type: 'picture', turn: next.turn, src: demonArt(soul.demon).now, name: soul.name, words: `Lv.1 · ${look.name}` },
+      { type: 'narrator', turn: next.turn, text: `손등에서 글자가 풀려나와 사슬처럼 ${eul(soul.name)} 감는다. 당신이 시킨 것이 아니다. 당신이 할 줄 아는 일이다.\n\n등 뒤에서 딸깍, 소리가 세 번 난다. 남은 병 셋의 마개가 도로 잠기는 소리다. 돌아보니 병이 없다. 병이 놓였던 자리만 동그랗게 셋, 먼지가 없다.\n\n✦ 고대 악마 ${skill.kindName} ‘${skill.name}’ · ${skill.rankName}\n${skill.desc}\n\n눈 안쪽의 푸른 글자가 흔들린다. ‘묶은 종 0 / 7’의 0이 천천히 일어나 1이 된다.` },
+      { type: 'system', deltas: [{ label: `첫 하인: ${soul.name}`, kind: 'div' }, { label: `${trait.name} · ${trait.text}`, kind: 'pos' }] }
+    );
+    return next;
+  }
   next.log.push(
     { type: 'narrator', turn: next.turn, text: `${CALLS[how].told}\n\n${soul.look}${servant.story ? `\n\n${soul.story}` : ''}\n\n불이 처음으로 바깥으로 나간다. 손등에서 글자가 풀려나와 사슬처럼 ${eul(soul.name)} 감는다. 당신이 시킨 것이 아니다. 당신이 할 줄 아는 일이다.\n\n✦ ${SOUL_SIZES[soul.size].name} ${skill.kindName} ‘${skill.name}’\n${skill.desc}\n\n눈 안쪽의 푸른 글자가 흔들린다. ‘묶은 종 0 / 7’의 0이 천천히 일어나 1이 된다.` },
     { type: 'system', deltas: [{ label: `첫 하인: ${soul.name}`, kind: 'div' }, { label: `${trait.name} · ${trait.text}`, kind: 'pos' }] }
@@ -259,7 +279,7 @@ export const LEARNED = state => (isDrinking(state) ? '흡수한 혼' : 'XP');
 function drinkIn(state, worth, words = '', say = () => {}) {
   const by = Math.max(1, Math.round(worth));
   const { last } = bookOf(state);
-  const grown = growCalled(state, skill => by * (skill.id === last ? SHARE.used : skill.servant ? SHARE.called : 0)); // A beast is only there when it is called
+  const grown = growCalled(state, skill => by * (skill.id === last ? SHARE.used * (skill.demon ? OWN_WAY : 1) : skill.servant ? SHARE.called : 0)); // A beast is only there when it is called
   if (grown.text) say(grown.text);
   return [...grown.deltas, { label: `흡수한 혼 +${by}${words && ` · ${words}`}`, kind: 'pos' }, ...applyXpAndLevel(state, by).map(label => ({ label, kind: 'div' }))];
 }
@@ -493,6 +513,26 @@ export function settleFallen(state) {
   };
 }
 
+// ----- What the powers of the four demons do besides the roll -----
+
+/** How the power of a demon went, before the wound is shared. Changes the state; returns { hpDelta, deltas }. */
+export function demonDid(state, skill, success, hpDelta) {
+  if (!skill?.demon || !hasBody(state) || success === null) return { hpDelta, deltas: [] };
+  if (skill.demon === 'varkadum' && !success && hpDelta < 0) return { hpDelta: hpDelta - GIFTS.reckless, deltas: [{ label: `바르카둠의 칼이 당신도 스침 · 체력 -${GIFTS.reckless}`, kind: 'neg' }] };
+  if (skill.demon === 'nervia' && success) {
+    const by = Math.min(GIFTS.stitch, (state.maxHp || 100) - state.hp);
+    state.hp += Math.max(0, by);
+    return { hpDelta, deltas: by > 0 ? [{ label: `네르비아가 꿰맴 · 체력 +${by}`, kind: 'pos' }] : [] };
+  }
+  if (skill.demon === 'velkasion' && success) {
+    state.story.souls.tip = state.turn + 1; // The very next turn
+    return { hpDelta, deltas: [{ label: `벨카시온이 읽은 약점 · 다음 행동 +${GIFTS.tip}`, kind: 'pos' }] };
+  }
+  return { hpDelta, deltas: [] };
+}
+/** For the roll: what 벨카시온 read a turn ago. */
+export const tipNow = state => (bookOf(state)?.tip === state.turn ? { label: '벨카시온이 읽은 약점', by: GIFTS.tip } : null);
+
 // ----- Letting go for good: the servant goes up to heaven and never comes back -----
 
 const FAREWELLS = {
@@ -524,12 +564,13 @@ export function letGo(state, id) {
   const next = structuredClone(state);
   const book = next.story.souls;
   const servant = book.servants.find(s => s.id === id);
+  const demon = demonNamed(servant.name);
   book.servants = book.servants.filter(s => s.id !== id);
   book.gone = [...(book.gone || []), id];
   next.skills = next.skills.filter(s => s.servant !== id);
-  next.story.history = [...(next.story.history || []), { scene: `${SOUL_SIZES[servant.size].name} ‘${servant.name}’`, did: '묶은 것을 풀어 하늘로 돌려보냈다', ok: true, result: '다시는 만날 수 없다.' }].slice(-24);
+  next.story.history = [...(next.story.history || []), { scene: `${rankOfServant(servant)} ‘${servant.name}’`, did: '묶은 것을 풀어 하늘로 돌려보냈다', ok: true, result: '다시는 만날 수 없다.' }].slice(-24);
   next.log.push(
-    { type: 'narrator', turn: next.turn, text: `── 하늘로 돌아간 ${servant.name} ──\n\n${FAREWELLS[servant.size]}${servant.loyal ? '\n\n다 사라진 줄 알았는데, 옷자락을 잡았던 자국 하나가 남아 있다. 가장 늦게까지 놓지 않은 쪽은 당신이 아니었다.' : ''}\n\n경전의 한 자리가 비었다.` },
+    { type: 'narrator', turn: next.turn, text: `── 하늘로 돌아간 ${servant.name} ──\n\n${demon ? DEMONS[demon].farewell : FAREWELLS[servant.size]}${servant.loyal ? '\n\n다 사라진 줄 알았는데, 옷자락을 잡았던 자국 하나가 남아 있다. 가장 늦게까지 놓지 않은 쪽은 당신이 아니었다.' : ''}\n\n경전의 한 자리가 비었다.` },
     { type: 'system', deltas: [{ label: `${eul(servant.name)} 하늘로 돌려보냄 · 종 ${book.servants.length} / ${AWAKE_MOST}`, kind: 'div' }] }
   );
   return next;
@@ -731,6 +772,7 @@ export function bindingDirective(state, skillId) {
     gift ? `‘${gift.name}’은(는) 상자 속 물을 앞에 두고 깨어난 주인공 자신의 이능력이다. 누구에게서 빌린 것이 아니다.` : '',
     gift && isDown(state, gift) ? `‘${gift.name}’은(는) 쓰러져 하루 동안 부를 수 없다. 장면에 나오지 않는다.` : '',
     mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. ${hasBody(state) ? `지금 모습은 이렇다. ${mine.map(s => `${s.name}: ${creatureStatus(state, state.skills.find(k => k.servant === s.id), s).look.about}`).join(' ')} 이 모습에 맞게 그려라. ` : ''}부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
+    demonDirective(mine.map(s => demonNamed(s.name)).filter(Boolean)),
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
     used && !used.servant && creatureOf(state, used) ? `불려 나온 것의 지금 모습: ${creatureStatus(state, used).look.about}` : '',

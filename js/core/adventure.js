@@ -3,14 +3,14 @@
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { FOE_SOULS } from './foeSouls.js?v=1.0.0';
-import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.2.0';
+import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.3.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.9.0';
-import { firstSoul, giftOf } from './soulBinding.js?v=1.43.0';
+import { firstDemon, firstSoul, giftOf } from './soulBinding.js?v=1.44.0';
 import { PEOPLE, TRUTHS } from './earthStory.js?v=1.6.0';
-import { openBook, openEndings, worldNow } from './openWorld.js?v=1.105.0';
-import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.2.0';
+import { openBook, openEndings, worldNow } from './openWorld.js?v=1.106.0';
+import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.3.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
 const MIDDLE = ['friend1', 'trace', 'foe', 'price', 'friend2']; // These may come in any order
@@ -26,6 +26,7 @@ const ABOUT = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤�
 // Since plan.v 2 the old man tells his story to everybody, and the ability is the hero's own
 const ABOUT_BOTTLE = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤대성이다. 이혼하고 대구에서 혼자 사는 마흔세 살 회사원이다. 체험학습을 간 딸이 의성 운봉사 산불에서 사라졌다. 딸을 찾아 산에 들어간 그는 땅 밑으로 떨어졌고, 시체 더미 위에서 연 상자 속 칠혼기록경이 몸에 새겨졌다. 칠혼기록경은 멸문한 퇴마 가문의 두 다리 잃은 노인이 만든 경전으로, 영혼을 금제하여 종으로 부리게 해 준다. 상자 안의 물을 앞에 두고 그는 자기 안에 잠들어 있던 이능력 하나를 깨웠다. 귀력은 영혼을 붙들고 이능력을 쓰는 데 드는 기운이다. 주인공과 수정은 가족이다. 가족애만 그린다.';
 const ABOUT_SOUL = '플레이어는 열한 살 딸 윤수정을 찾는 아버지 윤대성이다. 이혼하고 대구에서 혼자 사는 마흔세 살 회사원이다. 체험학습을 간 딸이 의성 운봉사 산불에서 사라졌다. 딸을 찾아 산에 들어간 그는 땅 밑으로 떨어졌고, 시체 더미 위에서 연 상자 속 칠혼기록경이 몸에 새겨졌다. 칠혼기록경은 멸문한 퇴마 가문의 두 다리 잃은 노인이 만든 경전으로, 영혼을 금제하여 종으로 부리게 해 준다. 상자 안의 병에 들어 있던 혼 하나가 그의 첫 종이 되었다. 운봉사 지하의 전각은 백여덟 짐승 가운데 하나인 아르가쉬를 봉인하던 곳인데, 이번 불에 결계가 깨져 짐승은 이미 땅 위로 나갔다. 귀력은 영혼을 붙들고 종을 부리는 데 드는 기운이다. 주인공과 수정은 가족이다. 가족애만 그린다.';
+const ONE_BOTTLE = '상자 안의 병에 들어 있던 혼 하나가 그의 첫 종이 되었다.';
 const OTHER_VOICE = '침묵은 오래가지 않았다. 노인이 아니었다. 이 경전을 먼저 열었던 누군가의 목소리가, 깨어난 힘의 결을 따라 올라온다.';
 
 const byId = (list, id) => list.find(x => x.id === id);
@@ -219,10 +220,10 @@ export function planOpen(seed, offer) {
 }
 
 /** The same for the way that begins with a soul in the bottle. The old man himself is the voice; `first` is the servant. */
-export function planDeep(seed) {
+export function planDeep(seed, demon = null) {
   const { obstacle, truth } = planOpen(seed, giftOf(seed));
-  const first = firstSoul(seed);
-  return { v: 5, seed, kind: 'exorcism', ability: first.skill.name, voice: VOICES.exorcism.name, obstacle, truth, first: { name: first.name, kind: first.skill.kind } };
+  const first = demon ? firstDemon(seed, demon) : firstSoul(seed);
+  return { v: demon ? 6 : 5, seed, kind: 'exorcism', ability: first.skill.name, voice: VOICES.exorcism.name, obstacle, truth, first: { name: first.name, kind: first.skill.kind, ...(demon ? { demon } : {}) } };
 }
 
 /** The world of an open game as far as it never changes. What changes is kept in the save, see openWorld.js. */
@@ -244,7 +245,7 @@ export function composeOpen(base, plan) {
     story: {
       ...base.story,
       open: true,
-      about: plan.v >= 5 ? ABOUT_SOUL : ABOUT_BOTTLE,
+      about: plan.v >= 6 ? ABOUT_SOUL.replace(ONE_BOTTLE, `상자 안에는 고대 악마를 봉한 병이 넷 있었고, 그가 연 병에서 나온 ${withParticle(plan.first.name, '이')} 그의 첫 종이 되었다.`) : plan.v >= 5 ? ABOUT_SOUL : ABOUT_BOTTLE,
       plan,
       voiceName: plan.voice,
       voice: { ...voice.npc, fact: fill(voice.fact) },
@@ -281,10 +282,10 @@ export function newAdventure(base, rng = Math.random) {
   return composeAdventure(base, planAdventure(seed, giftOf(seed)));
 }
 
-/** A new game in the open world. `isDeep`: with the soul in the bottle and the hall under the ground, as every new game of a player is. */
-export function newOpenGame(base, rng = Math.random, { isDeep = false } = {}) {
+/** A new game in the open world. `isDeep`: with the soul in the bottle and the hall under the ground, as every new game of a player is; `demon`: whose bottle was opened. */
+export function newOpenGame(base, rng = Math.random, { isDeep = false, demon = null } = {}) {
   const { seed } = createSouls(rng);
-  return composeOpen(base, isDeep ? planDeep(seed) : planOpen(seed, giftOf(seed)));
+  return composeOpen(base, isDeep || demon ? planDeep(seed, demon) : planOpen(seed, giftOf(seed)));
 }
 
 /** Everybody and every kind of world an adventure can bring, for the collection of endings. */

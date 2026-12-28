@@ -5,10 +5,11 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.9.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { AWAKE_MOST, CALLS, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.43.0';
-import { payOf } from './core/forms.js?v=1.34.0';
-import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.5.0';
-import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.4.0';
+import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.44.0';
+import { payOf } from './core/forms.js?v=1.35.0';
+import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.6.0';
+import { DEMONS, DEMON_IDS, DEMON_RANKS, demonArt } from './core/demons.js?v=1.0.0';
+import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.5.0';
 import { reelIcon } from './reelFx.js?v=1.7.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -87,15 +88,49 @@ function choiceButton(box, { label, hint }, busy, onClick) {
 }
 
 /** The bottle: how to drink, and after that the ability it woke. */
+/** The four bottles: only what they sound like and what they promise. One is looked at, then opened; nothing can be taken back. */
+function renderBottles(card, box, { busy, escapeHtml, onOpen }) {
+  const odds = DEMON_RANKS.map(r => `<li>주사위 ${r.from}~${r.to}: ${r.name} (${(r.to - r.from + 1) * 5}%)</li>`).join('');
+  card.classList.add('bottle-card');
+  card.innerHTML = `<strong>네 개의 봉인병</strong>
+    <p>하나만 열 수 있습니다. 여는 순간 나머지 셋은 잠기고, 되돌릴 수 없습니다. 누구를 골라도 지하를 빠져나갈 수 있습니다.</p>
+    <div class="bottles">${DEMON_IDS.map(id => `<button type="button" class="bottle" data-bottle="${id}" aria-pressed="false" style="--glass:${DEMONS[id].color}"><i aria-hidden="true"></i><b>${DEMONS[id].bottle}</b></button>`).join('')}</div>
+    <div class="bottle-near" aria-live="polite"><p class="bottle-hint">병을 하나 들어 귀에 대 보세요.</p></div>
+    <details class="fate-odds"><summary>확률</summary><p>누가 나올지는 당신이 고릅니다. 주사위는 깨어난 힘의 등급을, 세 문양은 덤으로 붙을 특징을 정합니다.</p><ul>${odds}<li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 귀력 +5</li></ul></details>`;
+  const near = card.querySelector('.bottle-near');
+  for (const btn of card.querySelectorAll('[data-bottle]')) {
+    btn.disabled = busy;
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.bottle;
+      const d = DEMONS[id];
+      card.querySelectorAll('[data-bottle]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      near.style.setProperty('--glass', d.color);
+      near.innerHTML = `<div class="bottle-glass"><img src="${demonArt(id).whole}" alt="" width="900" height="900"></div><p>${escapeHtml(d.sound)}</p><p class="bottle-vow">“${escapeHtml(d.vow)}”</p>`;
+      choiceButton(near, { label: `${d.bottle}의 마개를 뽑는다`, hint: '되돌릴 수 없습니다' }, busy, () => onOpen(id));
+    });
+  }
+}
+
 export function renderGift(box, { offer, first = false, late = false, soul = null }, { busy, escapeHtml, onDrink, onTake }) {
   const card = document.createElement('div');
   card.className = 'encounter soul-card';
   box.appendChild(card);
   if (first && !offer) {
-    card.innerHTML = `<strong>밀랍으로 막은 작은 병</strong>
-      <p>푸른 것이 유리를 두드립니다. 주사위가 혼의 크기와 힘의 등급을, 세 문양이 덤으로 붙을 특징을 정합니다. 누가 나올지는 아무도 모릅니다.</p>
-      <details class="fate-odds"><summary>확률</summary><ul><li>주사위 1~7: 잔혼 (35%)</li><li>주사위 8~16: 원혼 (45%)</li><li>주사위 17~20: 거혼 (20%)</li><li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 귀력 +5</li></ul></details>`;
-    for (const [id, call] of Object.entries(CALLS)) choiceButton(box, call, busy, () => onDrink(id));
+    renderBottles(card, box, { busy, escapeHtml, onOpen: onDrink });
+    return;
+  }
+  if (first && soul.demon) {
+    const d = DEMONS[soul.demon];
+    const pictures = demonArt(soul.demon);
+    const { symbols, name, text } = offer.trait;
+    card.classList.add('demon-card');
+    card.innerHTML = `<strong>${escapeHtml(d.epithet)} · ${escapeHtml(soul.name)}</strong>
+      <div class="demon-then"><figure><img src="${pictures.whole}" alt="${escapeHtml(d.looks.at(-1))}" width="900" height="900"><figcaption>병에 들어가기 전</figcaption></figure><figure><img src="${pictures.now}" alt="${escapeHtml(d.looks[0])}" width="640" height="640"><figcaption>지금 · Lv.1</figcaption></figure></div>
+      <p>${escapeHtml(d.legend)}</p>
+      <p>${escapeHtml(offer.rankName)} 권능 <b>${escapeHtml(offer.name)}</b>. ${escapeHtml(offer.desc)}<br>${escapeHtml(d.extra)}.</p>
+      ${abilityFacts(offer, escapeHtml)}
+      <div class="gift-trait"><div class="fate-reels landed">${symbols.map(p => `<span class="fate-reel">${reelIcon(p)}</span>`).join('')}</div><p><b>${name}</b><br>${escapeHtml(text)}</p></div>`;
+    choiceButton(box, { label: '첫 하인으로 묶고 일어선다', hint: '영혼을 먹이면 자랍니다 · 여기서부터 당신의 이야기입니다' }, busy, onTake);
     return;
   }
   if (first) {
@@ -163,7 +198,7 @@ export function renderServants(panel, state, { busy, canPart, escapeHtml, onTogg
     const blocked = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
     const cost = isOpenWorld ? payOf(state, skill, null, 'once').cost : skill.mpCost;
     const at = s.post ? `${SECTS[s.post].name}의 자리를 지키는 중` : s.awake ? '깨어 있음' : body?.wait ? `쓰러짐 · 게임 ${Math.ceil(body.wait)}시간 뒤 부를 수 있음` : '잠듦';
-    return `<li><details data-key="${escapeHtml(s.id)}"><summary>${body ? creaturePicture(state, skill, s) : ''}<b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${SOUL_SIZES[s.size].name} · ${at}</small>
+    return `<li><details data-key="${escapeHtml(s.id)}"><summary>${body ? creaturePicture(state, skill, s) : ''}<b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${rankOfServant(s)} · ${at}</small>
         ${body ? creatureBars(state, skill, s, s.awake && calling ? { now, max, words: `귀력 앞으로 ${calling.hours}시간 (시간당 ${drainOf(s)})` } : null) : ''}</summary>
         <p>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.loyal ? ' · 진심으로 따름' : ''}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}` : ''}<br>${escapeHtml(skill.desc)}
         ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}${body ? `<br>${creatureWords(state, skill, s)}` : ''}</p>

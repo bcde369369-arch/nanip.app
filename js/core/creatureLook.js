@@ -1,6 +1,8 @@
 // How those who are called look: sixteen kinds of bodies, and four shapes that come with the levels.
 // The shape changes no roll. It is what the pictures, the cards and the AI tell of. One that falls has its first shape again.
 
+import { demonLook, demonNamed } from './demons.js?v=1.0.0';
+
 /** The level a shape begins at. */
 export const SHAPES = [
   { from: 1, name: '희미한 넋' },
@@ -149,6 +151,8 @@ export const shapeOf = level => SHAPES.filter(s => s.from <= level).length;
 
 /** { kind, shape, name, about, src, next } of somebody at a level. `next`: the level of the next shape, or null. */
 export function lookOf(name, level, isBeast = false, power = '') {
+  const demon = !isBeast && demonNamed(name);
+  if (demon) return demonLook(demon, level);
   const kind = bodyKind(name, isBeast, power);
   const shape = shapeOf(level);
   const isGentle = kind === 'gentle';

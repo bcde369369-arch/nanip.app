@@ -515,6 +515,16 @@ export const NANIP_ENGINES = [
     nextUpdate: '큰 혼만의 특별한 모습'
   },
   {
+    id: 'four-demons',
+    category: 'game',
+    name: '네 악마 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/demons.js', 'js/core/soulBinding.js'],
+    summary: '상자 속 네 봉인병 가운데 하나를 골라 고대 악마를 첫 하인으로 묶는다. 바르카둠은 베고, 그라모르는 막고, 네르비아는 꿰매고, 벨카시온은 약점을 읽는다. 누구를 고르는지는 플레이어가, 깨어난 힘의 등급은 주사위가 정한다. 모두 Lv.1의 작은 몸으로 나와 영혼을 먹고 자라며, 제 힘으로 얻은 혼은 25% 더 먹는다. 지하 여덟 방에서 저마다 다른 말과 행동을 한다.',
+    nextUpdate: '일곱 단계 성장과 권능 해방, 단점 사건, 고르지 않은 세 악마의 귀환'
+  },
+  {
     id: 'ending-engine',
     category: 'game',
     name: '조합형 결말 엔진',

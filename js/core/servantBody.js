@@ -1,7 +1,8 @@
 // The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
 // They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
 // They grow by souls alone, as the hero does. One that falls starts again at the first level.
-import { lookOf, shapeOf } from './creatureLook.js?v=1.1.0';
+import { lookOf, shapeOf } from './creatureLook.js?v=1.2.0';
+import { GIFTS } from './demons.js?v=1.0.0';
 import { hasPowers } from './powers.js?v=1.3.0';
 
 /** 체력 at the first level, by the size of the soul. A summoned beast is one size. */
@@ -45,13 +46,13 @@ export function mend(servant, hours) {
 
 /**
  * Half of a wound taken while a creature's power was used falls on the creature, twice as hard since it stands in front, and harder still on a big one.
- * Changes it; returns { hpDelta, deltas } with what is left for the hero.
+ * 그라모르 takes two thirds of it. Changes it; returns { hpDelta, deltas } with what is left for the hero.
  */
 export function shareWound(state, skill, hpDelta) {
   const who = hpDelta < 0 && creatureOf(state, skill, true);
   if (!who || (skill.servant && !who.awake)) return { hpDelta, deltas: [] };
   const { hp, max } = bodyOf(state, who);
-  const by = Math.min(hp, Math.floor(-hpDelta / 2));
+  const by = Math.min(hp, Math.floor(-hpDelta * (skill.demon === 'gramorr' ? GIFTS.shield : 1 / 2)));
   if (!by) return { hpDelta, deltas: [] };
   const name = nameOf(skill, who);
   const hurt = Math.min(hp, Math.round(by * GROWTH.hurt * Math.max(1, Math.sqrt(max / BODY.grudge))));
@@ -86,8 +87,8 @@ export function growCalled(state, gives) {
     const more = growthOf(level) - growthOf(before);
     skill.growth = growthOf(level);
     deltas.push({ label: `${name} Lv.${level} · 최대 체력 +${GROWTH.hp * (level - before)}${more ? `, 판정 +${more}` : ''}`, kind: 'div' });
-    if (shapeOf(level) !== shapeOf(before)) {
-      const look = lookOf(name, level, !skill.servant, skill.kind);
+    const look = lookOf(name, level, !skill.servant, skill.kind);
+    if (look.shape !== lookOf(name, before, !skill.servant, skill.kind).shape) {
       who.turned = true;
       texts.push(`── ${name} · ${look.name} ──\n\n${look.about}`);
     }

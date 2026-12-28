@@ -1,5 +1,6 @@
 // The way out of the tomb: which room comes next, and what each way through it leaves behind. The texts are in tombStory.js.
 import { BONES_SOUL, DEEP, DEEP_CRACK, DEEP_DOOR, DEEP_OUTSIDE, DEEP_ROOMS, DEEP_SKIPPED, BESIDE } from './deepStory.js?v=1.1.0';
+import { demonLoss, demonWords } from './demons.js?v=1.0.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { DUEL_HINT, PRICE_HINT, TOMB, TOMB_ROOMS, WRITER, VOICE_LINES, TOMB_OUTSIDE, TOMB_AFTER, SECOND_CRACK, SKIPPED } from './tombStory.js?v=1.0.0';
 
@@ -14,11 +15,11 @@ const ROOTED = { size: 'great', worth: 200 };
 export const roomsFor = kind => Object.fromEntries(TOMB_ROOMS.map(id => [id, { ...TOMB[id], text: TOMB[id].text.replace('{말}', (VOICE_LINES[kind] || VOICE_LINES.exorcism)[id]) }]));
 
 /** The rooms of the newer way, with the first servant in them: { name, kind }. */
-export function deepRooms({ name, kind }) {
-  const told = (id, text) => text.replace('{곁}', BESIDE[id]?.[kind] || BESIDE[id]?.body || '').replace(/\{종(?::([^}]+))?\}/g, (_, particle) => (particle ? withParticle(name, particle) : name));
+export function deepRooms({ name, kind, demon }) {
+  const told = (id, text) => (demon ? demonWords(demon, id, text) : text).replace('{곁}', BESIDE[id]?.[kind] || BESIDE[id]?.body || '').replace(/\{종(?::([^}]+))?\}/g, (_, particle) => (particle ? withParticle(name, particle) : name));
   return Object.fromEntries(DEEP_ROOMS.map(id => {
     const room = DEEP[id] || DEEP_DOOR;
-    return [id, { ...room, text: told(id, room.text), ways: room.ways.map(w => ({ ...w, text: told(id, w.text), win: told(id, w.win), ...(w.lose ? { lose: told(id, w.lose) } : {}) })) }];
+    return [id, { ...room, text: told(id, room.text), ways: room.ways.map(w => ({ ...w, text: told(id, w.text), win: told(id, w.win), ...(w.lose ? { lose: told(id, (demon && w.path === 'angel' && demonLoss(demon, id)) || w.lose) } : {}) })) }];
   }));
 }
 

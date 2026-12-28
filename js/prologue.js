@@ -1,8 +1,7 @@
 // Prologue screen: the author's prologue scene by scene, then the bottle and the first die, then the game.
 import { PROLOGUE_SCENES } from './core/sevenSoulsPrologue.js?v=1.2.0';
-import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.2.0';
-import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.53.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.43.0';
+import { BOTTLE_PROLOGUE } from './core/oldManScenes.js?v=1.3.0';
+import { renderGift, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.54.0';
 import { showSpin } from './reelFx.js?v=1.7.0';
 import { playD20RollAnimation } from './diceFx.js?v=1.6.0';
 
@@ -19,13 +18,13 @@ export const PROLOGUE_ART = [
   { after: '한 손으로 여전히 코와 입을 막은 채', alt: '뼈가 쌓인 돌방에서 입을 막고 상자를 든 윤대성' },
   { after: '등을 기대고 주저앉았다', alt: '눈 감은 석상들 아래 주저앉은 윤대성' },
   { after: '천천히, 열었다', alt: '두 손으로 상자의 뚜껑을 여는 윤대성' },
-  { after: '그 조각들이 그의 몸으로 스며들었다', alt: '펼쳐진 경전에서 떠오른 글자들이 윤대성의 몸으로 스며드는 순간, 상자 안에 놓인 작은 병' },
+  { after: '그 조각들이 그의 몸으로 스며들었다', alt: '펼쳐진 경전에서 떠오른 글자들이 윤대성의 몸으로 스며드는 순간, 상자 안의 봉인병' },
   { after: '울부짖을 사람이 남아있지 않았으니까', alt: '구름 속의 거대한 신들과 숲에서 나온 괴물들이 내려다보는 작은 마을' },
   { after: '말 그대로 갈라졌어', alt: '찢어진 밤하늘 아래 촛불 원 가운데 선 아버지와 바위 뒤의 어린 아들' },
   { after: '무릎 꿇고 절하던 사람들이', alt: '횃불을 들고 대문 앞에 몰려온 사람들, 문틈으로 내다보는 아이' },
   { after: '그리고 돌아오지 않았어', alt: '바위틈에 웅크린 아이와 불타는 집으로 돌아가는 늙은 호위의 등' },
   { after: '일곱 개의 빈자리를', alt: '등잔불 아래 경전을 쓰는 노인, 벽에 파인 사람 모양의 빈자리 일곱 개' },
-  { after: '병이었다. 상자 안에 있던', alt: '푸르게 빛나는 작은 병을 들고 바라보는 윤대성' }
+  { after: '병이었다. 상자 안에 있던', alt: '푸르게 비치는 작은 병을 들고 바라보는 윤대성' }
 ];
 const artUrl = at => `/assets/prologue/${at + 1}.webp?v=2`;
 
@@ -38,7 +37,7 @@ function keepProgress(change) {
   try { localStorage.setItem(KEY, JSON.stringify({ ...loadPrologueProgress(), ...change })); } catch {}
 }
 
-const giftRollShown = (offer, soul) => ({ ...soulRollShown(offer), outcomeLabel: SOUL_SIZES[soul.size].name });
+const giftRollShown = offer => ({ ...soulRollShown(offer), outcomeLabel: `${offer.rankName} 권능` });
 
 export const soulRollShown = offer => ({
   d20: offer.die,
@@ -103,7 +102,7 @@ export function openPrologue({ hasBottle, replacesSave, escapeHtml, onRoll, onAn
     view.querySelector('[data-next]').addEventListener('click', () => (last ? goOn() : showScene(at + 1)));
   };
 
-  /** How to call the soul in the bottle; then the die says who it is and the symbols add a trait. */
+  /** Which of the four bottles is opened; then the die says how much of the power is awake and the symbols add a trait. */
   const showBottle = () => {
     const at = scenes.length - 1;
     const box = document.createElement('div');
@@ -120,10 +119,9 @@ export function openPrologue({ hasBottle, replacesSave, escapeHtml, onRoll, onAn
       const now = onRoll(how);
       const { offer } = now;
       keepProgress({ at: 0 }); // The next new game reads from the beginning again
-      await playD20RollAnimation(giftRollShown(offer, now.soul), { title: '병 속의 혼' });
+      await playD20RollAnimation(giftRollShown(offer), { title: `깨어난 ${now.soul.name}` });
       box.replaceChildren();
       view.replaceChildren(box);
-      await spinSoulReels(box, offer);
       await showSpin(offer.trait, { title: '덤으로 붙는 특징', text: `${offer.trait.name}, ${offer.trait.text}` });
       renderGift(box, now, { busy: false, escapeHtml, onTake: () => { onAnswer(); close(onDone); } });
       box.querySelector('.choice-btn').focus({ preventScroll: true });
@@ -133,7 +131,7 @@ export function openPrologue({ hasBottle, replacesSave, escapeHtml, onRoll, onAn
     note.className = 'field-help';
     note.textContent = `결과는 바로 저장되어 다시 고를 수 없습니다.${replacesSave ? ' 지금 저장된 이야기는 새 이야기로 바뀝니다.' : ''}`;
     box.appendChild(note);
-    box.querySelector('.choice-btn').focus({ preventScroll: true });
+    box.querySelector('.bottle').focus({ preventScroll: true });
   };
 
   const showDie = () => {

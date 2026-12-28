@@ -1,5 +1,5 @@
 // The bars of somebody who is called, a servant or a summoned beast: 체력, how long the hero's 귀력 lasts for it, and the souls it has eaten.
-import { GROWTH, creatureStatus } from './core/servantBody.js?v=1.5.0';
+import { GROWTH, creatureStatus } from './core/servantBody.js?v=1.6.0';
 
 const bar = (kind, part, words) => `<span class="servant-hp"><span class="bar-track"><span class="bar-fill ${kind}" style="width:${Math.round(Math.max(0, Math.min(1, part)) * 100)}%"></span></span><small>${words}</small></span>`;
 /** `ghost`: { now, max, words } of 귀력, or null where it is told elsewhere. */

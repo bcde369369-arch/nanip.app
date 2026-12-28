@@ -3,15 +3,15 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.9.0';
-import { helpAtLast } from './soulBinding.js?v=1.43.0';
+import { helpAtLast, tipNow } from './soulBinding.js?v=1.44.0';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { colorPress } from './coloring.js?v=1.11.0';
-import { pressOf } from './forms.js?v=1.34.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.105.0';
+import { pressOf } from './forms.js?v=1.35.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.106.0';
 import { schoolHelp } from './nineSchools.js?v=1.2.0';
 import { pactHelp } from './sealHouses.js?v=1.4.0';
 import { strongHelp } from './strongHouses.js?v=1.3.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.122.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.123.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -62,7 +62,7 @@ export function weighAction(world, state, actionText, meta) {
   const moment = momentBonus(state, meta?.skillId, foe?.npc?.id);
   const theirsNow = foe?.npc ? foe.npc.stats[ANSWERED_BY[stat]] : null;
   const school = isOpen(state) && !getScene(world, state.story).isFinale ? schoolHelp(state, { stat, act: meta?.act, theirs: theirsNow, mine }) : null;
-  const press = [...pressOf(state, meta), ...colorPress(state, meta), ...(school ? [school] : []), ...(isOpen(state) ? [pactHelp(state), strongHelp(state, { stat })].filter(Boolean) : [])];
+  const press = [...pressOf(state, meta), ...colorPress(state, meta), ...(school ? [school] : []), ...(isOpen(state) ? [pactHelp(state), strongHelp(state, { stat }), tipNow(state)].filter(Boolean) : [])];
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
     const help = meta?.path && !meta.skillId && world.story && getScene(world, state.story).isFinale ? helpAtLast(state) : null;

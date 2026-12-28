@@ -21,25 +21,25 @@ import {
 } from './gameBrain.js';
 import { withHouses } from './chaebol.js?v=1.9.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.3.0';
-import { settleVenture } from './venture.js?v=1.23.0';
-import { settleIntrigue } from './intrigue.js?v=1.20.0';
+import { settleVenture } from './venture.js?v=1.24.0';
+import { settleIntrigue } from './intrigue.js?v=1.21.0';
 import { settleSects } from './hiddenSects.js?v=1.9.0';
 import { settleHunt } from './bookHunt.js?v=1.9.0';
 import { settleTrade } from './bookTrade.js?v=1.7.0';
 import { settleMagic } from './magic.js?v=1.8.0';
 import { settleGrowth } from './growth.js?v=1.1.0';
 import { learnedRise } from './learned.js?v=1.5.0';
-import { settlePrice } from './closeCall.js?v=1.113.0';
+import { settlePrice } from './closeCall.js?v=1.114.0';
 import { schoolWound } from './nineSchools.js?v=1.2.0';
 import { strongWound } from './strongHouses.js?v=1.3.0';
 import { darkWound } from './bloodCold.js?v=1.2.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.34.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.35.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.8.0';
 import { isReal } from './realClock.js?v=1.1.0';
-import { creatureOf, shareWound, showTurned } from './servantBody.js?v=1.5.0';
-import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, stirLate, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.43.0';
+import { creatureOf, shareWound, showTurned } from './servantBody.js?v=1.6.0';
+import { bindingStatus, callingOf, demonDid, LEARNED, learnedNow, openBook, stirLate, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.44.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.9.0';
-import { marginOf } from './contest.js?v=1.115.0';
+import { marginOf } from './contest.js?v=1.116.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.4.0';
 import {
@@ -48,14 +48,14 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.116.0';
-import { settleGroup } from './ownHouse.js?v=1.17.0';
+} from './questBrain.js?v=2.117.0';
+import { settleGroup } from './ownHouse.js?v=1.18.0';
 import { settleLeague } from './sectLeague.js?v=1.8.0';
 import { settleMuster } from './sectMuster.js?v=1.9.0';
 import { settleRule } from './sectRule.js?v=1.11.0';
 import { settleClash } from './sectClash.js?v=1.12.0';
-import { LEAST_HP } from './tomb.js?v=1.2.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.105.0';
+import { LEAST_HP } from './tomb.js?v=1.3.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.106.0';
 import { settleColor } from './coloring.js?v=1.11.0';
 import { settleCarving } from './carving.js?v=1.19.0';
 import { isTrial, settleHearts } from './heartRules.js?v=1.25.0';
@@ -70,7 +70,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.122.0';
+} from './storyArc.js?v=1.123.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -413,6 +413,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
   if (scaled.label) { outcome.hpDelta = scaled.hp; deltas.push({ label: scaled.label, kind: 'pos' }); }
   const used = paidWith || (roll?.duel?.some(r => r.held) ? state.skills?.find(s => s.gift) : null); // Chosen, or unfolded in a duel
   const acting = used && next.skills.find(s => s.id === used.id);
+  const own = demonDid(next, acting, roll ? roll.outcome.includes('success') : null, outcome.hpDelta);
+  outcome.hpDelta = own.hpDelta;
+  deltas.push(...own.deltas);
   const shared = shareWound(next, acting, outcome.hpDelta);
   outcome.hpDelta = shared.hpDelta;
   deltas.push(...shared.deltas);
