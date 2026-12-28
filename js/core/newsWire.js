@@ -7,7 +7,7 @@ import { followOf, followsOf, keep } from './follow.js?v=1.4.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const WIRE = { KEEP: 220, BIG: 160, SAMPLES: 140, FRESH: 40, MISSED: 5 };
-export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', dead: '전사', front: '중계', rumor: '소문', beast: '괴수', clan: '세가', world: '세계' };
+export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', dead: '전사', front: '중계', rumor: '소문', beast: '괴수', clan: '세가', school: '문파', world: '세계' };
 /** Adds a line. Without an hour it is given one of its day later on, by `spread`. */
 export function report(open, line) {
   const { d, h = null, m = null, k = 'world', b = false, t, c = null, a = null } = line;
@@ -46,7 +46,7 @@ export const starredSince = (open, since) => followsOf(open).flatMap(f => f.log.
 /** The largest things since an hour, the newest first. */
 export function missedSince(open, since, now, most = WIRE.MISSED) {
   const list = heardBy(open, now).filter(x => timeOf(x) > since);
-  const weight = x => (x.b ? 2 : 0) + ({ war: 0.6, power: 0.5, people: 0.4, dead: 0.7, rumor: 0.65, beast: 0.55, clan: 0.62 }[x.k] || 0);
+  const weight = x => (x.b ? 2 : 0) + ({ war: 0.6, power: 0.5, people: 0.4, dead: 0.7, rumor: 0.65, beast: 0.55, clan: 0.62, school: 0.58 }[x.k] || 0);
   const sorted = list.map((x, i) => ({ x, i })).sort((a, b) => weight(b.x) - weight(a.x) || a.i - b.i);
   const isExtra = p => sorted.filter(q => q.x.k === p.x.k).indexOf(p) >= 2; // Not five times the same kind of thing
   const rank = p => (isExtra(p) ? 2 : 0) + (p.x.b ? 0 : 1);

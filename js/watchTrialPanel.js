@@ -1,16 +1,18 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
 import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.2.0';
+import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.0.0';
+import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.1.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.95.0';
+import { factionName } from './core/openWorld.js?v=1.96.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.2.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
 import { FOLLOW } from './core/follow.js?v=1.4.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.9.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.10.0';
 import { HEADS } from './core/powerHeads.js?v=1.0.0';
 import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.2.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
@@ -20,10 +22,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.14.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.81.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.15.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.82.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.48.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.49.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -161,6 +163,23 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['시작한 사냥', w => w.open.clans?.n || 0], ...CLAN_IDS.map(id => [`${CLANS[id].name}의 뜻대로`, w => (w.open.clans?.past || []).filter(p => p.by === id).length]), ['괴수가 떨쳐 냄', w => (w.open.clans?.past || []).filter(p => p.how === 'broke').length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
     tables: () => tableHtml('다섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
+  },
+  schools: {
+    title: '구파일방 엔진',
+    about: '아홉 문파와 개방은 핏줄이 아니라 가르침으로 이어집니다. 들어가면 싸우는 방식이 달라지고, 공을 쌓으면 계급이 오릅니다.',
+    flows: [
+      ['들어가고 오른다', [['우두머리를 만난다', '본거지에 찾아가서'], ['시험', '문파마다 다르다. 떨어지면 다음 날 다시'], ['공', `문파의 일 ${SCHOOL.WORK}, 문파의 뜻대로 끝낸 이름 있는 괴수 ${SCHOOL.BEAST}, 돌려준 열쇠 ${SCHOOL.HOME}`], ['계급', RANKS.map((r, i) => `${r} ${SCHOOL.STEPS[i]}`).join(', ')]]],
+      ['다른 길', [['떠난다', '배운 것을 모두 잃는다'], ['훔친다', `제자가 되지 않고 비전만 훔친다(목표 ${SCHOOL.STEAL_DC}). 얕게 배우고 쫓긴다`]]],
+      ['사라지는 열쇠', [['사라짐', `${SCHOOL.FIRST}일 뒤 처음, 그 뒤로 ${SCHOOL.GAP[0]}~${SCHOOL.GAP[1]}일마다`], ['소문', '그 문파나 개방에서 도시를 듣는다'], ['되찾음', '열쇠를 쥔 것과 마주한다. 지면 다른 도시로 옮겨 간다'], ['고른다', '돌려주면 숨긴 기록 한 줄, 황금세가에 팔면 5천만 원과 원한']]]
+    ],
+    note: `열쇠가 많이 사라질수록 이름 있는 괴수가 자주 커집니다. 문파들은 세력 전쟁에는 끼지 않습니다. AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const s = schoolStatus(watchTrial(opts).state);
+      return s ? tiles([['사라진 열쇠', `${s.lost} / ${s.of}`]]) + tableHtml('열 문파', ['문파', '본거지', '싸우는 방식', '열쇠'], s.list.map(c => [esc(c.name), esc(c.city), esc(c.style), esc(c.key || '제자리')])) : tiles([['문파', '아직 문을 열지 않음']]);
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['사라진 열쇠', once(meanOf(all, w => Object.keys(w.open.schools?.keys || {}).length))]]),
+    tables: () => tableHtml('싸우는 방식', ['문파', '무엇이 달라지나', '1·2·3단계 값', '짐승을'], SCHOOL_IDS.map(id => [SCHOOLS[id].name, SCHOOLS[id].how, GIVES[id].join(' · '), SCHOOLS[id].stance]))
   },
   council: {
     title: '오룡회 엔진',

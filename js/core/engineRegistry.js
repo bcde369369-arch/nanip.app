@@ -323,6 +323,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '번호가 붙은 108짐승'
   },
   {
+    id: 'nine-schools',
+    category: 'game',
+    name: '구파일방 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-schools',
+    files: ['js/core/nineSchools.js', 'js/core/schoolStory.js'],
+    summary: '아홉 문파와 개방이 제자를 받는다. 입문 시험을 넘으면 문파마다 싸우는 방식이 달라지고, 공을 쌓아 다섯 계급을 오른다. 떠나거나 비전을 훔칠 수도 있다. 봉인 열쇠 열 개가 하나씩 사라지고, 찾아 돌려주면 최초의 봉인 기록이 한 줄씩 드러난다. AI를 쓰지 않는다.',
+    nextUpdate: '무림맹, 번호가 붙은 108짐승'
+  },
+  {
     id: 'dragon-council',
     category: 'game',
     name: '오룡회 엔진',
