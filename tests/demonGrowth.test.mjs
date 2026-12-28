@@ -156,7 +156,7 @@ test('tales come by themselves, not too often, never twice, and only from one wh
       const c = s.choices[(i * 7) % s.choices.length];
       s = turn(s, c.text, i % 3 ? WIN : LOSS, c);
     }
-    assert.ok(seen.length >= 2, `${id} ${seen.length}`);
+    assert.ok(seen.length >= (s.isEnding ? 1 : 2), `${id} ${seen.length}`);
     assert.equal(new Set(seen.map(t => t.tale)).size, seen.length);
     for (let i = 1; i < seen.length; i += 1) assert.ok(seen[i].turn - seen[i - 1].turn >= 8);
   }

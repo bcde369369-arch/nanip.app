@@ -3,7 +3,7 @@
 import { schoolStatus } from './core/nineSchools.js?v=1.2.0';
 import { learnedStatus, starWord } from './core/learned.js?v=1.5.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.7.0';
-import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.45.0';
+import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.46.0';
 import { payOf } from './core/forms.js?v=1.36.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.6.0';
 

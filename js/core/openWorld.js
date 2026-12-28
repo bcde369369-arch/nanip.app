@@ -5,7 +5,7 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.9.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.3.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.45.0';
+import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.46.0';
 import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.4.0';
 import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
@@ -21,9 +21,9 @@ import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.3.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.2.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.22.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.19.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.25.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.23.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.20.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.26.0';
 import { HOUSES, CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.9.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.6.0';
 import { formLine } from './forms.js?v=1.36.0';
@@ -37,6 +37,7 @@ import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsC
 import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.2.0';
 import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.4.0';
 import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.0.0';
+import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.0.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
 import { askWords, judgeWord, saysWords, wordChoices, wordsAfter, wordsDay } from './lastWords.js?v=1.0.0';
 import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.3.0';
@@ -48,7 +49,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.83.0';
+import { seatsOf } from './powerMap.js?v=1.84.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.8.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.9.0';
@@ -505,7 +506,7 @@ export function judgeOpen(world, state, text, meta, roll) {
     tell = wallText;
   } else if (act.type === 'event') {
     Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: open.event.room && open.event.room !== 'door' ? 0 : 1, trust: {}, mem: [] });
-    if (success && fx.eventEnd && !fx.tomb && !fx.argash && !fx.seal && !fx.strong && !fx.dark) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
+    if (success && fx.eventEnd && !fx.tomb && !fx.argash && !fx.seal && !fx.strong && !fx.dark && !fx.rival) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
     tell = fx.tell;
   } else if (act.type === 'talk' && act.comfort && roll) {
     const trouble = troubleOf(open, npc);
@@ -663,6 +664,10 @@ export function judgeOpen(world, state, text, meta, roll) {
   } else if (act.type === 'argash') {
     tell = goesToIt(open);
     if (argashChoices(open, spot.city).length) fx.event = argashEvent(open, withFoe);
+  } else if (act.type === 'rival') {
+    const isThere = rivalChoices(open, spot.city).some(c => c.act.id === act.id);
+    tell = isThere ? '사람들이 그쪽 길을 비워 두었다. 청소차도 그 골목만 건너뛰었다. 당신은 비어 있는 길을 따라 걷는다.' : '늦었다. 그 자리에는 치우던 사람들만 있다.';
+    if (isThere) fx.event = rivalEvent(state, act.id, withFoe);
   } else if (act.type === 'word') {
     const did = judgeWord(state, act, spot);
     tell = did.tell;
@@ -903,6 +908,8 @@ function troubleAt(state, spot, act, fx) {
   const { faction } = truthOf(open);
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
   if (argashComes(open, spot.city, clockOf(open.hours).day, other)) return argashEvent(open, withFoe);
+  const rival = rivalComes(open, spot.city, clockOf(open.hours).day, other);
+  if (rival) return rivalEvent(state, rival, withFoe);
   if (isEnforced(state, number)) return enforceEvent(state, withFoe);
   const hater = powerIds(open).find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
@@ -964,7 +971,7 @@ function judgeEvent(state, plan, success, skill, text) {
   const open = openOf(state);
   const { event } = open;
   const way = plan.way !== undefined ? event.ways[plan.way] : null;
-  const words = event.type === 'demon' ? (way ? way.win : `“${text}”\n\n묶인 것이 당신의 말을 끝까지 듣는다. 고개를 숙인다. 알아들었다는 뜻인지, 기억해 두겠다는 뜻인지는 나중에 알게 될 것이다.`) : way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
+  const words = event.type.startsWith('rival') && way ? (success ? way.win : way.lose) : event.type === 'demon' ? (way ? way.win : `“${text}”\n\n묶인 것이 당신의 말을 끝까지 듣는다. 고개를 숙인다. 알아들었다는 뜻인지, 기억해 두겠다는 뜻인지는 나중에 알게 될 것이다.`) : way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
     : success ? `“${text}”\n\n통한다. ${event.foe ? `${withParticle(event.foe.name, '이')} 길을 내준다.` : '길이 열린다.'}` : `“${text}”\n\n통하지 않는다. 다시 해 볼 틈은 아직 있다.`;
   const lost = !success && event.tries + 1 >= MAX_TRIES;
   if (event.room && (success || lost)) return { eventEnd: event.type, nextPiece: true, ...judgeRoom(event, { way, path: plan.path, success, words, usedSkill: Boolean(skill) }) }; // Hardly any time goes by down there
@@ -982,6 +989,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'houseMen') return { ...end, ...judgeMen(state, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n눈을 떴을 때 지갑이 얇아져 있다. 명함 한 장이 가슴 위에 놓여 있다. ‘이자는 받았습니다.’` }) };
   if (event.type === 'sect') return { ...end, ...judgeSect(state, { event, way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'argash') { const { fallen, ...did } = judgeArgash(open, { way, success, words }); return { ...end, ...did, ...(fallen ? { fallen } : {}) }; }
+  if (event.type.startsWith('rival')) return { ...end, ...judgeRival(open, event, { way, success, words }) };
   if (event.type === 'council') return { ...end, ...(way?.whom ? { event: turnEvent(state, way.whom) } : {}) };
   if (event.type === 'councilTurn') return { ...end, ...(way?.back ? { event: tableEvent(state, id => factionName(open, id)) } : { council: { whom: event.whom, how: way?.how || 'talk', ok: success }, ...(way?.cost && success ? { gold: -way.cost } : {}) }) };
   if (event.type === 'clans') { const did = judgeCamp(event, { way, success }); const prey = did.five.trick && beastsIn(open, spotOf(open, open.spot).city).find(b => b.id === huntOf(open)?.b); return { ...end, ...did, ...(prey ? { event: beastEvent(prey) } : {}) }; }
@@ -1237,6 +1245,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.learns) deltas.push(...learnBreath(state));
   if (fx.words) { wordsAfter(open, fx.words, today); badge(fx.words === 'told' ? '마지막 말을 전했다' : '마지막 말을 삼켰다', fx.words === 'told' ? 1 : 0); }
   if (fx.argash) { const n = argashAfter(open, fx.argash, { day: today, city: spotBefore.city, who: state.playerName }); if (n) addNews(open, n.t, true, 'beast', true, { c: n.c, a: n.a }); }
+  if (fx.rival) { const n = rivalAfter(open, fx.rival, { day: today, city: spotBefore.city, isMore: Boolean(fx.event) }); if (n) addNews(open, n.t, true, 'beast', true, { c: n.c }); }
   if (fx.item) { state.inventory = [...(state.inventory || []), fx.item]; badge(`${withParticle(fx.item, '을')} 얻었다`, 1); }
   if (fx.eventStay) { open.event.tries += 1; if (fx.tried) open.event.tried = [...(open.event.tried || []), fx.tried]; }
   if (fx.eventEnd) { open.event = null; open.quiet = 3; }
@@ -1278,6 +1287,8 @@ export function applyOpen(state, world, verdict, told, paths) {
 
   if (fx.event) {
     open.event = { ...fx.event, tries: 0 };
+    const kept = keptIn(open, spotBefore.city);
+    if (kept) open.event.kept = kept;
     if (fx.event.type === 'demon') taleBegins(state, fx.event);
     if (isReal(open)) dropEvent(open, texts); // It may have ended on the way there
     if (open.event) texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
@@ -1636,6 +1647,9 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
   const loose = argashDay(open, day, { here: cityOf(open).id, isBusy: open.event?.type === 'argash' });
   for (const n of loose.news) { report(open, { d: day, k: 'beast', ...n }); if (!isAway && n.c === cityOf(open).id) texts.push(`── 땅울림 ──\n\n${n.t}`); }
   if (loose.shakes) gauge('stability', '세계 안정', loose.shakes);
+  const others = rivalDay(state, day, { here: cityOf(open).id, isBusy: open.event?.type.startsWith('rival') });
+  for (const n of others.news) { addNews(open, n.t, true, null); report(open, { d: day, k: 'beast', ...n }); if (!isAway && n.c === cityOf(open).id) texts.push(`── 병 하나의 소식 ──\n\n${n.t}`); }
+  if (others.shakes) gauge('stability', '세계 안정', others.shakes);
   const went = told || warNews(state, day, gauge, texts, called);
   factionDay(state, day, texts, gauge);
   const tools = { gauge, badge, tell: (title, text) => texts.push(`── ${title} ──\n\n${text}`), way: (way, by) => callWay(state, way, by) };
@@ -2117,6 +2131,7 @@ function rumoursOf(state) {
   ];
   const beast = argashStatus(open);
   if (beast && !beast.end) own.unshift({ name: beast.name, what: `백여덟 짐승 가운데 하나${beast.seen ? ' · 당신을 쫓는다' : ''}${beast.hurt ? ` · 끊은 사슬 ${beast.hurt}/3` : ''}`, city: beast.at, at: beast.city });
+  own.unshift(...rivalStatus(open));
   const heir = heirNow(state);
   if (heir) own.unshift({ name: heir.art.name, what: `일인전승의 숨 · 시험 ${heir.step}/3 · ${heirDays(heir, clockOf(open.hours).day)}일 남음`, city: at(heir.spot).city, at: at(heir.spot).text });
   if (!open.cast) return own;
@@ -2282,6 +2297,8 @@ function choicesNow(state) {
   if (sit && sit.c !== spot.city && list.length < 3 && state.turn % 3 === 0) list.push({ ...tripChoice(state, sit.c), note: `오룡회가 열린 찻집 · ${tripNote(tripTo(state, sit.c))}` });
   const hunt = huntOf(open);
   if (hunt && hunt.c !== spot.city && list.length < 3 && state.turn % 3 === 2) list.push({ ...tripChoice(state, hunt.c), note: `‘${hunt.name}’ 둘레의 다섯 가문 · ${tripNote(tripTo(state, hunt.c))}` });
+  const other = rivalStatus(open).find(r => r.isLoose && r.at !== spot.city);
+  if (other && list.length < 3 && state.turn % 4 === 3) list.push({ ...tripChoice(state, other.at), note: `${other.name} · ${other.what} · ${tripNote(tripTo(state, other.at))}` });
   const talk = rumorsOf(open).find(r => r.city !== spot.city);
   if (talk && list.length < 3 && state.turn % 3 === 1) list.push({ ...tripChoice(state, talk.city), note: `이상한 소문 · ${tripNote(tripTo(state, talk.city))}` });
   const heir = heirNow(state);
@@ -2296,7 +2313,7 @@ function choicesNow(state) {
   const record = openRecord(open, spot.city);
   if (record) add(`‘${titleOf(record)}’, 그 기록이 가리키는 곳으로 간다.`, { type: 'record', tale: record.i }, { roll: false, note: '발견된 기록' });
   for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `${beast.lord ? '도시의 주인' : beast.won ? '당신을 기억하는 놈' : '괴수'} · 위험 ${'★'.repeat(beast.level)}` });
-  list.push(...councilChoices(state, spot), ...clanChoices(state, spot), ...schoolChoices(state, spot), ...sealChoices(state, spot), ...strongChoices(state, spot), ...darkChoices(state, spot), ...argashChoices(open, spot.city));
+  list.push(...councilChoices(state, spot), ...clanChoices(state, spot), ...schoolChoices(state, spot), ...sealChoices(state, spot), ...strongChoices(state, spot), ...darkChoices(state, spot), ...argashChoices(open, spot.city), ...rivalChoices(open, spot.city));
   list.unshift(...wordChoices(state, spot));
   const den = list.length < 3 && state.turn % 3 === 0 && open.blood && DARK_IDS.find(id => DARK_HOUSES[id].city === spot.city && darkSeat(id) !== spot.id);
   if (den) add(`${withParticle(DARK_HOUSES[den].place, '으로')} 간다.`, { type: 'go', spot: darkSeat(den) }, { roll: false, note: DARK_HOUSES[den].name });

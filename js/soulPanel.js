@@ -5,7 +5,7 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.9.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.45.0';
+import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.46.0';
 import { payOf } from './core/forms.js?v=1.36.0';
 import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.7.0';
 import { demonStatus } from './core/demonGrowth.js?v=1.0.0';

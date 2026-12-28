@@ -6934,6 +6934,7 @@ details[data-fold][open] { padding-bottom: 12px; }
 /* The beast itself, when it stands there. Its face is at the left */
 .alert-main img.of-argash { object-position: 8% 50%; }
 .beast-scene { display: block; width: 100%; height: auto; max-width: 460px; margin: 0 auto 12px; border-radius: 12px; }
+.beast-scene.is-demon { max-width: 240px; }
 /* The rooms under the temple */
 .room-art { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px auto 16px; border-radius: 12px; background: #08070c; }
 

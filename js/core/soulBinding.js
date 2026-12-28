@@ -286,7 +286,7 @@ function drinkIn(state, worth, words = '', say = () => {}) {
 }
 
 /** The soul of somebody who fell stands up and waits for an answer. Changes the given state; returns a badge. */
-function standUp(state, { name, foe, size, human, worth, known = false, look: ownLook, story: ownStory }) {
+function standUp(state, { name, foe, size, human, worth, known = false, look: ownLook, story: ownStory, demon = null, lv = 0, heard = null }) {
   const book = bookOf(state);
   book.met += 1;
   let n = book.met * 1000 + 50000;
@@ -297,8 +297,8 @@ function standUp(state, { name, foe, size, human, worth, known = false, look: ow
   const story = ownStory || anyStory;
   const kind = kindOf(foe);
   book.now = {
-    soul: { id: `s${book.met}`, size, name, kind, look, story, known, fallen: true, worth, ...(human ? { human: true } : {}), skill: { ...makeAbility(SOUL_SIZES[size].die, number, kind), owner: name } },
-    weak: true, heard: null, seized: false
+    soul: { id: `s${book.met}`, size, name, kind, look, story, known, fallen: true, worth, ...(human ? { human: true } : {}), ...(demon ? { demon: demon.demon, lv } : {}), skill: demon || { ...makeAbility(SOUL_SIZES[size].die, number, kind), owner: name } },
+    weak: true, heard: heard || null, seized: false
   };
   changePower(state, soulPower(state), REST_AT_MEETING);
   return { label: `${iga(name)} 남았다`, kind: 'div' };
@@ -315,7 +315,7 @@ const nameLeft = (book, { name, human, size }) => (human || size === 'wisp' || s
 export function takeFallen(state, fallen, canStand) {
   const book = bookOf(state);
   if (!isDrinking(state) || !fallen) return { deltas: [], text: '' };
-  const name = nameLeft(book, fallen);
+  const name = fallen.exact ? fallen.name : nameLeft(book, fallen);
   const isMine = book.servants.some(s => s.name === name);
   const stays = fallen.ask || (fallen.beast && fallen.part === 1 && allMet(book) && seeded(book.seed, 95000 + state.turn) < LEFT_BEHIND);
   if (stays && canStand && !book.now && !isMine) return { deltas: [standUp(state, { ...fallen, name })], text: '' };
@@ -644,6 +644,7 @@ export function actOnSoul(state, action, rng = Math.random) {
       if (luck === 'triple') Object.assign(skill, { bonus: skill.bonus + 2, price: {}, priceText: '대가 없음' });
       if (luck === 'pair') { const got = changePower(next, held, 10); if (got) deltas.push({ label: `${name} +${got}`, kind: 'pos' }); }
       const servant = { id: soul.id, name: soul.name, size: soul.size, loyal: luck === 'triple', story: now.heard ? soul.story : '', awake: false, skill, ...(soul.foe ? { foe: soul.foe } : {}) };
+      if (soul.lv && soul.demon) { resetLevel(Object.assign(servant, { lv: soul.lv, size: 'grudge' }), servant.skill); delete servant.fell; } // A new master, and one stage less
       book.servants.push(servant);
       if (hasPowers(next)) fitSkill(next, servant.skill, 'ghost'); // Waits in the book until it is called
       else if (awakeServants(next).length < AWAKE_MOST) wake(next, servant);
