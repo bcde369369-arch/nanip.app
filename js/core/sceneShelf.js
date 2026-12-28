@@ -1,13 +1,16 @@
 // The shelf of the writing engine: for a plain turn a scene written beforehand is taken down instead of asking an AI.
 // The rules decide whether the turn is plain, which scene fits best, that none is told twice, and that the AI gets its turn again soon.
 // What happens in the turn stays the engine's: the scene only stands in for the bare sentence that tells it.
-// open.shelf = { seen: [ids], run: how many in a row, turn: the last one }. Pure: no DOM, no storage, no network.
-import { SHELF } from './shelfScenes.js?v=1.0.0';
+// Two ways: a scene of shelfScenes.js for a turn the rules tell in a line (`scene`), and the words the game already has for a fight
+// or a happening, told as they stand the first time they come up (`written`).
+// open.shelf = { seen: [ids], heard: [codes of written words], run: how many in a row, turn: the last one }. Pure: no DOM, no storage, no network.
+import { SHELF } from './shelfScenes.js?v=1.1.0';
 import { clockOf, spotOf, tripTo } from './openWorld.js?v=1.0.0';
 import { judgeStoryTurn } from './storyArc.js?v=1.0.0';
 import { isChildHere, peopleAt } from './openDirective.js?v=1.0.0';
 import { awakeServants } from './soulBinding.js?v=1.0.0';
 import { getCity } from './earthAtlas.js?v=1.0.0';
+import { NOTHING } from './earthLife.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { dueThread, keepThreads } from './sceneThreads.js?v=1.0.0';
@@ -17,14 +20,22 @@ import { tellWays } from './writingEngine.js?v=1.0.0';
 export const SHELF_AMOUNTS = ['안 씀', '보통', '많이'];
 /** How many may come one after another before an AI has to tell a scene again. */
 export const IN_A_ROW = [0, 2, 4];
-const PLAIN = new Set(['travel', 'rest', 'go', 'work', 'wait']);
+const PLAIN = new Set(['travel', 'rest', 'go', 'work', 'wait', 'take']);
+const ROLLED = new Set(['search', 'case']); // Small things the dice decide
+const LONG_ENOUGH = 110; // Letters: from here on the written words of a fight are a scene of their own
+const HEARD = 80;
+/** What an AI should always tell: the best and the worst throw, and whatever was paid for. */
+const isGreat = roll => Boolean(roll && (roll.outcome.startsWith('crit') || roll.fortune || roll.price || roll.charge || roll.duel));
+const PLACES = new Set(['gate', 'seal', 'hunt', 'strong', 'front', 'scene', 'record']);
 const FIRST = 3; // Scenes above the ground that are always told anew: the beginning belongs to the player
 
 /** Whether a plain turn has nothing in it that only an AI can tell. Returns the reason why not, or ''. */
 export function whyNot(world, state, verdict, roll) {
   const { open } = state.story;
   const { act, fx } = verdict;
-  if (!PLAIN.has(act?.type) || roll) return 'act';
+  if (!(roll ? ROLLED : PLAIN).has(act?.type)) return 'act';
+  if (act.type === 'search' && (act.force || verdict.path === 'demon')) return 'act'; // Whoever breaks a door in is not told of a quiet look round
+  if (isGreat(roll) || fx.step?.to === 'done') return 'great'; // An errand that is over has its own end
   if (open.piece !== null || open.finale || open.event || fx.event || fx.eventStay || fx.finale || verdict.reveal || verdict.skill) return 'event';
   if (open.tale || (open.fight && state.turn - open.fight.turn <= 1) || dueThread({ ...open, spot: fx.spot || open.spot }, state.turn)) return 'story';
   if ((open.told || []).length < FIRST) return 'first';
@@ -41,7 +52,7 @@ export function whyNot(world, state, verdict, roll) {
 }
 
 /** What is true of this turn, for choosing. */
-function factsOf(state, act) {
+function factsOf(state, act, won) {
   const { open } = state.story;
   const spot = spotOf(open, open.spot);
   const phase = clockOf(open.hours).phaseIndex;
@@ -50,7 +61,7 @@ function factsOf(state, act) {
   const to = act.spot ? spotOf(open, act.spot) : null;
   const trip = act.type === 'travel' ? tripTo(state, act.city) : null;
   return {
-    by: trip?.by, at: open.base === spot.id ? 'base' : !spot.safe ? 'rough' : spot.id.endsWith(':inn') ? 'inn' : 'safe',
+    won, by: trip?.by, at: open.base === spot.id ? 'base' : !spot.safe ? 'rough' : spot.id.endsWith(':inn') ? 'inn' : 'safe',
     night: [0, 3].includes(phase), hurt: state.hp < state.maxHp * 0.5,
     abroad: Boolean(trip) && getCity(act.city).country !== getCity(spot.city).country,
     back: Boolean(to && open.seen.includes(to.id)), alone: !friend && !servant, friend, servant,
@@ -62,9 +73,9 @@ const LISTS = new Set(['by', 'at']);
 export const fits = (scene, facts) => Object.entries(scene.when).every(([key, want]) => (LISTS.has(key) ? want.includes(facts[key]) : Boolean(facts[key]) === want));
 
 /** Every scene that could be told of this turn, the best first. */
-export function shelfFor(state, act) {
+export function shelfFor(state, act, won = true) {
   const { open } = state.story;
-  const facts = factsOf(state, act);
+  const facts = factsOf(state, act, won);
   const seen = new Set(open.shelf?.seen || []);
   const lately = new Set((open.told || []).slice(-6));
   // The more a scene asks for, the more it is of this very turn; and what was tasted lately comes later
@@ -74,7 +85,9 @@ export function shelfFor(state, act) {
 }
 
 /** The bare sentences of the rules with the scene in their midst, so that no fact is lost. */
-export function setIn(tell, text, act, { isBack = false } = {}) {
+export function setIn(tell, text, act, { isBack = false, won = true } = {}) {
+  if (act.type === 'search' && !won && NOTHING.includes(tell)) return text; // It says no more than that nothing was found, and the scene says it better
+  if (['search', 'case', 'take'].includes(act.type)) return `${tell}\n\n${text}`;
   if (act.type === 'travel') {
     const cut = tell.search(/\d+시간 뒤, /);
     return cut < 0 ? null : `${tell.slice(0, cut).trim()}\n\n${text}\n\n${tell.slice(cut)}`;
@@ -84,6 +97,24 @@ export function setIn(tell, text, act, { isBack = false } = {}) {
     return [first, text, ...(isBack ? [] : rest)].join('\n\n');
   }
   return text;
+}
+
+/** A number for written words, the same whoever they are about. */
+function codeOf(tell, event) {
+  const names = [event?.title, event?.foe?.name].filter(Boolean);
+  const bare = names.reduce((t, n) => t.split(n).map((p, i) => (i ? p.slice(1) : p)).join(''), tell).replace(/[^가-힣]/g, '').slice(0, 90);
+  return [...bare].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
+}
+
+/** The words the game has for this fight, or for coming upon something, when they are a scene by themselves and new to the player. Their code, or null. */
+export function writtenWords(state, verdict, roll) {
+  const { open } = state.story;
+  const { act, fx, tell } = verdict;
+  const isFight = act?.type === 'event' && Boolean(roll) && open.event && open.event.type !== 'boss' && tell.length >= LONG_ENOUGH;
+  const isMeeting = !roll && !open.event && fx.event && PLACES.has(act?.type); // What stands there is told right after this
+  if (!(isFight || isMeeting) || isGreat(roll) || verdict.skill || verdict.reveal || open.piece !== null || open.finale || fx.finale || isChildHere(state) || /수정이|아이/.test(tell)) return null;
+  const code = codeOf(tell, open.event || fx.event);
+  return (open.shelf?.heard || []).includes(code) ? null : code;
 }
 
 /**
@@ -99,12 +130,16 @@ export function takeFromShelf(world, state, actionText, meta, roll, { mix = null
   const run = shelf.turn === state.turn - 1 ? shelf.run : 0;
   if (run >= most) return null;
   const verdict = judgeStoryTurn(world, state, actionText, meta, roll);
-  if (verdict?.kind !== 'open' || whyNot(world, state, verdict, roll)) return null;
-  const [scene] = shelfFor(state, verdict.act);
-  const narrative = scene && setIn(verdict.tell, scene.text, verdict.act, { isBack: open.seen.includes(verdict.fx.spot) });
+  if (verdict?.kind !== 'open') return null;
+  const count = { run: run + 1, turn: state.turn };
+  const code = writtenWords(state, verdict, roll);
+  if (code !== null) return { id: 'written', name: '써 둔 사건 글', narrative: verdict.tell, ways: [], keep: { shelf: { ...shelf, heard: [...(shelf.heard || []), code].slice(-HEARD), ...count } } };
+  if (whyNot(world, state, verdict, roll)) return null;
+  const [scene] = shelfFor(state, verdict.act, verdict.success);
+  const narrative = scene && setIn(verdict.tell, scene.text, verdict.act, { isBack: open.seen.includes(verdict.fx.spot), won: verdict.success });
   if (!narrative) return null;
   const ways = scene.ways.map(id => WAYS.find(w => w.id === id));
-  return { id: scene.id, name: scene.name, narrative, ways, keep: { shelf: { seen: [...shelf.seen, scene.id], run: run + 1, turn: state.turn }, told: tellWays(open.told, ways), threads: keepThreads(open, state.turn) } };
+  return { id: scene.id, name: scene.name, narrative, ways, keep: { shelf: { ...shelf, seen: [...shelf.seen, scene.id], ...count }, told: tellWays(open.told, ways), threads: keepThreads(open, state.turn) } };
 }
 
 /** How many plain and other scenes came from where: { shelf, ai }. */

@@ -122,7 +122,7 @@ import {
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
-} from './core/engineRegistry.js?v=7.89.0';
+} from './core/engineRegistry.js?v=7.90.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.78.0';
 import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.32.0';
 import { canAlert, showAlert } from './newsAlert.js?v=1.6.0';
@@ -240,9 +240,9 @@ import { loadLiveScenario } from './scenarioStore.js?v=1.13.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.27.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.3.0';
 import { trialScene } from './core/styleTrial.js?v=1.94.0';
-import { countShelf, takeFromShelf } from './core/sceneShelf.js?v=1.0.0';
+import { countShelf, takeFromShelf } from './core/sceneShelf.js?v=1.1.0';
 import { countCheck, readLikes, scoreLikes } from './core/writingEngine.js?v=1.6.0';
-import { createCastEditor } from './castEditor.js?v=1.105.0';
+import { createCastEditor } from './castEditor.js?v=1.106.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.128.0';
 import {

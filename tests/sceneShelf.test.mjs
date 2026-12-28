@@ -42,7 +42,7 @@ test('every scene of the shelf reads well and is safe', () => {
     assert.ok(s.ways.length === 2 && s.ways.every(wayById), s.id);
     assert.ok(!/\{n/.test(s.text) || s.when.friend || s.when.servant, `${s.id}: who is {n}?`);
     assert.ok(!/\{s/.test(s.text) || s.act === 'go', s.id);
-    for (const k of Object.keys(s.when)) assert.ok(['by', 'at', 'night', 'hurt', 'abroad', 'back', 'alone', 'friend', 'servant'].includes(k), `${s.id}: ${k}`);
+    for (const k of Object.keys(s.when)) assert.ok(['by', 'at', 'night', 'hurt', 'abroad', 'back', 'won', 'alone', 'friend', 'servant'].includes(k), `${s.id}: ${k}`);
   }
   for (const by of ['버스', '기차', '비행기', '배']) assert.ok(SHELF.some(s => s.when.by?.includes(by)), by);
 });
@@ -113,4 +113,43 @@ test('the news and the stories people ask one into keep apart', () => {
   assert.equal(asksOf(old).length, 1);
   taleDay(old, 12, {});
   assert.equal(old.asks[0].who, '해월'); assert.ok(old.tales.list);
+});
+
+const CRIT = d20 => ({ outcome: d20 === 20 ? 'crit_success' : 'crit_fail', d20, total: d20, dc: 12 });
+const rolled = (won, extra = {}) => ({ outcome: won ? 'success' : 'fail', d20: won ? 15 : 5, total: won ? 15 : 5, dc: 12, ...extra });
+
+test('small rolls are told as the dice fell, the great ones by an AI', () => {
+  const look = { tag: 'open', act: { type: 'search' }, roll: true, path: 'human', stat: 'SNS', dc: 12, foe: null, duel: null };
+  for (const won of [true, false]) {
+    const got = take(quiet(), look, rolled(won));
+    assert.ok(got, `search ${won}`);
+    const scene = SHELF.find(s => s.id === got.id);
+    assert.equal(scene.act, 'search'); assert.equal(scene.when.won, won);
+    const plain = generateOfflineOutcome(world, quiet(), '간다', look, rolled(won)).narrative;
+    assert.equal(got.narrative.includes(plain), won, 'a find stays as the rules said; that nothing was found is told by the scene');
+  }
+  for (const roll of [CRIT(20), CRIT(1), rolled(true, { fortune: { kind: 'mixed' } }), rolled(true, { price: 'blood' })]) assert.equal(take(quiet(), look, roll), null);
+  assert.equal(take(quiet(), { ...look, path: 'demon' }, rolled(false)), null, 'not for a door that is broken in');
+  for (const act of ['search', 'case']) for (const won of [true, false]) assert.ok(SHELF.some(s => s.act === act && s.when.won === won));
+  assert.ok(SHELF.filter(s => ['search', 'case'].includes(s.act)).every(s => typeof s.when.won === 'boolean'));
+});
+
+test('the written words of a fight are told as they stand, once', () => {
+  const state = quiet();
+  const { open } = state.story;
+  const tell = '방패 사이로 어깨를 밀어 넣는다. '.repeat(8);
+  open.event = { type: 'creature', title: '재 늑대', foe: { name: '재 늑대' } };
+  const verdict = { act: { type: 'event' }, fx: {}, tell: `재 늑대가 물러선다. ${tell}` };
+  const code = F.writtenWords(state, verdict, rolled(true));
+  assert.ok(code !== null);
+  open.shelf = { seen: [], heard: [code], run: 0, turn: 0 };
+  assert.equal(F.writtenWords(state, verdict, rolled(true)), null, 'heard before');
+  open.event = { type: 'creature', title: '검은 개', foe: { name: '검은 개' } };
+  assert.equal(F.writtenWords(state, { ...verdict, tell: `검은 개가 물러선다. ${tell}` }, rolled(true)), null, 'the same words about another');
+  open.shelf = undefined;
+  assert.equal(F.writtenWords(state, { ...verdict, tell: '짧다.' }, rolled(true)), null);
+  assert.equal(F.writtenWords(state, verdict, CRIT(20)), null);
+  assert.equal(F.writtenWords(state, { ...verdict, tell: `수정이가 본다. ${tell}` }, rolled(true)), null);
+  open.event.type = 'boss';
+  assert.equal(F.writtenWords(state, verdict, rolled(true)), null);
 });
