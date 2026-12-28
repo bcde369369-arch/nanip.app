@@ -1,15 +1,15 @@
 // Heart Rules: how a way of raising 공력 (심법) is come by in the open world, and what it does turn by turn.
 // Everything is decided here from the state before and after a turn. The AI only tells of it.
-import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.6.0';
-import { RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.6.0';
-import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.8.0';
-import { heirWords } from './heirs.js?v=1.8.0';
-import { canChange, CHANGE, CHANGES, changeDc, changesOf, changeSum, EAT, EAT_SIGNS, eatenOf, eatOf, GRADE_FLOW, GRADE_TURN, levelOf, nextChange, roomTimes, shareOut, TURN_COST } from './heartDepths.js?v=1.1.0';
+import { ART_GRADES, ART_LINES, BREATH_ART, HEART_ARTS } from './heartArts.js?v=1.7.0';
+import { booksIn, RARE, findOdds, knowsTrade, loseArt } from './bookTrade.js?v=1.7.0';
+import { engravingWords, goodsAt, isOnly, isStall, isTaken, nextMemory, periodOf, soldToOthers } from './engraving.js?v=1.9.0';
+import { heirWords } from './heirs.js?v=1.9.0';
+import { canChange, CHANGE, CHANGES, changeDc, changesOf, changeSum, EAT, EAT_SIGNS, eatenOf, eatOf, GRADE_FLOW, GRADE_TURN, levelOf, nextChange, roomTimes, shareOut, TURN_COST } from './heartDepths.js?v=1.2.0';
 import { HOLLOW } from './pour.js?v=1.1.0';
 import { amountOf as powerAmount, changePower, hasPowers, isOpened, openPower, POWERS, powerDirective } from './powers.js?v=1.3.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
-const BY_ID = new Map(HEART_ARTS.map(a => [a.id, a]));
+const BY_ID = new Map([...HEART_ARTS, BREATH_ART].map(a => [a.id, a]));
 const LEVEL = Object.fromEntries(Object.keys(ART_GRADES).map((id, i) => [id, i])); // 0 for the lowest grade, 4 for the highest
 const PRICE_EVERY = 4; // uses of an ability
 const FILLS = [6, 8, 10, 12, 14];
@@ -340,7 +340,7 @@ function found(c) {
   const master = type(c, 'talk', 'join') && c.success && after.npcs.find(n => n.id === act.who && n.isAlive && !n.young && n.id !== 'sujeong' && n.trust >= RARE.TRUST && !hearts.taught.includes(n.id));
   if (master) {
     hearts.taught.push(master.id);
-    if (number(4) < (hearts.known.length ? RARE.TOLD_AGAIN : RARE.TOLD)) {
+    if (number(4) < (booksIn(hearts) ? RARE.TOLD_AGAIN : RARE.TOLD)) {
       const art = draw(after, { depth: depth + 1, lines: ['jeong', 'do', 'bul', 'jeong', 'gwi'], number });
       if (art) return { art, isTold: true, how: `${subject(master.name)} 당신의 숨소리를 한참 듣는다. “힘은 있는데 길이 없군요. 그러다 몸이 먼저 무너집니다.” 그리고 자기가 배운 숨 쉬는 법을 처음부터 끝까지 천천히 보여 준다.${isOnly(art) ? ' 다 보여 주고 나서 손끝이 떨린다. 이제 그 숨은 그 사람에게 없다. “하나뿐인 것이라서요. 제게는 충분히 오래 있었습니다.”' : ''}` };
     }
@@ -349,7 +349,7 @@ function found(c) {
   const looked = type(c, 'search') && c.success && (spot.gate || spot.danger >= 2); // Nobody leaves such a book lying where people live
   if (!foughtOff && !looked) return null;
   hearts.tries += 1;
-  if (number(5) >= findOdds(hearts.tries, hearts.known.length > 0)) return null;
+  if (number(5) >= findOdds(hearts.tries, booksIn(hearts) > 0)) return null;
   const level = before.story.open.event?.level || 0;
   const lines = spot.gate || fx.eventEnd === 'siege' ? ['igye', 'igye', 'gwi', ...LINES[c.path || 'human']] : LINES[c.path || 'human'];
   const art = draw(after, { depth: depth + (level >= 4 ? 1 : 0), lines, number });
@@ -361,6 +361,15 @@ function found(c) {
 const PASSED = '글자가 하나씩 종이에서 떨어져 손등으로 옮겨 온다. 마지막 장을 넘겼을 때 책은 빈 종이가 되어 있다. 각인은 한 사람에게만 머문다.';
 const FIRST = '적힌 대로 숨을 쉬어 본다. 몸속을 떠돌던 힘이 처음으로 한 길을 따라 흐른다.';
 const ANOTHER = '지금 익힌 것과는 길이 다르다. 바꾸려면 쌓은 힘의 절반을 흩어야 한다.';
+
+/** The book from under the temple. Changes the given state; returns badges. */
+export function learnBreath(state) {
+  const hearts = state.story.hearts = structuredClone(heartsOf(state));
+  if (hearts.known.includes(BREATH_ART.id)) return [];
+  const isNew = !isOpened(state, 'inner');
+  learn(state, BREATH_ART);
+  return [{ label: `전승 심법 《${BREATH_ART.name}》을 익힘`, kind: 'div' }, ...(isNew && isOpened(state, 'inner') ? [{ label: `공력이 열림 · ${powerAmount(state, 'inner').max}`, kind: 'div' }] : [])];
+}
 
 function learn(state, art) {
   const hearts = state.story.hearts;
@@ -504,6 +513,7 @@ function settleDeal(state, { how, art: id, success }, deltas, texts) {
 function storeUp({ before, after, art, deltas, texts, trained, fills, cost, n }) {
   const { hearts } = after.story;
   const was = vesselOf(before);
+  if (!was) return; // Learned on this very turn
   const { limit, isBeyond } = was;
   hearts.stored = was.stored;
   // First the danger of what was there already, for every use and every training
@@ -601,9 +611,10 @@ export function changeArt(state, id) {
   next.story.hearts.used = 0;
   next.story.hearts.color = Math.round((hearts.color || 0) / 2);
   const { stored } = vesselOf(state);
-  const kept = Math.min(limitIn(state, artById(id)) ?? Infinity, Math.round(stored * KEPT));
+  const isKept = Boolean(artById(hearts.main)?.isKept);
+  const kept = Math.min(limitIn(state, artById(id)) ?? Infinity, Math.round(stored * (isKept ? 1 : KEPT)));
   Object.assign(next.story.hearts, { stored: kept, beyond: null, full: null });
-  const lost = Math.floor(next.mp / 2);
+  const lost = isKept ? 0 : Math.floor(next.mp / 2);
   next.mp -= lost;
   next.log.push({ type: 'system', deltas: [{ label: `심법을 ‘${artById(id).name}’으로 바꿈`, kind: 'div' }, ...(lost ? [{ label: `공력 -${lost}`, kind: 'neg' }] : []), ...(stored > kept ? [{ label: `쌓은 공력 -${(stored - kept).toLocaleString('ko-KR')}`, kind: 'neg' }] : [])] });
   return next;

@@ -3,7 +3,7 @@
 // The higher an ability stands, the more it takes. story.open.grown = { steps: { skill id: steps counted }, part: { stat: steps on the
 // way to the next }, by: { martial: { stat: n }, magic: { stat: n } } }. What was learned before this file counts once, on the next turn.
 import { widenPower } from './powers.js?v=1.0.0';
-import { groupOf, starOf } from './learned.js?v=1.4.0';
+import { groupOf, starOf } from './learned.js?v=1.5.0';
 
 export const GROWTH_STARS = [1, 4, 8, 12]; // Learned, and then grown used to
 export const STAT_MOST = 20;

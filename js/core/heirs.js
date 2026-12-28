@@ -1,7 +1,7 @@
 // The arts of a single heir: word of one goes round, it lies somewhere on earth, and it tries whoever comes three times.
 // What the maker left is a breath from the natural end of a long life. Pure: nothing here changes a state.
-import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.6.0';
-import { isTaken, makerOf, object } from './engraving.js?v=1.8.0';
+import { ART_GRADES, ART_LINES, HEART_ARTS } from './heartArts.js?v=1.7.0';
+import { isTaken, makerOf, object } from './engraving.js?v=1.9.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const HEIR = { FROM_DAY: 8, STAYS: 21, REST: 10, MEMORIES: 2, DC: [12, 13, 14], EASIER: 2 };

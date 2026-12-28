@@ -1,8 +1,8 @@
 // Engraving: an art of 공력 is a piece cut out of the one who made it. One engraving is held by one person at a time.
 // The maker's memories come up as the art is learned; the red market sells what can be sold. Pure: nothing here changes a state.
-import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.6.0';
+import { ART_GRADES, HEART_ARTS } from './heartArts.js?v=1.7.0';
 import { FEELINGS, MAKERS, MAKING, OTHERS } from './artMakers.js?v=1.1.0';
-import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.6.0';
+import { BOOK_BACK, BOOK_PRICES, knowsTrade, payText, priceNear, weighPay } from './bookTrade.js?v=1.7.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
@@ -90,7 +90,7 @@ export function stallOf(state, spot) {
     const heard = Boolean(mine.heard?.includes(id));
     return { art: artById(id), full: price, price: Math.max(1, Math.round(price * friend * (heard ? MARKET.HEARD : 1))), heard, tried: Boolean(mine.tried?.includes(id)) };
   });
-  const sells = (hearts.known || []).filter(id => id !== hearts.main).map(artById).filter(a => a && BOOK_PRICES[a.grade]).map(art => ({ art, price: Math.round(BOOK_PRICES[art.grade] * MARKET.SELL) }));
+  const sells = (hearts.known || []).filter(id => id !== hearts.main).map(artById).filter(a => a && BOOK_PRICES[a.grade] && !a.isKept).map(art => ({ art, price: Math.round(BOOK_PRICES[art.grade] * MARKET.SELL) }));
   return { key, goods, sells, days: daysLeft(open), closed: rep <= MARKET.FOE_FROM ? 'foe' : mine.shut ? 'shut' : '' };
 }
 

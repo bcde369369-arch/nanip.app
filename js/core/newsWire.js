@@ -33,8 +33,8 @@ export const timeOf = x => dawnOf(x.d) + (x.h ?? 0) + (x.m ?? 0) / 60;
 /** What has come in by now, the newest first. `now`: hours of the game, with the minutes as a part. */
 export const heardBy = (open, now) => (open.wire || []).filter(x => timeOf(x) <= now).sort((a, b) => timeOf(b) - timeOf(a));
 /** What breaks into whatever somebody is reading: how much each kind weighs. Every one has a picture, assets/news/<kind>.webp. */
-export const ALERTS = { split: 9, head: 8, ruin: 7, crown: 6, lord: 7, slain: 7, clans: 5, council: 6, champ: 6, war: 5, cap: 4, freed: 3, fell: 3, rose: 2 };
-export const ALERT_NAMES = { split: '세력이 갈라지다', lord: '도시의 새 주인', slain: '괴수의 죽음', clans: '오대세가', council: '오룡회의 결정', head: '우두머리의 죽음', ruin: '무너진 이름', crown: '새 주인', champ: '쓰러진 선봉장', war: '세력 전쟁', cap: '쓰러진 대장', freed: '해방', fell: '함락', rose: '봉기' };
+export const ALERTS = { split: 9, head: 8, ruin: 7, crown: 6, lord: 7, argash: 8, slain: 7, clans: 5, council: 6, champ: 6, war: 5, cap: 4, freed: 3, fell: 3, rose: 2 };
+export const ALERT_NAMES = { split: '세력이 갈라지다', lord: '도시의 새 주인', argash: '땅울림', slain: '괴수의 죽음', clans: '오대세가', council: '오룡회의 결정', head: '우두머리의 죽음', ruin: '무너진 이름', crown: '새 주인', champ: '쓰러진 선봉장', war: '세력 전쟁', cap: '쓰러진 대장', freed: '해방', fell: '함락', rose: '봉기' };
 /** The one thing between two hours that is worth breaking in for, or null. Whoever is followed comes first. */
 export function alertOf(open, since, now) {
   const list = heardBy(open, now).filter(x => timeOf(x) > since).map(x => ({ x, star: followOf(open, x) }));

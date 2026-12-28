@@ -1,5 +1,5 @@
 // The magic panel under the heart art: 마력, the spells known, the books in the bag, and where the next one may come from.
-import { SPELL_GRADES, magicStatus } from './core/magic.js?v=1.7.0';
+import { SPELL_GRADES, magicStatus } from './core/magic.js?v=1.8.0';
 import { GRADE_CIRCLES } from './core/spells.js?v=1.1.0';
 import { getSkillBonus } from './core/skillBrain.js';
 import { STAT_DEFS } from './worlds.js';

@@ -423,11 +423,21 @@ export const NANIP_ENGINES = [
     id: 'first-rooms',
     category: 'game',
     name: '운봉사 지하 · 첫 15분 엔진',
+    version: 'v2.0.0',
+    status: 'active',
+    files: ['js/core/tomb.js', 'js/core/deepStory.js', 'js/core/tombStory.js', 'js/core/lastWords.js'],
+    summary: '프롤로그 다음에 오는 여덟 장면. 병 속의 혼이 첫 하인이 되고, 세 갈래 길과 함정, 해골귀신, 이길 수 없는 남자를 지나 땅속의 전각에 닿는다. 마지막 스님에게 비밀을 듣고 《토납공》을 배워 공력을 열고 나온다. 단추로 고른 길은 써 둔 글이라 AI 비용이 들지 않고, 여기서는 죽지 않는다. 스님의 마지막 말을 해월에게 전할지 숨길지에 따라 세상이 다르게 기억한다.',
+    nextUpdate: '장면 그림, 토납공을 두고 열한 사람이 버틴 까닭'
+  },
+  {
+    id: 'argash',
+    category: 'game',
+    name: '아르가쉬 엔진',
     version: 'v1.0.0',
     status: 'active',
-    files: ['js/core/tomb.js', 'js/core/tombStory.js'],
-    summary: '프롤로그 다음에 오는 여섯 장면. 이동, 주사위, 첫 싸움, 첫 영혼, 마지막 문을 이야기로 익힌다. 단추로 고른 길은 써 둔 글이라 AI 비용이 들지 않고, 두 번 실패해도 다른 길로 이어지며 여기서는 죽지 않는다. 문을 어떻게 나왔는지 세상이 기억해 며칠 뒤 소식으로 돌아온다.',
-    nextUpdate: '장면 그림, 하늘의 셋째 금'
+    files: ['js/core/argash.js'],
+    summary: '운봉사에서 풀려난 첫째 짐승. 주인공이 보지 않아도 며칠에 한 번 도시를 옮겨 다니며 습격하고 속보에 오른다. 떠는 사람을 쫓고, 한 번 본 사람은 도시를 건너 따라온다. 숨을 세면 놓친다. 등에 박힌 사슬을 세 번 끊어야 쓰러지고, 쓰러지면 그 혼을 종으로 삼을 수도 있다.',
+    nextUpdate: '백여덟 짐승의 나머지, 짐승을 쫓는 세력'
   },
   {
     id: 'breaking-news',

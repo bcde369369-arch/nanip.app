@@ -21,25 +21,25 @@ import {
 } from './gameBrain.js';
 import { withHouses } from './chaebol.js?v=1.9.0';
 import { POWERS, changePower, fillPowers, hasPowers, powerOf, usesInner, withPowers } from './powers.js?v=1.3.0';
-import { settleVenture } from './venture.js?v=1.22.0';
-import { settleIntrigue } from './intrigue.js?v=1.19.0';
+import { settleVenture } from './venture.js?v=1.23.0';
+import { settleIntrigue } from './intrigue.js?v=1.20.0';
 import { settleSects } from './hiddenSects.js?v=1.9.0';
-import { settleHunt } from './bookHunt.js?v=1.8.0';
-import { settleTrade } from './bookTrade.js?v=1.6.0';
-import { settleMagic } from './magic.js?v=1.7.0';
-import { settleGrowth } from './growth.js?v=1.0.0';
-import { learnedRise } from './learned.js?v=1.4.0';
-import { settlePrice } from './closeCall.js?v=1.111.0';
+import { settleHunt } from './bookHunt.js?v=1.9.0';
+import { settleTrade } from './bookTrade.js?v=1.7.0';
+import { settleMagic } from './magic.js?v=1.8.0';
+import { settleGrowth } from './growth.js?v=1.1.0';
+import { learnedRise } from './learned.js?v=1.5.0';
+import { settlePrice } from './closeCall.js?v=1.112.0';
 import { schoolWound } from './nineSchools.js?v=1.2.0';
 import { strongWound } from './strongHouses.js?v=1.3.0';
 import { darkWound } from './bloodCold.js?v=1.2.0';
-import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.33.0';
+import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.34.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.8.0';
 import { isReal } from './realClock.js?v=1.1.0';
 import { creatureOf, shareWound, showTurned } from './servantBody.js?v=1.5.0';
-import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.42.0';
+import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, stirLate, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.43.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.9.0';
-import { marginOf } from './contest.js?v=1.113.0';
+import { marginOf } from './contest.js?v=1.114.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.4.0';
 import {
@@ -48,17 +48,17 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.114.0';
-import { settleGroup } from './ownHouse.js?v=1.16.0';
+} from './questBrain.js?v=2.115.0';
+import { settleGroup } from './ownHouse.js?v=1.17.0';
 import { settleLeague } from './sectLeague.js?v=1.8.0';
 import { settleMuster } from './sectMuster.js?v=1.9.0';
 import { settleRule } from './sectRule.js?v=1.11.0';
 import { settleClash } from './sectClash.js?v=1.12.0';
-import { LEAST_HP } from './tomb.js?v=1.0.0';
-import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.103.0';
-import { settleColor } from './coloring.js?v=1.10.0';
-import { settleCarving } from './carving.js?v=1.18.0';
-import { isTrial, settleHearts } from './heartRules.js?v=1.24.0';
+import { LEAST_HP } from './tomb.js?v=1.1.0';
+import { beginOpen, callWay, findClue, isOpen, powerIds, refresh, spotOf } from './openWorld.js?v=1.104.0';
+import { settleColor } from './coloring.js?v=1.11.0';
+import { settleCarving } from './carving.js?v=1.19.0';
+import { isTrial, settleHearts } from './heartRules.js?v=1.25.0';
 import {
   createStoryState,
   placeInScene,
@@ -70,7 +70,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.120.0';
+} from './storyArc.js?v=1.121.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };
@@ -161,7 +161,7 @@ export function openStoryScene(state, world, sceneIndex) {
   state.currentOmen = storyOmen(world, state);
 }
 
-const awaitsFirstSoul = state => Boolean(state.story.adventure && state.story.scene === 0 && (soulStatus(state) || bindingStatus(state)?.bottle));
+const awaitsFirstSoul = state => Boolean(state.story.adventure && state.story.scene === 0 && (soulStatus(state) || (bindingStatus(state)?.bottle && !bindingStatus(state).late)));
 
 /** Answers the soul that is near. The first one of an adventure opens its first scene. */
 export function settleSoulAnswer(state, world, answer) {
@@ -173,8 +173,9 @@ export function settleSoulAnswer(state, world, answer) {
 
 /** Takes the ability out of the bottle and opens the first scene. */
 export function settleGift(state, world) {
+  const isLate = Boolean(bindingStatus(state)?.late);
   const next = takeGift(state);
-  if (next !== state) next.log.push({ type: 'narrator', turn: next.turn, text: formatScene(getScene(world, next.story)) });
+  if (next !== state && !isLate) next.log.push({ type: 'narrator', turn: next.turn, text: formatScene(getScene(world, next.story)) });
   return next;
 }
 
@@ -594,8 +595,9 @@ export function executeTurnCommit(state, world, { turnId, actionText, roll, outc
     hearts.text = [hearts.text, fallen.text].filter(Boolean).join('\n\n');
     const growth = settleGrowth(next); // Last: whatever this turn taught is in it
     const rise = learnedRise(state, next);
-    hearts.deltas.push(...rise.deltas, ...growth.deltas);
-    hearts.text = [hearts.text, rise.text, growth.text].filter(Boolean).join('\n\n');
+    const stirs = stirLate(next);
+    hearts.deltas.push(...rise.deltas, ...growth.deltas, ...stirs.deltas);
+    hearts.text = [hearts.text, rise.text, growth.text, stirs.text].filter(Boolean).join('\n\n');
   }
   deltas.push(...hearts.deltas);
   if (isOpen(next) && !storyResult?.ending) deltas.push(...settleCalling(next, { hours: hoursOut(state, next, verdict), isAway: Boolean(verdict?.fx?.rest) || verdict?.act?.type === 'travel' }));

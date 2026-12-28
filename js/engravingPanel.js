@@ -1,20 +1,20 @@
 // The stall of the red market in the game, the memories engraved in an art, and the page of this engine for the admin.
-import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.6.0';
-import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.10.0';
-import { HEIR, heirTrial } from './core/heirs.js?v=1.8.0';
-import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.18.0';
+import { ART_GRADES, ART_LINES, ART_SOURCES, HEART_ARTS, findArts } from './core/heartArts.js?v=1.7.0';
+import { COLOR, LEANS, LEVELS, PATH_NAMES, colorOf } from './core/coloring.js?v=1.11.0';
+import { HEIR, heirTrial } from './core/heirs.js?v=1.9.0';
+import { CARVE, CARVE_RULES, MEMORIES, carvable, carveChoice, carveCost, giftsNow, memoriesLeft, receivers } from './core/carving.js?v=1.19.0';
 import { STAT_DEFS } from './worlds.js?v=5.19.0';
 import { FEELINGS, MAKERS, MAKING } from './core/artMakers.js?v=1.1.0';
-import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.8.0';
-import { BOOK_BACK, BOOK_PRICES, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.6.0';
-import { fitLabel } from './core/affinity.js?v=1.3.0';
-import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.8.0';
+import { MARKET, goodsAt, isOnly, makerOf, memoryStages } from './core/engraving.js?v=1.9.0';
+import { BOOK_BACK, BOOK_PRICES, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.7.0';
+import { fitLabel } from './core/affinity.js?v=1.4.0';
+import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.9.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.42.0';
+import { SOUL_SIZES } from './core/soulBinding.js?v=1.43.0';
 import { SPELL_GRADES } from './core/spells.js?v=1.1.0';
-import { MAGIC_RULES } from './core/magic.js?v=1.7.0';
-import { limitOf, rulesOf } from './core/heartRules.js?v=1.24.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.89.0';
+import { MAGIC_RULES } from './core/magic.js?v=1.8.0';
+import { limitOf, rulesOf } from './core/heartRules.js?v=1.25.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.90.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');

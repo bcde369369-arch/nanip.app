@@ -1,14 +1,14 @@
 // The engine pages of what the player uses and learns: the three powers, the hidden trade in books, and magic.
-import { ERRAND, HUNT } from './core/bookHunt.js?v=1.8.0';
-import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.6.0';
-import { MARKET } from './core/engraving.js?v=1.8.0';
-import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.7.0';
+import { ERRAND, HUNT } from './core/bookHunt.js?v=1.9.0';
+import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.7.0';
+import { MARKET } from './core/engraving.js?v=1.9.0';
+import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.8.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.57.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.58.0';
 import { POWERS, POWER_START } from './core/powers.js?v=1.3.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.42.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.89.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.57.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.43.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.90.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.58.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;

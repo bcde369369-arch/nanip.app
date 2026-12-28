@@ -1,10 +1,10 @@
 // 익힌 것: heart arts, martial arts, magic and summoning at a glance, under the bars of the hero. Each line opens for more.
 // The servants of the scripture are no skill of the hero: they stand in a box of their own (soulPanel.js), and here only while they are out.
 import { schoolStatus } from './core/nineSchools.js?v=1.2.0';
-import { learnedStatus, starWord } from './core/learned.js?v=1.4.0';
+import { learnedStatus, starWord } from './core/learned.js?v=1.5.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.5.0';
-import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.42.0';
-import { payOf } from './core/forms.js?v=1.33.0';
+import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.43.0';
+import { payOf } from './core/forms.js?v=1.34.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.4.0';
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

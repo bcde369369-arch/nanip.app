@@ -1,6 +1,6 @@
 // The hidden trade: books of 심법 and magic are worth more than houses, and ordinary people do not know that there are any.
 // Here: who may see the back room of the red market, what can be laid on its scale instead of money, and how word of it reaches the player.
-import { HEART_ARTS } from './heartArts.js?v=1.6.0';
+import { BREATH_ART, HEART_ARTS } from './heartArts.js?v=1.7.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 import { SPELL_GRADES, spellById } from './spells.js?v=1.1.0';
 import { moneyText } from './money.js?v=1.0.0';
@@ -29,12 +29,14 @@ export const SERVANT_WORTH = { wisp: 1500, grudge: 5000, great: 40000, king: 200
 export const TRADE = { REP: 15, TRUST: 40, KEEPER: 'dusik', LONG_WITHOUT: 18 };
 
 const tradeOf = state => state.story?.trade || {};
-const artById = id => HEART_ARTS.find(a => a.id === id);
+const artById = id => (id === BREATH_ART.id ? BREATH_ART : HEART_ARTS.find(a => a.id === id));
+/** How many arts are known that somebody would pay for or kill for. The lowest book of all is not among them. */
+export const booksIn = hearts => (hearts?.known || []).filter(id => id !== BREATH_ART.id).length;
 
 /** Whoever has held such a book, was told of the trade, or is trusted by the market. Everybody else walks past the back room. */
 export function knowsTrade(state) {
   const { hearts, magic } = state.story || {};
-  return Boolean(tradeOf(state).heard || hearts?.known?.length || magic?.books.length || state.skills?.some(s => s.spell)
+  return Boolean(tradeOf(state).heard || booksIn(hearts) || magic?.books.length || state.skills?.some(s => s.spell)
     || (state.factions?.find(f => f.id === 'market')?.rep || 0) >= TRADE.REP);
 }
 
@@ -44,7 +46,7 @@ export function offersOf(state) {
   const lumps = LUMPS.flatMap((l, i) => Array.from({ length: tradeOf(state).lumps?.[i] || 0 }, (_, n) => ({ key: `lump:${i}:${n}`, kind: 'lump', name: l.name, note: '게이트에서 나온 것의 몸속에 있던 것', worth: l.worth })));
   const carved = new Set((hearts?.gifts || []).map(g => g.to));
   const servants = (souls?.servants || []).filter(s => !s.foe && !carved.has(s.id)).map(s => ({ key: `soul:${s.id}`, kind: 'soul', name: s.name, note: '묶어 둔 종. 다시 돌아오지 않는다', worth: SERVANT_WORTH[s.size] || 0 }));
-  const arts = (hearts?.known || []).filter(id => id !== hearts.main).map(artById).filter(a => a && a.grade !== 'sole').map(a => ({ key: `art:${a.id}`, kind: 'art', name: a.name, note: '익힌 심법. 올린 성도 사라진다', worth: worthOf(a.grade) }));
+  const arts = (hearts?.known || []).filter(id => id !== hearts.main).map(artById).filter(a => a && a.grade !== 'sole' && !a.isKept).map(a => ({ key: `art:${a.id}`, kind: 'art', name: a.name, note: '익힌 심법. 올린 성도 사라진다', worth: worthOf(a.grade) }));
   const books = (magic?.books || []).map(b => spellById(b.id)).filter(Boolean).map(s => ({ key: `book:${s.id}`, kind: 'book', name: s.name, note: `읽지 않은 ${SPELL_GRADES[s.grade].name} 마법서`, worth: worthOf(GRADE_IDS[s.grade]) }));
   return [...lumps, ...servants, ...arts, ...books];
 }

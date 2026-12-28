@@ -1,8 +1,8 @@
 // Those who come after a book, and the errands of the red market that are paid with one.
 // Word of a book spreads with every deal. First somebody is seen following, and only later do they come. All numbers are decided here.
-import { HEART_ARTS } from './heartArts.js?v=1.6.0';
-import { LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.6.0';
-import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.8.0';
+import { HEART_ARTS } from './heartArts.js?v=1.7.0';
+import { booksIn, LUMPS, knowsTrade, offersOf } from './bookTrade.js?v=1.7.0';
+import { isStall, isTaken, stallOf, periodOf } from './engraving.js?v=1.9.0';
 import { SPELLS, spellById } from './spells.js?v=1.1.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
@@ -219,7 +219,7 @@ export function settleHunt(before, after, { verdict }) {
   const was = trade.word || 0;
   const { WORD } = HUNT;
   const { how } = fx.deal || {};
-  const gained = (after.story.hearts?.known.length || 0) + (after.story.magic?.books.length || 0) > (before.story.hearts?.known?.length || 0) + (before.story.magic?.books.length || 0);
+  const gained = booksIn(after.story.hearts) + (after.story.magic?.books.length || 0) > booksIn(before.story.hearts) + (before.story.magic?.books.length || 0);
   const spread = (how === 'buy' || (fx.magic?.got && act.how === 'buy') ? WORD.buy : 0) + (how === 'sell' ? WORD.sell : 0) + (how === 'steal' && success ? WORD.steal : 0) + (gained && fx.eventEnd ? WORD.found : 0);
   const faded = Math.max(0, dayOf(open) - dayOf(before.story.open)) * HUNT.DAY;
   trade.word = Math.max(0, Math.min(HUNT.MOST, Math.max(0, was - faded) + spread + (fx.word || 0)));
@@ -230,7 +230,7 @@ export function settleHunt(before, after, { verdict }) {
   if ((trade.word || 0) < HUNT.FROM) {
     if (trade.sign) { delete trade.sign; deltas.push({ label: '뒤를 밟던 사람이 보이지 않는다', kind: 'pos' }); }
   } else if (!trade.sign && !open.event && !(fx.eventEnd === 'hunter')) {
-    const holds = kind => (kind === 'art' ? after.story.hearts?.known.length : (after.story.magic?.books.length || after.skills.some(s => s.spell)));
+    const holds = kind => (kind === 'art' ? booksIn(after.story.hearts) : (after.story.magic?.books.length || after.skills.some(s => s.spell)));
     const list = HUNTERS.filter(h => !h.wants || holds(h.wants));
     const hunter = list[Math.floor(seeded(open.seed, 750000 + before.turn) * list.length)];
     trade.sign = { by: hunter.id, hours: open.hours };

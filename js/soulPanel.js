@@ -5,8 +5,8 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.9.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { AWAKE_MOST, DRINKS, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.42.0';
-import { payOf } from './core/forms.js?v=1.33.0';
+import { AWAKE_MOST, CALLS, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, weighBinding } from './core/soulBinding.js?v=1.43.0';
+import { payOf } from './core/forms.js?v=1.34.0';
 import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.5.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.4.0';
 import { reelIcon } from './reelFx.js?v=1.7.0';
@@ -87,15 +87,32 @@ function choiceButton(box, { label, hint }, busy, onClick) {
 }
 
 /** The bottle: how to drink, and after that the ability it woke. */
-export function renderGift(box, { offer }, { busy, escapeHtml, onDrink, onTake }) {
+export function renderGift(box, { offer, first = false, late = false, soul = null }, { busy, escapeHtml, onDrink, onTake }) {
   const card = document.createElement('div');
   card.className = 'encounter soul-card';
   box.appendChild(card);
+  if (first && !offer) {
+    card.innerHTML = `<strong>밀랍으로 막은 작은 병</strong>
+      <p>푸른 것이 유리를 두드립니다. 주사위가 혼의 크기와 힘의 등급을, 세 문양이 덤으로 붙을 특징을 정합니다. 누가 나올지는 아무도 모릅니다.</p>
+      <details class="fate-odds"><summary>확률</summary><ul><li>주사위 1~7: 잔혼 (35%)</li><li>주사위 8~16: 원혼 (45%)</li><li>주사위 17~20: 거혼 (20%)</li><li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 귀력 +5</li></ul></details>`;
+    for (const [id, call] of Object.entries(CALLS)) choiceButton(box, call, busy, () => onDrink(id));
+    return;
+  }
+  if (first) {
+    const { symbols, name, text } = offer.trait;
+    card.innerHTML = `<strong>${SOUL_SIZES[soul.size].name} · ${escapeHtml(soul.name)}</strong>
+      <p>${escapeHtml(soul.look)}</p>
+      <p>${escapeHtml(offer.rankName)} ${escapeHtml(offer.kindName)} <b>${escapeHtml(offer.name)}</b>. ${escapeHtml(offer.desc)}</p>
+      ${abilityFacts(offer, escapeHtml)}
+      <div class="gift-trait"><div class="fate-reels landed">${symbols.map(p => `<span class="fate-reel">${reelIcon(p)}</span>`).join('')}</div><p><b>${name}</b><br>${escapeHtml(text)}</p></div>`;
+    choiceButton(box, { label: '첫 하인으로 삼고 일어선다', hint: '일곱 자리 가운데 첫째 · 여기서부터 당신의 이야기입니다' }, busy, onTake);
+    return;
+  }
   if (!offer) {
-    card.innerHTML = `<strong>물이 담긴 작은 병</strong>
+    card.innerHTML = `<strong>${late ? '안에서 두드리는 소리' : '물이 담긴 작은 병'}</strong>
       <p>주사위가 이능력의 등급을, 세 문양이 덤으로 붙을 특징을 정합니다. ${countAbilities().toLocaleString('ko-KR')}가지 가운데 하나가 깨어납니다.</p>
       <details class="fate-odds"><summary>확률</summary>${oddsList()}<ul><li>세 문양이 모두 같으면(6%) 특징이 두 배</li><li>두 개가 같으면(56%) 그 문양의 특징</li><li>모두 다르면(38%) 최대 공력 +5</li></ul></details>`;
-    for (const [id, drink] of Object.entries(DRINKS)) choiceButton(box, drink, busy, () => onDrink(id));
+    for (const [id, drink] of Object.entries(late ? WAKES : DRINKS)) choiceButton(box, drink, busy, () => onDrink(id));
     return;
   }
   const { symbols, name, text } = offer.trait;
@@ -104,7 +121,7 @@ export function renderGift(box, { offer }, { busy, escapeHtml, onDrink, onTake }
     <p>${escapeHtml(offer.desc)}</p>
     ${abilityFacts(offer, escapeHtml)}
     <div class="gift-trait"><div class="fate-reels landed">${symbols.map(p => `<span class="fate-reel">${reelIcon(p)}</span>`).join('')}</div><p><b>${name}</b><br>${text}</p></div>`;
-  choiceButton(box, { label: '이 힘으로 일어선다', hint: '여기서부터 당신만의 모험이 시작됩니다' }, busy, onTake);
+  choiceButton(box, { label: '이 힘으로 일어선다', hint: late ? '이제 이것도 당신의 것입니다' : '여기서부터 당신만의 모험이 시작됩니다' }, busy, onTake);
 }
 
 /** A soul that is near: how big it is, what holds it, and what can be done. */

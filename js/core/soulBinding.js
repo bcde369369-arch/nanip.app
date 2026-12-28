@@ -3,11 +3,11 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.33.0';
+import { formCost, strengthOf } from './forms.js?v=1.34.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
 import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.5.0';
-import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.1.0';
-import { heartsOf } from './heartRules.js?v=1.24.0';
+import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
+import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
@@ -37,6 +37,21 @@ export const DRINKS = {
   endure: { label: '마시지 않고 버틴다', hint: '이능력 보정 -1 · 최대 귀력 +15, 영혼을 묶기 쉬워짐', told: '당신은 병을 내려놓고 이를 악물었다. 불이 온몸을 지나간다. 다 지나가고 나니 길이 나 있다. 물이 아니라 당신이 낸 길이다. 그 끝에서 무언가 고개를 든다.' }
 };
 
+/** How the soul in the bottle is called; it takes the place of drinking since adventure.v 5. The numbers are the same. */
+export const CALLS = {
+  sip: { label: '이름을 묻는다', hint: '힘을 쓸 때 대가가 절반 · 사연을 들려준다', told: '당신은 이름을 묻는다. 병 속이 조용해진다. 아주 오래 아무도 묻지 않은 것을 물은 모양이다. 마개가 저 혼자 돌아간다.' },
+  all: { label: '내 앞에 서라고 명령한다', hint: '힘 보정 +2 · 쓸 때 대가가 두 배', told: '“나와.” 목소리가 생각보다 낮게 나온다. 병에 금이 간다. 안에 있던 것이 금보다 먼저 나온다.' },
+  endure: { label: '마개만 뽑고, 나올 때까지 기다린다', hint: '힘 보정 -1 · 최대 귀력 +15', told: '당신은 마개를 뽑고 기다린다. 불이 온몸을 도는데도 기다린다. 한참 뒤에 푸른 것이 병 입구에 걸터앉는다. 나갈 생각이 없던 얼굴로, 당신이 언제까지 참나 구경한다. 진 쪽은 그것이다.' }
+};
+/** How the hero's own power wakes, out in the world. */
+export const WAKES = {
+  sip: { ...DRINKS.sip, label: '조금씩 깨운다', told: '당신은 문을 조금만 연다. 차가운 것이 가슴에서 멈춘다. 그 자리에서 무언가 천천히 눈을 뜬다.' },
+  all: { ...DRINKS.all, label: '한꺼번에 깨운다', told: '당신은 문을 걷어찬다. 뼈가 비명을 지른다. 그 비명 속에서 무언가 벌떡 일어선다.' },
+  endure: { ...DRINKS.endure, label: '스스로 일어날 때까지 버틴다', told: '당신은 이를 악물고 버틴다. 불이 온몸을 지나간다. 다 지나가고 나니 길이 나 있다. 그 끝에서 무언가 고개를 든다.' }
+};
+export const LATE_LEVEL = 5; // From here on what sleeps in the hero may wake
+const STIRS = '손등이 뜨겁다. 경전이 아니다. 경전은 차갑다.\n\n더 안쪽이다. 배꼽보다 깊고 뼈보다 안쪽인 곳에서, 누가 문을 두드린다. 안에서 두드린다.\n\n『어라.』 노인이 말한다. 『그건 내가 넣은 게 아닌데.』\n\n당신의 것이다. 사십삼 년 동안 거기 있었다.';
+
 /** What the three symbols add to the ability. Two alike give it once, three alike twice. */
 export const TRAITS = {
   angel: { name: '맑은 숨', text: n => `최대 체력 +${10 * n}`, apply: (state, gift, n) => { state.maxHp += 10 * n; state.hp += 10 * n; } },
@@ -58,11 +73,24 @@ export function giftOf(seed) {
   return makeAbility(1 + Math.floor(number() * 20), number);
 }
 
+const NOT_FIRST = new Set(['이름표 없는 신발', '갱도의 막내']);
+/** The soul in the bottle: { size, name, look, story, kind, skill }. The die decides how large it is and what it can do. */
+export function firstSoul(seed) {
+  let n = 300;
+  const number = () => seeded(seed, n++);
+  const die = 1 + Math.floor(number() * 20);
+  const size = die >= 17 ? 'great' : die >= 8 ? 'grudge' : 'wisp';
+  const list = WILD_SOULS[size].filter(s => !NOT_FIRST.has(s.name));
+  const soul = list[Math.floor(number() * list.length)];
+  return { size, ...soul, skill: makeAbility(die, number, soul.kind) };
+}
+const isFirstSoul = state => state.story?.adventure?.v >= 5 && !bookOf(state)?.now?.late;
+
 const bookOf = state => (state.story?.souls?.v === 2 ? state.story.souls : null);
 
 /** Changes the given state: a book with seven empty places, and the bottle still in the hand. */
 export function openBook(state, seed, { withBottle = true } = {}) {
-  state.story.souls = { v: 2, seed, met: 0, now: withBottle ? { bottle: true, offer: null } : null, seen: [], fled: [], servants: [], given: { bind: 0, absorb: 0, release: 0 } };
+  state.story.souls = { v: 2, seed, met: 0, now: withBottle ? { bottle: true, offer: null, ...(state.story.adventure?.v >= 5 ? { first: true } : {}) } : null, seen: [], fled: [], servants: [], given: { bind: 0, absorb: 0, release: 0 } };
 }
 
 /** { bottle, offer } while the first ability is not taken, { soul, ... } while a soul is near, otherwise null. */
@@ -73,7 +101,8 @@ export function drink(state, how, rng = Math.random) {
   const now = bindingStatus(state);
   if (!now?.bottle || now.offer || !DRINKS[how]) return state;
   const next = structuredClone(state);
-  const offer = { ...giftOf(next.story.souls.seed), owner: '윤대성' };
+  const soul = isFirstSoul(state) ? firstSoul(next.story.souls.seed) : null;
+  const offer = soul ? { ...soul.skill, owner: soul.name } : { ...giftOf(next.story.souls.seed), owner: '윤대성' };
   const factor = { sip: 0.5, all: 2, endure: 1 }[how];
   const priceName = offer.priceText.split(' (')[0];
   offer.price = Object.fromEntries(Object.entries(offer.price).map(([key, amount]) => [key, Math.floor(amount * factor)]));
@@ -89,7 +118,14 @@ export function drink(state, how, rng = Math.random) {
     widenPower(next, soulPower(next), SMALL_TRAIT.mp);
     offer.trait = { ...spin, name: SMALL_TRAIT.name, text: `최대 ${soulName(next)} +${SMALL_TRAIT.mp}` };
   }
-  next.story.souls.now = { bottle: true, how, offer: fitSkill(next, offer) };
+  if (soul) {
+    offer.trait.text = offer.trait.text.replace('이능력을', '힘을').replace('이능력', '힘');
+    if (offer.trait.name === SMALL_TRAIT.name) offer.trait.name = '남은 온기';
+    const { skill, ...who } = soul;
+    next.story.souls.now = { bottle: true, first: true, how, soul: who, offer: fitSkill(next, offer, 'ghost') };
+    return next;
+  }
+  next.story.souls.now = { bottle: true, how, offer: fitSkill(next, offer), ...(now.late ? { late: true } : {}) };
   return next;
 }
 
@@ -99,6 +135,7 @@ export function takeGift(state) {
   if (!now?.offer) return state;
   const next = structuredClone(state);
   const { offer, how } = now;
+  if (now.first) return takeFirst(next, now);
   next.skills.push({
     id: 'gift', soul: true, gift: true, ...offer, level: 1, uses: 0,
     win: `몸 안의 힘이 대답한다. ${offer.desc} 막혀 있던 길이 열린다.`,
@@ -108,10 +145,36 @@ export function takeGift(state) {
   const isNew = openPower(next, powerOf(offer));
   if (isDrinking(next) && next.level === 1 && !next.xp) next.xp = 1; // The one it drank by itself, on the heap
   next.log.push(
-    { type: 'narrator', turn: next.turn, text: `${DRINKS[how].told}\n\n✦ ${offer.rankName} ${offer.kindName} ‘${offer.name}’\n${offer.desc}${isDrinking(next) ? `\n\n눈 안쪽에 떠 있던 푸른 글자가 흔들린다. ‘깨어난 힘’ 옆의 물음표 셋이 하나씩 지워지고, 그 자리에 이름이 새겨진다.` : ''}` },
+    { type: 'narrator', turn: next.turn, text: `${(now.late ? WAKES : DRINKS)[how].told}\n\n✦ ${offer.rankName} ${offer.kindName} ‘${offer.name}’\n${offer.desc}${isDrinking(next) ? `\n\n눈 안쪽에 떠 있던 푸른 글자가 흔들린다. ‘깨어난 힘’ 옆의 물음표 셋이 하나씩 지워지고, 그 자리에 이름이 새겨진다.` : ''}` },
     { type: 'system', deltas: [{ label: `나의 이능력: ${offer.name}`, kind: 'div' }, { label: `${offer.trait.name} · ${offer.trait.text}`, kind: 'pos' }, ...(isNew ? [isNew] : [])] }
   );
   return next;
+}
+
+/** The soul from the bottle becomes the first of the seven. Changes and returns `next`. */
+function takeFirst(next, { soul, offer, how }) {
+  const book = next.story.souls;
+  const { trait, ...skill } = offer;
+  const servant = { id: 's0', name: soul.name, size: soul.size, loyal: false, story: how === 'sip' ? soul.story : '', awake: false, skill };
+  book.now = null;
+  book.servants.push(servant);
+  book.seen.push(soul.name);
+  book.reached = 1;
+  wake(next, servant);
+  if (isDrinking(next) && next.level === 1 && !next.xp) next.xp = 1;
+  next.log.push(
+    { type: 'narrator', turn: next.turn, text: `${CALLS[how].told}\n\n${soul.look}${servant.story ? `\n\n${soul.story}` : ''}\n\n불이 처음으로 바깥으로 나간다. 손등에서 글자가 풀려나와 사슬처럼 ${eul(soul.name)} 감는다. 당신이 시킨 것이 아니다. 당신이 할 줄 아는 일이다.\n\n✦ ${SOUL_SIZES[soul.size].name} ${skill.kindName} ‘${skill.name}’\n${skill.desc}\n\n눈 안쪽의 푸른 글자가 흔들린다. ‘묶은 종 0 / 7’의 0이 천천히 일어나 1이 된다.` },
+    { type: 'system', deltas: [{ label: `첫 하인: ${soul.name}`, kind: 'div' }, { label: `${trait.name} · ${trait.text}`, kind: 'pos' }] }
+  );
+  return next;
+}
+/** What sleeps in the hero stirs, above the ground and with nothing else at hand. Changes the given state; returns { deltas, text }. */
+export function stirLate(state) {
+  const { open, adventure } = state.story || {};
+  const book = bookOf(state);
+  if (!book || !(adventure?.v >= 5) || state.level < LATE_LEVEL || !open || open.piece !== null || open.event || open.finale || book.now || state.isEnding || state.skills.some(s => s.gift)) return { deltas: [], text: '' };
+  book.now = { bottle: true, offer: null, late: true };
+  return { deltas: [{ label: '내 안의 힘이 깨어나려 한다', kind: 'div' }], text: `── 문 두드리는 소리 ──\n\n${STIRS}` };
 }
 
 // ----- Meeting a soul -----
