@@ -5,8 +5,8 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.9.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.3.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.46.0';
-import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.4.0';
+import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.47.0';
+import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.5.0';
 import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
@@ -21,12 +21,12 @@ import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.3.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.2.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.23.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.20.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.26.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.24.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.21.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.27.0';
 import { HOUSES, CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.9.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.6.0';
-import { formLine } from './forms.js?v=1.36.0';
+import { formLine } from './forms.js?v=1.37.0';
 import { COLOR, losesDay } from './coloring.js?v=1.11.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.9.0';
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.9.0';
@@ -36,8 +36,8 @@ import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, cl
 import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.3.0';
 import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.2.0';
 import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.4.0';
-import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.0.0';
-import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.0.0';
+import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.1.0';
+import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.1.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
 import { askWords, judgeWord, saysWords, wordChoices, wordsAfter, wordsDay } from './lastWords.js?v=1.0.0';
 import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.3.0';
@@ -49,7 +49,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.84.0';
+import { seatsOf } from './powerMap.js?v=1.85.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.8.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.9.0';
@@ -2202,7 +2202,7 @@ const GUEST_AFTER = {
 const PIECES = ['opening', 'obstacle'];
 const pieceEvent = (world, id) => {
   const room = world.story.rooms?.[id];
-  if (room) return { type: 'piece', room: id, title: room.title, text: room.text, hint: room.hint, foe: room.foe ? withFoe(room.foe, '게이트 너머') : null, habit: room.habit || null, tries: 0, ways: room.ways.map(w => ({ ...w })) };
+  if (room) return { type: 'piece', room: id, ...(room.guide ? { guide: room.guide } : {}), title: room.title, text: room.text, hint: room.hint, foe: room.foe ? withFoe(room.foe, '게이트 너머') : null, habit: room.habit || null, tries: 0, ways: room.ways.map(w => ({ ...w })) };
   const piece = world.story.pieces[id];
   return { type: 'piece', title: piece.title, text: piece.text, ...(world.story.rooms ? { hint: OPENING_HINT } : {}), foe: null, tries: 0, ways: piece.choices.map(({ path, stat, dc, text, win, lose }) => ({ path, stat, dc, text, win, lose })) };
 };

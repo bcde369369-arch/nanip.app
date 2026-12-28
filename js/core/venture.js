@@ -4,7 +4,7 @@
 import { CHAEBOL_RULES, FIRMS, HOUSES, houseOf, countryOf, regionOf, topHouses } from './chaebol.js?v=1.9.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { isBesieged, isHeld } from './earthWar.js?v=1.9.0';
-import { grudgeOf } from './intrigue.js?v=1.23.0';
+import { grudgeOf } from './intrigue.js?v=1.24.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';

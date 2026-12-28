@@ -1,8 +1,8 @@
 // How a demon grows into its powers and how it stands to its master. The levels are counted in servantBody.js, the powers are listed in demons.js.
 // A demon cannot refuse a plain order, but it reads the order its own way: `heart` says how far its reading and the master's go together.
 // servant.heart: -5 to 5. servant.saved: the hour in which it last kept the master from dying. Changes only the given state; no AI.
-import { DEMONS, DEMON_STAGES, demonFx, demonNamed, stageAt } from './demons.js?v=1.1.0';
-import { bodyOf, levelOf } from './servantBody.js?v=1.5.0';
+import { DEMONS, DEMON_STAGES, demonFx, demonNamed, stageAt } from './demons.js?v=1.2.0';
+import { bodyOf, levelOf } from './servantBody.js?v=1.6.0';
 import { changePower } from './powers.js?v=1.3.0';
 import { shapeOf } from './matchup.js?v=1.0.0';
 

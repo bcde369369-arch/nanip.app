@@ -3,17 +3,17 @@
 import { STAT_DEFS } from '../worlds.js';
 import { getStatMod, inferStatFromText, rollD20Check } from './gameBrain.js';
 import { momentBonus } from './soulEngine.js?v=1.9.0';
-import { rivalHelp } from './demonRivals.js?v=1.0.0';
-import { demonPress } from './demonGrowth.js?v=1.0.0';
-import { helpAtLast } from './soulBinding.js?v=1.46.0';
+import { rivalHelp } from './demonRivals.js?v=1.1.0';
+import { demonPress } from './demonGrowth.js?v=1.1.0';
+import { helpAtLast } from './soulBinding.js?v=1.47.0';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { colorPress } from './coloring.js?v=1.11.0';
-import { pressOf } from './forms.js?v=1.36.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.108.0';
+import { pressOf } from './forms.js?v=1.37.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.109.0';
 import { schoolHelp } from './nineSchools.js?v=1.2.0';
 import { pactHelp } from './sealHouses.js?v=1.4.0';
 import { strongHelp } from './strongHouses.js?v=1.3.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.125.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.126.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };

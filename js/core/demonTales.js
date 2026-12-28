@@ -1,8 +1,8 @@
 // What living with an ancient demon brings: its flaw at work, and the day it no longer waits to be told. Each tale is met once.
 // No die is rolled here. What is chosen moves the demon's heart (demonGrowth.js) and sometimes money, 체력 or the name one makes.
 // `from`: the level it begins at. `own`: only of a demon that has outgrown its master.
-import { demonsOut, isWillful } from './demonGrowth.js?v=1.0.0';
-import { levelOf } from './servantBody.js?v=1.5.0';
+import { demonsOut, isWillful } from './demonGrowth.js?v=1.1.0';
+import { levelOf } from './servantBody.js?v=1.6.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** Turns between two tales, and how likely one is on each turn after that. One that goes its own way does not wait so long. */
@@ -493,36 +493,36 @@ export const DEMON_TALES = {
 
 다음 날 판을 본다. 그 졸만 한 칸 앞으로 나가 있다. 이번에는 정말로 아무도 옮기지 않았다고 한다. 그가 조금 당황한 것 같다.`, deed('벨카시온의 판에서 누운 졸을 다시 세웠다', 1))
     ] },
-    { id: 'k-torn', title: '바람이 읽은 책', text: `『저놈이 어젯밤에 책을 봤어.』 노인이 말한다. 『네 경전을.』
+    { id: 'k-torn', title: '바람이 읽은 책', text: `새벽에 눈을 뜬다. 벨카시온이 당신의 경전을 보고 있다.
 
-“표지만 보았습니다.” 벨카시온이 말한다.
+“표지만 보았습니다.”
 
-『펼쳐져 있던데.』
+“펼쳐져 있는데.”
 
 “바람이지요.”
 
-『바람이 글자를 읽나.』
+창문은 닫혀 있다.
 
-“누가 저희를 병에 넣었는지, 거기 적혀 있을까 해서요.”
+“바람이 글자를 읽어?”
 
-둘 다 조용해진다. 둘 다 당신을 본다. 한쪽은 눈이 없는데도 그렇다.`, ways: [
-      way('watcher', 1, '노인에게 묻는다. “적혀 있습니까?”', `『……없어.』
+그가 책장에서 날개를 뗀다. 이번에는 웃지 않는다. “누가 저희를 병에 넣었는지, 여기 적혀 있을까 해서요.”`, ways: [
+      way('watcher', 1, '“그 노인은 알았을까?”', `“그분은 잊었다고 하셨지요. 대답이 아주 빨랐습니다.” 벨카시온이 경전을 덮는다. “그러고는 사라지셨고요.”
 
-이번에도 대답이 너무 빨랐다.
+그가 한참 표지를 본다.
 
-벨카시온이 웃지 않는다.
+“물어볼 분이 없으니, 그 대답은 영영 빠른 채로 남겠군요.”`),
+      way('human', 1, '“그래서 뭘 찾았어?”', `“찢어 낸 자리를요.”
 
-“들으셨지요. 오늘은 제가 거짓말을 한 쪽이 아닙니다.”`),
-      way('human', 1, '벨카시온에게 묻는다. “그래서 뭘 찾았어?”', `“찢어 낸 자리를요.”
-
-그가 책장 넘기는 시늉을 한다.
+그가 한 곳을 펴 보인다.
 
 “한 장이 없습니다. 아주 깨끗하게요. 칼을 쓸 줄 아는 사람의 솜씨였지요.”
 
-노인은 그날 하루 말이 없다.`),
-      way('demon', -1, '둘 다 조용히 하라고 한다.', `둘 다 조용해진다. 하루 종일 조용하다.
+당신은 그 자리를 만져 본다. 손가락을 벤다. 천 년이 지났는데도 날카롭다.`, { hp: -1 }),
+      way('demon', -1, '경전을 빼앗고, 다시는 손대지 말라고 한다.', `“분명한 명령이군요.”
 
-저녁에야 이상하다는 생각이 든다. 둘의 뜻이 맞은 것은 이번이 처음이다.`)
+다음 날 밤, 그는 정말로 손대지 않는다. 조금 떨어져 앉아서 창문을 열어 둔다.
+
+바람을 기다리는 것이다.`)
     ] },
     { id: 'k-letter', from: 10, title: '셋째 편지', text: `십 년을 싸우던 두 시장이 어제 화해했다. 벨카시온은 편지를 두 통 썼을 뿐이라고 한다.
 

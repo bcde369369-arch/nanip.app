@@ -7,33 +7,34 @@ import { STRONG_HOUSES, strongLine } from './strongHouses.js?v=1.3.0';
 import { DARK_HOUSES, darkLine } from './bloodCold.js?v=1.2.0';
 import { mindLine } from './factionMind.js?v=1.0.0';
 import { CLANS, huntIn } from './fiveClans.js?v=1.4.0';
-import { rulerHere } from './powerMap.js?v=1.84.0';
+import { rulerHere } from './powerMap.js?v=1.85.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.9.0';
 import { lifeWords } from './livingPeople.js?v=1.9.0';
 import { PEOPLE } from './earthStory.js?v=1.6.0';
-import { STORY_PATHS } from './storyArc.js?v=1.125.0';
-import { formDirective } from './forms.js?v=1.36.0';
+import { STORY_PATHS } from './storyArc.js?v=1.126.0';
+import { formDirective } from './forms.js?v=1.37.0';
 import { colorWords } from './coloring.js?v=1.11.0';
 import { carvingWords } from './carving.js?v=1.19.0';
-import { ventureDirective } from './venture.js?v=1.26.0';
-import { intrigueDirective } from './intrigue.js?v=1.23.0';
+import { ventureDirective } from './venture.js?v=1.27.0';
+import { intrigueDirective } from './intrigue.js?v=1.24.0';
 import { huntDirective } from './bookHunt.js?v=1.9.0';
 import { tradeDirective } from './bookTrade.js?v=1.7.0';
 import { magicDirective } from './magic.js?v=1.8.0';
 import { heartDirective } from './heartRules.js?v=1.25.0';
 import { sectDirective } from './hiddenSects.js?v=1.9.0';
-import { groupDirective } from './ownHouse.js?v=1.20.0';
+import { groupDirective } from './ownHouse.js?v=1.21.0';
 import { leagueDirective } from './sectLeague.js?v=1.8.0';
 import { musterDirective } from './sectMuster.js?v=1.9.0';
 import { ruleDirective } from './sectRule.js?v=1.11.0';
 import { clashDirective } from './sectClash.js?v=1.12.0';
-import { rivalDirective } from './demonRivals.js?v=1.0.0';
+import { guideDirective } from './demonGuide.js?v=1.0.0';
+import { rivalDirective } from './demonRivals.js?v=1.1.0';
 import { argashDirective } from './argash.js?v=1.0.0';
 import { learnedDirective } from './learned.js?v=1.5.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
-import { bindingDirective } from './soulBinding.js?v=1.46.0';
+import { bindingDirective } from './soulBinding.js?v=1.47.0';
 import { headStatus } from './powerHeads.js?v=1.1.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf, factionName } from './openWorld.js?v=1.108.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf, factionName } from './openWorld.js?v=1.109.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -227,7 +228,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     open.guests?.factions.length ? `이 세계에는 이런 세력도 있다(이 장면과 이어질 때만 쓴다): ${open.guests.factions.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : '',
     open.news.length ? `요즘 뉴스: ${open.news.slice(0, 2).map(n => n.text).join(' / ')}` : '',
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',
-    open.piece !== null ? `주인공은 아직 땅 밑에 있다. 머릿속 음성(${world.story.voiceName})은 몸이 없고 주인공에게만 들린다. 그 말은 『 』 안에 쓴다. 말투: ${world.story.voice.voice}.` : '머릿속 음성은 꼭 필요할 때가 아니면 말하지 않는다. 말하면 『 』 안에 짧게 쓴다.',
+    world.story.plan?.first?.demon ? guideDirective(world.story.plan.first.name, open.piece !== null) : open.piece !== null ? `주인공은 아직 땅 밑에 있다. 머릿속 음성(${world.story.voiceName})은 몸이 없고 주인공에게만 들린다. 그 말은 『 』 안에 쓴다. 말투: ${world.story.voice.voice}.` : '머릿속 음성은 꼭 필요할 때가 아니면 말하지 않는다. 말하면 『 』 안에 짧게 쓴다.',
     `\n[이번에 일어난 일] 주인공의 행동: ${verdict.did}\n결과(뜻을 바꾸지 말고 장면으로 펼친다): ${verdict.tell}`,
     verdict.rolled ? '' : '이번 행동은 막는 것이 없는 보통의 일이다. 싸움이나 새 위기를 만들지 말고, 말과 작은 뒤집힘으로 읽는 맛을 낸다.',
     verdict.reveal ? '위 결과에 적힌 사실은 이번에 밝혀진다. 하나도 빠뜨리지 말고, 어떻게 알게 되었는지 장면으로 보여 준다. 그보다 더 밝히지는 마라.' : act.type === 'talk' ? '이 대화로 수정이의 일에 대한 새 사실이 나오지는 않는다. 그 사람의 사연과 요즘 세상 이야기를 나눈다.' : '',

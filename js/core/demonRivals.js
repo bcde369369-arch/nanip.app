@@ -1,8 +1,8 @@
 // The three demons whose bottles the hero left closed. Each is bound to somebody else, moves from city to city and grows, whether anybody looks or not.
 // A master who is left alone too long is eaten up by what the demon is, and then nobody commands it. Two ways to win against one, then it is the player who decides.
 // story.open.rivals = { list: { [id]: { c: city, lv, from: day it appears, next: day of its next deed, raids, alone, met, won: [], paired, end: 'bind' | 'sky' | 'keep', day } } }. Pure rules, no AI.
-import { DEMONS, DEMON_IDS, demonNamed, demonSoul } from './demons.js?v=1.1.0';
-import { demonsOut } from './demonGrowth.js?v=1.0.0';
+import { DEMONS, DEMON_IDS, demonNamed, demonSoul } from './demons.js?v=1.2.0';
+import { demonsOut } from './demonGrowth.js?v=1.1.0';
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { FIRST_RIVAL_NEWS, PAIRS, RIVALS } from './rivalTales.js?v=1.0.0';

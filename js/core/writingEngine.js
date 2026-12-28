@@ -98,13 +98,14 @@ export const ASIDES = ['층간 소음', '분리수거 요일', '라면 물 맞�
 const KEEPS_HOUSE = new Set(['ledger', 'clumsy', 'office']);
 
 /** Everything about how one scene is told: { ways, opening, aside, due, canLeave }. */
-export function planScene({ open, turn, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTale = false }) {
+export function planScene({ open, turn, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTale = false, guide = '' }) {
   const isHard = HARD.has(kinds[0]);
   const due = dueThread(open, turn, { isBusy: isHard || hasTale || Boolean(open.event) });
   const ways = pickWays({ seed: open.seed, turn, told: open.told, kinds, where, numbers, mix, likes, isChildHere, turnsTold, hasTurn: Boolean(due) || hasTale });
   const at = { alone: 'a', person: 'p', below: 'b' }[where];
   const openings = OPENINGS.filter(o => o.at.includes(at) && !(open.openings || []).includes(o.id));
-  const opening = isHard ? null : openings[Math.floor(chance(open.seed, turn, 7) * openings.length)] || null;
+  let opening = isHard ? null : openings[Math.floor(chance(open.seed, turn, 7) * openings.length)] || null;
+  if (guide && opening?.id === 'voice') opening = { ...opening, say: `첫 문장은 곁에 있는 ${guide}의 말이다. 큰따옴표로 연다.` }; // Nobody speaks inside the head of who chose a demon
   const topics = ASIDES.filter(a => !(open.asides || []).includes(a));
   const aside = kinds[0] === 'battle' ? null : ways.some(w => KEEPS_HOUSE.has(w.id)) || (!due && !hasTale && chance(open.seed, turn, 8) < 0.3) ? topics[Math.floor(chance(open.seed, turn, 9) * topics.length)] || null : null;
   return { ways, opening, aside, due, canLeave: !due && !hasTale && !isHard && !open.event && mayLeave(open, turn) };

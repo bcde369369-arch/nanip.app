@@ -3,14 +3,15 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.36.0';
+import { formCost, strengthOf } from './forms.js?v=1.37.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
-import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.7.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.8.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
 import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
-import { heartDirectiveOf } from './demonGrowth.js?v=1.0.0';
-import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.1.0';
+import { heartDirectiveOf } from './demonGrowth.js?v=1.1.0';
+import { guided } from './demonGuide.js?v=1.0.0';
+import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.2.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that
@@ -195,7 +196,10 @@ export function stirLate(state) {
   const book = bookOf(state);
   if (!book || !(adventure?.v >= 5) || state.level < LATE_LEVEL || !open || open.piece !== null || open.event || open.finale || book.now || state.isEnding || state.skills.some(s => s.gift)) return { deltas: [], text: '' };
   book.now = { bottle: true, offer: null, late: true };
-  return { deltas: [{ label: '내 안의 힘이 깨어나려 한다', kind: 'div' }], text: `── 문 두드리는 소리 ──\n\n${STIRS}` };
+  const { demon } = adventure.first || {};
+  const isNear = demon && book.servants.some(s => s.awake && demonNamed(s.name) === demon); // Without it nobody has anything to say
+  const told = !demon ? STIRS : isNear ? guided(demon, 'stir', STIRS) : STIRS.split('\n\n').filter(p => !p.includes('노인')).join('\n\n');
+  return { deltas: [{ label: '내 안의 힘이 깨어나려 한다', kind: 'div' }], text: `── 문 두드리는 소리 ──\n\n${told}` };
 }
 
 // ----- Meeting a soul -----

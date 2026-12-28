@@ -1,7 +1,7 @@
 // How those who are called look: sixteen kinds of bodies, and four shapes that come with the levels.
 // The shape changes no roll. It is what the pictures, the cards and the AI tell of. One that falls has its first shape again.
 
-import { demonLook, demonNamed } from './demons.js?v=1.1.0';
+import { demonLook, demonNamed } from './demons.js?v=1.2.0';
 
 /** The level a shape begins at. */
 export const SHAPES = [

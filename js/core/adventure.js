@@ -3,13 +3,14 @@
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { FOE_SOULS } from './foeSouls.js?v=1.0.0';
-import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.4.0';
+import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.5.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.9.0';
-import { firstDemon, firstSoul, giftOf } from './soulBinding.js?v=1.46.0';
+import { DEMONS } from './demons.js?v=1.2.0';
+import { firstDemon, firstSoul, giftOf } from './soulBinding.js?v=1.47.0';
 import { PEOPLE, TRUTHS } from './earthStory.js?v=1.6.0';
-import { openBook, openEndings, worldNow } from './openWorld.js?v=1.108.0';
+import { openBook, openEndings, worldNow } from './openWorld.js?v=1.109.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.3.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
@@ -247,8 +248,9 @@ export function composeOpen(base, plan) {
       open: true,
       about: plan.v >= 6 ? ABOUT_SOUL.replace(ONE_BOTTLE, `상자 안에는 고대 악마를 봉한 병이 넷 있었고, 그가 연 병에서 나온 ${withParticle(plan.first.name, '이')} 그의 첫 종이 되었다.`) : plan.v >= 5 ? ABOUT_SOUL : ABOUT_BOTTLE,
       plan,
-      voiceName: plan.voice,
-      voice: { ...voice.npc, fact: fill(voice.fact) },
+      // Who speaks to the hero under the ground: the demon that was chosen, or the old man in games from before the four bottles
+      voiceName: plan.first?.demon ? plan.first.name : plan.voice,
+      voice: { ...voice.npc, fact: fill(voice.fact), ...(plan.first?.demon ? { voice: DEMONS[plan.first.demon].mind } : {}) },
       ...(plan.v >= 5 ? { rooms: deepRooms(plan.first), road: DEEP_ROAD } : plan.v >= 4 ? { rooms: roomsFor(plan.kind) } : {}),
       pieces: { opening: makeScene(opening, place), obstacle: makeScene(byId(OBSTACLES, plan.obstacle), place) },
       outside: OUTSIDE,

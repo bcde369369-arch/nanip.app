@@ -6,10 +6,10 @@ import { getNpcsAtLocation } from './characterBrain.js?v=2.0.0';
 import { getWorldLocations } from './worldBrain.js?v=2.0.0';
 import { clamp, ITEM_EFFECTS } from './gameBrain.js';
 import { cutForetold, stripGameNotes, tidyProse } from './plainProse.js?v=1.2.0';
-import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.125.0';
-import { isOpen } from './openWorld.js?v=1.108.0';
-import { placeToTell } from './openDirective.js?v=1.110.0';
-import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.127.0';
+import { describeStoryTurn, judgeStoryTurn, sceneToWrite } from './storyArc.js?v=1.126.0';
+import { isOpen } from './openWorld.js?v=1.109.0';
+import { placeToTell } from './openDirective.js?v=1.111.0';
+import { buildDynamicChoices, generateOfflineOutcome } from './turnPipeline.js?v=2.128.0';
 
 export const AI_OUTCOME_LIMITS = {
   hpDelta: [-20, 10],

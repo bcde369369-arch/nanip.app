@@ -1,21 +1,21 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.125.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.126.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
-import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.108.0';
+import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.109.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.3.0';
-import { foeToTell, isChildHere, peopleAt, placeToTell, sceneKinds } from './core/openDirective.js?v=1.110.0';
-import { contestDirective } from './core/contest.js?v=1.118.0';
-import { duelDirective } from './core/duel.js?v=1.116.0';
-import { priceDirective } from './core/closeCall.js?v=1.116.0';
+import { foeToTell, isChildHere, peopleAt, placeToTell, sceneKinds } from './core/openDirective.js?v=1.111.0';
+import { contestDirective } from './core/contest.js?v=1.119.0';
+import { duelDirective } from './core/duel.js?v=1.117.0';
+import { priceDirective } from './core/closeCall.js?v=1.117.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.8.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
-import { callYou, checkText, closeSpeech, dropEcho, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.6.0';
+import { callYou, checkText, closeSpeech, dropEcho, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.7.0';
 import { FLOW_AFTER, flowInWords, freshIdeas, ideasInWords, keepFlow, planFlow } from './core/sceneFlow.js?v=1.2.0';
 import { fightInWords, hurtField, keepFight, planFight, voiceInFight, woundsInWords } from './core/fightFlow.js?v=1.0.0';
 import { TALE_END, TALE_ENDS, TALE_FIELD, TALE_STEPS, ASKER, beatOf, isNameless, keepTale, pastInWords, planTale, taleIdeas, taleIdeasInWords, taleInWords } from './core/askTales.js?v=1.1.0';
@@ -378,10 +378,11 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const tale = grips && planTale({ open, turn: state.turn, text: userAction, people: near, isWon, isBusy: kinds[0] === 'battle' || withChild || Boolean(open.event || verdict.fx?.event || verdict.reveal) || (open.fight && state.turn - open.fight.turn === 1) });
   const beat = beatOf(tale);
   const plan = grips && planScene({
+    guide: world.story.plan?.first?.demon ? world.story.voiceName : '',
     hasTale: Boolean(tale), open, turn: state.turn, turnsTold: state.log.filter(e => e.type === 'narrator').length, kinds, numbers, mix: options.mix, likes: options.likes, isChildHere: withChild,
     where: open.piece !== null ? 'below' : grips.hasPeople ? 'person' : 'alone'
   });
-  const voices = grips?.hasPeople ? near.filter(n => n.voice).slice(0, 3) : open && open.piece !== null ? [{ name: '머릿속 음성', voice: world.story.voice.voice }] : [];
+  const voices = grips?.hasPeople ? near.filter(n => n.voice).slice(0, 3) : open && open.piece !== null ? [{ name: world.story.plan?.first?.demon ? world.story.voiceName : '머릿속 음성', voice: world.story.voice.voice }] : [];
   // Where the story goes: what this scene has to give, what has worn out, and what is known already
   const flow = grips && planFlow({
     hasTale: Boolean(tale), open, turn: state.turn, text: userAction, isHard, scenes: state.log.filter(e => e.type === 'narrator').map(e => e.text),

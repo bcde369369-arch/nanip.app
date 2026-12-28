@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v266';
+const CACHE_NAME = 'nanip-pwa-v267';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

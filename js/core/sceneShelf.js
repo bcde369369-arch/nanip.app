@@ -5,10 +5,10 @@
 // or a happening, told as they stand the first time they come up (`written`).
 // open.shelf = { seen: [ids], heard: [codes of written words], run: how many in a row, turn: the last one }. Pure: no DOM, no storage, no network.
 import { SHELF } from './shelfScenes.js?v=1.1.0';
-import { clockOf, spotOf, tripTo } from './openWorld.js?v=1.6.0';
-import { judgeStoryTurn } from './storyArc.js?v=1.6.0';
-import { isChildHere, peopleAt } from './openDirective.js?v=1.6.0';
-import { awakeServants } from './soulBinding.js?v=1.5.0';
+import { clockOf, spotOf, tripTo } from './openWorld.js?v=1.7.0';
+import { judgeStoryTurn } from './storyArc.js?v=1.7.0';
+import { isChildHere, peopleAt } from './openDirective.js?v=1.7.0';
+import { awakeServants } from './soulBinding.js?v=1.6.0';
 import { getCity } from './earthAtlas.js?v=1.0.0';
 import { NOTHING } from './earthLife.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.1.0';
@@ -16,7 +16,7 @@ import { fill } from './particles.js?v=1.0.0';
 import { dueThread, keepThreads } from './sceneThreads.js?v=1.0.0';
 import { planTale } from './askTales.js?v=1.0.0';
 import { WAYS, amountOf } from './tellingWays.js?v=1.0.0';
-import { tellWays } from './writingEngine.js?v=1.0.0';
+import { tellWays } from './writingEngine.js?v=1.1.0';
 
 export const SHELF_AMOUNTS = ['안 씀', '보통', '많이'];
 /** How many may come one after another before an AI has to tell a scene again. */

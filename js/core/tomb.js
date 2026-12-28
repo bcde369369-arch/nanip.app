@@ -1,6 +1,7 @@
 // The way out of the tomb: which room comes next, and what each way through it leaves behind. The texts are in tombStory.js.
 import { BONES_SOUL, DEEP, DEEP_CRACK, DEEP_DOOR, DEEP_OUTSIDE, DEEP_ROOMS, DEEP_SKIPPED, BESIDE } from './deepStory.js?v=1.1.0';
-import { demonLoss, demonWords } from './demons.js?v=1.1.0';
+import { guided } from './demonGuide.js?v=1.0.0';
+import { demonLoss, demonWords } from './demons.js?v=1.2.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { DUEL_HINT, PRICE_HINT, TOMB, TOMB_ROOMS, WRITER, VOICE_LINES, TOMB_OUTSIDE, TOMB_AFTER, SECOND_CRACK, SKIPPED } from './tombStory.js?v=1.0.0';
 
@@ -19,7 +20,7 @@ export function deepRooms({ name, kind, demon }) {
   const told = (id, text) => (demon ? demonWords(demon, id, text) : text).replace('{곁}', BESIDE[id]?.[kind] || BESIDE[id]?.body || '').replace(/\{종(?::([^}]+))?\}/g, (_, particle) => (particle ? withParticle(name, particle) : name));
   return Object.fromEntries(DEEP_ROOMS.map(id => {
     const room = DEEP[id] || DEEP_DOOR;
-    return [id, { ...room, text: told(id, room.text), ways: room.ways.map(w => ({ ...w, text: told(id, w.text), win: told(id, w.win), ...(w.lose ? { lose: told(id, (demon && w.path === 'angel' && demonLoss(demon, id)) || w.lose) } : {}) })) }];
+    return [id, { ...room, ...(demon ? { last: told(id, room.last || ''), guide: demon } : {}), text: told(id, room.text), ways: room.ways.map(w => ({ ...w, text: told(id, w.text), win: told(id, w.win), ...(w.lose ? { lose: told(id, (demon && w.path === 'angel' && demonLoss(demon, id)) || w.lose) } : {}) })) }];
   }));
 }
 
@@ -28,15 +29,16 @@ const DOING = '당신은 생각한 대로 한다.';
 export function judgeRoom(event, { way, path, success, words, usedSkill }) {
   const { room } = event;
   const from = DEEP[room] || TOMB[room];
+  const last = event.guide ? guided(event.guide, room, from.last || '') : from.last;
   const lost = !success;
   const did = lost ? null : way || from.ways.find(w => w.path === path) || from.ways[0];
-  const tell = lost ? [way && !event.tried?.includes(way.text) ? way.lose : '', from.last].filter(Boolean).join('\n\n')
+  const tell = lost ? [way && !event.tried?.includes(way.text) ? way.lose : '', last].filter(Boolean).join('\n\n')
     : way ? way.win : [usedSkill ? words : words.split('\n\n')[0] + `\n\n${DOING}`, from.through].join('\n\n');
   const fx = { tell, tomb: { room, path: lost ? 'last' : did.path } };
   if (did?.deed) fx.deed = did.deed;
   if (did?.rep) fx.rep = did.rep;
   if (way && did?.item) fx.item = did.item;
-  if (room === 'bones') fx.fallen = { ...BONES_SOUL, name: '해골귀신', foe: { name: '해골귀신', stats: event.foe.stats } };
+  if (room === 'bones') fx.fallen = { ...BONES_SOUL, ...(event.guide ? { gulp: guided(event.guide, 'bones', BONES_SOUL.gulp) } : {}), name: '해골귀신', foe: { name: '해골귀신', stats: event.foe.stats } };
   if (room === 'monk') fx.asked = true;
   if (room === 'breath') fx.learns = 'breath';
   if (room === 'wake') fx.fallen = { ...SOUL, name: '열쇠 깎던 남자', foe: { name: '열쇠 깎던 남자', stats: event.foe.stats }, human: true, part: 1, ask: true, soon: true, look: WRITER.look, story: WRITER.story };
