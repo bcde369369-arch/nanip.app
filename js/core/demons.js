@@ -38,8 +38,19 @@ export const DEMONS = {
       '키는 아직 무릎이다. 걸음마다 재가 떨어지고, 칼날은 저 혼자 한 뼘 더 길어졌다.',
       '허리까지 자랐다. 어깨에 찌그러진 왕관이 하나 걸려 있다. 누구 것이냐고 물으면 기억나지 않는다고 한다.',
       '눈높이가 당신과 같다. 그가 멈추면 그림자 안에서 수만 명이 한 발 늦게 멈춘다.',
+      '문틀보다 크다. 어깨의 왕관이 셋이 되었고, 그가 칼을 짚으면 먼 데서 북소리가 난다.',
+      '이층 창문에 붉은 눈 넷이 비친다. 등에 꺾인 칼이 자라기 시작했다. 새들이 그 위로는 날지 않는다.',
       '왕관을 어깨에 박은 거대한 기사. 등에는 꺾인 칼이 숲처럼 꽂혔고, 붉은 눈 넷이 지평선 쪽을 본다.'
     ],
+    grown: [
+      { name: '왕살참', does: '부러진 칼이 다시 길어져, 막아선 것을 단칼에 벤다', fx: { bonus: 1 }, says: '“칼이 돌아온다.” 그가 날을 엄지로 쓸어 본다. “그대가 먹인 만큼.”' },
+      { name: '흑철돌진', does: '맞서는 상대가 있으면 +1', fx: { foe: 1 }, says: '“이제 걸어서 싸우지 않아도 되겠군.” 벽에 그의 어깨 모양으로 구멍이 난다. 문은 그 옆에 있었다.' },
+      { name: '전장의 포식자', does: '이 힘으로 성공하면 귀력 +6', fx: { ghost: 6 }, says: '쓰러진 것에서 붉은 김이 올라와 투구 안으로 들어간다. “천칠백 년 만에 배가 부르다.” 잠깐 있다가 덧붙인다. “반쯤.”' },
+      { name: '만군멸진', does: '여럿을 상대할 때 +3', fx: { many: 3 }, says: '그가 땅에 칼을 꽂는다. 그림자에서 부러진 칼들이 줄지어 일어선다. “많을수록 좋다. 하나씩 이름을 물을 필요가 없으니.”' },
+      { name: '진명 해방', does: '보정이 2 더 오른다', fx: { bonus: 3 }, says: '그가 제 이름을 끝까지 말한다. 바르카둠은 앞의 네 글자일 뿐이다. 나머지를 듣는 동안 온 거리의 쇠붙이가 떤다.' },
+      { name: '만군을 도살한 자', does: '보정이 2 더, 여럿을 상대할 때 2 더 오른다', fx: { bonus: 5, many: 5 }, says: '그가 당신 앞에 한쪽 무릎을 꿇는다. 무릎을 꿇었는데도 올려다보아야 한다. “일곱 왕은 나를 불렀다. 그대는 나를 키웠다. 그 차이를 이제 보여 주마.”' }
+    ],
+    freed: '손등의 글자가 꺼진다. 바르카둠이 부러진 사슬을 내려다본다. 자유다. 그는 가지 않는다. 당신 앞에 칼을 꽂고, 등을 돌리고 선다. 다가오던 것들이 멈춘다. “이름을 대라.”',
     mind: '만군을 도살했다는 고대 악마. 대장군 같은 낮고 짧은 해라체로 말하고 주인을 ‘주인’이라 부른다. 강한 자를 존중하고 약한 자에게는 관심이 없다. 분명히 말해 주지 않으면 봐주는 법을 모른다.',
     farewell: '그가 하늘을 올려다본다. “저기에도 왕이 있나.” 있을 것이라고 하자 칼을 고쳐 멘다. 서두르는 걸음이다. 한 번도 돌아보지 않는다. 발소리만은 군대다.',
     rooms: {
@@ -91,8 +102,19 @@ export const DEMONS = {
       '키는 아직 무릎이다. 머리 위의 성루에 이끼가 돋았고, 밤이면 가슴의 문 안에서 누가 두 번 두드린다.',
       '허리까지 자랐다. 앉아 있으면 벽인 줄 안다. 그가 앉은 자리로는 바람도 지나가지 않는다.',
       '눈높이가 당신과 같다. 이마의 푸른 눈이 실금만큼 열렸다. 가슴의 문 안에서 여러 사람이 동시에 숨을 죽인다.',
+      '문틀보다 크다. 그의 그늘에 들어서면 비가 그친다. 나가는 길은 그가 보고 있는 쪽뿐이다.',
+      '이층 창문을 어깨로 막고 선다. 가슴의 문이 진짜 성문만 해졌고, 안쪽에서 저녁마다 종이 울린다.',
       '산 하나만 한 성벽. 가슴의 성문은 사슬로 감겼고, 이마의 세로 눈이 푸르게 내려다본다.'
     ],
+    grown: [
+      { name: '불락성벽', does: '이 힘을 쓰다 다치면 상처의 넷 가운데 셋을 대신 받는다', fx: { shield: 3 / 4 }, says: '“조금, 넓어졌다.” 그가 팔을 벌려 보인다. 당신이 다 가려진다. 그것이 만족스러운 모양이다.' },
+      { name: '고통의 대리인', does: '불러 두기만 해도 상처의 넷 가운데 하나를 대신 받는다', fx: { guard: 1 / 4 }, says: '당신이 책상 모서리에 정강이를 찧는다. 아프지 않다. 저쪽에서 돌이 낮게 앓는 소리를 낸다. “이제, 멀리 있어도 된다.”' },
+      { name: '절대정박', does: '그가 대신 받는 상처가 절반만 아프다', fx: { tough: 1 / 2 }, says: '그가 발을 딛는다. 바람이 비켜 간다. 물이 비켜 간다. 그 자리는 그날부터 지도에서 조금 어긋난다.' },
+      { name: '영겁의 요새', does: '당신이 쓰러질 상처를 이레에 한 번 막는다', fx: { save: 7 }, says: '“네가 죽는 날을, 하나 막아 두었다.” 어느 날이냐고 묻는다. 그가 고개를 젓는다. “알면, 그날 밖에 안 나갈 것이다.” 그것도 괜찮다고 생각하는 얼굴이다.' },
+      { name: '진명 해방', does: '쓰면 열 가운데 아홉, 불러 두면 셋 가운데 하나를 대신 받는다', fx: { shield: 9 / 10, guard: 1 / 3 }, says: '이마의 푸른 눈이 반쯤 떠진다. 제 이름을 말한다. 말하는 데 하루가 걸린다. 다 듣고 나니 그것은 이름이 아니라 도시에 살던 사람들의 명단이다.' },
+      { name: '산 자들의 영원한 감옥', does: '당신이 쓰러질 상처를 사흘에 한 번 막는다', fx: { save: 3 }, says: '자물쇠 일곱 개 가운데 여섯이 떨어진다. 그가 마지막 하나를 손으로 감싼다. “이것은…… 네가 열어라.” 안에서 서른두 만 명이 숨을 죽인다.' }
+    ],
+    freed: '손등의 글자가 꺼진다. 그라모르가 처음으로 눈을 뜬다. 푸른 눈이 당신을 오래 본다. “안에…… 있었어야 했다.” 그가 당신 위로 천천히 몸을 굽힌다. 비가 그친다. 바람이 그친다. 문이 닫히는 소리가 난다.',
     mind: '도시 하나를 지킨다며 영원히 가두었다는 고대 악마. 말수가 적고, 느리고 짧은 해라체로 끊어 말한다. 주인의 안전이 첫째다. 그래서 주인이 위험한 데로 가려 하면 길을 막거나 문을 닫으려 든다.',
     farewell: '그가 가슴의 문을 한 손으로 누른 채 일어선다. “그곳에는…… 문이 있는가.” 모른다고 하자 고개를 끄덕인다. “없으면, 달겠다.” 그가 사라진 자리에 숨소리가 돌아온다.',
     rooms: {
@@ -142,8 +164,19 @@ export const DEMONS = {
       '키는 아직 무릎이다. 하얀 뺨에 실금이 하나 갔다. 그 금도 제 손으로 꿰매 놓았다.',
       '허리까지 자랐다. 치마 밑의 검은 뿌리가 닿은 자리마다 백합이 핀다. 꺾으면 붉은 것이 나온다.',
       '눈높이가 당신과 같다. 머리 뒤에 부러진 빛의 고리가 떴다. 자장가를 부르는 목소리가 둘로 늘었다.',
+      '문틀보다 높이 떠 있다. 등에 얇은 날개뼈가 돋았다. 웃는 얼굴의 금이 이제 셋이고, 셋 다 검게 꿰매져 있다.',
+      '이층 창문으로 들여다본다. 뿌리가 지나간 길에는 백합이 줄지어 핀다. 시든 것이 한 송이도 없다.',
       '여섯 팔을 벌리고 떠 있는 거대한 성녀. 등에는 얇은 뼈 같은 날개가 겹겹이 펴졌고, 발밑의 뿌리가 땅을 덮었다.'
     ],
+    grown: [
+      { name: '백화치유', does: '이 힘으로 성공하면 체력이 8 돌아온다', fx: { heal: 8 }, says: '바늘 끝에서 하얀 꽃잎이 떨어진다. “어머, 이제 꽃도 피네요.” 그녀가 꽃잎을 주워 당신의 상처에 붙인다. 상처가 꽃잎을 먹는다.' },
+      { name: '생명직조', does: '실패해도 체력이 4 돌아온다', fx: { healLost: 4 }, says: '“실수하셔도 괜찮아요.” 실이 당신의 옷에서 피부로, 피부에서 옷으로 드나든다. 어디까지가 옷이었는지 잠깐 만져 본다.' },
+      { name: '역병포식', does: '이 힘으로 성공하면 귀력 +5', fx: { ghost: 5 }, says: '그녀가 병든 비둘기를 두 손으로 감싼다. 비둘기가 날아간다. 그녀의 입가가 검다. “달아요.” 손수건으로 얌전히 닦는다.' },
+      { name: '거짓된 축복', does: '체력이 절반도 안 남으면 불러 둔 동안 행동마다 3씩 돌아온다', fx: { low: 3 }, says: '“이제 안 부르셔도 돼요.” 당신은 부르지 않았다. 손등의 상처가 저 혼자 닫힌다. 고맙다고 해야 하는데 말이 늦게 나온다.' },
+      { name: '불사의 정원', does: '당신이 쓰러질 상처를 닷새에 한 번 되돌린다', fx: { save: 5 }, says: '그녀가 제 이름을 노래로 부른다. 끝나지 않는 노래다. 발밑에 백합이 핀다. 한 송이마다 누군가의 얼굴이 자고 있다. 하나는 비어 있다. 당신을 닮은 자리다.' },
+      { name: '죽음을 허락하지 않는 어머니', does: '성공하면 체력이 20 돌아오고, 쓰러질 상처를 사흘에 한 번 되돌린다', fx: { heal: 20, save: 3 }, says: '비단이 풀린다. 눈이 있다. 울고 있다. 언제부터 울고 있었는지 아무도 몰랐던 것이다. “여기까지 데려와 주셨네요.” 여섯 팔이 당신을 안지 않고, 처음으로 허락을 기다린다.' }
+    ],
+    freed: '손등의 글자가 꺼진다. 네르비아가 바늘을 든다. 꿰맨다. 또 꿰맨다. 당신은 일어나지 않는다. 그녀가 손을 멈춘다. “……쉬고 싶으셨군요.” 자장가를 끝까지 부른다. 끝이 있는 노래였다.',
     mind: '한 왕국에서 죽음을 빼앗아 영영 죽지 못하게 만들었다는 고대 악마. 상냥한 존댓말로 주인을 어린아이 달래듯 대한다. 진심으로 돌본다. 다만 그녀가 꿰맨 것은 조금씩 사람과 달라지는데, 그 이야기는 스스로 하지 않는다.',
     farewell: '그녀가 당신의 단추 하나를 다시 달아 준다. 떨어진 적 없는 단추다. “그곳에서는 아무도 아프지 않다지요.” 실을 끊는다. “그럼 저는…… 무엇을 하면 되나요.” 대답을 찾기 전에 자장가만 남는다.',
     rooms: {
@@ -199,8 +232,19 @@ export const DEMONS = {
       '키는 아직 무릎이다. 빈 책의 첫 장에 글자가 한 줄 돌아왔다. 무엇이 적혀 있는지는 보여 주지 않는다.',
       '허리까지 자랐다. 이제 다리가 꼬아진다. 목에 건 열쇠 가운데 하나가 가끔 저 혼자 돌아간다.',
       '눈높이가 당신과 같다. 이마의 금빛 눈이 반쯤 떠졌다. 어깨의 까마귀 세 마리가 당신이 할 말을 먼저 한다.',
+      '문틀보다 크다. 고개를 숙여 들어와서 고개를 숙인 채로 웃는다. 책의 반이 글자로 찼다.',
+      '이층 창문에 금빛 눈이 하나 뜬다. 다 떠진 눈이다. 그가 책장을 넘기면 창밖의 사람들이 걸음을 멈춘다.',
       '까마귀 가면을 쓴 재상. 무너진 왕좌에 앉아 턱을 괴었고, 이마의 금빛 눈은 다 떠져 있다.'
     ],
+    grown: [
+      { name: '만상해석', does: '이 힘으로 성공하면 다음 행동에 +3', fx: { tip: 3 }, says: '“첫 줄이 돌아왔습니다.” 무엇이라고 쓰여 있느냐고 묻는다. “제가 틀렸다고 쓰여 있군요.” 어디가 틀렸는지는 다음 쪽에 있다고 한다. 다음 쪽은 비어 있다.' },
+      { name: '천기백산', does: '실패해도 다음 행동에 +1', fx: { tipLost: 1 }, says: '그가 콩을 한 줌 쏟는다. 백 알이다. 어디로 굴러갈지 아흔아홉 개를 맞힌다. 하나는 당신의 신발 밑에 있다. “그 하나 때문에 제가 여기 있습니다.”' },
+      { name: '악마의 도서관', does: '맞서는 상대가 있으면 +1', fx: { foe: 1 }, says: '책을 덮어도 책장 넘기는 소리가 난다. 등 뒤에 서가가 서 있다. 끝이 없다. “아무거나 꺼내 보시지요. 한 칸만 빼고요.” 어느 칸인지는 말해 주지 않는다.' },
+      { name: '허상회랑', does: '이 힘을 쓰다 실패해도 상처가 절반', fx: { dodge: 1 / 2 }, says: '당신이 둘로 보인다. 거울이 아니다. 저쪽의 당신이 손을 흔든다. “둘 중 하나는 맞으실 겁니다.” 벨카시온이 말한다. “되도록 저쪽이요.”' },
+      { name: '왕좌의 설계자', does: '이 힘으로 성공하면 다음 행동에 +5', fx: { tip: 5 }, says: '그가 제 이름을 적어 당신에게 준다. 읽는 순간 당신이 부른 것이 된다. “이제 저를 배신자로 만들 수 있는 분은 한 분뿐이군요.” 종이는 백지로 돌아간다.' },
+      { name: '천 개의 왕좌를 무너뜨린 자', does: '보정 +2, 실패해도 다음 행동에 +3', fx: { bonus: 2, tipLost: 3 }, says: '마지막 쪽이 돌아온다. 그가 읽는다. 오래 읽는다. 책을 덮고, 처음으로 가면을 고쳐 쓴다. “세 가지 질문이 있으셨지요. 둘째 것은 답이 바뀌었습니다.” 믿어도 되느냐는 질문이었다.' }
+    ],
+    freed: '손등의 글자가 꺼진다. 벨카시온이 책장을 넘긴다. 앞으로, 다시 뒤로. “……이 쪽은 읽지 못했습니다.” 처음으로 거짓말이 아니다. 그가 펜을 들어 한 줄을 긋는다. 당신의 이름은 그 줄 위에 남는다.',
     mind: '아홉 제국을 말만으로 무너뜨렸다는 고대 악마. 품위 있는 존댓말에 웃음을 섞고 주인을 ‘윤대성 님’이라 부른다. 진실의 일부만 말하고, 무엇이 빠졌는지는 묻기 전에 말하지 않는다. 누가 희생되는지도 묻지 않으면 말하지 않는다. 노인과 사이가 나쁘다.',
     farewell: '그가 책을 덮는다. “여기까지가 제가 읽은 대로입니다.” 언제부터 알았느냐고 묻자 모자도 없는 머리에서 모자를 벗는 시늉을 한다. “곧 뵙겠습니다, 윤대성 님.” 깃털 하나가 떨어진다. 글씨가 적혀 있다. 읽기 전에 재가 된다.',
     rooms: {
@@ -228,16 +272,38 @@ export const DEMONS = {
 };
 export const DEMON_IDS = Object.keys(DEMONS);
 
-const SHAPE_NAMES = ['병에서 나온 모습', '기운이 돌아온 모습', '허리까지 자란 모습', '눈높이가 같은 모습', '병에 들어가기 전의 모습'];
-const SHAPE_FROM = [1, 5, 10, 20, WHOLE];
+/** The seven stages of a demon and the level each begins at. One that falls goes back one stage, and no further. */
+export const DEMON_STAGES = [
+  { from: 1, name: '각성' }, { from: 5, name: '현신' }, { from: 10, name: '동조' }, { from: 20, name: '해방' }, { from: 35, name: '군림' }, { from: 60, name: '진명' }, { from: WHOLE, name: '완성' }
+];
+export const stageAt = level => DEMON_STAGES.filter(s => s.from <= level).length - 1;
+/** Where one that fell at `level` begins again. */
+export const levelAfterFall = level => DEMON_STAGES[Math.max(0, stageAt(level) - 1)].from;
+const FIRST_FX = { varkadum: { reckless: GIFTS.reckless }, gramorr: { shield: GIFTS.shield }, nervia: { heal: GIFTS.stitch }, velkasion: { tip: GIFTS.tip } };
+/** What its powers do together at a level. A later one takes the place of an earlier one of the same kind. */
+export const demonFx = (id, level) => Object.assign({}, FIRST_FX[id], ...DEMONS[id].grown.slice(0, stageAt(level)).map(g => g.fx));
+/** Its ability is called by the whole name once it has a body again. Changes the skill. */
+export function dressDemon(skill, level) {
+  const d = DEMONS[skill.demon];
+  const [first] = d.grown;
+  const isWhole = stageAt(level) > 0;
+  skill.name = isWhole ? first.name : d.power;
+  skill.desc = `${isWhole ? first.does : d.does}.`;
+}
+/** What is told when a stage is reached. */
+export function stageTold(id, level) {
+  const at = stageAt(level);
+  const g = DEMONS[id].grown[at - 1];
+  return g ? `${g.says}\n\n✦ ${DEMON_STAGES[at].name} · 권능 ‘${g.name}’\n${g.does}.` : '';
+}
 const NAMED = new Map(DEMON_IDS.map(id => [DEMONS[id].name, id]));
 /** Which demon a servant is, by its name; null for everybody else. */
 export const demonNamed = name => NAMED.get(name) || null;
 
 /** The same as lookOf in creatureLook.js, for a demon. Until it is whole there is one picture of it. */
 export function demonLook(id, level) {
-  const shape = SHAPE_FROM.filter(from => from <= level).length;
-  return { kind: 'demon', shape, name: SHAPE_NAMES[shape - 1], about: DEMONS[id].looks[shape - 1], src: art(id, level >= WHOLE ? 'full-face' : 'face'), next: SHAPE_FROM[shape] || null };
+  const at = stageAt(level);
+  return { kind: 'demon', shape: at + 1, name: DEMON_STAGES[at].name, about: DEMONS[id].looks[at], src: art(id, level >= WHOLE ? 'full-face' : 'face'), next: DEMON_STAGES[at + 1]?.from || null };
 }
 /** The pictures for the choice and for the story. */
 export const demonArt = id => ({ now: art(id, 'face'), whole: art(id, 'whole') });
@@ -279,5 +345,5 @@ export const demonLoss = (id, room) => DEMONS[id].rooms[room]?.lose || '';
 /** For the AI: how the demons who are out behave. */
 export function demonDirective(ids) {
   if (!ids.length) return '';
-  return `${ids.map(id => `${DEMONS[id].name}의 성격: ${DEMONS[id].mind}`).join(' ')} 고대 악마는 주인의 분명한 명령을 거부하지 못하고 주인을 해치지 못한다. 대신 명령을 제 식대로 풀이한다. 작은 몸과 거창한 말투의 차이가 우습지만 스스로는 모른다. 사람의 아이처럼 그리지 마라. 누가 병에 가두었는지는 아무도 말해 주지 않는다.`;
+  return `${ids.map(id => `${DEMONS[id].name}의 성격: ${DEMONS[id].mind}`).join(' ')} 고대 악마는 주인의 분명한 명령을 거부하지 못하고 주인을 해치지 못한다. 대신 명령을 제 식대로 풀이한다. 작은 몸과 거창한 말투의 차이가 우습지만 스스로는 모른다. 자라면 모습 설명만큼 커진다. 사람의 아이처럼 그리지 마라. 누가 병에 가두었는지는 아무도 말해 주지 않는다.`;
 }

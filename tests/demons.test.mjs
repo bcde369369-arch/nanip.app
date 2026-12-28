@@ -8,7 +8,8 @@ import { weighAction } from '../js/core/contest.js';
 import * as O from '../js/core/openWorld.js';
 import { DEEP, DEEP_DOOR, DEEP_ROOMS } from '../js/core/deepStory.js';
 import { DEMONS, DEMON_IDS, DEMON_RANKS, GIFTS, WHOLE, demonArt, demonLook, demonNamed, demonWords } from '../js/core/demons.js';
-import { bindingDirective, demonDid, drink, letGo, rankOfServant, tipNow } from '../js/core/soulBinding.js';
+import { demonDid, demonPress } from '../js/core/demonGrowth.js';
+import { bindingDirective, drink, letGo, rankOfServant } from '../js/core/soulBinding.js';
 import { bodyOf, creatureStatus, growCalled, shareWound } from '../js/core/servantBody.js';
 import { lookOf } from '../js/core/creatureLook.js';
 
@@ -80,10 +81,10 @@ test('the four powers each do one thing more, and none of them is far ahead', ()
   assert.equal(n.hp, 50 + GIFTS.stitch);
   n.hp = n.maxHp;
   assert.ok(!demonDid(n, n.skills[0], true, 0).deltas.length && n.hp === n.maxHp);
-  assert.equal(tipNow(k), null);
+  assert.deepEqual(demonPress(k), []);
   demonDid(k, k.skills[0], true, 0);
   k.turn += 1;
-  assert.equal(tipNow(k).by, GIFTS.tip);
+  assert.equal(demonPress(k)[0].by, GIFTS.tip);
   const world = adventureWorld(base, k);
   const now = weighAction(world, k, '주위를 살핀다', { stat: 'SNS', dc: 12 }).bonus;
   k.turn += 1;
@@ -100,7 +101,7 @@ test('they grow by souls, look their part, and are whole only at the hundredth l
   assert.ok(bodyOf(s, who).max > max && text.includes(DEMONS.gramorr.looks[1]));
   for (const id of DEMON_IDS) {
     assert.equal(demonNamed(DEMONS[id].name), id);
-    assert.equal(DEMONS[id].looks.length, 5);
+    assert.equal(DEMONS[id].looks.length, 7);
     assert.equal(lookOf(DEMONS[id].name, 1).about, DEMONS[id].looks[0]);
     assert.equal(demonLook(id, WHOLE - 1).src, demonLook(id, 1).src);
     assert.notEqual(demonLook(id, WHOLE).src, demonLook(id, 1).src);

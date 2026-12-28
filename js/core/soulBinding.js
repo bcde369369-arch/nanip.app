@@ -3,13 +3,14 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.35.0';
+import { formCost, strengthOf } from './forms.js?v=1.36.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
-import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.6.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.7.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
 import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
-import { DEMONS, GIFTS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.0.0';
+import { heartDirectiveOf } from './demonGrowth.js?v=1.0.0';
+import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.1.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that
@@ -507,31 +508,11 @@ export function settleFallen(state) {
   const beasts = hasBody(state) ? state.skills.filter(k => isBeast(k) && k.beast?.hp === 0 && !k.beast.fell) : [];
   for (const skill of beasts) { lost.set(skill, resetLevel(skill.beast, skill)); skill.beast.since = state.story.open.hours; }
   return {
-    deltas: [...fallen, ...beasts].map(s => ({ label: `${iga(s.name)} 쓰러져 ${s.skill ? '경전으로 돌아감' : '사라짐'}${lost.get(s) > 1 ? ` · Lv.${lost.get(s)} → Lv.1` : ''} · 하루 동안 부를 수 없음`, kind: 'neg' })),
-    text: fallen.map(s => `── 쓰러진 종 ──\n\n${iga(s.name)} 당신 앞에서 찢어진다. 비명은 없다. 젖은 종이처럼 갈라진 몸이 한 줄씩 글자로 풀려 경전 안으로 빨려 들어간다. 덮인 표지 밑에서 오래도록 긁는 소리가 난다. 아직 거기 있다.${lost.get(s) > 1 ? ' 다만 함께 싸운 날들은 표지 밖에 떨어져 재가 되었다.' : ''}`)
+    deltas: [...fallen, ...beasts].map(s => ({ label: `${iga(s.name)} 쓰러져 ${s.skill ? '경전으로 돌아감' : '사라짐'}${lost.get(s) > 1 ? ` · Lv.${lost.get(s)} → Lv.${levelOf(s.beast || s)}` : ''} · 하루 동안 부를 수 없음`, kind: 'neg' })),
+    text: fallen.map(s => `── 쓰러진 종 ──\n\n${iga(s.name)} 당신 앞에서 찢어진다. 비명은 없다. 젖은 종이처럼 갈라진 몸이 한 줄씩 글자로 풀려 경전 안으로 빨려 들어간다. 덮인 표지 밑에서 오래도록 긁는 소리가 난다. 아직 거기 있다.${lost.get(s) <= 1 ? '' : demonNamed(s.name) ? ' 다시 나올 때는 한 단계만큼 작아져 있을 것이다. 잊지는 않는다.' : ' 다만 함께 싸운 날들은 표지 밖에 떨어져 재가 되었다.'}`)
       .concat(beasts.map(s => `── 쓰러진 소환수 ──\n\n${iga(s.name)} 당신과 적 사이에서 무너진다. 몸이 있던 자리에 재가 한 줌 남는다. 재는 아직 따뜻하고, 당신이 부르던 이름 쪽으로 조금씩 움직인다. 하루가 지나면 다시 올 것이다. 그때는 당신을 처음 보는 눈일 것이다.`)).join('\n\n')
   };
 }
-
-// ----- What the powers of the four demons do besides the roll -----
-
-/** How the power of a demon went, before the wound is shared. Changes the state; returns { hpDelta, deltas }. */
-export function demonDid(state, skill, success, hpDelta) {
-  if (!skill?.demon || !hasBody(state) || success === null) return { hpDelta, deltas: [] };
-  if (skill.demon === 'varkadum' && !success && hpDelta < 0) return { hpDelta: hpDelta - GIFTS.reckless, deltas: [{ label: `바르카둠의 칼이 당신도 스침 · 체력 -${GIFTS.reckless}`, kind: 'neg' }] };
-  if (skill.demon === 'nervia' && success) {
-    const by = Math.min(GIFTS.stitch, (state.maxHp || 100) - state.hp);
-    state.hp += Math.max(0, by);
-    return { hpDelta, deltas: by > 0 ? [{ label: `네르비아가 꿰맴 · 체력 +${by}`, kind: 'pos' }] : [] };
-  }
-  if (skill.demon === 'velkasion' && success) {
-    state.story.souls.tip = state.turn + 1; // The very next turn
-    return { hpDelta, deltas: [{ label: `벨카시온이 읽은 약점 · 다음 행동 +${GIFTS.tip}`, kind: 'pos' }] };
-  }
-  return { hpDelta, deltas: [] };
-}
-/** For the roll: what 벨카시온 read a turn ago. */
-export const tipNow = state => (bookOf(state)?.tip === state.turn ? { label: '벨카시온이 읽은 약점', by: GIFTS.tip } : null);
 
 // ----- Letting go for good: the servant goes up to heaven and never comes back -----
 
@@ -773,6 +754,7 @@ export function bindingDirective(state, skillId) {
     gift && isDown(state, gift) ? `‘${gift.name}’은(는) 쓰러져 하루 동안 부를 수 없다. 장면에 나오지 않는다.` : '',
     mine.length ? `주인공이 칠혼기록경으로 묶어 데리고 다니는 종: ${mine.map(s => `${s.name}(${s.skill.name}${hasBody(state) && bodyOf(state, s).hp <= bodyOf(state, s).max * 0.3 ? ', 크게 다쳐 몸이 군데군데 찢어짐' : ''})`).join(', ')}. ${hasBody(state) ? `지금 모습은 이렇다. ${mine.map(s => `${s.name}: ${creatureStatus(state, state.skills.find(k => k.servant === s.id), s).look.about}`).join(' ')} 이 모습에 맞게 그려라. ` : ''}부르지 않으면 나서지 않는다. 종을 죽이거나 떠나보내는 장면은 시스템이 따로 보여 준다.` : bookOf(state).servants.length ? '주인공이 묶은 종은 모두 경전 안에 잠들어 있다. 장면에 나오지 않는다.' : '주인공이 묶은 종은 아직 없다.',
     demonDirective(mine.map(s => demonNamed(s.name)).filter(Boolean)),
+    heartDirectiveOf(state),
     helpAtLast(state) ? `한때 적이던 ${iga(helpAtLast(state).name)} 이제 종이 되어 주인공 곁에 서 있다. 다시 적으로 그리지 마라.` : '',
     used?.servant ? `이번 행동은 종 ${eul(used.owner)} 불러 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : used ? `이번 행동은 주인공이 자기 이능력 ‘${used.name}’을 쓰는 것이다. ${used.desc}` : '',
     used && !used.servant && creatureOf(state, used) ? `불려 나온 것의 지금 모습: ${creatureStatus(state, used).look.about}` : '',

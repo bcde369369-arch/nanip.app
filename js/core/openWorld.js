@@ -5,8 +5,8 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.9.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.3.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.44.0';
-import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.3.0';
+import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.45.0';
+import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.4.0';
 import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
@@ -21,12 +21,12 @@ import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.3.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.2.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.21.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.18.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.24.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.22.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.19.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.25.0';
 import { HOUSES, CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.9.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.6.0';
-import { formLine } from './forms.js?v=1.35.0';
+import { formLine } from './forms.js?v=1.36.0';
 import { COLOR, losesDay } from './coloring.js?v=1.11.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.9.0';
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.9.0';
@@ -36,6 +36,7 @@ import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, cl
 import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.3.0';
 import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.2.0';
 import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.4.0';
+import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.0.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
 import { askWords, judgeWord, saysWords, wordChoices, wordsAfter, wordsDay } from './lastWords.js?v=1.0.0';
 import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.3.0';
@@ -47,7 +48,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.82.0';
+import { seatsOf } from './powerMap.js?v=1.83.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.8.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.9.0';
@@ -879,6 +880,8 @@ function troubleAt(state, spot, act, fx) {
   if (open.piece !== null || open.quiet > 0) return null;
   const night = isShutIn(open) ? null : darkNight(state, withFoe); // These come home as well
   if (night) return night;
+  const tale = demonTale(state);
+  if (tale) return tale;
   if (spot.safe) return null;
   const number = seeded(open.seed, 200000 + state.turn);
   const other = seeded(open.seed, 210000 + state.turn);
@@ -961,13 +964,14 @@ function judgeEvent(state, plan, success, skill, text) {
   const open = openOf(state);
   const { event } = open;
   const way = plan.way !== undefined ? event.ways[plan.way] : null;
-  const words = way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
+  const words = event.type === 'demon' ? (way ? way.win : `“${text}”\n\n묶인 것이 당신의 말을 끝까지 듣는다. 고개를 숙인다. 알아들었다는 뜻인지, 기억해 두겠다는 뜻인지는 나중에 알게 될 것이다.`) : way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
     : success ? `“${text}”\n\n통한다. ${event.foe ? `${withParticle(event.foe.name, '이')} 길을 내준다.` : '길이 열린다.'}` : `“${text}”\n\n통하지 않는다. 다시 해 볼 틈은 아직 있다.`;
   const lost = !success && event.tries + 1 >= MAX_TRIES;
   if (event.room && (success || lost)) return { eventEnd: event.type, nextPiece: true, ...judgeRoom(event, { way, path: plan.path, success, words, usedSkill: Boolean(skill) }) }; // Hardly any time goes by down there
   if (!success && !lost) return { eventStay: true, tried: way?.text, tell: event.room && way ? (event.tried?.includes(way.text) ? '같은 방법은 두 번 통하지 않는다.' : way.lose) : words };
   const end = { eventEnd: event.type, tell: words };
   const violent = plan.path === 'demon';
+  if (event.type === 'demon') return { ...end, ...judgeTale(event, way) };
   if (event.type === 'piece') return { ...end, nextPiece: true };
   if (event.wraith && success) return { ...end, beaten: event.beast, stability: 2, deed: { text: `${withParticle(event.title, '을')} 떠나보냈다`, good: violent ? 0 : 1 } };
   if (event.lord && success && !violent) return { ...end, drives: event.beast, stability: 6, rep: { agency: 6 }, deed: { text: `${withParticle(event.title, '을')} ${cityOf(open).name}에서 몰아냈다`, good: 2 } };
@@ -1274,6 +1278,7 @@ export function applyOpen(state, world, verdict, told, paths) {
 
   if (fx.event) {
     open.event = { ...fx.event, tries: 0 };
+    if (fx.event.type === 'demon') taleBegins(state, fx.event);
     if (isReal(open)) dropEvent(open, texts); // It may have ended on the way there
     if (open.event) texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
   }

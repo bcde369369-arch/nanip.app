@@ -1,6 +1,6 @@
 // The way out of the tomb: which room comes next, and what each way through it leaves behind. The texts are in tombStory.js.
 import { BONES_SOUL, DEEP, DEEP_CRACK, DEEP_DOOR, DEEP_OUTSIDE, DEEP_ROOMS, DEEP_SKIPPED, BESIDE } from './deepStory.js?v=1.1.0';
-import { demonLoss, demonWords } from './demons.js?v=1.0.0';
+import { demonLoss, demonWords } from './demons.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { DUEL_HINT, PRICE_HINT, TOMB, TOMB_ROOMS, WRITER, VOICE_LINES, TOMB_OUTSIDE, TOMB_AFTER, SECOND_CRACK, SKIPPED } from './tombStory.js?v=1.0.0';
 

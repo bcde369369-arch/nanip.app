@@ -1,8 +1,8 @@
 // The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
 // They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
 // They grow by souls alone, as the hero does. One that falls starts again at the first level.
-import { lookOf, shapeOf } from './creatureLook.js?v=1.2.0';
-import { GIFTS } from './demons.js?v=1.0.0';
+import { lookOf, shapeOf } from './creatureLook.js?v=1.3.0';
+import { demonFx, demonNamed, dressDemon, levelAfterFall, stageTold } from './demons.js?v=1.1.0';
 import { hasPowers } from './powers.js?v=1.3.0';
 
 /** 체력 at the first level, by the size of the soul. A summoned beast is one size. */
@@ -52,10 +52,11 @@ export function shareWound(state, skill, hpDelta) {
   const who = hpDelta < 0 && creatureOf(state, skill, true);
   if (!who || (skill.servant && !who.awake)) return { hpDelta, deltas: [] };
   const { hp, max } = bodyOf(state, who);
-  const by = Math.min(hp, Math.floor(-hpDelta * (skill.demon === 'gramorr' ? GIFTS.shield : 1 / 2)));
+  const { shield = 1 / 2, tough = 1 } = skill.demon ? demonFx(skill.demon, levelOf(who)) : {};
+  const by = Math.min(hp, Math.floor(-hpDelta * shield));
   if (!by) return { hpDelta, deltas: [] };
   const name = nameOf(skill, who);
-  const hurt = Math.min(hp, Math.round(by * GROWTH.hurt * Math.max(1, Math.sqrt(max / BODY.grudge))));
+  const hurt = Math.min(hp, Math.round(by * tough * GROWTH.hurt * Math.max(1, Math.sqrt(max / BODY.grudge))));
   who.hp = hp - hurt;
   if (!skill.servant) { who.since = state.story.open.hours; delete who.fell; }
   const deltas = [{ label: `${name} 체력 -${hurt} · 상처를 나누어 받음`, kind: 'neg' }];
@@ -89,21 +90,24 @@ export function growCalled(state, gives) {
     deltas.push({ label: `${name} Lv.${level} · 최대 체력 +${GROWTH.hp * (level - before)}${more ? `, 판정 +${more}` : ''}`, kind: 'div' });
     const look = lookOf(name, level, !skill.servant, skill.kind);
     if (look.shape !== lookOf(name, before, !skill.servant, skill.kind).shape) {
-      who.turned = true;
-      texts.push(`── ${name} · ${look.name} ──\n\n${look.about}`);
+      if (!skill.demon || !look.next) who.turned = true; // A demon has a picture of its first and of its last body
+      texts.push(`── ${name} · ${look.name} ──\n\n${look.about}${skill.demon ? `\n\n${stageTold(skill.demon, level)}` : ''}`);
+      if (skill.demon) dressDemon(skill, level);
     }
   }
   return { deltas, text: texts.join('\n\n') };
 }
 
-/** Back to the first level. The name, the ability, the skill in using it and the heart stay. Changes both; returns the level that was lost. */
+/** Back to the first level; a demon only to the stage before. The name, the ability, the skill in using it and the heart stay. Changes both; returns the level that was lost. */
 export function resetLevel(who, skill) {
   const lost = levelOf(who);
-  if (shapeOf(lost) > 1) who.turned = true;
-  who.lv = 1;
+  const demon = demonNamed(who.name);
+  if (!demon && shapeOf(lost) > 1) who.turned = true;
+  who.lv = demon ? levelAfterFall(lost) : 1;
   who.xp = 0;
   who.fell = true;
   delete skill.growth;
+  if (demon) { if (growthOf(who.lv)) skill.growth = growthOf(who.lv); if (skill.demon) dressDemon(skill, who.lv); }
   return lost;
 }
 

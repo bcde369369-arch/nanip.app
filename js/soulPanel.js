@@ -5,11 +5,12 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.9.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.44.0';
-import { payOf } from './core/forms.js?v=1.35.0';
-import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.6.0';
-import { DEMONS, DEMON_IDS, DEMON_RANKS, demonArt } from './core/demons.js?v=1.0.0';
-import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.5.0';
+import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.45.0';
+import { payOf } from './core/forms.js?v=1.36.0';
+import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.7.0';
+import { demonStatus } from './core/demonGrowth.js?v=1.0.0';
+import { DEMONS, DEMON_IDS, DEMON_RANKS, demonArt } from './core/demons.js?v=1.1.0';
+import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.6.0';
 import { reelIcon } from './reelFx.js?v=1.7.0';
 
 const KEY = 'nanip_ability_book_v1';
@@ -197,11 +198,13 @@ export function renderServants(panel, state, { busy, canPart, escapeHtml, onTogg
     const body = isOpenWorld ? bodyOf(state, s) : null;
     const blocked = !s.awake && (awake >= AWAKE_MOST || !canCall(state, s));
     const cost = isOpenWorld ? payOf(state, skill, null, 'once').cost : skill.mpCost;
+    const demon = body && demonStatus(state, s);
     const at = s.post ? `${SECTS[s.post].name}의 자리를 지키는 중` : s.awake ? '깨어 있음' : body?.wait ? `쓰러짐 · 게임 ${Math.ceil(body.wait)}시간 뒤 부를 수 있음` : '잠듦';
     return `<li><details data-key="${escapeHtml(s.id)}"><summary>${body ? creaturePicture(state, skill, s) : ''}<b>${escapeHtml(s.name)}</b> ${body ? `<b class="creature-lv">Lv.${creatureStatus(state, skill, s).level}</b> ` : ''}<small>${rankOfServant(s)} · ${at}</small>
         ${body ? creatureBars(state, skill, s, s.awake && calling ? { now, max, words: `귀력 앞으로 ${calling.hours}시간 (시간당 ${drainOf(s)})` } : null) : ''}</summary>
         <p>${escapeHtml(skill.name)} · ${STAT_DEFS.find(d => d.key === skill.stat).name} +${skill.bonus}${s.loyal ? ' · 진심으로 따름' : ''}${s.foe ? ` · 마지막 선택 +${s.loyal ? 3 : 2}` : ''}<br>${escapeHtml(skill.desc)}
         ${calling ? `<br>한 번 쓸 때 귀력 ${cost} · 앞으로 ${Math.floor(now / cost)}번 · 불러 두면 한 시간에 ${drainOf(s)}` : ''}${body ? `<br>${creatureWords(state, skill, s)}` : ''}</p>
+        ${demon ? `<div class="demon-powers"><p><b>주인을 보는 눈</b> ${demon.heart}${demon.willful ? ' · 당신보다 강해져 명령을 제 식대로 풀이합니다' : ''}</p><ul>${demon.powers.map(p => `<li><b>${escapeHtml(p.name)}</b> ${escapeHtml(p.does)}</li>`).join('')}${demon.next ? `<li class="is-locked"><b>Lv.${demon.next.from} ${escapeHtml(demon.next.name)}</b> ${escapeHtml(demon.next.does)}</li>` : ''}</ul></div>` : ''}
         <button type="button" class="servant-part" data-part="${escapeHtml(s.id)}" ${canPart ? '' : 'disabled'}>해제 · 하늘로 돌려보내기</button></details>
       <button type="button" class="pill-btn" data-servant="${escapeHtml(s.id)}" ${busy || blocked ? 'disabled' : ''} aria-label="${escapeHtml(s.name)} ${s.awake ? rest : call}">${s.awake ? rest : call}</button></li>`;
   };

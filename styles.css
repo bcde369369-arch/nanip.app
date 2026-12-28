@@ -6955,3 +6955,9 @@ details[data-fold][open] { padding-bottom: 12px; }
 .demon-then figure { margin: 0; }
 .demon-then img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid rgba(160, 120, 255, 0.25); }
 .demon-then figcaption { margin-top: 6px; text-align: center; font-size: 0.84rem; opacity: 0.75; }
+.demon-powers { margin: 8px 0 12px; font-size: 0.88rem; line-height: 1.6; }
+.demon-powers p { margin: 0 0 4px; }
+.demon-powers ul { display: block; margin: 0; padding: 0; list-style: none; }
+.demon-powers li { display: block; padding: 5px 0; border: 0; border-top: 1px solid rgba(160, 120, 255, 0.18); background: none; }
+.demon-powers b { color: #c9b3ff; }
+.demon-powers .is-locked { opacity: 0.6; }

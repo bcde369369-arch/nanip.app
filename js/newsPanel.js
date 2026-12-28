@@ -1,16 +1,16 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive, starHtml } from './livePanel.js?v=1.26.0';
+import { openLive, starHtml } from './livePanel.js?v=1.27.0';
 import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.5.0';
 import { beastStatus } from './core/livingBeasts.js?v=1.3.0';
 import { clanStatus } from './core/fiveClans.js?v=1.4.0';
 import { councilStatus } from './core/dragonCouncil.js?v=1.3.0';
 import { toldBy, isVisitable } from './core/tales.js?v=1.4.0';
-import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.21.0';
+import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.22.0';
 import { headStatus } from './core/powerHeads.js?v=1.1.0';
 import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.9.0';
 import { figureStatus } from './core/warFigures.js?v=1.3.0';
-import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.106.0';
+import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.107.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.9.0';
 import { powerStatus } from './core/livingFactions.js?v=1.12.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.9.0';
