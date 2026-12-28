@@ -35,12 +35,13 @@ import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting
 import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.2.0';
 import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.1.0';
 import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.0.0';
+import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.0.0';
 import { COUNCIL_WORDS } from './councilStory.js?v=1.0.0';
 import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.2.0';
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.4.0';
-import { seatsOf } from './powerMap.js?v=1.72.0';
+import { seatsOf } from './powerMap.js?v=1.73.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.6.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.7.0';
@@ -74,7 +75,7 @@ const openOf = state => state.story?.open || null;
 /** The factions that came later: brought by the player, or sent into every game by the author. */
 const houses = open => [...(open.guests?.factions || []), ...(open.cast?.factions || []), ...bornPowers(open)];
 /** A faction of this world, or one the player brought along from the vault. */
-export const factionName = (open, id) => FACTIONS[id]?.name || SECTS[id]?.name || CLANS[id]?.name || SCHOOLS[id]?.name || houses(open).find(f => f.id === id)?.name || '';
+export const factionName = (open, id) => FACTIONS[id]?.name || SECTS[id]?.name || CLANS[id]?.name || SCHOOLS[id]?.name || SEAL_HOUSES[id]?.name || houses(open).find(f => f.id === id)?.name || '';
 export const isOpen = state => Boolean(openOf(state));
 export const truthOf = open => TRUTHS.find(t => t.id === open.truth);
 const pick = (list, number) => list[Math.floor(number * list.length)];
@@ -493,7 +494,7 @@ export function judgeOpen(world, state, text, meta, roll) {
     tell = '손이 움직이지 않는다. 그런 일은 이 이야기 안에서 일어나지 않는다.';
   } else if (act.type === 'event') {
     Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: open.event.room && open.event.room !== 'door' ? 0 : 1, trust: {}, mem: [] });
-    if (success && fx.eventEnd && !fx.tomb) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
+    if (success && fx.eventEnd && !fx.tomb && !fx.seal) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
     tell = fx.tell;
   } else if (act.type === 'talk' && act.comfort && roll) {
     const trouble = troubleOf(open, npc);
@@ -636,6 +637,10 @@ export function judgeOpen(world, state, text, meta, roll) {
     const { tell: told, fx: { keyOf, ...rest } } = judgeSchool(state, act, success, spot);
     tell = told;
     Object.assign(fx, rest, keyOf ? { event: keyEvent(open, keyOf, withFoe) } : {});
+  } else if (act.type === 'seal') {
+    const { tell: told, fx: { sealed, ...rest } } = judgeSeal(state, act, spot);
+    tell = told;
+    Object.assign(fx, rest, sealed ? { event: caseEvent(open, withFoe) } : {});
   } else if (act.type === 'group') {
     const group = judgeGroup(state, act, success);
     Object.assign(fx, group.fx);
@@ -723,6 +728,8 @@ export function judgeOpen(world, state, text, meta, roll) {
   // Trouble that comes by itself, never twice in a row and never where one can sleep
   if (!fx.event && !fx.eventStay && !fx.finale && !fx.spot && !open.event && act.type !== 'refuse') fx.event = troubleAt(state, spot, act, fx);
   if (!fx.finale && losesDay(state, act)) { fx.lostDay = true; fx.extraHours = (fx.extraHours || 0) + COLOR.HOURS; }
+  const broke = brokenBy(state, { path: roll || act.type === 'event' ? plan.path : null, act, seal: fx.seal });
+  if (broke) fx.seal = { ...fx.seal, broke };
   if (skill) tell = formLine(state, meta) + tell;
   return { kind: 'open', scene: open.scene, success, act, did: text.slice(0, 80), path: roll || act.type === 'event' ? plan.path : null, skill, rolled: Boolean(roll), tell, reveal, fx };
 }
@@ -824,7 +831,7 @@ function houseMenEvent(state) {
 const chaseEvent = () => ({ type: 'chase', title: '추격', text: CHASE, foe: withFoe(CHASERS, '경찰'), habit: 'press', ways: CHASE_WAYS });
 function ambushEvent(open, faction) {
   const name = factionName(open, faction);
-  return { type: 'ambush', faction, title: `${name}의 그림자`, text: AMBUSH[faction] || CLANS[faction]?.ambush || SCHOOLS[faction]?.ambush || `낯선 사람들이 앞뒤 길을 막는다. 옷깃마다 같은 표식이 있다. ${withParticle(name, '이다')}. 맨 앞의 사람이 말없이 손짓한다.`, habit: 'feint', foe: withFoe({ name: `${name}의 사냥꾼`, role: '당신을 막으러 온 사람', voice: '감정 없는 존댓말', goal: '당신이 더 알아내지 못하게 한다', stats: { PWR: 14, AGI: 14, VIT: 12, ARC: 12, SNS: 13, INF: 11 } }, name), ways: AMBUSH_WAYS };
+  return { type: 'ambush', faction, title: `${name}의 그림자`, text: AMBUSH[faction] || CLANS[faction]?.ambush || SCHOOLS[faction]?.ambush || SEAL_HOUSES[faction]?.ambush || `낯선 사람들이 앞뒤 길을 막는다. 옷깃마다 같은 표식이 있다. ${withParticle(name, '이다')}. 맨 앞의 사람이 말없이 손짓한다.`, habit: 'feint', foe: withFoe({ name: `${name}의 사냥꾼`, role: '당신을 막으러 온 사람', voice: '감정 없는 존댓말', goal: '당신이 더 알아내지 못하게 한다', stats: { PWR: 14, AGI: 14, VIT: 12, ARC: 12, SNS: 13, INF: 11 } }, name), ways: AMBUSH_WAYS };
 }
 function guardEvent(open) {
   const spot = nestSpot(open);
@@ -864,7 +871,8 @@ function troubleAt(state, spot, act, fx) {
   if (sent.length && number > 0.75) return sentEvent(state, pick(sent, chance(open, `sent-${state.turn}`)));
   const { faction } = truthOf(open);
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
-  const hater = [...powerIds(open), ...(open.schools ? SCHOOL_IDS : [])].find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
+  if (isEnforced(state, number)) return enforceEvent(state, withFoe);
+  const hater = [...powerIds(open), ...(open.schools ? SCHOOL_IDS : []), ...(open.seals ? SEAL_IDS : [])].find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
   if (spot.gate && (['search', 'wait', 'free', 'train'].includes(act.type) || act.how === 'gather') && other < 0.35) return creatureEvent(open, number);
   return null;
@@ -943,6 +951,11 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'council') return { ...end, ...(way?.whom ? { event: turnEvent(state, way.whom) } : {}) };
   if (event.type === 'councilTurn') return { ...end, ...(way?.back ? { event: tableEvent(state, id => factionName(open, id)) } : { council: { whom: event.whom, how: way?.how || 'talk', ok: success }, ...(way?.cost && success ? { gold: -way.cost } : {}) }) };
   if (event.type === 'clans') { const did = judgeCamp(event, { way, success }); const prey = did.five.trick && beastsIn(open, spotOf(open, open.spot).city).find(b => b.id === huntOf(open)?.b); return { ...end, ...did, ...(prey ? { event: beastEvent(prey) } : {}) }; }
+  if (event.type === 'sealCase') {
+    const { loose, ...did } = judgeCase(event, { way, success });
+    return { ...end, ...did, ...(loose ? { event: { type: 'creature', title: event.title, text: '그것이 다가온다. 갇혀 있던 세월만큼 느리고, 굶은 만큼 똑바르다.', foe: event.foe, habit: 'press', ways: waysFrom(CREATURE_WAYS, { n: event.title }) } } : {}) };
+  }
+  if (event.type === 'sealEnforce') return { ...end, ...judgeEnforce(event, { way, success }) };
   if (event.type === 'schoolKey') return { ...end, ...judgeKey(event, { way, success }) };
   if (event.type === 'sectCore') return { ...end, ...judgeCore(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true }) };
   if (event.type === 'clash') return { ...end, ...judgeClash(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: `${words}\n\n당신은 길가로 밀려난다. 두 무리는 저희끼리 끝을 낸다.` }) };
@@ -1125,6 +1138,12 @@ export function applyOpen(state, world, verdict, told, paths) {
   const prey = open.schools?.mine && success && fx.eventEnd === 'creature' && !open.event?.wraith ? { name: open.event.title, isNamed: Boolean(open.event.isNamed || open.event.lord), bloody: verdict.path === 'demon' } : null;
   const schooled = fx.school || prey || fx.five?.helped ? schoolAfter(state, { ...fx.school, ...(prey ? { beast: prey } : {}), ...(fx.five?.ok ? { helped: fx.five.helped } : {}) }, today) : null;
   if (schooled) { deltas.push(...schooled.deltas); texts.push(...schooled.texts); }
+  if (fx.seal) {
+    const sealed = sealAfter(state, fx.seal, today);
+    deltas.push(...sealed.deltas);
+    texts.push(...sealed.texts);
+    for (const n of sealed.news) report(open, { d: today, k: 'school', ...n });
+  }
   if (fx.council) deltas.push(...councilAfter(state, fx.council, today).deltas);
   if (fx.five?.meet || fx.five?.keeps) {
     if (isTold(open)) { deltas.push(...councilAfter(state, { known: true }, today).deltas); texts.push(fill(COUNCIL_WORDS.told, { h: CLANS[fx.five.meet || fx.five.keeps].head })); }
@@ -1583,6 +1602,12 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
       }
     }
   } else if (day >= CLAN.FROM && open.war && open.piece === null) { const n = raiseClans(state, day); report(open, { d: day, k: 'clan', ...n }); if (!isAway) texts.push(`── 다섯 가문 ──\n\n${n.t}`); }
+  if (open.seals) {
+    const { news, deltas: got, texts: told } = sealDay(state, day, { isFought: id => fought.has(id), isBusy: open.event?.type === 'sealCase' });
+    for (const n of news) report(open, { d: day, k: 'school', ...n });
+    for (const d of got) badge(d.label, d.kind === 'pos' ? 1 : -1);
+    if (!isAway) for (const t of told) texts.push(`── 봉마검류 ──\n\n${t}`);
+  } else if (day >= SEAL.FROM && open.war && open.piece === null) { const n = raiseSeals(state, day); report(open, { d: day, k: 'school', ...n }); if (!isAway) texts.push(`── 닫는 자와 여는 자 ──\n\n${n.t}`); }
   if (open.schools) {
     for (const { near, ...n } of open.event?.type === 'schoolKey' ? [] : schoolDay(state, day, { isFought: id => fought.has(id) })) {
       report(open, { d: day, k: 'school', ...n });
@@ -2182,7 +2207,11 @@ function choicesNow(state) {
   const record = openRecord(open, spot.city);
   if (record) add(`‘${titleOf(record)}’, 그 기록이 가리키는 곳으로 간다.`, { type: 'record', tale: record.i }, { roll: false, note: '발견된 기록' });
   for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `${beast.lord ? '도시의 주인' : beast.won ? '당신을 기억하는 놈' : '괴수'} · 위험 ${'★'.repeat(beast.level)}` });
-  list.push(...councilChoices(state, spot), ...clanChoices(state, spot), ...schoolChoices(state, spot));
+  list.push(...councilChoices(state, spot), ...clanChoices(state, spot), ...schoolChoices(state, spot), ...sealChoices(state, spot));
+  const cracked = caseAway(open, spot.city);
+  if (cracked && list.length < 3 && state.turn % 3 === 2) list.push({ ...tripChoice(state, cracked.c), note: `‘${cracked.name}’의 봉인이 갈라졌다는 곳 · ${tripNote(tripTo(state, cracked.c))}` });
+  const porch = open.seals && list.length < 3 && state.turn % 3 === 0 && SEAL_IDS.find(id => SEAL_HOUSES[id].city === spot.city && !open.seals.met[id]);
+  if (porch && sealSeat(porch) !== spot.id) add(`${withParticle(SEAL_HOUSES[porch].place, '으로')} 간다.`, { type: 'go', spot: sealSeat(porch) }, { roll: false, note: SEAL_HOUSES[porch].name });
   const away = keyAway(open, spot.city);
   if (away && list.length < 3 && state.turn % 3 === 1) list.push({ ...tripChoice(state, away.c), note: `‘${away.thing}’가 있다는 곳 · ${tripNote(tripTo(state, away.c))}` });
   const gate = open.schools && !open.schools.mine && list.length < 3 && state.turn % 4 === 0 && SCHOOL_IDS.find(id => SCHOOLS[id].city === spot.city && !open.schools.met[id]);
@@ -2363,7 +2392,7 @@ export function openStatus(state) {
   return {
     place: spot.name, city, country: getCountry(city.country).name, situation: situationOf(open, city.country), hour: clockOf(open.hours), gold: state.gold,
     heat: open.heat, clues: open.found_at.map(f => ({ ...f, text: truthOf(open).clues[f.index].text })), lead: leadOf(state), news: open.news, lives: livesNow(state), powers: powersNow(state),
-    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : []), ...groupJobs(state)], hunt: huntStatus(state), sects: { ...withRule(state, sectStatus(state)), clash: clashStatus(open) }, clans: clanStatus(state), schools: schoolStatus(state), council: councilStatus(state, id => factionName(open, id)), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
+    companions: open.companions.map(id => personOf(state, id)), jobs: [...jobsOf(state), ...(huntStatus(state).errand ? [huntStatus(state).errand] : []), ...(jobNow(state) ? [intrigueStatus(state).job] : []), ...(squeezeJob(state) ? [squeezeJob(state)] : []), ...groupJobs(state)], hunt: huntStatus(state), sects: { ...withRule(state, sectStatus(state)), clash: clashStatus(open) }, clans: clanStatus(state), schools: schoolStatus(state), seals: sealStatus(state), council: councilStatus(state, id => factionName(open, id)), mem: open.mem, base: open.base ? spotOf(open, open.base) : null, band: open.band, deeds: open.deeds,
     spots: spotsIn(open, spot.city).filter(s => s.id !== spot.id && (open.piece === null)), isOutside: open.piece === null, canLeave: open.piece === null && !open.event && !open.finale, rumours: rumoursOf(state), war: warStatus(open.war), warHere: warAt(open.war, city.id) ? { ...warAt(open.war, city.id), race: raceIn(open, city.id).name } : null, settled: Boolean(open.settled), allies: alliesOf(state).length,
     canBase: Boolean(spot.safe) && open.base !== spot.id && state.gold >= BASE_COST, canRest: Boolean(spot.safe) && !open.event && open.piece === null
   };

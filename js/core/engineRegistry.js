@@ -323,6 +323,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '번호가 붙은 108짐승'
   },
   {
+    id: 'seal-houses',
+    category: 'game',
+    name: '봉인과 해제 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-seals',
+    files: ['js/core/sealHouses.js', 'js/core/sealStory.js'],
+    summary: '봉마검류는 계약으로 묶고, 해금가는 기억을 받고 연다. 칠혼기록경에는 자물쇠가 일곱 개 있어 열수록 귀력이 늘고 기억이 사라진다. 계약을 어기면 집행검사가 온다. 도시에 봉인된 것을 두고 두 집안이 다투고, 바다 밑의 문이 조금씩 열린다. AI를 쓰지 않는다.',
+    nextUpdate: '패천문과 천산문, 용혈문과 청한파'
+  },
+  {
     id: 'nine-schools',
     category: 'game',
     name: '구파일방 엔진',

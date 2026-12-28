@@ -7,9 +7,10 @@ import { helpAtLast } from './soulBinding.js?v=1.41.0';
 import { spinSymbols } from './fateReels.js?v=1.7.0';
 import { colorPress } from './coloring.js?v=1.9.0';
 import { pressOf } from './forms.js?v=1.32.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.96.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.97.0';
 import { schoolHelp } from './nineSchools.js?v=1.0.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.113.0';
+import { pactHelp } from './sealHouses.js?v=1.0.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.114.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
@@ -60,7 +61,7 @@ export function weighAction(world, state, actionText, meta) {
   const moment = momentBonus(state, meta?.skillId, foe?.npc?.id);
   const theirsNow = foe?.npc ? foe.npc.stats[ANSWERED_BY[stat]] : null;
   const school = isOpen(state) && !getScene(world, state.story).isFinale ? schoolHelp(state, { stat, act: meta?.act, theirs: theirsNow, mine }) : null;
-  const press = [...pressOf(state, meta), ...colorPress(state, meta), ...(school ? [school] : [])];
+  const press = [...pressOf(state, meta), ...colorPress(state, meta), ...(school ? [school] : []), ...(isOpen(state) && pactHelp(state) ? [pactHelp(state)] : [])];
   if (!foe?.npc) {
     const dc = meta?.dc || inferred.dc;
     const help = meta?.path && !meta.skillId && world.story && getScene(world, state.story).isFinale ? helpAtLast(state) : null;

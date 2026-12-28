@@ -2,12 +2,14 @@
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
 import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.2.0';
 import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.0.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.0.0';
+import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.1.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.96.0';
+import { factionName } from './core/openWorld.js?v=1.97.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.2.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
@@ -22,10 +24,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.15.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.82.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.16.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.83.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.49.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.50.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -163,6 +165,23 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['시작한 사냥', w => w.open.clans?.n || 0], ...CLAN_IDS.map(id => [`${CLANS[id].name}의 뜻대로`, w => (w.open.clans?.past || []).filter(p => p.by === id).length]), ['괴수가 떨쳐 냄', w => (w.open.clans?.past || []).filter(p => p.how === 'broke').length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
     tables: () => tableHtml('다섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
+  },
+  seals: {
+    title: '봉인과 해제 엔진',
+    about: '봉마검류는 닫고 해금가는 엽니다. 두 집안이 칠혼기록경을 사이에 두고 당깁니다.',
+    flows: [
+      ['책의 자물쇠', [['연다', `해금가에서 ${SEAL.REST}일에 하나. 귀력 최대 +${SEAL.WIDER}`], ['값', Object.values(PRICES).map(p => p.note).join(', ')], ['다시 잠근다', `봉마검류에서 ${SEAL.CLOSE}만 원. 기억이 돌아온다`]]],
+      ['계약', [['맺는다', Object.values(CLAUSES).map(c => `${c.name} ${c.days}일 ${c.pay}만 원`).join(', ')], ['지키는 동안', '싸움 판정 +1'], ['어기면', `귀력 -${SEAL.RECOIL}, 봉마검류 ${SEAL.BREAK}, 집행검사가 온다`]]],
+      ['갈라진 봉인', [['생긴다', `${SEAL.GAP[0]}~${SEAL.GAP[1]}일마다 가까운 도시에. ${SEAL.DAYS}일 안에 끝난다`], ['편을 든다', '닫거나, 열거나, 둘 다 밀치고 직접 상대한다'], ['바다 밑의 문', `열릴 때마다 +${SEAL.PUSH}, 닫힐 때마다 -${SEAL.PUSH}. 봉인 열쇠를 넘기면 +${SEAL.KEY_PUSH}. 다 차면 이름 있는 괴수가 모두 커진다`]]]
+    ],
+    note: `AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const s = sealStatus(watchTrial(opts).state);
+      return s ? tiles([['바다 밑의 문', `${s.door}%`], ['문이 열린 횟수', s.doors], ['갈라진 봉인', s.n]]) + tableHtml('최근에 끝난 봉인', ['날', '도시', '무엇', '어떻게'], s.past.map(p => [p.d, esc(p.city), esc(p.name), esc(p.how)])) : tiles([['두 집안', '아직 움직이지 않음']]);
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['바다 밑의 문', once(meanOf(all, w => w.open.seals?.door || 0))], ['문이 열린 횟수', once(meanOf(all, w => w.open.seals?.doors || 0))], ['갈라진 봉인', once(meanOf(all, w => w.open.seals?.n || 0))]]),
+    tables: () => tableHtml('봉인된 것', ['이름', '장면'], SEALED.map(x => [x.name, x.text.split('\n')[0]])) + tableHtml('책에서 읽히는 글', ['자물쇠', '글'], BOOK_LINES.map((l, i) => [i + 1, l]))
   },
   schools: {
     title: '구파일방 엔진',

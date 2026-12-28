@@ -4,15 +4,15 @@ import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v
 import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.10.0';
 import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.5.0';
 import { LEAGUE } from './core/sectLeague.js?v=1.6.0';
-import { LEAGUE_TRIAL, TABLES, TRIOS, leagueTrial } from './core/leagueTrial.js?v=1.33.0';
+import { LEAGUE_TRIAL, TABLES, TRIOS, leagueTrial } from './core/leagueTrial.js?v=1.34.0';
 import { MUSTER } from './core/sectMuster.js?v=1.7.0';
-import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.35.0';
+import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.36.0';
 import { BENTS } from './core/keeperStory.js?v=1.0.0';
-import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.39.0';
+import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.40.0';
 import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.9.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.49.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.82.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.50.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.83.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));

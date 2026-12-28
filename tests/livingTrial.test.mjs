@@ -41,5 +41,5 @@ test('looking at the ending does not end the world that ran', () => {
 });
 
 test('all the living engines are on the list with a page of their own', () => {
-  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['hidden-sects', 'sect-clash', 'sect-rule', 'sect-keeper', 'sect-muster', 'sect-league', 'living-people', 'living-factions', 'living-records', 'chaebol', 'house-intrigue', 'house-market', 'house-group', 'house-ally', 'three-powers', 'book-trade', 'magic', 'earth-war', 'real-time', 'live-world', 'power-heads', 'living-beasts', 'five-clans', 'nine-schools', 'dragon-council', 'news-tales', 'breaking-news', 'sect-rumors', 'ability-souls', 'soul-drink', 'creature-level']);
+  assert.deepEqual(NANIP_ENGINES.filter(e => e.tool?.startsWith('living-')).map(e => e.id), ['hidden-sects', 'sect-clash', 'sect-rule', 'sect-keeper', 'sect-muster', 'sect-league', 'living-people', 'living-factions', 'living-records', 'chaebol', 'house-intrigue', 'house-market', 'house-group', 'house-ally', 'three-powers', 'book-trade', 'magic', 'earth-war', 'real-time', 'live-world', 'power-heads', 'living-beasts', 'five-clans', 'seal-houses', 'nine-schools', 'dragon-council', 'news-tales', 'breaking-news', 'sect-rumors', 'ability-souls', 'soul-drink', 'creature-level']);
 });
