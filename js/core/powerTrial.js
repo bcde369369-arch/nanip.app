@@ -1,52 +1,86 @@
 // Power Trial: what the three powers, the trade in books and magic bring to a player over some weeks, by the very rules of the game.
 // No AI, and no game is touched.
 import { bookName, errandChoices, errandNow, errandOffer, isHunted, judgeErrand, judgeHunter, settleHunt, takeErrand, wordOf } from './bookHunt.js?v=1.9.0';
-import { rollAction } from './contest.js?v=1.120.0';
+import { rollAction } from './contest.js?v=1.121.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.9.0';
 import { settleHearts } from './heartRules.js?v=1.25.0';
-import { newWorld } from './livingTrial.js?v=1.94.0';
+import { newWorld } from './livingTrial.js?v=1.95.0';
 import { SPELLS, SPELL_GRADES, booksOnSale, buyChoice, gatherChoice, judgeMagic, knownSpells, readChoice, settleMagic, spellById } from './magic.js?v=1.8.0';
+import { formCost } from './forms.js?v=1.39.0';
+import { callPrice, drainOf } from './ghostPower.js?v=1.0.0';
 import { offersOf, settleTrade } from './bookTrade.js?v=1.7.0';
-import { spotOf, spotsIn } from './openWorld.js?v=1.110.0';
-import { amountOf, canPay, changePower, fillPowers, levelPowers } from './powers.js?v=1.3.0';
-import { SOUL_SIZES, awakeServants, drainOf, setAwake, settleCalling } from './soulBinding.js?v=1.48.0';
+import { spotOf, spotsIn } from './openWorld.js?v=1.111.0';
+import { amountOf, canPay, changePower, fillPowers, levelPowers, POWER_START } from './powers.js?v=1.3.0';
+import { SOUL_SIZES, awakeServants, setAwake, settleCalling } from './soulBinding.js?v=1.49.0';
 
-export const POWER_TRIAL = { number: 1, days: 60, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
+export const POWER_TRIAL = { number: 1, days: 60, worlds: 10, skill: 60, level: 1, count: 1, loyal: false, lv: 1, uses: 0, out: 8, rest: 'full', income: 300, arc: 12, casts: 4, checks: 3 };
 
 // ----- 귀력: how long servants can stay -----
 
 export const RESTS = { full: '안전한 곳에서 잔다 (모두 참)', half: '길에서 잔다 (60% 참)', none: '자지 못한다' };
 const SLEEP = 8;
-/** One routine kept for a week, for each size of soul: [{ size, perHour, stays, days: [{ hours, left, fell }] }]. */
+/**
+ * One routine kept for a week, for each size of soul: [{ size, perHour, call, stays, perUse, days: [{ hours, used, left, fell }] }].
+ * `lv`: the level of the servants. `uses`: how often a day each of them is told to use its power. `spent`: by calling, staying and using.
+ */
 export function callingTrial(options = {}) {
-  const { level, count, loyal, out, rest } = { ...POWER_TRIAL, ...options };
+  const { level, count, loyal, out, rest, lv, uses } = { ...POWER_TRIAL, ...options };
   const { state: base } = newWorld({ number: 1 });
   for (let i = 1; i < level; i++) levelPowers(base);
+  base.level = level;
+  base.story.open.piece = null; // Above the ground, where the last one leaves too
+  base.story.open.event = null;
   return Object.keys(SOUL_SIZES).map(size => {
     let state = structuredClone(base);
-    state.story.souls.servants = Array.from({ length: count }, (_, i) => ({ id: `trial-${i}`, name: SOUL_SIZES[size].name, size, loyal, story: '', awake: false, skill: { name: SOUL_SIZES[size].name, kind: 'summon', power: 'ghost', stat: 'PWR', bonus: 1, mpCost: 5, price: {} } }));
-    const callAll = awake => { for (const s of state.story.souls.servants) state = setAwake(state, s.id, awake); };
+    const servants = Array.from({ length: count }, (_, i) => ({ id: `trial-${i}`, name: SOUL_SIZES[size].name, size, loyal, lv, story: '', awake: false, skill: { id: `trial-k${i}`, name: SOUL_SIZES[size].name, kind: 'summon', power: 'ghost', stat: 'PWR', bonus: 1, mpCost: USE_COST, level: 1 } }));
+    state.story.souls.servants = servants;
+    const callAll = awake => { for (const s of servants) state = setAwake(state, s.id, awake); };
+    const spent = { call: 0, stay: 0, use: 0 };
+    const ghost = () => amountOf(state, 'ghost').now;
+    const taking = (kind, act) => { const was = ghost(); act(); spent[kind] += was - ghost(); };
     const days = [];
+    let perUse = 0;
     for (let day = 1; day <= 7; day++) {
-      callAll(true);
+      taking('call', () => callAll(true));
       let hours = 0;
+      let used = 0;
       let fell = false;
       for (let h = 0; h < out; h++) {
         const were = awakeServants(state).length;
-        settleCalling(state, { hours: 1 });
         if (were) hours += 1;
-        if (were && !awakeServants(state).length) fell = true;
+        for (let n = Math.floor(h * uses / out); n < Math.floor((h + 1) * uses / out); n++) {
+          for (const s of awakeServants(state)) {
+            const skill = state.skills.find(k => k.servant === s.id);
+            const cost = formCost(state, skill, null);
+            perUse = perUse || cost;
+            if (!canPay(state, skill, cost)) continue;
+            taking('use', () => changePower(state, 'ghost', -cost));
+            used += 1;
+          }
+        }
+        taking('stay', () => settleCalling(state, { hours: 1 }));
+        if (awakeServants(state).length < were) fell = true;
       }
+      const left = ghost();
       callAll(false);
       settleCalling(state, { hours: 24 - SLEEP - out + (rest === 'none' ? SLEEP : 0) });
-      const left = amountOf(state, 'ghost').now;
       if (rest !== 'none') fillPowers(state, rest === 'full' ? 1 : 0.6, { part: true });
-      days.push({ day, hours, left, fell });
+      days.push({ day, hours, used, left, fell });
     }
-    const perHour = drainOf({ size, loyal }) * count;
-    return { size, perHour, stays: Math.floor(amountOf(state, 'ghost').max / perHour), days };
+    const one = { size, loyal, lv };
+    const perHour = drainOf(one) * count;
+    const { max } = amountOf(state, 'ghost');
+    return { size, perHour, call: callPrice(one) * count, stays: Math.max(0, Math.floor((max - callPrice(one) * count) / perHour)), perUse, spent, days };
   });
 }
+const USE_COST = 10; // The plain price of a middling power
+
+/** How long servants of one size stay when all are called at full 귀력: [{ level, max, hours: [for 1, 3 and 7 of them] }]. Hero and servants are of one level. */
+export const stayTable = (size, loyal = false, counts = [1, 3, 7]) => [1, 5, 10, 20, 30, 50].map(level => {
+  const max = POWER_START.ghost + (level - 1) * POWER_START.level;
+  const one = { size, loyal, lv: level };
+  return { level, max, perHour: drainOf(one), hours: counts.map(n => Math.max(0, Math.floor((max - callPrice(one) * n) / (drainOf(one) * n)))) };
+});
 
 // ----- What the trials below share: one act of the rules done to a world -----
 

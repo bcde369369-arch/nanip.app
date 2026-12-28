@@ -3,8 +3,9 @@
 import { schoolStatus } from './core/nineSchools.js?v=1.2.0';
 import { learnedStatus, starWord } from './core/learned.js?v=1.5.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.9.0';
-import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.48.0';
-import { payOf } from './core/forms.js?v=1.38.0';
+import { GHOST, staysFor } from './core/ghostPower.js?v=1.0.0';
+import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.49.0';
+import { payOf } from './core/forms.js?v=1.39.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.8.0';
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -26,7 +27,8 @@ function summoned(state, list) {
     if (!who || !isBeast(skill)) return line(`k-${skill.id}`, skill.name, `${star.n}단계 / ${star.most}단계`, [skill.kindName, skill.desc, onward(star, '단계')]);
     const { cost } = payOf(state, skill, null, 'once');
     const { wait } = creatureStatus(state, skill);
-    return card(state, skill, who, wait ? `쓰러짐 · 게임 ${Math.ceil(wait)}시간 뒤` : '소환수', { ...ghost, words: `귀력 앞으로 ${Math.floor(ghost.now / cost)}번 (한 번에 ${cost})` }, [skill.desc, `솜씨 ${star.n}단계 / ${star.most}단계. ${onward(star, '단계')}`]);
+    const near = staysFor(state, skill);
+    return card(state, skill, who, wait ? `쓰러짐 · 게임 ${Math.ceil(wait)}시간 뒤` : near ? '곁에 남아 있음' : '소환수', { ...ghost, words: `귀력 앞으로 ${Math.floor(ghost.now / cost)}번 (한 번에 ${cost})` }, [skill.desc, `한 번 부르면 게임 ${GHOST.stay}시간 동안 곁에 남고, 그동안은 귀력이 ${Math.round((1 - GHOST.again) * 100)}% 덜 듭니다${near ? '. 지금 곁에 있습니다' : ''}`, `솜씨 ${star.n}단계 / ${star.most}단계. ${onward(star, '단계')}`]);
   });
   return cards.concat(calling ? awakeServants(state).map(s => {
     const skill = state.skills.find(k => k.servant === s.id);

@@ -1,8 +1,8 @@
 // The page of the player's own money in the book of houses: shares, small companies, and money for rebuilding or ruin.
 import { REGIONS } from './core/houseList.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.28.0';
-import { recordHtml } from './earthPanel.js?v=1.113.0';
+import { FUND, MARKET, OWN, shareText } from './core/venture.js?v=1.29.0';
+import { recordHtml } from './earthPanel.js?v=1.114.0';
 
 const signed = (n, tail = '') => `${n > 0 ? '+' : ''}${n}${tail}`;
 const tone = n => (n > 0 ? 'is-up' : n < 0 ? 'is-down' : '');

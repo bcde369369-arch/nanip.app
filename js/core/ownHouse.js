@@ -2,13 +2,13 @@
 // What is paid and what comes in is always told beforehand. The last step of a takeover is a check with dice, like any other, and most of the money comes back when it fails.
 // Pure rules on `open.venture.group`. Companies taken over belong to 'me' in `open.chaebol.firms`. Money is counted in 만 원.
 import { FIRMS, HOUSES, chaebolOf, houseOf } from './chaebol.js?v=1.9.0';
-import { ALLY, ALLY_HOWS, allyAct, allyAfter, allyChoices, allyDay, allyDirective, allyJobs, allyStatus, allyToCall, betrayal, guardAlly, isAlly, judgeAlly, settleAlly, voteHelp } from './houseAlly.js?v=1.20.0';
+import { ALLY, ALLY_HOWS, allyAct, allyAfter, allyChoices, allyDay, allyDirective, allyJobs, allyStatus, allyToCall, betrayal, guardAlly, isAlly, judgeAlly, settleAlly, voteHelp } from './houseAlly.js?v=1.21.0';
 import { isHeld } from './earthWar.js?v=1.9.0';
-import { grudgeOf } from './intrigue.js?v=1.25.0';
+import { grudgeOf } from './intrigue.js?v=1.26.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
-import { ME, TRADES, guardHelp, priceOf, ventureOf } from './venture.js?v=1.28.0';
+import { ME, TRADES, guardHelp, priceOf, ventureOf } from './venture.js?v=1.29.0';
 
 /** `KINDS`: what a company costs, brings a day, how much harder it is to get and what it weighs for the ranks, by the house that founded it. */
 export const GROUP = {

@@ -5,6 +5,7 @@ import { affinityOf, FIT_WORDS } from './affinity.js?v=1.4.0';
 import { changeSum, CUTS_FROM, eatenBy, eatenOf, levelOf, THIN } from './heartDepths.js?v=1.2.0';
 import { isThin, matchOf, SHAPES, shapeOf } from './matchup.js?v=1.2.0';
 import { isDown } from './servantBody.js?v=1.9.0';
+import { useRate } from './ghostPower.js?v=1.0.0';
 import { HOLD, MASTERY, masteryOf, pour, practiseForm } from './pour.js?v=1.1.0';
 import { amountOf, canPay, powerName, powerOf, usesInner } from './powers.js?v=1.3.0';
 import { ART_GRADES } from './heartArts.js?v=1.7.0';
@@ -160,7 +161,7 @@ export function formNote(state) {
 /** What a form really costs: a form used often needs less, so does one that works against what stands in the way, and a heart art makes 공력 go further. */
 export function formCost(state, skill, form) {
   const { saving } = isOpen(state) ? masteryOf(skill, form?.index) : MASTERY[0];
-  const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100) * (1 + (matchNow(state, form)?.cost || 0) / 100)));
+  const price = Math.max(1, Math.round(skill.mpCost * (form?.cost || 1) * (1 - saving / 100) * (1 + (matchNow(state, form)?.cost || 0) / 100) * useRate(state, skill).rate));
   return usesInner(skill) ? Math.max(1, Math.round(costOf(state, price) * (1 + (fitOf(state, skill, form?.index)?.cost || 0) / 100))) : price;
 }
 /** The same with more power poured in, or with too little left: { cost, by, isHollow, canUse, load }. */

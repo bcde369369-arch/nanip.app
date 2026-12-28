@@ -3,12 +3,13 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.38.0';
+import { formCost, strengthOf } from './forms.js?v=1.39.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
 import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.9.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
 import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
+import { GHOST, callNeeds, callPrice, drainOf, passHours, quietGain, sumOf } from './ghostPower.js?v=1.0.0';
 import { heartDirectiveOf } from './demonGrowth.js?v=1.2.0';
 import { guided } from './demonGuide.js?v=1.1.0';
 import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.3.0';
@@ -456,8 +457,13 @@ export function setAwake(state, id, awake) {
   const next = structuredClone(state);
   const mine = next.story.souls.servants.find(s => s.id === id);
   if (awake) {
-    if (mine.fell) next.log.push({ type: 'narrator', turn: next.turn, text: `── 다시 일어난 ${mine.name} ──\n\n${RISEN[mine.loyal ? 1 : 0].replaceAll('{n}', iga(mine.name))}` });
+    const { fell } = mine;
     wake(next, mine);
+    if (hasPowers(next)) {
+      const by = changePower(next, 'ghost', -callPrice(mine));
+      next.log.push({ type: 'system', deltas: [{ label: `귀력 ${by} · ${eul(mine.name)} 부름`, kind: 'neg' }] });
+    }
+    if (fell) next.log.push({ type: 'narrator', turn: next.turn, text: `── 다시 일어난 ${mine.name} ──\n\n${RISEN[mine.loyal ? 1 : 0].replaceAll('{n}', iga(mine.name))}` });
   }
   else sleep(next, mine);
   return next;
@@ -473,35 +479,35 @@ function sleep(state, servant) {
 
 // ----- The time a servant can stay: 귀력 runs down with every hour somebody is out -----
 
-const QUIET = 2; // 귀력 that comes back in an hour with nobody out
+export { drainOf };
+export const canCall = (state, servant) => !servant.post && !(hasBody(state) && bodyOf(state, servant).wait) && (!hasPowers(state) || state.powers.ghost.now >= callNeeds(servant));
 
-/** 귀력 an hour for one servant. The bigger the soul the more, half for one that follows willingly. */
-export const drainOf = servant => Math.ceil(SOUL_SIZES[servant.size].mp / (servant.loyal ? 2 : 1));
-export const canCall = (state, servant) => !servant.post && !(hasBody(state) && bodyOf(state, servant).wait) && (!hasPowers(state) || state.powers.ghost.now >= drainOf(servant));
-
-/** { perHour, hours } for those who are out now, or null in a game without 귀력. */
+/** { perHour, hours, isLow } for those who are out now, or null in a game without 귀력. */
 export function callingOf(state) {
   if (!hasPowers(state)) return null;
-  const perHour = awakeServants(state).reduce((sum, s) => sum + drainOf(s), 0);
-  return { perHour, hours: perHour ? Math.floor(state.powers.ghost.now / perHour) : null };
+  const perHour = sumOf(awakeServants(state));
+  const hours = perHour ? Math.floor(state.powers.ghost.now / perHour) : null;
+  return { perHour, hours, isLow: hours !== null && hours <= GHOST.low };
 }
 
 /** What `hours` do to 귀력. In sleep and on a long road the servants wait in the book. Changes the given state; returns badges. */
 export function settleCalling(state, { hours, isAway = false }) {
   const calling = callingOf(state);
   if (calling && isAway && hours > 0 && hasBody(state)) for (const servant of awakeServants(state)) mend(servant, hours);
-  if (!calling || isAway || !(hours > 0)) return [];
-  const { perHour } = calling;
-  if (!perHour) {
-    const got = changePower(state, 'ghost', QUIET * hours);
+  if (!calling || isAway) return [];
+  if (!calling.perHour) {
+    const got = hours > 0 ? changePower(state, 'ghost', quietGain(state.powers.ghost.max) * hours) : 0;
     return got ? [{ label: `귀력 +${got} · 종이 모두 쉬는 동안`, kind: 'pos' }] : [];
   }
-  const by = changePower(state, 'ghost', -perHour * hours);
+  const { now } = state.powers.ghost;
+  const { left, gone } = passHours(awakeServants(state), now, Math.max(0, hours), Number.isInteger(state.story?.open?.piece));
+  const by = changePower(state, 'ghost', left - now);
   const deltas = by ? [{ label: `귀력 ${by} · 종을 불러 둔 ${hours}시간`, kind: 'neg' }] : [];
-  if (state.powers.ghost.now > 0) return deltas;
-  const out = awakeServants(state);
-  for (const servant of out) sleep(state, servant);
-  return [...deltas, { label: `귀력이 다해 ${out.length > 1 ? `종 ${out.length}명이` : iga(out[0].name)} 경전으로 돌아가 잠듦`, kind: 'neg' }];
+  for (const { servant } of gone) sleep(state, servant);
+  if (gone.length) deltas.push({ label: `귀력이 ${left ? '모자라' : '다해'} ${gone.length > 1 ? `종 ${gone.length}명이` : iga(gone[0].servant.name)} 경전으로 돌아가 잠듦`, kind: 'neg' });
+  const after = callingOf(state);
+  if (after.isLow && (!calling.isLow || gone.length)) deltas.push({ label: `귀력이 ${after.hours ? `앞으로 ${after.hours}시간치` : '한 시간치도 안'} 남음 · 종을 재우거나 쉬어야 함`, kind: 'neg' });
+  return deltas;
 }
 
 /** Those who took more than they could go back to the scripture for a day. Nobody is lost this way. Changes the state; returns { deltas, text }. */

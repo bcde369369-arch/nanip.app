@@ -200,8 +200,19 @@ export const NANIP_ENGINES = [
     status: 'active',
     tool: 'living-powers',
     files: ['js/core/powerTrial.js', 'js/core/powers.js', 'js/core/soulBinding.js'],
-    summary: '종·소환수·퇴마술은 귀력, 무공·신체 능력은 공력, 마법·초능력은 마력을 쓴다. 귀력 100, 공력 0, 마력 0으로 시작하고, 이능력이나 심법을 처음 얻으면 맞는 힘이 50으로 열린다. 레벨은 영혼으로 오르므로 귀력만 10 커지고, 공력과 마력은 무공과 마법을 익힐 때 커진다. 불러 둔 종은 크기에 따라 한 시간에 귀력 5~20을 쓰고, 0이 되면 경전으로 돌아가 잠든다.',
+    summary: '종·소환수·퇴마술은 귀력, 무공·신체 능력은 공력, 마법·초능력은 마력을 쓴다. 귀력 100, 공력 0, 마력 0으로 시작하고, 이능력이나 심법을 처음 얻으면 맞는 힘이 50으로 열린다. 레벨은 영혼으로 오르므로 귀력만 10 커지고, 공력과 마력은 무공과 마법을 익힐 때 커진다. 불러 둔 종은 한 시간마다 귀력을 쓴다.',
     nextUpdate: '세 힘의 상성'
+  },
+  {
+    id: 'ghost-power',
+    category: 'game',
+    name: '귀력과 소환 유지 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-calling',
+    files: ['js/core/ghostPower.js', 'js/core/soulBinding.js', 'js/core/forms.js', 'js/core/powerTrial.js'],
+    summary: '종을 부르는 값, 곁에 두는 값, 힘을 시키는 값을 한곳에서 셈한다. 부를 때 한 시간치를 먼저 내고, 한 시간마다 혼의 크기와 레벨만큼 귀력을 낸다. Lv.1은 본래 값의 60%, Lv.36부터 두 배이고, 진심으로 따르면 절반이다. 힘을 시키는 값은 레벨마다 2%씩 오르고, 진심으로 따르면 싸고, 주인보다 강해져 제 뜻대로 굴면 비싸다. 귀력이 모자라면 억지로 묶인 종부터 하나씩 경전으로 돌아간다. 소환수는 한 번 부르면 게임 2시간 동안 곁에 남아 그동안 40% 싸다.',
+    nextUpdate: '귀력을 빼앗는 적, 귀력이 짙은 곳'
   },
   {
     id: 'book-trade',

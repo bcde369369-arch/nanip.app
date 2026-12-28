@@ -147,16 +147,16 @@ test('the AI is told which power is missing', () => {
 /** A game with servants of these sizes, all called. */
 const withServants = (...sizes) => {
   let s = structuredClone(games.martial.state);
-  s.story.souls.servants = sizes.map(([size, loyal], i) => ({ id: `s${i}`, name: `혼${i}`, size, loyal: Boolean(loyal), awake: false, story: '', skill: { ...s.skills[0], gift: false, name: `힘${i}` } }));
+  s.story.souls.servants = sizes.map(([size, loyal], i) => ({ id: `s${i}`, name: `혼${i}`, size, loyal: Boolean(loyal), awake: false, lv: 11, story: '', skill: { ...s.skills[0], gift: false, name: `힘${i}` } }));
   for (const { id } of s.story.souls.servants) s = setAwake(s, id, true);
   return s;
 };
 
 test('귀력 runs down by the hour, faster for bigger souls and half for a loyal one', () => {
-  assert.deepEqual(['wisp', 'grudge', 'great', 'king', 'god'].map(size => drainOf({ size })), [5, 8, 12, 16, 20]);
-  assert.equal(drainOf({ size: 'god', loyal: true }), 10);
+  assert.deepEqual(['wisp', 'grudge', 'great', 'king', 'god'].map(size => drainOf({ size, lv: 11 })), [5, 8, 12, 16, 20]);
+  assert.equal(drainOf({ size: 'god', lv: 11, loyal: true }), 10);
   const s = withServants(['wisp'], ['great', true]);
-  assert.deepEqual(callingOf(s), { perHour: 11, hours: Math.floor(s.powers.ghost.now / 11) });
+  assert.deepEqual(callingOf(s), { perHour: 11, hours: Math.floor(s.powers.ghost.now / 11), isLow: false });
   const was = s.powers.ghost.now;
   assert.match(settleCalling(s, { hours: 2 })[0].label, /귀력 -22 · 종을 불러 둔 2시간/);
   assert.equal(s.powers.ghost.now, was - 22);
@@ -166,14 +166,16 @@ test('귀력 runs down by the hour, faster for bigger souls and half for a loyal
 
 test('with no 귀력 left everybody goes back to the book, keeps what was learned, and can be called again', () => {
   const s = withServants(['king'], ['wisp']);
+  s.story.open.piece = null;
   s.skills.find(k => k.servant === 's0').uses = 7;
   const told = settleCalling(s, { hours: 30 });
-  assert.match(told.at(-1).label, /귀력이 다해 종 2명이 경전으로 돌아가 잠듦/);
-  assert.ok(!awakeServants(s).length && !s.skills.some(k => k.servant) && s.powers.ghost.now === 0);
+  assert.match(told.at(-1).label, /귀력이 (다해|모자라) 종 2명이 경전으로 돌아가 잠듦/);
+  assert.ok(!awakeServants(s).length && !s.skills.some(k => k.servant) && s.powers.ghost.now < drainOf({ size: 'wisp', lv: 11 }));
   assert.equal(s.story.souls.servants.length, 2);
   assert.match(bindingDirective(s), /모두 경전 안에 잠들어 있다/);
   assert.equal(setAwake(s, 's0', true), s, 'nothing to call with');
   assert.match(settleCalling(s, { hours: 8 })[0].label, /귀력 \+16/);
+  s.powers.ghost.now = 60;
   assert.ok(canCall(s, s.story.souls.servants[0]));
   assert.equal(setAwake(s, 's0', true).skills.find(k => k.servant === 's0').uses, 7);
 });
@@ -199,6 +201,7 @@ test('a fixed story has no time limit on servants', () => {
 
 test('a servant takes half of the wound and is hurt twice as much, falls for a day and mends in the scripture. Its power is the 귀력 of the hero', () => {
   let s = withServants(['wisp']);
+  delete s.story.souls.servants[0].lv;
   Object.assign(s.story.open, { event: null, piece: null, quiet: 9 });
   const servant = () => s.story.souls.servants[0];
   Object.assign(s.skills.find(k => k.servant), { id: 'servant-s0', price: {}, priceText: '대가 없음' });

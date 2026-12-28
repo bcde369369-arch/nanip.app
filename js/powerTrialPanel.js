@@ -1,14 +1,15 @@
 // The engine pages of what the player uses and learns: the three powers, the hidden trade in books, and magic.
 import { ERRAND, HUNT } from './core/bookHunt.js?v=1.9.0';
 import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE } from './core/bookTrade.js?v=1.7.0';
+import { GHOST, drainOf } from './core/ghostPower.js?v=1.0.0';
 import { MARKET } from './core/engraving.js?v=1.9.0';
 import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.8.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.65.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, stayTable, tradeTrial } from './core/powerTrial.js?v=1.66.0';
 import { POWERS, POWER_START } from './core/powers.js?v=1.3.0';
-import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.48.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.96.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.64.0';
+import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.49.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.97.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.65.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;
@@ -30,9 +31,9 @@ const PAGES = {
     about: '귀력은 종을 불러 두는 시간, 공력은 무공, 마력은 마법에 씁니다. 서로 바꿔 쓰지 못합니다.',
     flows: [
       ['힘이 열리는 길', [['시작', `귀력 ${POWER_START.ghost}, 공력 0, 마력 0`], ['무공이나 심법을 얻는다', `공력이 ${POWER_START.opened}으로 열린다`], ['마법이나 초능력을 얻는다', `마력이 ${POWER_START.opened}으로 열린다`], ['레벨이 오른다', `귀력만 ${signed(POWER_START.level)}, 열린 힘은 가득 찬다`]]],
-      ['종이 머무는 시간', [['부른다', `한꺼번에 ${AWAKE_MOST}명까지`], ['한 시간마다', '영혼이 클수록 귀력을 많이 쓴다'], ['0이 되면', '모두 경전으로 돌아가 잠든다'], ['쉬게 하면', '귀력이 조금씩 돌아온다']]]
+      ['종이 머무는 시간', [['부른다', `한꺼번에 ${AWAKE_MOST}명까지`], ['부를 때', '한 시간치를 먼저 낸다'], ['한 시간마다', '혼이 크고 레벨이 높을수록 많이 쓴다'], ['모자라면', '억지로 묶인 종부터 돌아간다'], ['쉬게 하면', '귀력이 조금씩 돌아온다']]]
     ],
-    note: '종을 날마다 같은 시간만큼 불러 두는 7일을 영혼의 크기별로 돌립니다. 자는 동안에는 귀력을 쓰지 않습니다. 마지막 한 시간은 귀력이 모자라도 채워 줍니다.',
+    note: 'Lv.1의 종을 날마다 같은 시간만큼 불러 두는 7일을 영혼의 크기별로 돌립니다. 자는 동안에는 귀력을 쓰지 않습니다. 종의 레벨과 힘 쓰기까지 보려면 ‘귀력과 소환 유지 엔진’을 여세요.',
     field: selectHtml('level', '레벨', [1, 5, 10, 15, 20].map(n => [String(n), `${n} (귀력 ${POWER_START.ghost + (n - 1) * POWER_START.level})`]), T.level)
       + selectHtml('count', '부른 종', Array.from({ length: AWAKE_MOST }, (_, i) => [String(i + 1), `${i + 1}명`]), T.count)
       + selectHtml('loyal', '종의 마음', [['', '묶여서 따른다'], ['1', '스스로 따른다 (절반만 쓴다)']], '')
@@ -45,7 +46,33 @@ const PAGES = {
         + `<details><summary>날마다 자기 전에 남은 귀력</summary>${tableHtml('자기 전에 남은 귀력', ['영혼', ...rows[0].days.map(d => `${d.day}일`)], rows.map(r => [SOUL_SIZES[r.size].name, ...r.days.map(d => d.left)]))}</details>`;
     },
     tables: () => tableHtml('세 가지 힘', ['힘', '쓰는 곳', '처음'], Object.entries(POWERS).map(([id, p]) => [p.name, p.use, id === 'ghost' ? POWER_START.ghost : `0 (${p.closed})`]))
-      + tableHtml('종 한 명이 한 시간에 쓰는 귀력', ['영혼', '묶여서 따를 때', '스스로 따를 때'], Object.values(SOUL_SIZES).map(s => [s.name, s.mp, Math.ceil(s.mp / 2)]))
+      + tableHtml('종 한 명이 한 시간에 쓰는 귀력 (Lv.1)', ['영혼', '묶여서 따를 때', '스스로 따를 때'], Object.entries(SOUL_SIZES).map(([size, s]) => [s.name, drainOf({ size }), drainOf({ size, loyal: true })]))
+  },
+  calling: {
+    title: '귀력과 소환 유지 엔진',
+    about: '종을 부르는 값, 곁에 두는 값, 힘을 시키는 값을 한곳에서 셈합니다. 셋 모두 주인공의 귀력으로 냅니다.',
+    flows: [
+      ['종이 머무는 길', [['부른다', `${GHOST.call}시간치를 먼저 낸다`], ['한 시간마다', '크기 × 레벨 × 마음'], [`${GHOST.low}시간치가 남으면`, '알려 준다'], ['모자라면', '억지로 묶인 종부터 하나씩 돌아간다'], ['모두 쉬면', `한 시간에 최대 귀력의 ${percent(GHOST.quiet)}가 돌아온다`]]],
+      ['힘을 시키는 길', [['힘의 값', '초식과 솜씨로 정해진다'], ['레벨', `하나 오를 때마다 ${percent(GHOST.use.each)} 더, ${percent(GHOST.use.most)}까지`], ['진심으로 따르면', `× ${GHOST.use.loyal}`], ['제 뜻대로 굴면', `× ${GHOST.use.willful}`]]],
+      ['소환수를 부르는 길', [['부른다', '힘의 값을 낸다'], ['곁에 남는다', `게임 ${GHOST.stay}시간`], ['그동안 또 시키면', `× ${GHOST.again}`]]]
+    ],
+    note: '종을 날마다 부르고, 정한 시간만큼 데리고 다니며 힘을 시키는 7일을 돌립니다. 힘 하나의 본래 값은 10으로 봅니다.',
+    field: selectHtml('level', '주인공 레벨', [1, 5, 10, 20, 30, 50].map(n => [String(n), `Lv.${n} (귀력 ${POWER_START.ghost + (n - 1) * POWER_START.level})`]), 1)
+      + selectHtml('lv', '종의 레벨', [1, 5, 10, 20, 35, 60].map(n => [String(n), `Lv.${n}`]), 1)
+      + selectHtml('count', '부른 종', Array.from({ length: AWAKE_MOST }, (_, i) => [String(i + 1), `${i + 1}명`]), T.count)
+      + selectHtml('loyal', '종의 마음', [['', '묶여서 따른다'], ['1', '진심으로 따른다']], '')
+      + selectHtml('out', '하루에 불러 두는 시간', [2, 4, 8, 12, 16].map(n => [String(n), `${n}시간`]), T.out)
+      + selectHtml('uses', '하루에 힘을 시키는 횟수 (한 명에게)', [0, 2, 4, 8].map(n => [String(n), `${n}번`]), 2)
+      + selectHtml('rest', '밤에는', Object.entries(RESTS), T.rest),
+    read: e => ({ level: Number(e.level.value), lv: Number(e.lv.value), count: Number(e.count.value), loyal: Boolean(e.loyal.value), out: Number(e.out.value), uses: Number(e.uses.value), rest: e.rest.value }),
+    result: opts => {
+      const rows = callingTrial(opts);
+      return tableHtml('영혼의 크기별 결과', ['영혼', '부를 때', '한 시간에', '힘 한 번에', '모두 함께 있을 시간', '첫날 마지막 종이 떠날 때까지', '첫날 쓴 힘', '모자란 날'], rows.map(r => [SOUL_SIZES[r.size].name, r.call, r.perHour, r.perUse || '-', `${r.stays}시간`, `${r.days[0].hours}시간`, `${r.days[0].used}번`, `7일 중 ${r.days.filter(d => d.fell).length}일`]))
+        + tableHtml('7일 동안 귀력을 쓴 곳', ['영혼', '부르기', '머물기', '힘 쓰기'], rows.map(r => [SOUL_SIZES[r.size].name, r.spent.call, r.spent.stay, r.spent.use]))
+        + `<details><summary>날마다 재우기 전에 남은 귀력</summary>${tableHtml('재우기 전에 남은 귀력', ['영혼', ...rows[0].days.map(d => `${d.day}일`)], rows.map(r => [SOUL_SIZES[r.size].name, ...r.days.map(d => d.left)]))}</details>`;
+    },
+    tables: () => ['grudge', 'great'].map(size => tableHtml(`${SOUL_SIZES[size].name}을 곁에 둘 수 있는 시간 (주인공과 종의 레벨이 같을 때)`, ['레벨', '최대 귀력', '한 명이 한 시간에', '1명', '3명', '7명'], stayTable(size).map(r => [`Lv.${r.level}`, r.max, r.perHour, ...r.hours.map(h => `${h}시간`)]))).join('')
+      + tableHtml('종 한 명이 한 시간에 쓰는 귀력', ['영혼', 'Lv.1', 'Lv.11', 'Lv.36부터', '진심으로 따르면'], Object.entries(SOUL_SIZES).map(([size, s]) => [s.name, ...[1, 11, 36].map(lv => drainOf({ size, lv })), '절반']))
   },
   trade: {
     title: '비급 거래 엔진',
