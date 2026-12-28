@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.122.0';
+} from './ai.js?v=5.123.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -240,8 +240,8 @@ import { loadLiveScenario } from './scenarioStore.js?v=1.13.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.25.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.3.0';
 import { trialScene } from './core/styleTrial.js?v=1.87.0';
-import { countCheck, readLikes, scoreLikes } from './core/writingEngine.js?v=1.4.0';
-import { createCastEditor } from './castEditor.js?v=1.97.0';
+import { countCheck, readLikes, scoreLikes } from './core/writingEngine.js?v=1.5.0';
+import { createCastEditor } from './castEditor.js?v=1.98.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
 import { createScenarioEditor } from './scenarioEditor.js?v=1.121.0';
 import {

@@ -146,6 +146,16 @@ function isAlike(x, y) {
   return (2 * same) / (p.size + q.size) > 0.8;
 }
 
+/** Takes off a last line that has ended or stood in one of the scenes before: an AI falls in love with its endings. */
+export function dropEcho(text, before) {
+  const parts = String(text || '').split(/\n+/).filter(s => s.trim());
+  const last = parts.at(-1) || '';
+  const lines = sentences(last);
+  const old = sentences(before).map(bare).filter(s => s.length >= 8);
+  if (parts.length < 4 || lines.length !== 1 || /[“"]/.test(last) || bare(last).length < 8 || !old.some(s => isAlike(s, bare(last)))) return text;
+  return String(text).slice(0, String(text).lastIndexOf(last)).trimEnd();
+}
+
 /** Whether a run of so many letters of one stands in the other. */
 function sharesRun(text, from, size) {
   for (let i = 0; i + size <= from.length; i += 1) if (text.includes(from.slice(i, i + size))) return true;

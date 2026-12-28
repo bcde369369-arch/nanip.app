@@ -7,7 +7,7 @@ import { WORLDS } from '../js/worlds.js';
 import { newOpenGame } from '../js/core/adventure.js';
 import { createCampaignState } from '../js/core/turnPipeline.js';
 import { readAct, skipTomb } from '../js/core/openWorld.js';
-import { planScene } from '../js/core/writingEngine.js';
+import { dropEcho, planScene } from '../js/core/writingEngine.js';
 import { planFlow } from '../js/core/sceneFlow.js';
 
 const HAEWOL = { id: 'haewol', name: '해월' };
@@ -119,4 +119,12 @@ test('while a story runs, the other wheels stand still', () => {
   assert.equal(plan.due, null); assert.equal(plan.canLeave, false); assert.ok(!plan.ways.some(w => w.part === 'turn'));
   const flow = planFlow({ open: at({ flow: { spot: 'temple', below: false, stay: 3, gain: 'want' } }), turn: 9, where: 'person', hasTale: true });
   assert.deepEqual([flow.gain, flow.stay], [null, 0]);
+});
+
+test('a last line that was used before is taken off', () => {
+  const scene = end => `종이 깨진다.\n\n“그만하십시오.”\n\n해월이 돌아선다.\n\n${end}`;
+  const before = '마당이 조용하다. 종에 박힌 망치가 차갑게 식어간다.\n\n\n마당에 놓인 망치가 차갑게 식어간다.';
+  assert.equal(dropEcho(scene('마당에 놓인 망치가 차갑게 식어간다.'), before), scene('').trimEnd());
+  for (const end of ['해월의 신발 한 짝이 종 밑에 남아 있다.', '“마당에 놓인 망치가 차갑게 식어간다.”']) assert.equal(dropEcho(scene(end), before), scene(end));
+  assert.equal(dropEcho('마당에 놓인 망치가 차갑게 식어간다.', before), '마당에 놓인 망치가 차갑게 식어간다.');
 });

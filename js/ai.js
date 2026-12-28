@@ -15,7 +15,7 @@ import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
-import { callYou, checkText, closeSpeech, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.4.0';
+import { callYou, checkText, closeSpeech, dropEcho, dropOrders, isPoor, planInWords, planScene, rememberScene, settleStyle, wishesFor } from './core/writingEngine.js?v=1.5.0';
 import { FLOW_AFTER, flowInWords, freshIdeas, ideasInWords, keepFlow, planFlow } from './core/sceneFlow.js?v=1.2.0';
 import { fightInWords, hurtField, keepFight, planFight, voiceInFight, woundsInWords } from './core/fightFlow.js?v=1.0.0';
 import { TALE_END, TALE_ENDS, TALE_FIELD, TALE_STEPS, ASKER, beatOf, isNameless, keepTale, pastInWords, planTale, taleIdeas, taleIdeasInWords, taleInWords } from './core/askTales.js?v=1.0.0';
@@ -417,6 +417,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const settle = told => {
     if (typeof told?.narrative !== 'string') return null;
     let text = grips ? callYou(dropOrders(closeSpeech(mendBreaks(told.narrative)), [...plan.ways, ...(open.wounds || []).map(w => ({ say: w.text }))])) : told.narrative;
+    if (grips) text = dropEcho(text, before);
     if (numbers) text = splitLong(settleBreaks(text, numbers), numbers);
     return { ...told, narrative: text, ...(grips ? { ideas: taleIdeas(tale, freshIdeas(told.ideas, flow.worn)) } : {}), faults: grips ? checkText(text, { before, length: grips.length, ways: plan.ways, needsTalk: !isHard && (grips.hasPeople || open.piece !== null || flow.gain === 'meet'), isRevealed: Boolean(verdict.reveal) }) : [] };
   };
