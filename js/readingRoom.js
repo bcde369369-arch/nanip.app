@@ -1,6 +1,6 @@
 // The news read like a book: a dark page, one sentence after another, a low sound beneath. When a story has no more to tell yet, the next one begins,
 // and after the last the fronts go on by themselves. Only draws; what is told comes from core/tales.js and core/frontLine.js.
-import { liveFeed } from './core/openWorld.js?v=1.87.0';
+import { liveFeed } from './core/openWorld.js?v=1.88.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
 import { toldBy } from './core/tales.js?v=1.1.0';
 import { playStatic, startAmbience, stopAmbience } from './diceFx.js?v=1.6.0';

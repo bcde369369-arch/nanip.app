@@ -3,12 +3,13 @@
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { FOE_SOULS } from './foeSouls.js?v=1.0.0';
+import { roomsFor } from './tomb.js?v=1.0.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.8.0';
-import { giftOf } from './soulBinding.js?v=1.40.0';
+import { giftOf } from './soulBinding.js?v=1.41.0';
 import { PEOPLE, TRUTHS } from './earthStory.js?v=1.3.0';
-import { openBook, openEndings, worldNow } from './openWorld.js?v=1.87.0';
+import { openBook, openEndings, worldNow } from './openWorld.js?v=1.88.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.1.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way
@@ -207,12 +208,13 @@ export function composeAdventure(base, plan) {
   };
 }
 
+/** What was seen first above the ground in games begun before the rooms of tomb.js. */
 const OUTSIDE = '재 섞인 바람이 얼굴에 닿는다. 당신은 불탄 운봉사 마당에 서 있다. 해가 뜨는지 지는지 알 수 없는 하늘에, 세로로 가느다란 금이 가 있다.\n\n주머니에서 휴대폰이 켜진다. 밀린 뉴스가 한꺼번에 뜬다. 어젯밤 세계 곳곳에서 하늘이 갈라졌다. 어떤 나라는 문을 닫았고, 어떤 나라에서는 사람이 하늘을 날았다고 한다. 부재중 전화는 스물두 통. 수정이의 이름은 없다.\n\n수정이는 살아 있다. 어디엔가. 이 산이든, 지구 반대편이든.';
 
 /** Chooses what an open game keeps from beginning to end: its seed and the one truth. `offer` is the ability in the bottle. */
 export function planOpen(seed, offer) {
   const pick = (list, n) => list[Math.floor(seeded(seed, 7100 + n) * list.length)];
-  return { v: 3, seed, kind: offer.kind, ability: offer.name, voice: VOICES[offer.kind].name || offer.name.split(' ').slice(1).join(' '), obstacle: pick(OBSTACLES, 1).id, truth: pick(TRUTHS, 2).id };
+  return { v: 4, seed, kind: offer.kind, ability: offer.name, voice: VOICES[offer.kind].name || offer.name.split(' ').slice(1).join(' '), obstacle: pick(OBSTACLES, 1).id, truth: pick(TRUTHS, 2).id };
 }
 
 /** The world of an open game as far as it never changes. What changes is kept in the save, see openWorld.js. */
@@ -238,6 +240,7 @@ export function composeOpen(base, plan) {
       plan,
       voiceName: plan.voice,
       voice: { ...voice.npc, fact: fill(voice.fact) },
+      ...(plan.v >= 4 ? { rooms: roomsFor(plan.kind) } : {}),
       pieces: { opening: makeScene(opening, place), obstacle: makeScene(byId(OBSTACLES, plan.obstacle), place) },
       outside: OUTSIDE,
       finale: {

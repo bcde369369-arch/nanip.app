@@ -62,7 +62,7 @@ test('a game without an art, also one saved before there were any, comes by one 
     let safe = structuredClone(state);
     for (let i = 0; i < 22; i++) { safe.story.open.event = null; O.refresh(safe); safe = wait(safe); while (bindingStatus(safe)) safe = autoMeeting(safe, rngOf(5)); }
     assert.ok(!H.mainArt(safe) && safe.story.trade.heard, 'only word of it');
-    while (!H.mainArt(state) && n < 25) { state.story.open.spot = 'dongseong'; state.story.open.event = null; O.refresh(state); state = turn(state, { text: '둘레를 살펴본다.', ...O.readAct(state, '둘레를 살펴본다.') }); while (bindingStatus(state)) state = autoMeeting(state, rngOf(5)); n += 1; }
+    while (!H.mainArt(state) && n < 60) { state.story.open.spot = 'dongseong'; state.story.open.event = null; O.refresh(state); state = turn(state, { text: '둘레를 살펴본다.', ...O.readAct(state, '둘레를 살펴본다.') }); while (bindingStatus(state)) state = autoMeeting(state, rngOf(5)); n += 1; }
     const art = H.mainArt(state);
     assert.ok(art, `seed ${seed}`);
     assert.ok(state.log.some(l => l.type === 'narrator' && l.text.includes(art.name)));

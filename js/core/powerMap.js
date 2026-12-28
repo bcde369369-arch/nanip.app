@@ -7,7 +7,7 @@ import { CLANS, clansUp } from './fiveClans.js?v=1.1.0';
 import { knownSects, SECTS } from './hiddenSects.js?v=1.8.0';
 import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.10.0';
 import { isHeld } from './earthWar.js?v=1.8.0';
-import { factionName, powerIds } from './openWorld.js?v=1.87.0';
+import { factionName, powerIds } from './openWorld.js?v=1.88.0';
 import { bornPowers } from './powerHeads.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

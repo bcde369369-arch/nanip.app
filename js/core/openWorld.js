@@ -5,7 +5,9 @@ import { clamp, inferStatFromText } from './gameBrain.js';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.2.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
-import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.40.0';
+import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.41.0';
+import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.0.0';
+import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
 import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEOPLE, SITUATIONS, SPOTS, TRUTHS } from './earthStory.js?v=1.3.0';
@@ -19,9 +21,9 @@ import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.2.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.1.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
-import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.17.0';
-import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.14.0';
-import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.20.0';
+import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.18.0';
+import { groupAct, groupAfter, groupChoices, groupDay, groupJobs, groupStatus, judgeGroup } from './ownHouse.js?v=1.15.0';
+import { guardHelp, holdHelp, judgeVenture, squeezeChoices, squeezeJob, ventureAct, ventureAfter, ventureDay, ventureStatus } from './venture.js?v=1.21.0';
 import { HOUSES, CHAEBOL_NEWS, chaebolDay, chaebolStatus, chaebolWords, houseOf, countryOf, topHouses } from './chaebol.js?v=1.8.0';
 import { chronicleOf, isEventful, lastOf, recordOf } from './livingRecords.js?v=1.5.0';
 import { formLine } from './forms.js?v=1.32.0';
@@ -37,7 +39,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.3.0';
-import { seatsOf } from './powerMap.js?v=1.63.0';
+import { seatsOf } from './powerMap.js?v=1.64.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.3.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.4.0';
@@ -480,8 +482,8 @@ export function judgeOpen(world, state, text, meta, roll) {
   if (act.type === 'refuse') {
     tell = '손이 움직이지 않는다. 그런 일은 이 이야기 안에서 일어나지 않는다.';
   } else if (act.type === 'event') {
-    Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: 1, trust: {}, mem: [] });
-    if (success && fx.eventEnd) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
+    Object.assign(fx, { ...judgeEvent(state, plan, success, skill, text), hours: open.event.room && open.event.room !== 'door' ? 0 : 1, trust: {}, mem: [] });
+    if (success && fx.eventEnd && !fx.tomb) fx.fallen = fallenOf(open.event, plan.way !== undefined ? open.event.ways[plan.way] : null, plan.path);
     tell = fx.tell;
   } else if (act.type === 'talk' && act.comfort && roll) {
     const trouble = troubleOf(open, npc);
@@ -911,7 +913,8 @@ function judgeEvent(state, plan, success, skill, text) {
   const words = way ? darkResult({ event, way, success, first: success ? way.win : way.lose, level: toneOf(open), number: seeded(open.seed, 221000 + state.turn) }) : skill ? (success ? skill.win : skill.lose)
     : success ? `“${text}”\n\n통한다. ${event.foe ? `${withParticle(event.foe.name, '이')} 길을 내준다.` : '길이 열린다.'}` : `“${text}”\n\n통하지 않는다. 다시 해 볼 틈은 아직 있다.`;
   const lost = !success && event.tries + 1 >= MAX_TRIES;
-  if (!success && !lost) return { eventStay: true, tell: words };
+  if (event.room && (success || lost)) return { eventEnd: event.type, nextPiece: true, ...judgeRoom(event, { way, path: plan.path, success, words, usedSkill: Boolean(skill) }) }; // Hardly any time goes by down there
+  if (!success && !lost) return { eventStay: true, tried: way?.text, tell: event.room && way ? (event.tried?.includes(way.text) ? '같은 방법은 두 번 통하지 않는다.' : way.lose) : words };
   const end = { eventEnd: event.type, tell: words };
   const violent = plan.path === 'demon';
   if (event.type === 'piece') return { ...end, nextPiece: true };
@@ -1139,7 +1142,9 @@ export function applyOpen(state, world, verdict, told, paths) {
   }
 
   // Events
-  if (fx.eventStay) open.event.tries += 1;
+  if (fx.tomb) open.tomb = { ...open.tomb, [fx.tomb.room]: fx.tomb.path };
+  if (fx.item) { state.inventory = [...(state.inventory || []), fx.item]; badge(`${withParticle(fx.item, '을')} 얻었다`, 1); }
+  if (fx.eventStay) { open.event.tries += 1; if (fx.tried) open.event.tried = [...(open.event.tried || []), fx.tried]; }
   if (fx.eventEnd) { open.event = null; open.quiet = 3; }
   else if (open.quiet > 0) open.quiet -= 1;
   if (fx.nextPiece) stepPiece(state, world, texts);
@@ -1189,9 +1194,9 @@ export function applyOpen(state, world, verdict, told, paths) {
     : fx.soul && !fx.fallen?.ask && !open.event ? meetInScene(state, { soul: seeded(open.seed, 230000 + state.turn) < 0.6 })
       : fx.look && spotBefore.gate && !open.event ? meetStray(state) : null;
   if (near) deltas.push(near);
-  const drunk = takeFallen(state, fx.fallen, !open.event && !state.isEnding);
+  const drunk = takeFallen(state, fx.fallen, (!open.event || fx.fallen?.soon) && !state.isEnding);
   deltas.push(...drunk.deltas);
-  if (drunk.text) texts.push(drunk.text);
+  if (drunk.text) texts[fx.tomb ? 'unshift' : 'push'](drunk.text); // What stood at the last door is drunk before the daylight
   // The other side leaks through, and magic drinks it
   if (spotBefore.gate && !fx.rest && isOpened(state, 'mana')) { const by = changePower(state, 'mana', POWER_START.gate); if (by) badge(`마력 +${by} · 게이트에서 새어 나온 기운`, 1); }
 
@@ -1520,6 +1525,11 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
     addNews(open, `${city.name}에서 ${withParticle(f.name, '이')} ${pick(['새 사람을 모으고 있다', '게이트 앞을 막아섰다', '누군가와 비밀리에 만났다', '오래된 물건을 찾고 있다'], seeded(open.seed, 420000 + day))}.`, false, 'power');
   }
   addNews(open, fill(pick(NEWS, seeded(open.seed, 410000 + day)), { c: city.name }));
+  for (const n of tombNews(open, day)) {
+    addNews(open, n.text, Boolean(n.big));
+    if (n.by) gauge('stability', '세계 안정', n.by);
+    if (n.say) texts.push(`── 하늘 ──\n\n${n.say}`);
+  }
   const went = told || warNews(state, day, gauge, texts, called);
   factionDay(state, day, texts, gauge);
   const tools = { gauge, badge, tell: (title, text) => texts.push(`── ${title} ──\n\n${text}`), way: (way, by) => callWay(state, way, by) };
@@ -2045,21 +2055,46 @@ const GUEST_AFTER = {
 
 const PIECES = ['opening', 'obstacle'];
 const pieceEvent = (world, id) => {
+  const room = world.story.rooms?.[id];
+  if (room) return { type: 'piece', room: id, title: room.title, text: room.text, hint: room.hint, foe: room.foe ? withFoe(room.foe, '게이트 너머') : null, habit: room.habit || null, tries: 0, ways: room.ways.map(w => ({ ...w })) };
   const piece = world.story.pieces[id];
-  return { type: 'piece', title: piece.title, text: piece.text, foe: null, tries: 0, ways: piece.choices.map(({ path, stat, dc, text, win, lose }) => ({ path, stat, dc, text, win, lose })) };
+  return { type: 'piece', title: piece.title, text: piece.text, ...(world.story.rooms ? { hint: OPENING_HINT } : {}), foe: null, tries: 0, ways: piece.choices.map(({ path, stat, dc, text, win, lose }) => ({ path, stat, dc, text, win, lose })) };
 };
 function stepPiece(state, world, texts) {
   const { open } = state.story;
   open.piece += 1;
-  const id = PIECES[open.piece];
+  const { rooms } = world.story;
+  const id = (rooms ? TOMB_ROAD : PIECES)[open.piece];
   if (id) {
     open.event = pieceEvent(world, id);
     texts.push(`── ${open.event.title} ──\n\n${open.event.text}`);
     return;
   }
+  goUp(state, texts, rooms ? outsideFor(open.tomb?.door) : world.story.outside);
+}
+function goUp(state, texts, outside) {
+  const { open } = state.story;
   open.piece = null;
   open.spot = 'temple';
-  texts.push(`── 땅 위 ──\n\n${world.story.outside}`);
+  if (open.tomb) { open.tomb.day = clockOf(open.hours).day; open.tomb.turn = state.turn; addNews(open, FIRST_NEWS, true); }
+  texts.push(`── 땅 위 ──\n\n${outside}`);
+}
+/** For those who have been through the rooms before: straight up to the daylight, with a soul worth as much as the first one. Returns a new state. */
+export function skipTomb(state) {
+  if (openOf(state)?.piece == null || !(state.story.adventure?.v >= 4)) return state;
+  const next = structuredClone(state);
+  const { open } = next.story;
+  const texts = [];
+  open.event = null;
+  open.tomb = { door: 'known' };
+  goUp(next, texts, outsideFor('known'));
+  const drunk = takeFallen(next, { name: '지하의 넋', foe: { name: '지하의 넋', stats: {} }, size: 'grudge', worth: 220, part: 1, ask: false, human: false }, false);
+  refresh(next);
+  next.log.push({ type: 'narrator', turn: next.turn, text: texts.join('\n\n') });
+  if (drunk.deltas.length) next.log.push({ type: 'system', deltas: drunk.deltas });
+  if (drunk.text) next.log.push({ type: 'narrator', turn: next.turn, text: drunk.text });
+  showNow(next);
+  return next;
 }
 
 // ----- The scene as it stands -----

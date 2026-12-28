@@ -202,13 +202,15 @@ function drinkIn(state, worth, words = '', say = () => {}) {
 }
 
 /** The soul of somebody who fell stands up and waits for an answer. Changes the given state; returns a badge. */
-function standUp(state, { name, foe, size, human, worth, known = false }) {
+function standUp(state, { name, foe, size, human, worth, known = false, look: ownLook, story: ownStory }) {
   const book = bookOf(state);
   book.met += 1;
   let n = book.met * 1000 + 50000;
   const number = () => seeded(book.seed, n++);
   const words = REMAINS[human ? 'human' : 'beast'];
-  const [look, story] = words[Math.floor(number() * words.length)];
+  const [anyLook, anyStory] = words[Math.floor(number() * words.length)];
+  const look = ownLook || anyLook;
+  const story = ownStory || anyStory;
   const kind = kindOf(foe);
   book.now = {
     soul: { id: `s${book.met}`, size, name, kind, look, story, known, fallen: true, worth, ...(human ? { human: true } : {}), skill: { ...makeAbility(SOUL_SIZES[size].die, number, kind), owner: name } },
@@ -239,7 +241,7 @@ export function takeFallen(state, fallen, canStand) {
   const texts = [];
   const deltas = drinkIn(state, fallen.worth * part * fresh, isWhole ? (fresh <= TIRES.least ? `${fallen.name}, 이제 거의 배가 차지 않는다` : fallen.name) : fresh <= TIRES.least ? '그 자리에 남은 넋, 이제 거의 비어 있다' : '그 자리에 남은 넋', text => texts.push(text));
   if (!fallen.human) countDrunk(book, fallen.name);
-  return { deltas, text: [isWhole && book.drunk[fallen.name] === 1 ? GULPS[Math.floor(seeded(book.seed, 96000 + state.turn) * GULPS.length)].replaceAll('{n}', fallen.name) : '', ...texts].filter(Boolean).join('\n\n') };
+  return { deltas, text: [isWhole && book.drunk[fallen.name] === 1 ? fallen.gulp || GULPS[Math.floor(seeded(book.seed, 96000 + state.turn) * GULPS.length)].replaceAll('{n}', fallen.name) : '', ...texts].filter(Boolean).join('\n\n') };
 }
 
 const worthOf = soul => Math.round((soul.worth || WORTH[soul.size]) * (soul.human ? HUMAN.more : 1));

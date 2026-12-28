@@ -2,7 +2,7 @@
 // The servants of the scripture are no skill of the hero: they stand in a box of their own (soulPanel.js), and here only while they are out.
 import { learnedStatus, starWord } from './core/learned.js?v=1.3.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.4.0';
-import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.40.0';
+import { awakeServants, callingOf, drainOf } from './core/soulBinding.js?v=1.41.0';
 import { payOf } from './core/forms.js?v=1.32.0';
 import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.3.0';
 

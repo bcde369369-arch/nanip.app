@@ -10,11 +10,11 @@ import { BOOK_BACK, BOOK_PRICES, LUMPS, RARE, SERVANT_WORTH, TRADE } from './cor
 import { fitLabel } from './core/affinity.js?v=1.2.0';
 import { ERRAND, HUNT, HUNTERS, bookName } from './core/bookHunt.js?v=1.7.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
+import { SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { SPELL_GRADES } from './core/spells.js?v=1.1.0';
 import { MAGIC_RULES } from './core/magic.js?v=1.6.0';
 import { limitOf, rulesOf } from './core/heartRules.js?v=1.23.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.72.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.73.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');

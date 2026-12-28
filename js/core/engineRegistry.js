@@ -345,6 +345,16 @@ export const NANIP_ENGINES = [
     nextUpdate: '새 이야기 틀, 이야기 속 인물을 게임에서 만나기'
   },
   {
+    id: 'first-rooms',
+    category: 'game',
+    name: '운봉사 지하 · 첫 15분 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    files: ['js/core/tomb.js', 'js/core/tombStory.js'],
+    summary: '프롤로그 다음에 오는 여섯 장면. 이동, 주사위, 첫 싸움, 첫 영혼, 마지막 문을 이야기로 익힌다. 단추로 고른 길은 써 둔 글이라 AI 비용이 들지 않고, 두 번 실패해도 다른 길로 이어지며 여기서는 죽지 않는다. 문을 어떻게 나왔는지 세상이 기억해 며칠 뒤 소식으로 돌아온다.',
+    nextUpdate: '장면 그림, 하늘의 셋째 금'
+  },
+  {
     id: 'breaking-news',
     category: 'game',
     name: '긴급 속보 · 따라가기 엔진',

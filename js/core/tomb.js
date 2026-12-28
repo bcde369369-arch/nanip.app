@@ -1,0 +1,56 @@
+// The way out of the tomb: which room comes next, and what each way through it leaves behind. The texts are in tombStory.js.
+import { DUEL_HINT, PRICE_HINT, TOMB, TOMB_ROOMS, WRITER, VOICE_LINES, TOMB_OUTSIDE, TOMB_AFTER, SECOND_CRACK, SKIPPED } from './tombStory.js?v=1.0.0';
+
+export { FIRST_NEWS, SKIPPED } from './tombStory.js?v=1.0.0';
+export const TOMB_ROAD = ['opening', ...TOMB_ROOMS];
+export const LEAST_HP = 10; // Nobody dies before they have seen the sky
+const SOUL = { size: 'grudge', worth: 110 }; // Enough for the first new level, however it is taken in
+const ROOTED = { size: 'great', worth: 200 };
+
+/** The rooms as this player hears them: the voice in the scripture is another one for every kind of ability. */
+export const roomsFor = kind => Object.fromEntries(TOMB_ROOMS.map(id => [id, { ...TOMB[id], text: TOMB[id].text.replace('{말}', (VOICE_LINES[kind] || VOICE_LINES.exorcism)[id]) }]));
+
+const DOING = '당신은 생각한 대로 한다.';
+/** What one try in a room does, for the way that was chosen or, for something of the player's own, by its spirit. */
+export function judgeRoom(event, { way, path, success, words, usedSkill }) {
+  const { room } = event;
+  const from = TOMB[room];
+  const lost = !success;
+  const did = lost ? null : way || from.ways.find(w => w.path === path) || from.ways[0];
+  const tell = lost ? [way && !event.tried?.includes(way.text) ? way.lose : '', from.last].filter(Boolean).join('\n\n')
+    : way ? way.win : [usedSkill ? words : words.split('\n\n')[0] + `\n\n${DOING}`, from.through].join('\n\n');
+  const fx = { tell, tomb: { room, path: lost ? 'last' : did.path } };
+  if (did?.deed) fx.deed = did.deed;
+  if (did?.rep) fx.rep = did.rep;
+  if (way && did?.item) fx.item = did.item;
+  if (room === 'wake') fx.fallen = { ...SOUL, name: '열쇠 깎던 남자', foe: { name: '열쇠 깎던 남자', stats: event.foe.stats }, human: true, part: 1, ask: true, soon: true, look: WRITER.look, story: WRITER.story };
+  if (room === 'door' && !lost) {
+    const isBroken = did.path === 'demon';
+    fx.fallen = { ...ROOTED, name: '여덟 손의 석상', foe: { name: '여덟 손의 석상', stats: event.foe.stats }, human: false, part: isBroken ? 1 : 0.5, ask: false, gulp: '갈라진 돌 틈에서 천 년 묵은 숨이 빠져나온다. 손바닥이 저절로 그쪽을 향한다. 입안에 돌가루 맛이 돌고, 당신이 아닌 것이 당신의 목으로 한 번 묻는다. “까닭.”' };
+  }
+  return fx;
+}
+
+/** The first look at the world, after the last door. */
+export function outsideFor(path) {
+  const door = TOMB.door;
+  return TOMB_OUTSIDE.replace('{밖}', path === 'known' ? SKIPPED : path === 'last' ? door.lastOut : (door.ways.find(w => w.path === path) || door.ways[0]).out);
+}
+
+/** Whether the first rooms are still ahead. Until then only what is needed is shown. */
+export const isInTomb = state => (state.story?.open?.piece ?? null) !== null && state.story.adventure?.v >= 4;
+/** One line for whoever does something for the first time, or ''. */
+export function hintNow(state) {
+  if (isInTomb(state)) return state.story.souls?.now ? TOMB.hand.soul : state.story.pending ? PRICE_HINT : state.story.duel ? DUEL_HINT : state.story.open.event?.hint || '';
+  const { tomb } = state.story?.open || {};
+  return tomb?.door && state.turn - tomb.turn <= 1 ? '이제 어디로든 갈 수 있습니다. 지도에서 도시를 고르거나, 가고 싶은 곳을 적어 보세요.' : '';
+}
+
+/** What the world tells on a day because of what was done under the ground: [{ text, by, say }]. */
+export function tombNews(open, day) {
+  const { tomb } = open;
+  if (!tomb?.door) return [];
+  const list = (TOMB_AFTER[tomb.door] || []).filter(([d]) => d === day - tomb.day).map(([, text, by]) => ({ text, by }));
+  if (day - tomb.day === SECOND_CRACK.day) list.push({ text: SECOND_CRACK.news, by: SECOND_CRACK.by, say: SECOND_CRACK.text, big: true });
+  return list;
+}
