@@ -5,12 +5,12 @@ import { SOUL_ABILITIES, SOUL_KINDS } from './core/soulBook.js?v=1.1.0';
 import { MOMENT_BONUS, SOUL_RANKS, SOUL_SLOTS, countAbilities, rankChance, soulAnswers } from './core/soulEngine.js?v=1.9.0';
 
 import { SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.47.0';
-import { payOf } from './core/forms.js?v=1.37.0';
-import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.8.0';
-import { demonStatus } from './core/demonGrowth.js?v=1.1.0';
-import { DEMONS, DEMON_IDS, DEMON_RANKS, demonArt } from './core/demons.js?v=1.2.0';
-import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.7.0';
+import { AWAKE_MOST, DRINKS, WAKES, SOUL_SIZES, awakeServants, bindingActions, bindingStatus, callingOf, canCall, drainOf, rankOfServant, weighBinding } from './core/soulBinding.js?v=1.48.0';
+import { payOf } from './core/forms.js?v=1.38.0';
+import { bodyOf, creatureStatus, hasBody } from './core/servantBody.js?v=1.9.0';
+import { demonStatus } from './core/demonGrowth.js?v=1.2.0';
+import { DEMONS, DEMON_IDS, DEMON_RANKS, demonArt } from './core/demons.js?v=1.3.0';
+import { creatureBars, creaturePicture, creatureWords } from './creatureCard.js?v=1.8.0';
 import { reelIcon } from './reelFx.js?v=1.7.0';
 
 const KEY = 'nanip_ability_book_v1';

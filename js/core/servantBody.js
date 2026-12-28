@@ -1,8 +1,8 @@
 // The body and the level of those who are called: the servants of the scripture, and the beasts the hero summons.
 // They have no power of their own: all they do is paid with the hero's 귀력. Only the open world counts this.
 // They grow by souls alone, as the hero does. One that falls starts again at the first level.
-import { lookOf, shapeOf } from './creatureLook.js?v=1.4.0';
-import { demonFx, demonNamed, dressDemon, levelAfterFall, stageTold } from './demons.js?v=1.2.0';
+import { lookOf, shapeOf } from './creatureLook.js?v=1.5.0';
+import { demonFx, demonNamed, dressDemon, levelAfterFall, stageTold } from './demons.js?v=1.3.0';
 import { hasPowers } from './powers.js?v=1.3.0';
 
 /** 체력 at the first level, by the size of the soul. A summoned beast is one size. */

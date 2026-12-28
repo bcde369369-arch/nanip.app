@@ -4,7 +4,7 @@
 
 const art = (id, what) => `/assets/demon/${id}-${what}.webp?v=1`;
 /** The level at which one is what it was before the bottle. */
-import { guided } from './demonGuide.js?v=1.0.0';
+import { guided } from './demonGuide.js?v=1.1.0';
 export const WHOLE = 100;
 /** A soul won with its own power is worth more to a demon: it did what it is for. */
 export const OWN_WAY = 1.25;

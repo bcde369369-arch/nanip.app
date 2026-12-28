@@ -3,15 +3,15 @@
 import { applyXpAndLevel, getStatMod } from './gameBrain.js';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { makeAbility, priceText, seeded } from './soulEngine.js?v=1.9.0';
-import { formCost, strengthOf } from './forms.js?v=1.37.0';
+import { formCost, strengthOf } from './forms.js?v=1.38.0';
 import { POWERS, amountOf, canPay, changePower, fitSkill, hasPowers, openPower, powerOf, soulPower, widenPower } from './powers.js?v=1.3.0';
-import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.8.0';
+import { bodyOf, creatureOf, creatureStatus, eaters, growCalled, hasBody, isBeast, isDown, levelOf, mend, resetLevel, showTurned } from './servantBody.js?v=1.9.0';
 import { EAT, EAT_SIGNS } from './heartDepths.js?v=1.2.0';
 import { heartsOf } from './heartRules.js?v=1.25.0';
 import { countDrunk, DRUNK_MAX, freshness, GULPS, HUMAN, isDrinking, kindOf, REMAINS, SHARE, TIRES, WORTH } from './soulDrink.js?v=1.1.0';
-import { heartDirectiveOf } from './demonGrowth.js?v=1.1.0';
-import { guided } from './demonGuide.js?v=1.0.0';
-import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.2.0';
+import { heartDirectiveOf } from './demonGrowth.js?v=1.2.0';
+import { guided } from './demonGuide.js?v=1.1.0';
+import { DEMONS, OWN_WAY, demonArt, demonDirective, demonLook, demonNamed, demonSoul } from './demons.js?v=1.3.0';
 import { WILD_SOULS } from './wildSouls.js?v=1.0.0';
 
 export const AWAKE_MOST = 7; // The scripture has seven places, and holds no more servants than that

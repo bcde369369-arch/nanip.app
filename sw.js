@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nanip-pwa-v267';
+const CACHE_NAME = 'nanip-pwa-v268';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -50,6 +50,19 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css');
+
+  // A module's address carries its version, and this cache is new with every release: what it holds needs no asking
+  if (url.pathname.startsWith('/js/') && url.searchParams.has('v')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((kept) => kept || fetch(req, { cache: 'no-cache' }).then((res) => {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        }))
+      )
+    );
+    return;
+  }
 
   if (isCodeAsset) {
     event.respondWith(

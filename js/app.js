@@ -29,7 +29,7 @@ import {
   preValidateAction,
   validateAIOutcome,
   exportNovelSummary
-} from './engine.js?v=1.134.0';
+} from './engine.js?v=1.135.0';
 import {
   AI_MODEL_CATALOG,
   ACT_BLUEPRINTS_10K,
@@ -56,7 +56,7 @@ import {
   requestAICodexExpandLore,
   requestAICodexAudition,
   mergeStoryMemory
-} from './ai.js?v=5.137.0';
+} from './ai.js?v=5.138.0';
 import {
   createEmptyStoryBible,
   normalizeStoryBible,
@@ -116,23 +116,23 @@ import {
   addCustomNpcTo10k,
   queryNpcs10k,
   getTopStrongestNpcs10k
-} from './core/livingWorld10k.js?v=4.8.0';
+} from './core/livingWorld10k.js?v=4.9.0';
 import {
   NANIP_PLATFORM_VERSION,
   ENGINE_CATEGORIES,
   NANIP_ENGINES,
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.95.0';
-import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.85.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.40.0';
+import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.86.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.41.0';
 import { canAlert, pictureOf, showAlert } from './newsAlert.js?v=1.9.0';
 import { alertOf } from './core/newsWire.js?v=1.12.0';
 import { FOLLOW, toggleFollow } from './core/follow.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.90.0';
-import { openLiving } from './livingPanel.js?v=1.98.0';
-import { openHeartCalc } from './heartCalcPanel.js?v=1.95.0';
+import { openMapEngine } from './mapPanel.js?v=1.91.0';
+import { openLiving } from './livingPanel.js?v=1.99.0';
+import { openHeartCalc } from './heartCalcPanel.js?v=1.96.0';
 import {
   CODEX_RELATION_TYPES,
   createEmptyCodex,
@@ -150,7 +150,7 @@ import {
   importCodexJson,
   renderCodexRelationGraphSvg,
   renderCharacterProfileCardSvg
-} from './core/npcCodex.js?v=4.8.0';
+} from './core/npcCodex.js?v=4.10.0';
 import {
   BATTLEFIELD_TERRAINS,
   LEGENDARY_ARTIFACTS,
@@ -206,21 +206,21 @@ import {
   getCloudUser
 } from './cloud.js?v=1.9.0';
 import { applyScenario } from './core/scenario.js?v=1.10.0';
-import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.126.0';
-import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.117.0';
-import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.117.0';
+import { STORY_PATHS, getScene, getStoryEpilogue } from './core/storyArc.js?v=1.127.0';
+import { PRICES, openPrices, payFor } from './core/closeCall.js?v=1.118.0';
+import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow, playExchange, setHold, stanceChance, startDuel } from './core/duel.js?v=1.118.0';
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.9.0';
-import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.47.0';
+import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.48.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.7.0';
-import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.112.0';
-import { openChaebol } from './chaebolPanel.js?v=1.62.0';
-import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.109.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.113.0';
+import { openChaebol } from './chaebolPanel.js?v=1.63.0';
+import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.110.0';
 import { DEEP_ART, deepPicture } from './core/deepStory.js?v=1.1.0';
-import { hintNow, isInTomb } from './core/tomb.js?v=1.5.0';
-import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.113.0';
-import { openPrologue, soulRollShown } from './prologue.js?v=1.55.0';
-import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.92.0';
-import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.37.0';
+import { hintNow, isInTomb } from './core/tomb.js?v=1.6.0';
+import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.114.0';
+import { openPrologue, soulRollShown } from './prologue.js?v=1.56.0';
+import { collectArts, openHeartArts, renderHeartPanel } from './heartPanel.js?v=1.93.0';
+import { fitOf, foeShape, formNote, formsOf, matchNow, giftFit, holdOf, payOf, strengthOf } from './core/forms.js?v=1.38.0';
 import { fitLabel } from './core/affinity.js?v=1.4.0';
 import { EAT, eatOf } from './core/heartDepths.js?v=1.2.0';
 import { LOADS, LOAD_IDS, masteryOf } from './core/pour.js?v=1.1.0';
@@ -229,25 +229,25 @@ import { isDrinking } from './core/soulDrink.js?v=1.1.0';
 import { amountOf, powerName, powerOf, powerRows, usesInner, withPowers } from './core/powers.js?v=1.3.0';
 import { portraitOf } from './core/heroPortrait.js?v=1.6.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { creatureStatus } from './core/servantBody.js?v=1.8.0';
-import { renderLearned } from './learnedPanel.js?v=1.18.0';
-import { growthRows } from './core/growth.js?v=1.1.0';
+import { creatureStatus } from './core/servantBody.js?v=1.9.0';
+import { renderLearned } from './learnedPanel.js?v=1.19.0';
+import { growthRows } from './core/growth.js?v=1.2.0';
 import { renderMagicPanel } from './magicPanel.js?v=1.8.0';
 import { changeArt, mainArt, setBeyond, strainOf, turnPower, vesselOf } from './core/heartRules.js?v=1.25.0';
-import { DEMONS, demonArt } from './core/demons.js?v=1.2.0';
-import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.57.0';
+import { DEMONS, demonArt } from './core/demons.js?v=1.3.0';
+import { collectSoul, renderBinding, renderGift, renderServants, renderSoulBook, renderSoulMeeting, spinSoulReels } from './soulPanel.js?v=1.58.0';
 import { FORTUNE_TEXT, RESOLVE_FULL, PULL_BONUS, ULTIMATES, pullReels, reelOdds, reelStatus } from './core/fateReels.js?v=1.8.0';
-import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.119.0';
-import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.123.0';
+import { addFortune, contestSummary, weighAction, oddsLabel, rollAction } from './core/contest.js?v=1.120.0';
+import { collectEpilogue, formatEndingNumber, loadCollection, renderCollection } from './storyCollection.js?v=1.124.0';
 import { loadLiveScenario } from './scenarioStore.js?v=1.13.0';
 import { castDocId, loadLiveCast } from './castStore.js?v=1.28.0';
 import { blendCalls, buildAdjustPrompt, buildBlendPrompt, buildJudgePrompt, readAdjusted, readBlend, readJudge, shuffled } from './core/styleBlend.js?v=1.3.0';
-import { trialScene } from './core/styleTrial.js?v=1.101.0';
-import { countShelf, takeFromShelf } from './core/sceneShelf.js?v=1.8.0';
+import { trialScene } from './core/styleTrial.js?v=1.102.0';
+import { countShelf, takeFromShelf } from './core/sceneShelf.js?v=1.9.0';
 import { countCheck, readLikes, scoreLikes } from './core/writingEngine.js?v=1.7.0';
-import { createCastEditor } from './castEditor.js?v=1.113.0';
+import { createCastEditor } from './castEditor.js?v=1.114.0';
 import { createGameMode } from './gameMode.js?v=1.0.0';
-import { createScenarioEditor } from './scenarioEditor.js?v=1.135.0';
+import { createScenarioEditor } from './scenarioEditor.js?v=1.136.0';
 import {
   chapterBrief,
   chapterLength,
@@ -257,7 +257,7 @@ import {
   scenarioCast,
   scenarioChapters,
   writeChapters
-} from './core/scenarioChapters.js?v=1.116.0';
+} from './core/scenarioChapters.js?v=1.117.0';
 import { createCloudSync } from './core/cloudSync.js';
 import {
   COVER_PALETTES,
@@ -3685,12 +3685,15 @@ function renderGame() {
 
   // Story Feed
   const feed = $('storyFeed');
-  const readTo = feed.dataset.at === `${s.turn}-${s.log.length}` ? feed.scrollTop : null;
+  const isSame = feed.dataset.at === `${s.turn}-${s.log.length}`;
+  const wasAt = window.scrollY;
   const drawn = Number(feed.dataset.drawn) || 0;
   feed.dataset.at = `${s.turn}-${s.log.length}`;
   feed.dataset.drawn = s.log.length;
-  feed.innerHTML = '';
-  for (const entry of s.log) {
+  // Only the last scenes stand on the page, so that the top of it is never far away
+  const first = feed.dataset.all ? 0 : Math.max(0, s.log.findIndex(e => (e.turn || 0) > s.turn - SCENES_SHOWN));
+  feed.innerHTML = first ? `<button type="button" class="pill-btn feed-earlier" data-earlier>앞 이야기 펼치기</button>` : '';
+  for (const entry of s.log.slice(first)) {
     const wrap = document.createElement('div');
     wrap.className = 'entry';
     if (entry.type === 'narrator') {
@@ -3728,11 +3731,11 @@ function renderGame() {
     }
     feed.appendChild(wrap);
   }
-  const told = lastTold?.ids.length && lastTold.turn === s.turn && !s.isEnding && [...feed.querySelectorAll('.entry-narrator')].find((_, i) => s.log.filter(e => e.type === 'narrator')[i].turn === s.turn);
+  const told = lastTold?.ids.length && lastTold.turn === s.turn && !s.isEnding && [...feed.querySelectorAll('.entry-narrator')].find((_, i) => s.log.slice(first).filter(e => e.type === 'narrator')[i].turn === s.turn);
   if (told) told.insertAdjacentHTML('beforeend', `<div class="told-ask">${lastTold.said ? `<span role="status">${lastTold.said === 'up' ? '비슷한 짜임을 더 자주 쓰겠습니다.' : '이런 짜임은 덜 쓰겠습니다.'}</span>` : '<button type="button" class="pill-btn" data-told="up">재밌었다</button><button type="button" class="pill-btn" data-told="down">지루했다</button>'}</div>`);
   // What is new is read from its first line, and nothing moves while the same page is drawn again
-  const newest = (drawn && drawn < s.log.length && feed.children[drawn]) || [...feed.querySelectorAll('.entry-player')].at(-1);
-  feed.scrollTo({ top: readTo ?? (newest ? feed.scrollTop + newest.getBoundingClientRect().top - feed.getBoundingClientRect().top - 12 : 0), behavior: 'instant' });
+  const newest = (drawn && drawn < s.log.length && feed.querySelectorAll('.entry')[drawn - first]) || [...feed.querySelectorAll('.entry-player')].at(-1) || feed;
+  if (feed.offsetParent) { if (isSame) window.scrollTo({ top: wasAt, behavior: 'instant' }); else readFrom(newest); }
 
   // Action Deck vs Ending Card
   if (s.isEnding) {
@@ -3828,7 +3831,8 @@ if (!isOpen(s)) showServants($('servantPanel'), s);
 
     const choicesBox = $('choicesList');
     choicesBox.innerHTML = '';
-    const hinted = hintNow(s);
+    const { pending } = s.story || {};
+    const hinted = hintNow(s, Boolean(pending && openPrices(w, s, pending.meta, pending.roll).length));
     const tip = hinted ? Object.assign(document.createElement('p'), { className: 'skill-note first-hint', textContent: hinted }) : null;
     if (tip) choicesBox.appendChild(tip);
     const rival = ['rival', 'rivalEnd'].includes(s.story?.open?.event?.type) && s.story.open.event.id;
@@ -3978,9 +3982,9 @@ async function passWorldTime() {
     currentState = state;
     saveWorldState(state); // The turn is the same one, so the cloud keeps what it has until the next
     holds = isBusy = false;
-    const { scrollTop } = $('storyFeed');
+    const wasAt = window.scrollY;
     renderGame();
-    if (!digest && !own.length) $('storyFeed').scrollTop = scrollTop; // Nobody is torn from what they are reading
+    if (!digest && !own.length) window.scrollTo({ top: wasAt, behavior: 'instant' }); // Nobody is torn from what they are reading
     if (digest) newsWindow('wire', digest);
   } catch (err) {
     console.error('world clock', err);
@@ -4375,6 +4379,13 @@ const withRooms = html => html.replace(/── ([^─\n]+) ──\n+/g, (line, t
   const art = Object.hasOwn(DEEP_ART, title) && DEEP_ART[title];
   return art ? `── ${title} ──\n<img class="room-art" src="${deepPicture(art.room)}" alt="${art.alt}" width="1200" height="800">` : line;
 });
+const SCENES_SHOWN = 3;
+/** Brings the first line of something to the top of the screen, below the bars that stay there. */
+function readFrom(el) {
+  window.scrollBy({ top: el.getBoundingClientRect().top - 12, behavior: 'instant' });
+  const covered = Math.max(0, ...['.topbar', '.mobile-game-tabs'].map(q => document.querySelector(q)?.getBoundingClientRect().bottom || 0));
+  window.scrollBy({ top: -covered, behavior: 'instant' });
+}
 const knowsTomb = () => { try { return Boolean(localStorage.getItem(TOMB_KEY)); } catch { return false; } };
 async function finishTurn(actionText, choiceMeta, roll, { shown = false, isOffered = false } = {}) {
   if (isBusy) return;
@@ -4451,6 +4462,15 @@ function escapeHtml(str) {
 function initEvents() {
   $('brandBtn').addEventListener('click', () => { stopLivingWorld10kLoop(); renderLobby(); });
   $('storyFeed').addEventListener('click', event => {
+    if (event.target.closest('[data-earlier]')) {
+      const feed = $('storyFeed');
+      const below = document.documentElement.scrollHeight - window.scrollY;
+      feed.dataset.all = '1';
+      renderGame();
+      delete feed.dataset.all; // The next scene stands alone again
+      window.scrollTo({ top: document.documentElement.scrollHeight - below, behavior: 'instant' });
+      return;
+    }
     const said = event.target.closest('[data-told]')?.dataset.told;
     if (!said || !lastTold || lastTold.said) return;
     lastTold.said = said;

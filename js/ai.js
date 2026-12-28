@@ -1,17 +1,17 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.126.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.127.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
-import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.109.0';
+import { isOpen, spotOf, spotsIn } from './core/openWorld.js?v=1.110.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.3.0';
-import { foeToTell, isChildHere, peopleAt, placeToTell, sceneKinds } from './core/openDirective.js?v=1.111.0';
-import { contestDirective } from './core/contest.js?v=1.119.0';
-import { duelDirective } from './core/duel.js?v=1.117.0';
-import { priceDirective } from './core/closeCall.js?v=1.117.0';
+import { foeToTell, isChildHere, peopleAt, placeToTell, sceneKinds } from './core/openDirective.js?v=1.112.0';
+import { contestDirective } from './core/contest.js?v=1.120.0';
+import { duelDirective } from './core/duel.js?v=1.118.0';
+import { priceDirective } from './core/closeCall.js?v=1.118.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.8.0';
-import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
+import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=4.0.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
@@ -23,8 +23,8 @@ import { GRIP_AFTER, GRIP_PLAN, gripCheck, gripLength, mendBreaks } from './core
 import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks, splitLong } from './core/styleEngine.js?v=1.4.0';
 import { wonOf } from './core/budgetRead.js?v=1.5.0';
 import { getAdminToken } from './clairvoyance.js?v=1.5.0';
-import { buildPortraitPrompt } from './core/npcCodex.js?v=4.9.0';
-import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=4.9.0';
+import { buildPortraitPrompt } from './core/npcCodex.js?v=4.10.0';
+import { resolvePowerStage, buildCombatChoreographyDirective } from './core/powerScale.js?v=7.2.0';
 
 const STORAGE_KEY = 'nanip_ai_settings_v3';
 

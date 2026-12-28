@@ -19,7 +19,7 @@ test('the demon that was chosen leads the way and the old man is gone from every
     const rooms = roomsOf(id);
     assert.ok(!OLD.test(JSON.stringify(rooms)), `${id}: ${JSON.stringify(rooms).match(OLD)}`);
     assert.ok(!OLD.test(JSON.stringify([DEMONS[id].comes, DEMONS[id].mind, DEMONS[id].rooms, DEMON_TALES[id]]).replaceAll('그 노인은 알았을까', '')), id);
-    for (const [key, line] of Object.entries(GUIDE[id])) if (!['gulp', 'stir'].includes(key)) assert.ok(JSON.stringify(rooms).includes(JSON.stringify(line).slice(1, -1)), `${id} ${key}`);
+    for (const [key, line] of Object.entries(GUIDE[id])) if (!['gulp', 'stir', 'sky', 'talk'].includes(key)) assert.ok(JSON.stringify(rooms).includes(JSON.stringify(line).slice(1, -1)), `${id} ${key}`);
     for (const room of Object.values(rooms)) for (const way of [null, ...room.ways]) for (const success of [true, false]) {
       const event = { room: Object.keys(rooms).find(k => rooms[k] === room), guide: id, tried: [], foe: { stats: {} } };
       assert.ok(!OLD.test(JSON.stringify(judgeRoom(event, { way, path: way?.path || 'human', success, words: '걷는다.' }))), `${id} ${event.room}`);

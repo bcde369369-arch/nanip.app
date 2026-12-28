@@ -8,12 +8,12 @@ import { homeCity, mindOf } from './factionMind.js?v=1.0.0';
 import { knownSects, SECTS } from './hiddenSects.js?v=1.9.0';
 import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.12.0';
 import { isHeld } from './earthWar.js?v=1.9.0';
-import { factionName, powerIds } from './openWorld.js?v=1.109.0';
+import { factionName, powerIds } from './openWorld.js?v=1.110.0';
 import { bornPowers } from './powerHeads.js?v=1.1.0';
 import { DARK_HOUSES } from './bloodCold.js?v=1.2.0';
 import { SCHOOLS } from './schoolStory.js?v=1.0.0';
-import { SEAL_HOUSES } from './sealStory.js?v=1.0.0';
-import { STRONG_HOUSES } from './strongStory.js?v=1.0.0';
+import { SEAL_HOUSES } from './sealStory.js?v=1.1.0';
+import { STRONG_HOUSES } from './strongStory.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 const HOUSES = { ...SCHOOLS, ...SEAL_HOUSES, ...STRONG_HOUSES, ...DARK_HOUSES };

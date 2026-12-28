@@ -1,8 +1,8 @@
 // What living with an ancient demon brings: its flaw at work, and the day it no longer waits to be told. Each tale is met once.
 // No die is rolled here. What is chosen moves the demon's heart (demonGrowth.js) and sometimes money, 체력 or the name one makes.
 // `from`: the level it begins at. `own`: only of a demon that has outgrown its master.
-import { demonsOut, isWillful } from './demonGrowth.js?v=1.1.0';
-import { levelOf } from './servantBody.js?v=1.6.0';
+import { demonsOut, isWillful } from './demonGrowth.js?v=1.2.0';
+import { levelOf } from './servantBody.js?v=1.9.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** Turns between two tales, and how likely one is on each turn after that. One that goes its own way does not wait so long. */

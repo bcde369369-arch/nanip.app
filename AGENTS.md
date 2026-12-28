@@ -43,6 +43,6 @@ This file defines the mandatory development principles for any AI agent or devel
 **배포 (`main` = nanip.app에 바로 반영)**
 1. 작업 한 단계가 끝나고 테스트가 모두 통과하면 다시 묻지 않고 `develop`과 `main`에 함께 푸시한다: `git push origin HEAD:develop HEAD:main`
 2. 만드는 중이거나 테스트가 실패하면 `develop`에만 푸시한다. `WIP` 상태는 `main`에 올리지 않는다.
-3. 앱 파일(`index.html`, `styles.css`, `js/`)을 바꿨으면 배포 전에 `sw.js` 캐시 버전을 올린다.
+3. 앱 파일(`index.html`, `styles.css`, `js/`)을 바꿨으면 배포 전에 `sw.js` 캐시 버전을 올린다. js를 바꿨으면 그 파일을 부르는 곳의 `?v=`도 모두 올리고 `node tools/preload.mjs`를 실행한다.
 4. 푸시가 거절되면 강제로 밀지 않는다. `main`에만 있는 커밋을 먼저 합치고 다시 테스트한다.
 5. 배포 후 Cloudflare 배포 결과를 확인하고, 확인하지 못했으면 그렇게 알린다.
