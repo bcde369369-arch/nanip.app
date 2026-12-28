@@ -8,7 +8,7 @@ import { warm } from './livingFactions.js?v=1.10.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { RULERS } from './ruleStory.js?v=1.0.0';
-import { ruleOf, ruledSects } from './sectRule.js?v=1.6.0';
+import { ruleOf, ruledSects } from './sectRule.js?v=1.7.0';
 
 /** `BOOST`: how much more a league at full harmony brings to a fight than its members one by one. `SMOOTH`: from here on sworn enemies bear each other. */
 export const LEAGUE = {

@@ -23,7 +23,8 @@ test('fun never brings false traces of the child', () => {
   assert.match(gripCheck(at(1)), /수정이의 이름, 물건, 목소리/);
   assert.match(gripCheck(at(1), { ways: '- 고른 작법' }), /- 고른 작법\n- 끝맺음/);
   assert.match(gripCheck(at(1), { isWon: false }), /왜 안 되었고/);
-  assert.doesNotMatch(gripCheck(at(1), { text: '이발소에 들어간다' }), /재미의 본보기/);
+  assert.match(gripCheck(at(1), { opening: { say: '소리로 연다.' }, aside: '치과 예약', isPaid: true, voices: [{ name: '해월', voice: '느린 존댓말' }] }), /소리로 연다\.[\s\S]*‘치과 예약’[\s\S]*까닭을 알게 된[\s\S]*해월: 느린 존댓말/);
+  assert.match(gripCheck(at(1)), /회사, 아파트, 살림살이를 떠올리지 않는다/);
 });
 
 test('an everyday turn is short, and the player\'s choice of length still counts', () => {

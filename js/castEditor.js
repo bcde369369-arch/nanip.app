@@ -1,12 +1,12 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.19.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.20.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.3.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.2.0';
 import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.0.0';
-import { FAULTS } from './core/writingEngine.js?v=1.0.0';
-import { TRIALS } from './core/styleTrial.js?v=1.81.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.17.0';
+import { FAULTS } from './core/writingEngine.js?v=1.1.0';
+import { TRIALS } from './core/styleTrial.js?v=1.82.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.18.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
@@ -192,7 +192,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
       <p><b>시험 쓰기</b></p><p class="field-help">지금 고른 문체와 작법으로 장면 하나를 씁니다. 한 번에 약 5원입니다. 누를 때마다 다른 작법이 나옵니다.</p>
       <div class="cast-buttons">${Object.entries(TRIALS).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-sample="${k}" ${off}>${label} 장면 쓰기</button>`).join('')}</div>
       ${sample?.busy ? '<p role="status">쓰는 중입니다. 20초쯤 걸립니다.</p>' : sample?.failure ? `<p role="status">${esc(sample.failure)}</p>` : sample ? `<div class="omen-box" role="status"><b>쓴 작법:</b> ${sample.ways.map(w => `${esc(w.name)} (${FLAVOURS[w.flavour]})`).join(' + ') || '없음'}<br><b>글 검사:</b> ${sample.faults.map(f => FAULTS[f]).join(', ') || '걸린 것 없음'}</div><div class="cast-compare"><section><p>${esc(sample.text)}</p></section></div>` : ''}
-      <p><b>글 검사 기록</b></p><p class="field-help">${log?.n ? `이 기기에서 한 게임의 AI 글 ${log.n}개 가운데 ${log.clean}개가 걸린 것 없이 나왔습니다.${Object.entries(log.by).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]).map(([f, n]) => ` ${FAULTS[f]} ${n}번.`).join('')}` : '아직 기록이 없습니다. 게임을 하면 이 기기에 쌓입니다.'} 검사는 AI를 쓰지 않아 비용이 없고, 글을 고치지는 않습니다.</p></div>`;
+      <p><b>글 검사 기록</b></p><p class="field-help">${log?.n ? `이 기기에서 한 게임의 AI 글 ${log.n}개 가운데 ${log.clean}개가 걸린 것 없이 나왔습니다.${Object.entries(log.by).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]).map(([f, n]) => ` ${FAULTS[f]} ${n}번.`).join('')}` : '아직 기록이 없습니다. 게임을 하면 이 기기에 쌓입니다.'} ${log?.again ? `${log.again}번은 크게 걸려 다시 썼습니다. ` : ''}검사는 비용이 없습니다. 말이 없거나 되풀이한 글처럼 크게 걸린 것만 한 번 다시 쓰고, 그때만 약 5원이 더 듭니다.</p></div>`;
   }
 
   async function writeSample(kind) {

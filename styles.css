@@ -6923,3 +6923,7 @@ details[data-fold][open] { padding-bottom: 12px; }
 .spending-table table { width: 100%; border-collapse: collapse; font-size: .88rem; white-space: nowrap; }
 .spending-table th, .spending-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line, #2a2733); font-variant-numeric: tabular-nums; }
 .spending-table th:first-child, .spending-table td:first-child { text-align: left; }
+
+/* Was the scene fun? Quiet under the text, big enough for a thumb */
+.told-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; color: var(--text-soft); font-size: 0.82rem; }
+.told-ask .pill-btn { min-height: 40px; }
