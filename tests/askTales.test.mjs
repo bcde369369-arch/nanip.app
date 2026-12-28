@@ -26,13 +26,13 @@ test('a story goes from what is asked to what came of the choice, and returns la
     beats.push(beatOf(s.plan)); open = s.open;
   }
   assert.deepEqual(beats, BEATS); assert.equal(open.tale, null);
-  assert.deepEqual([open.tales[0].pick, open.tales[0].who], ['b', '해월']); assert.ok(FIRST.haewol.rb.startsWith(open.tales[0].text));
+  assert.deepEqual([open.asks[0].pick, open.asks[0].who], ['b', '해월']); assert.ok(FIRST.haewol.rb.startsWith(open.asks[0].text));
   assert.equal(planTale({ open, turn: 4, people: [HAEWOL] }), null, 'a turn of ordinary life in between');
   assert.match(pastInWords(open, [HAEWOL]), /해월 — /); assert.equal(pastInWords(open, [{ id: 'x', name: '남' }]), '');
   const next = planTale({ open, turn: 6, people: [HAEWOL] });
   assert.ok(next.kind === 'start' && next.id === null && next.isNew, 'the same one does not ask again at once');
   const back = step(open, 12, { people: [HAEWOL] });
-  assert.equal(beatOf(back.plan), 'back'); assert.match(taleInWords(back.plan), /뒤끝이 돌아온다/); assert.equal(back.open.tales[0].isBack, true);
+  assert.equal(beatOf(back.plan), 'back'); assert.match(taleInWords(back.plan), /뒤끝이 돌아온다/); assert.equal(back.open.asks[0].isBack, true);
   assert.notEqual(beatOf(planTale({ open: back.open, turn: 13, people: [] })), 'back');
 });
 
@@ -61,7 +61,7 @@ test('nothing greater is pushed aside, and whoever goes away leaves it to end al
   let { open } = step(at(), 0, { people: [HAEWOL] });
   assert.equal(planTale({ open: { ...open, spot: 'soup' }, turn: 1, people: [], text: '국밥을 먹는다' }), null);
   open = { ...open, ...keepTale({ ...open, spot: 'soup' }, 20, null) };
-  assert.equal(open.tale, null); assert.equal(open.tales[0].pick, 'left');
+  assert.equal(open.tale, null); assert.equal(open.asks[0].pick, 'left');
   assert.match(taleInWords(planTale({ open, turn: 40 })), /자리를 비운 동안/);
 });
 
@@ -75,11 +75,11 @@ test('a story goes along with the player who takes it elsewhere', () => {
 test('every written story is met once before the AI has to settle one', () => {
   let open = at(); const met = new Set();
   for (let i = 0; i < BANK.length; i += 1) {
-    const s = step({ ...open, tale: null, tales: [] }, i, {}, { asker: '마을 주민 박상구' });
+    const s = step({ ...open, tale: null, asks: [] }, i, {}, { asker: '마을 주민 박상구' });
     assert.ok(isNameless(s.plan)); assert.equal(s.open.tale.who, '박상구'); met.add(s.plan.plan.id); open = s.open;
   }
   assert.equal(met.size, BANK.length);
-  const s = step({ ...open, tale: null, tales: [] }, 99);
+  const s = step({ ...open, tale: null, asks: [] }, 99);
   assert.ok(SHAPES.includes(s.plan.shape)); assert.match(taleInWords(s.plan), /"tale"에 이 이야기를 먼저/); assert.equal(s.open.tale, null, 'nothing usable came back');
 });
 

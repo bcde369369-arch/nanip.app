@@ -4,11 +4,11 @@ import { BOOK_BACK, BOOK_PRICES, BOOK_SPREAD, LUMPS, RARE, SERVANT_WORTH, TRADE 
 import { MARKET } from './core/engraving.js?v=1.7.0';
 import { MAGIC_RULES as M, SPELLS, SPELL_GRADES } from './core/magic.js?v=1.6.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.55.0';
+import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial } from './core/powerTrial.js?v=1.56.0';
 import { POWERS, POWER_START } from './core/powers.js?v=1.2.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.87.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.55.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.88.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.56.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;

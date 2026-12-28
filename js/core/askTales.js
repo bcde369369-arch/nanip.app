@@ -94,6 +94,9 @@ const isHere = (tale, open, people) => (tale.id ? people.some(p => p.id === tale
 /** Which of the two ways out the player took: 'a', 'b' or 'own'. */
 export const pickOf = (tale, text) => (bare(text) === bare(tale.a) ? 'a' : bare(text) === bare(tale.b) ? 'b' : 'own');
 
+/** The stories that are over. `open.tales` belongs to the news; saves from before the two were parted may hold them there. */
+export const asksOf = open => open.asks || (Array.isArray(open.tales) ? open.tales : []);
+
 /** What this scene has to do with a story of several turns, or null.
  *  { kind: 'start', id?, who?, shape?, plan? } | { kind: 'beat', beat, tale, pick } | { kind: 'back', done }.
  * people: who is here, { id, name }. isBusy: a fight, a great event or a revelation goes first. */
@@ -109,7 +112,7 @@ export function planTale({ open, turn, text = '', people = [], isBusy = false, i
     if (isMoved && !['a', 'b'].includes(pick) && (tale.id || !isAbout(tale, text))) return null;
     return { kind: 'beat', beat, tale, pick, isWon, isMoved };
   }
-  const done = open.tales || [];
+  const done = asksOf(open);
   const last = done.at(-1);
   if (last && turn - last.turn < REST) return null;
   const back = done.find(d => !d.isBack && turn - d.turn >= BACK && (d.spot === open.spot || turn - d.turn >= BACK * 2));
@@ -185,7 +188,7 @@ export const TALE_END = '"end": "이 이야기가 어떻게 끝났는지 한 문
 
 /** What was between the player and those who are here: people do not forget. */
 export function pastInWords(open, people) {
-  const known = (open.tales || []).filter(d => people.some(p => (d.id ? d.id === p.id : d.who === p.name))).slice(-2);
+  const known = asksOf(open).filter(d => people.some(p => (d.id ? d.id === p.id : d.who === p.name))).slice(-2);
   return known.length ? `- 이 사람과 전에 있었던 일(잊지 않고 있다. 대하는 태도에 배어 있되 줄줄이 말하지 않는다): ${known.map(d => `${d.who} — ${d.text}`).join(' / ')}` : '';
 }
 
@@ -203,20 +206,21 @@ export const taleIdeasInWords = plan => (['ask', 'crack'].includes(beatOf(plan))
 
 /** What the game remembers after the scene: fields for `open`. told: what the AI answered. */
 export function keepTale(open, turn, plan, told = {}) {
-  let { tale = null, tales = [] } = open;
-  const close = (t, pick, text) => [...tales, { id: t.id, who: t.who, spot: t.spot, turn, pick, text: text.replace(/[.\s]+$/, ''), isBack: false }].slice(-KEPT);
+  let { tale = null } = open;
+  let asks = asksOf(open);
+  const close = (t, pick, text) => [...asks, { id: t.id, who: t.who, spot: t.spot, turn, pick, text: text.replace(/[.\s]+$/, ''), isBack: false }].slice(-KEPT);
   if (!plan) {
     // Nobody waits for ever: it ended without the player
-    if (tale && turn - tale.last > LEFT) { tales = close(tale, 'left', tale.rb); tale = null; }
-    return { tale, tales };
+    if (tale && turn - tale.last > LEFT) { asks = close(tale, 'left', tale.rb); tale = null; }
+    return { tale, asks };
   }
-  if (plan.kind === 'back') return { tale, tales: tales.map(d => (d === plan.done ? { ...d, isBack: true } : d)) };
+  if (plan.kind === 'back') return { tale, asks: asks.map(d => (d === plan.done ? { ...d, isBack: true } : d)) };
   if (plan.kind === 'start') {
     const asker = plan.who || readName(told.asker) || '그 사람';
     const made = plan.plan ? { ...withName(plan.plan, asker), who: asker } : readTale(told.tale);
-    if (!made) return { tale: null, tales };
-    return { tale: { ...made, id: plan.id, who: plan.who || made.who, spot: open.spot, beat: 1, last: turn }, tales, ...(plan.plan?.id ? { asked: [...(open.asked || []), plan.plan.id] } : {}) };
+    if (!made) return { tale: null, asks };
+    return { tale: { ...made, id: plan.id, who: plan.who || made.who, spot: open.spot, beat: 1, last: turn }, asks, ...(plan.plan?.id ? { asked: [...(open.asked || []), plan.plan.id] } : {}) };
   }
-  if (plan.beat !== 'pay') return { tale: { ...tale, spot: tale.id ? tale.spot : open.spot, beat: tale.beat + 1, last: turn }, tales };
-  return { tale: null, tales: close(tale, plan.pick, (plan.pick === 'own' && readThread(told.end)) || (plan.pick === 'a' ? tale.ra : tale.rb)) };
+  if (plan.beat !== 'pay') return { tale: { ...tale, spot: tale.id ? tale.spot : open.spot, beat: tale.beat + 1, last: turn }, asks };
+  return { tale: null, asks: close(tale, plan.pick, (plan.pick === 'own' && readThread(told.end)) || (plan.pick === 'a' ? tale.ra : tale.rb)) };
 }

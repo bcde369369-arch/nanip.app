@@ -96,7 +96,7 @@ test('the check finds what is dull without asking an AI', () => {
 test('what the author picks is sent with the cast, and anything else is left out', () => {
   assert.equal(readMix(null), null); assert.equal(readMix({ fear: 1, laugh: 7, evil: 2 }), null);
   const cast = checkCast({ ...emptyCast(), mix: { fear: 2, evil: 1 } }).cast;
-  assert.deepEqual(cast.mix, { fear: 2, laugh: 1, heart: 1, tense: 1, talk: 1, seed: 1 });
+  assert.deepEqual(cast.mix, { fear: 2, laugh: 1, heart: 1, tense: 1, talk: 1, seed: 1, shelf: 1 });
   assert.ok(!sameCast(emptyCast(), cast)); assert.ok(sameCast(cast, checkCast(structuredClone(cast)).cast));
   assert.ok(sameCast(emptyCast(), checkCast({}).cast), 'what was sent before this was possible is as usual');
 });

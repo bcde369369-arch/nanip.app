@@ -2,13 +2,15 @@
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
 import { TEMPERS, TRAITS } from './core/factionCards.js?v=1.0.0';
 import { previewOf } from './core/factionMind.js?v=1.0.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.24.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.25.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.4.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.3.0';
-import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.1.0';
-import { FAULTS } from './core/writingEngine.js?v=1.5.0';
-import { TRIALS } from './core/styleTrial.js?v=1.93.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.22.0';
+import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.2.0';
+import { SHELF_AMOUNTS } from './core/sceneShelf.js?v=1.0.0';
+import { SHELF } from './core/shelfScenes.js?v=1.0.0';
+import { FAULTS } from './core/writingEngine.js?v=1.6.0';
+import { TRIALS } from './core/styleTrial.js?v=1.94.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.23.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
@@ -43,7 +45,7 @@ const when = time => new Date(time).toLocaleString('ko-KR', { month: 'long', day
  * guard(cast): whether nothing of other people's novels is in it. publish({ baseVersion, note, scenario }) sends it.
  * onSent(live) after sending. onTry(cast, cityId) starts a trial game. isOff(): the open world is replaced by a fixed scenario.
  */
-export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], getLoose = () => [], remake, openWork, tryStyles, tryWriting, getChecks = () => null, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
+export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], getLoose = () => [], remake, openWork, tryStyles, tryWriting, getChecks = () => null, getShelf = () => null, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
   let live = { version: 0, publishedAt: 0, cast: emptyCast() };
   let cast = emptyCast();
   let base = 0; // the version the draft was made from
@@ -194,11 +196,17 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   function waysHtml() {
     const off = making || trial?.busy || sample?.busy ? 'disabled' : '';
     const log = getChecks();
+    const shelf = getShelf();
+    const used = (shelf?.shelf || 0) + (shelf?.ai || 0);
     const isSent = sameMix(cast.mix, live.cast.mix);
     return `<div class="cast-form"><h4>작법 묶음</h4>
       <p class="field-help">문체는 문장의 소리이고, 작법은 재미의 짜임입니다. 장면마다 작법 ${WAYS.length}가지 가운데 한두 가지를 골라 위 문체와 합칩니다. 무엇을 자주 고를지 정해 주세요.${isSent ? '' : ' <b class="cast-state changed">아직 보내지 않았습니다.</b>'}</p>
       <div class="cast-styles">${Object.entries(FLAVOURS).map(([id, label]) => `<label>${label}<select data-mix="${id}" ${off}>${AMOUNTS.map((a, i) => `<option value="${i}" ${amountOf(cast.mix, id) === i ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`).join('')}</div>
       <details><summary>작법 ${WAYS.length}가지 보기</summary>${Object.entries(FLAVOURS).map(([id, label]) => `<p><b>${label}</b></p><ul>${WAYS.filter(w => w.flavour === id).map(w => `<li><b>${esc(w.name)}</b>${w.part === 'fight' ? ' (싸움)' : ''} ${esc(w.say)}</li>`).join('')}</ul>`).join('')}</details>
+      <p><b>창고 글</b></p><p class="field-help">이동, 휴식, 일처럼 평범한 턴은 미리 써 둔 글 ${SHELF.length}편에서 맞는 것을 꺼냅니다. AI 비용이 없고 기다리지 않습니다. 한 게임에서 같은 글은 다시 나오지 않습니다. 직접 적은 행동, 대화, 사건, 처음 가는 세력의 집은 늘 AI가 씁니다. 문체를 바꾸어도 창고 글은 바뀌지 않으니, 새 문체로만 쓰고 싶으면 ‘안 씀’을 고르세요.</p>
+      <div class="cast-styles"><label>창고 글<select data-mix="shelf" ${off}>${SHELF_AMOUNTS.map((a, i) => `<option value="${i}" ${amountOf(cast.mix, 'shelf') === i ? 'selected' : ''}>${a}${['', ' (이어서 2번까지)', ' (이어서 4번까지)'][i]}</option>`).join('')}</select></label></div>
+      <p class="field-help">${used ? `이 기기에서 한 게임의 글 ${used}개 가운데 ${shelf.shelf}개(${Math.round(shelf.shelf / used * 100)}%)가 창고에서 나왔습니다.` : '아직 기록이 없습니다. 게임을 하면 이 기기에 쌓입니다.'}</p>
+      <details><summary>창고 글 ${SHELF.length}편 읽기</summary>${Object.entries({ travel: '다른 도시로 가기', go: '도시 안에서 가기', rest: '쉬기', work: '일하기', wait: '기다리기' }).map(([id, label]) => `<p><b>${label}</b></p>${SHELF.filter(x => x.act === id).map(x => `<details><summary>${esc(x.name)}</summary><p style="white-space:pre-line">${esc(x.text.replace(/\{c(:[^}]*)?\}/g, '○○').replace(/\{s(:[^}]*)?\}/g, '□□').replace(/\{n(:[^}]*)?\}/g, '△△'))}</p></details>`).join('')}`).join('')}</details>
       <p><b>시험 쓰기</b></p><p class="field-help">지금 고른 문체와 작법으로 장면 하나를 씁니다. 한 번에 약 5원입니다. 누를 때마다 다른 작법이 나옵니다.</p>
       <div class="cast-buttons">${Object.entries(TRIALS).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-sample="${k}" ${off}>${label} 장면 쓰기</button>`).join('')}</div>
       ${sample?.busy ? '<p role="status">쓰는 중입니다. 20초쯤 걸립니다.</p>' : sample?.failure ? `<p role="status">${esc(sample.failure)}</p>` : sample ? `<div class="omen-box" role="status"><b>쓴 작법:</b> ${sample.ways.map(w => `${esc(w.name)} (${FLAVOURS[w.flavour]})`).join(' + ') || '없음'}<br><b>글 검사:</b> ${sample.faults.map(f => FAULTS[f]).join(', ') || '걸린 것 없음'}</div><div class="cast-compare"><section><p>${esc(sample.text)}</p></section></div>` : ''}
@@ -418,7 +426,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   root.addEventListener('change', event => {
     const { stylePick, styleMix, mix: flavour } = event.target.dataset;
     if (flavour) {
-      cast = { ...cast, mix: readMix({ ...Object.fromEntries(Object.keys(FLAVOURS).map(id => [id, amountOf(cast.mix, id)])), [flavour]: Number(event.target.value) }) };
+      cast = { ...cast, mix: readMix({ ...Object.fromEntries([...Object.keys(FLAVOURS), 'shelf'].map(id => [id, amountOf(cast.mix, id)])), [flavour]: Number(event.target.value) }) };
       sample = null;
       keep(); render();
       root.querySelector(`[data-mix="${flavour}"]`)?.focus();

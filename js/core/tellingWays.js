@@ -6,9 +6,9 @@ export const FLAVOURS = { fear: '공포', laugh: '웃음', heart: '감정', tens
 export const AMOUNTS = ['적게', '보통', '많이'];
 const PLAIN = 1;
 
-/** { fear: 0..2, ... }, or null when everything is as usual. */
+/** { fear: 0..2, ..., shelf: 0..2 }, or null when everything is as usual. */
 export function readMix(raw) {
-  const mix = Object.fromEntries(Object.keys(FLAVOURS).map(id => [id, [0, 1, 2].includes(raw?.[id]) ? raw[id] : PLAIN]));
+  const mix = Object.fromEntries([...Object.keys(FLAVOURS), 'shelf'].map(id => [id, [0, 1, 2].includes(raw?.[id]) ? raw[id] : PLAIN]));
   return Object.values(mix).every(v => v === PLAIN) ? null : mix;
 }
 export const amountOf = (mix, id) => mix?.[id] ?? PLAIN;

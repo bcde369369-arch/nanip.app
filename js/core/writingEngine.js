@@ -1,7 +1,7 @@
 // The writing engine: lays the style (how sentences sound) and the ways of telling (what makes a scene worth reading)
 // into one order for the AI. What is told first when they disagree: the rules and the result, then the ways, then the style.
 // Pure: no DOM, no storage, no network.
-import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.1.0';
+import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.2.0';
 import { dueThread, keepThreads, mayLeave, threadInWords } from './sceneThreads.js?v=1.1.0';
 import { WORN, gripLength } from './grip.js?v=1.5.0';
 

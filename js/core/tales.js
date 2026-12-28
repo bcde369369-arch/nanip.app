@@ -54,7 +54,8 @@ const lastAt = t => at(t, frameOf(t).scenes.length - 1);
  * Changes `open.tales`. A story of a beast ends with what became of the beast.
  */
 export function taleDay(open, day, { here = null, isFought = () => false, late = 0 } = {}) {
-  open.tales ||= { n: 0, seen: {}, list: [] };
+  if (Array.isArray(open.tales)) open.asks ||= open.tales; // The stories people ask one into once stood under this name
+  if (!open.tales?.list) open.tales = { n: 0, seen: {}, list: [] };
   const from = dawnOf(day) - late;
   const free = () => CITIES.filter(c => !isFought(c.id) && !talesOf(open).some(t => t.c === c.id));
 

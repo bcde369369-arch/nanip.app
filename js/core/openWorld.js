@@ -41,11 +41,11 @@ import { DARK, DARK_HOUSES, DARK_IDS, darkAfter, darkChoices, darkDay, darkHeal,
 import { CARDS } from './factionCards.js?v=1.0.0';
 import { because, homeCity, mindOf, ripple } from './factionMind.js?v=1.0.0';
 import { COUNCIL_WORDS } from './councilStory.js?v=1.0.0';
-import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.2.0';
+import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.3.0';
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.4.0';
-import { seatsOf } from './powerMap.js?v=1.77.0';
+import { seatsOf } from './powerMap.js?v=1.78.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.7.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.8.0';
@@ -58,7 +58,7 @@ import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoi
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.17.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.23.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.24.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.25.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -1190,7 +1190,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   if (fx.beaten && open.cast?.beasts.some(b => b.id === fx.beaten)) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
   if (fx.tale) {
-    const tale = open.tales?.list.find(t => t.i === fx.tale.i);
+    const tale = open.tales?.list?.find(t => t.i === fx.tale.i);
     if (tale) tale.seen = today;
     // What the record told of was the work of a sect: here is a sign of it, seen by hiddenSects.js as any rumour is
     const { sect } = fx.tale;
@@ -1321,7 +1321,7 @@ const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pac
 function tellFigures(open, move, at, mine = '') {
   for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t, a: x.a });
   if (['held', 'fell'].includes(move.kind)) {
-    const lead = open.tales?.list.find(t => t.kind === 'siege' && t.c === move.city && !t.end)?.v.k;
+    const lead = open.tales?.list?.find(t => t.kind === 'siege' && t.c === move.city && !t.end)?.v.k;
     const died = open.legends?.dead.some(x => x.n === lead && x.c === move.city && x.d === at.day);
     if (lead) endSiegeTale(open, move.city, died ? 'died' : move.kind === 'held' ? 'held' : open.legends?.hidden[move.city]?.name === lead ? 'fled' : 'lost', dawnOf(at.day) + at.hour + at.minute / 60);
   }
@@ -1625,7 +1625,7 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
     if (!isAway && n.c === cityOf(open).id && n.b) texts.push(`── ${n.a ? '도시의 주인' : '괴수의 소식'} ──\n\n${n.t}`);
   }
   if (open.clans) {
-    const isTold = id => Boolean(open.tales?.list.some(t => t.b === id && !t.end));
+    const isTold = id => Boolean(open.tales?.list?.some(t => t.b === id && !t.end));
     const busy = open.event?.type === 'clans' || (open.event?.wild && open.event.beast === huntOf(open)?.b); // Nobody moves while the player stands between them
     for (const { won, ...n } of busy ? [] : clanDay(open, day, { here: cityOf(open).id, isFought: id => fought.has(id), isTold })) {
       report(open, { d: day, k: 'clan', ...n });
@@ -1761,7 +1761,7 @@ export function passHours(state, to) {
   const away = runWorld(state, to, { badge: nothing, gauge, texts, called: nothing });
   if (event) open.event = event;
   if (!isThere && open.event) dropEvent(open, texts);
-  if (!open.tales && open.war) tellTales(open, clockOf(open.hours).day, 26 - (open.hours - dawnOf(clockOf(open.hours).day)));
+  if (!open.tales?.list && open.war) tellTales(open, clockOf(open.hours).day, 26 - (open.hours - dawnOf(clockOf(open.hours).day)));
   planGoesOn(open, gauge, texts);
   const hours = to - from;
   if (hours > 0) {
