@@ -91,3 +91,11 @@ test('examples in brackets do not stay', () => {
 test('every kind of scene has a question', () => {
   for (const { id } of SCENE_KINDS) assert.match(buildStylePrompt(id, ['글'], measure(fight)).systemPrompt, /sample/);
 });
+
+test('a speech of several sentences is never cut, also when somebody spoke before it', () => {
+  const text = '“무섭지 않으십니까.” 당신이 묻는다. 해월은 하늘을 본다. “무섭지요. 밤마다 바람이 웁니다. 크게 웁니다.” 해월은 나뭇가지를 줍는다. 부러뜨린다. 당신은 다가간다. 멈춘다.';
+  const out = splitLong(text, { paragraph: 3 });
+  assert.ok(out.split('\n\n').some(p => p.startsWith('“무섭지요. 밤마다 바람이 웁니다. 크게 웁니다.”')), out);
+  assert.equal(out.replace(/\s+/g, ' '), text);
+  assert.ok(splitLong('『하나다. 둘이다. 셋이다. 넷이다. 다섯이다. 여섯이다.』', { paragraph: 2 }).split('\n\n').length === 1);
+});

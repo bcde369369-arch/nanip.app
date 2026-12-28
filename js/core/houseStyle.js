@@ -1,7 +1,7 @@
 // The game's own style: dark horror fantasy. Every rule and every sample was written for this game.
 // It speaks whenever the author has sent out no other style. How dark a turn is told is decided here too, never by the AI.
 // Pure: no DOM, no storage, no network.
-import { measure } from './styleEngine.js?v=1.3.0';
+import { measure } from './styleEngine.js?v=1.4.0';
 
 const SCENES = {
   battle: {

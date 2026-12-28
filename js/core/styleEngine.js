@@ -122,6 +122,10 @@ export function settleBreaks(draft, n) {
   return out.join('\n\n');
 }
 
+const countOf = (text, sign) => text.split(sign).length - 1;
+/** Whether somebody is still speaking at the end of a text. */
+const isOpenSpeech = text => countOf(text, '“') > countOf(text, '”') || countOf(text, '『') > countOf(text, '』') || countOf(text, '"') % 2 === 1;
+
 /** Cuts paragraphs that run on into ones of the writer's length. Speech gets its own line. Only line breaks change. */
 export function splitLong(draft, n) {
   const want = Math.max(1.5, n?.paragraph || 3);
@@ -136,8 +140,8 @@ export function splitLong(draft, n) {
     const close = () => { if (now.length) out.push(now.join(' ')); now = []; };
     for (const part of parts) {
       // A speech that goes on over several sentences stays whole
-      const open = (now.join(' ').match(/[“"]/g) || []).length % 2 === 1 && !/”/.test(now.at(-1) || '');
-      if (!open && (now.length >= room || isSaid(part))) { close(); room = Math.max(1, Math.round(want + [0, 1, -1][turn++ % 3])); }
+      const open = isOpenSpeech(now.join(' '));
+      if (!open && (now.length >= room || /^[“"『「]/.test(part))) { close(); room = Math.max(1, Math.round(want + [0, 1, -1][turn++ % 3])); }
       now.push(part);
     }
     close();
