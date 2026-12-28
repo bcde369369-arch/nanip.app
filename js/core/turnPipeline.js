@@ -28,14 +28,14 @@ import { settleHunt } from './bookHunt.js?v=1.7.0';
 import { settleTrade } from './bookTrade.js?v=1.5.0';
 import { settleMagic } from './magic.js?v=1.6.0';
 import { learnedRise } from './learned.js?v=1.3.0';
-import { settlePrice } from './closeCall.js?v=1.95.0';
+import { settlePrice } from './closeCall.js?v=1.96.0';
 import { guarded, openForms, paidFor, settleMastery } from './forms.js?v=1.32.0';
 import { settleFortune, settleReels } from './fateReels.js?v=1.7.0';
 import { isReal } from './realClock.js?v=1.1.0';
 import { creatureOf, shareWound, showTurned } from './servantBody.js?v=1.4.0';
 import { bindingStatus, callingOf, LEARNED, learnedNow, openBook, takeGift, settleCalling, settleFallen } from './soulBinding.js?v=1.41.0';
 import { answerSoul, createSouls, meetSoul, settleSoulPrice, soulStatus } from './soulEngine.js?v=1.8.0';
-import { marginOf } from './contest.js?v=1.97.0';
+import { marginOf } from './contest.js?v=1.98.0';
 import { createMemoryEntry } from './memoryBrain.js';
 import { createInitialSkills, advanceSkillProficiency } from './skillBrain.js?v=1.4.0';
 import {
@@ -44,7 +44,7 @@ import {
   updateQuestProgress,
   updateFactionReputation,
   resolveTacticalCombat
-} from './questBrain.js?v=2.98.0';
+} from './questBrain.js?v=2.99.0';
 import { settleGroup } from './ownHouse.js?v=1.15.0';
 import { settleLeague } from './sectLeague.js?v=1.3.0';
 import { settleMuster } from './sectMuster.js?v=1.4.0';
@@ -66,7 +66,7 @@ import {
   judgeStoryTurn,
   describeStoryTurn,
   applyStoryTurn
-} from './storyArc.js?v=1.104.0';
+} from './storyArc.js?v=1.105.0';
 
 export function createCampaignState(world, playerName, cls, customStats) {
   const stats = customStats ? { ...customStats } : { ...cls.stats };

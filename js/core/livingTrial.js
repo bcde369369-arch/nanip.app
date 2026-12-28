@@ -5,8 +5,8 @@ import { comfort, troubleOf } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
 import { dayAlone, trialAt } from './openWorld.js?v=1.88.0';
 import { drink } from './soulBinding.js?v=1.41.0';
-import { getStoryEpilogue } from './storyArc.js?v=1.104.0';
-import { createCampaignState, settleGift } from './turnPipeline.js?v=2.106.0';
+import { getStoryEpilogue } from './storyArc.js?v=1.105.0';
+import { createCampaignState, settleGift } from './turnPipeline.js?v=2.107.0';
 
 export const TRIAL = { number: 1, days: 30, stability: 50, help: false };
 

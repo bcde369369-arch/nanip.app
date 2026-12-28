@@ -1,20 +1,21 @@
 import { retrieveRelevantMemories } from './core/memoryBrain.js';
 import { formatWorldTime, getWorldLocations, getLocationById } from './core/worldBrain.js?v=2.0.0';
 import { getNpcsAtLocation } from './core/characterBrain.js?v=2.0.0';
-import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.104.0';
+import { buildStoryDirective, getScene, judgeStoryTurn, sceneToWrite } from './core/storyArc.js?v=1.105.0';
 import { aiTrouble } from './core/aiTrouble.js?v=1.1.0';
 import { isOpen } from './core/openWorld.js?v=1.88.0';
 import { DARK_DEFAULT, HOUSE_STYLE, darkCheck, darknessDirective, darknessOf, isBrief, lighter } from './core/houseStyle.js?v=1.0.0';
-import { isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.89.0';
-import { contestDirective } from './core/contest.js?v=1.97.0';
-import { duelDirective } from './core/duel.js?v=1.95.0';
-import { priceDirective } from './core/closeCall.js?v=1.95.0';
+import { isChildHere, placeToTell, sceneKinds } from './core/openDirective.js?v=1.90.0';
+import { contestDirective } from './core/contest.js?v=1.98.0';
+import { duelDirective } from './core/duel.js?v=1.96.0';
+import { priceDirective } from './core/closeCall.js?v=1.96.0';
 import { PROSE_RULE, conditionInWords, resultInWords, stripGameNotes } from './core/plainProse.js?v=1.2.0';
 import { fortuneDirective, reelDirective } from './core/fateReels.js?v=1.7.0';
 import { TENSION_CURVES, buildProseCraftDirective } from './core/storyBible.js?v=3.6.0';
 import { buildHumanizerPromptDirective } from './core/humanizerEngine.js?v=3.6.0';
 import { evaluateGameDestiny, buildDestinyPromptDirective } from './core/destinyEngine.js?v=3.8.0';
 import { withoutSource } from './core/workBook.js?v=1.8.0';
+import { GRIP_PLAN, gripCheck, gripLength, mendBreaks } from './core/grip.js?v=1.0.0';
 import { compareStyle, craftPrompt, hasCraft, lineBreakRule, numbersFor, settleBreaks, splitLong } from './core/styleEngine.js?v=1.2.0';
 import { wonOf } from './core/budgetRead.js?v=1.3.0';
 import { getAdminToken } from './clairvoyance.js?v=1.5.0';
@@ -286,7 +287,8 @@ function buildSystemPrompt(world, state, roll, userAction = '', narrativeLength 
   const roams = authored && isOpen(state);
   const wantsPlace = roams && !state.story.open.finale && placeToTell(state, judgeStoryTurn(world, state, userAction, choiceMeta, roll));
   // Everyday things pass quickly; the great moments get the room
-  const lenSpec = roams && !roll ? '공백 포함 600~900자 (5~8문단, 문단 사이 \\n\\n 줄바꿈)' : (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
+  const grips = roams && !state.story.open.finale ? gripLength(narrativeLength, Boolean(roll)) : null;
+  const lenSpec = grips ? `공백 포함 ${grips[0]}~${grips[1]}자 (문단 사이 \\n\\n 줄바꿈)` : (TRPG_NARRATIVE_LENGTHS[narrativeLength] || TRPG_NARRATIVE_LENGTHS.novel).spec;
   return `당신은 AI 인터랙티브 소설 텍스트 RPG 플랫폼 '난입(NANIP)'의 던전 마스터(DM)입니다.
 세계관: ${world.title}${styleText}${!authored && ep.worldRules ? `\n세계관 규칙(어기지 마세요): ${ep.worldRules}` : ''}
 현재 지역: ${loc.name} (${loc.desc})
@@ -304,11 +306,11 @@ ${authored ? '이번 행동의 결과 (절대 변경 불가):' : '이번 턴 D20
 ${diceText}${gameStyle}
 
 규칙:
-${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!
+${authored ? `0. ${PROSE_RULE}\n` : ''}1. 몰입감 있는 한국어 상업 웹소설 문체로 반드시 **${lenSpec}** 분량으로 ${grips ? '작성하세요. 요약하지 말고 장면으로 보여 주되, 채우려고 늘리지 마세요.' : '풍성하고 길게 작성하세요. 절대 2~3문단으로 짧게 요약하거나 성급하게 끊지 마세요!'}
 ${authored ? AUTHORED_CRAFT : RESULT_CRAFT}
 3. 사망 NPC는 절대 등장시키지 마세요. 현장 NPC는 현재 지역에서 일어난 일만 알고 있습니다.
 4. 반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 금지, narrative 안의 줄바꿈은 \\n\\n 사용):
-{
+{${grips ? `\n  ${GRIP_PLAN}` : ''}
   "narrative": "서사 텍스트",
 ${roams ? OPEN_FIELDS(wantsPlace) : `  "hpDelta": -20에서 10 사이 정수,
   "mpDelta": -15에서 10 사이 정수,
@@ -333,8 +335,7 @@ const gameStyleCheck = (least, sentence) => `
 
 [쓰기 전에 확인]
 - 시제: 본보기 글이 과거형이어도 서술은 모두 현재형 ‘~다’로 쓴다. ‘했다’가 아니라 ‘한다’.
-- 분량: 문장을 ${Math.ceil(least / Math.max(12, sentence))}개 넘게 써서 ${least}자를 꼭 넘긴다. 본보기 글보다 훨씬 길다. 움직임, 소리, 상대의 반응을 더 잘게 나누어 쓴다.
-- 문단: 한 덩어리로 쓰지 말고 문단 사이마다 \\n\\n을 넣는다.
+${least ? `- 분량: 문장을 ${Math.ceil(least / Math.max(12, sentence))}개 넘게 써서 ${least}자를 꼭 넘긴다. 본보기 글보다 훨씬 길다. 움직임, 소리, 상대의 반응을 더 잘게 나누어 쓴다.\n` : ''}- 문단: 한 덩어리로 쓰지 말고 문단 사이마다 \\n\\n을 넣는다.
 - 부르는 말: 문체가 1인칭이어도 서술에 ‘나’를 쓰지 않는다. 속말도 ‘당신’의 생각으로 전한다.
 - 본보기 글에 나온 비유와 표현은 다시 쓰지 않는다. 비유가 필요하면 이 장면의 물건으로 새로 만든다.
 - 대사: 그 자리에 있는 사람의 말은 풀어서 전하지 말고 큰따옴표 안에 그 사람의 말투로 직접 쓴다. 대사는 줄을 따로 쓴다.`;
@@ -358,10 +359,14 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
   const withChild = kinds.length > 0 && isChildHere(state);
   const level = kinds.length ? darknessOf(options.darkness || DARK_DEFAULT, { kinds, isChildHere: withChild, foe: state.story.open.event?.type }) : null;
   const numbers = toldAs && style.scenes[kinds.find(k => style.scenes[k])].numbers;
+  // In the open world a turn is written to be read on: what must happen in it is said last
+  const isWon = roll ? /success/.test(roll.outcome) : true;
+  const isHard = ['battle', 'horror'].includes(kinds[0]); // These say themselves what a scene of theirs must hold
+  const grips = kinds.length && !state.story.open.finale ? { hasPeople: kinds.includes('talk') || Boolean(state.story.open.event?.foe) || getScene(world, state.story).npcs.length > 0, length: gripLength(narrativeLength, Boolean(roll)) } : null;
   // The result the scene is written from is told in the same darkness
   const seenAt = dark => (kinds.length ? { ...state, story: { ...state.story, open: { ...state.story.open, dark } } } : state);
   const systemAt = dark => buildSystemPrompt(toldAs ? { ...world, hasStyle: true } : world, seenAt(dark), roll, userAction, narrativeLength, options.choiceMeta, toldAs && toldAs + darknessDirective(dark, { isChildHere: withChild, isShort: isBrief(kinds, state.story.open.event?.type), isCalm: !roll && !state.story.open.event && kinds[0] !== 'battle' }));
-  const userAt = dark => `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 풍성하게 생성하세요.${toldAs ? gameStyleCheck(!roll ? 800 : { epic: 2000, fast: 500 }[narrativeLength] || 1200, (numbers?.sentence || 28) + 1) + (style === HOUSE_STYLE ? darkCheck(dark, kinds, roll ? /success/.test(roll.outcome) : true) : '') : ''}`;
+  const userAt = dark => `[최근 전개]\n${historySummary}\n\n[플레이어의 이번 난입 행동]\n${userAction}\n\n위 행동에 대한 다음 장면을 지정된 분량과 ${world.story ? '' : '4단 '}연출 규칙에 맞춰 JSON으로 ${grips ? '쓰세요' : '풍성하게 생성하세요'}.${toldAs ? gameStyleCheck(grips ? 0 : !roll ? 800 : { epic: 2000, fast: 500 }[narrativeLength] || 1200, (numbers?.sentence || 28) + 1) + (style === HOUSE_STYLE && (!grips || isHard) ? darkCheck(dark, kinds, isWon) : '') : ''}${grips ? gripCheck(state, { ...grips, isFight: kinds[0] === 'battle', isWon, text: userAction }) : ''}`;
 
   const tell = async dark => {
     const res = await invokeGateway({ systemPrompt: systemAt(dark), userPrompt: userAt(dark), jsonMode: true, task: 'turn', settings });
@@ -376,6 +381,7 @@ export async function requestAITurn(world, state, userAction, settings, roll = n
     answer = await tell(lighter(level));
   }
   if (!answer) return null;
+  if (grips && typeof answer?.narrative === 'string') answer.narrative = mendBreaks(answer.narrative);
   if (numbers && typeof answer?.narrative === 'string') answer.narrative = splitLong(settleBreaks(answer.narrative, numbers), numbers);
   return answer;
 }

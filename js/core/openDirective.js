@@ -5,7 +5,7 @@ import { rulerHere } from './powerMap.js?v=1.64.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.8.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.3.0';
-import { STORY_PATHS } from './storyArc.js?v=1.104.0';
+import { STORY_PATHS } from './storyArc.js?v=1.105.0';
 import { formDirective } from './forms.js?v=1.32.0';
 import { colorWords } from './coloring.js?v=1.9.0';
 import { carvingWords } from './carving.js?v=1.14.0';
@@ -173,7 +173,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
   const { act, fx } = verdict;
   const lines = [
     moved ? `떠난 곳: ${spotOf(open, open.spot).name}. 아래는 도착한 곳이다. 가는 길은 짧게 쓰고 도착한 곳을 길게 쓴다.` : '',
-    `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}. 이 나라: ${status.situation.name}. ${status.situation.text}`,
+    `지금: ${status.hour.day}일째 ${HOUR_WORDS[status.hour.phaseIndex]}. ${status.country} ${status.city.name}, ${status.place}.${open.piece !== null ? '' : ` 이 나라: ${status.situation.name}. ${status.situation.text}`}`,
     isReal(open) ? `시각은 ${hourOf(open.hours)}시이다. 낮과 밤은 이 시각에 맞춘다. 결과에 적혀 있지 않으면 몇 시간이 지났다거나 날이 바뀌었다고 쓰지 마라.` : '',
     warLine(after),
     `주인공이 좇는 것: ${status.lead.text}. 주인공은 자유롭다. 다른 일을 해도 막거나 나무라지 말고 그 일을 진지하게 그린다.`,
@@ -194,7 +194,7 @@ export function openDirective(world, state, verdict, choiceMeta) {
     open.log.length ? `지금까지 겪은 일(이어서 써라):\n${open.log.slice(-7).map((h, i) => `${i + 1}. ${h.at} — ${h.did}${h.ok === null ? '' : h.ok ? ' → 해냈다' : ' → 실패했다'}. ${h.result}`).join('\n')}` : '',
     open.piece !== null ? `주인공은 아직 땅 밑에 있다. 머릿속 음성(${world.story.voiceName})은 몸이 없고 주인공에게만 들린다. 그 말은 『 』 안에 쓴다. 말투: ${world.story.voice.voice}.` : '머릿속 음성은 꼭 필요할 때가 아니면 말하지 않는다. 말하면 『 』 안에 짧게 쓴다.',
     `\n[이번에 일어난 일] 주인공의 행동: ${verdict.did}\n결과(뜻을 바꾸지 말고 장면으로 펼친다): ${verdict.tell}`,
-    verdict.rolled ? '' : '이번 행동은 막는 것이 없는 보통의 일이다. 싸움이나 새 위기를 만들지 말고, 사람과 장소가 살아 있게 자연스럽게 흘러가게 쓴다.',
+    verdict.rolled ? '' : '이번 행동은 막는 것이 없는 보통의 일이다. 싸움이나 새 위기를 만들지 말고, 말과 작은 뒤집힘으로 읽는 맛을 낸다.',
     verdict.reveal ? '위 결과에 적힌 사실은 이번에 밝혀진다. 하나도 빠뜨리지 말고, 어떻게 알게 되었는지 장면으로 보여 준다. 그보다 더 밝히지는 마라.' : act.type === 'talk' ? '이 대화로 수정이의 일에 대한 새 사실이 나오지는 않는다. 그 사람의 사연과 요즘 세상 이야기를 나눈다.' : '',
     fx.event ? `장면 끝에 새 일이 벌어진다. 시스템이 바로 이어서 보여 주므로 ${fx.event.type === 'reunion' ? '수정이를 만나는 순간은 쓰지 말고, 문 앞에 닿는 데서 멈춘다' : '그 일은 쓰지 말고 바로 앞에서 멈춘다'}.${fx.event.type === 'sent' ? ` 바로 이어질 모습: “${fx.event.text.slice(0, 260)}” 가는 길만 짧게 쓰고, 이 모습을 미리 쓰거나 이와 다른 모습을 지어내지 마라.` : ''}` : '',
     place ? `처음 와 보는 곳이다(${place.name}). "place"에 이곳이 어떤 곳인지 두 문장으로 적는다. 다시 왔을 때도 그대로일 것만 적는다. 이 도시와 나라에 어울리는 실제 같은 모습에 달라진 세상의 흔적을 하나 넣는다.` : '',

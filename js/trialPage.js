@@ -1,5 +1,5 @@
 // The common frame of the engine pages that run a trial: the rules, a form, what one world gives, and the average of ten others.
-import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.73.0';
+import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.74.0';
 import { recordHtml } from './earthPanel.js?v=1.90.0';
 
 const DAYS = [['10', '10일'], ['20', '20일'], ['30', '30일'], ['60', '60일'], ['120', '120일']];
