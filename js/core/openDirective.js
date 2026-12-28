@@ -2,11 +2,11 @@
 import { SECTS } from './sectStory.js?v=1.3.0';
 import { frontOf } from './warFigures.js?v=1.2.0';
 import { CLANS, huntIn } from './fiveClans.js?v=1.2.0';
-import { rulerHere } from './powerMap.js?v=1.70.0';
+import { rulerHere } from './powerMap.js?v=1.71.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.8.0';
 import { lifeWords } from './livingPeople.js?v=1.8.0';
 import { PEOPLE } from './earthStory.js?v=1.6.0';
-import { STORY_PATHS } from './storyArc.js?v=1.111.0';
+import { STORY_PATHS } from './storyArc.js?v=1.112.0';
 import { formDirective } from './forms.js?v=1.32.0';
 import { colorWords } from './coloring.js?v=1.9.0';
 import { carvingWords } from './carving.js?v=1.17.0';
@@ -26,7 +26,7 @@ import { learnedDirective } from './learned.js?v=1.3.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
 import { bindingDirective } from './soulBinding.js?v=1.41.0';
 import { headStatus } from './powerHeads.js?v=1.0.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.94.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf } from './openWorld.js?v=1.95.0';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];

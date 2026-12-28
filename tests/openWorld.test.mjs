@@ -141,6 +141,8 @@ test('a new place and the people in it stay as they were', () => {
 
 test('somebody\'s shop is where they are, and plain words need no die', () => {
   const game = outside(5);
+  for (const text of ['망치를 들고 종 앞으로 간다', '뒷방 문 앞으로 간다', '마당 구석으로 간다', '종각으로 간다', '우물 쪽으로 간다']) assert.notEqual(O.readAct(game.state, text).act.type, 'go', text);
+  for (const [text, name] of [['카페 앞으로 간다', '카페 앞'], ['여관 쪽으로 간다', '여관 쪽'], ['병원으로 간다', '병원'], ['창고로 간다', '창고']]) assert.deepEqual(O.readAct(game.state, text).act, { type: 'go', name });
   for (const text of ['박말순 국밥집으로 간다', '박말순에게 간다', '박말순을 만나러 간다']) assert.deepEqual(O.readAct(game.state, text).act, { type: 'go', spot: 'soup' }, text);
   assert.equal(O.readAct(game.state, '박말순을 찾아 편의점으로 간다').act.name, '편의점');
   for (const text of ['주인에게 배가 고프다고 말한다', '주인에게 고맙다고 말한다']) assert.equal(O.readAct(game.state, text).roll, false, text);

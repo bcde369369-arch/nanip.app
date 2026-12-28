@@ -39,7 +39,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.4.0';
-import { seatsOf } from './powerMap.js?v=1.70.0';
+import { seatsOf } from './powerMap.js?v=1.71.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.6.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.7.0';
@@ -321,6 +321,14 @@ const HOMEWARD = /(?:^|[,.]\s*|(?:내|우리|다시|이제|바로|일단|그만|
 
 const plainly = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // names from outside may hold signs
 
+// A corner of the place where the player already stands (‘종 앞’, ‘마당 구석’, ‘뒷방’): a few steps, not a journey that leaves everybody behind
+const PLACES = /(집|역|시장|마을|동네|병원|여관|호텔|모텔|학교|가게|상가|상점|백화점|편의점|약국|거리|골목|시내|공원|산|강|바다|해변|항구|부두|공항|터미널|정류장|식당|카페|술집|서점|도서관|박물관|미술관|성당|교회|사원|회사|사무실|건물|빌딩|아파트|본부|대피소|피난처|검문소|공장|농장|숲|섬|광장|궁|성|시청|구청|경찰서|소방서|연구소|은행|극장|체육관|경기장|묘지|능선|계곡|호수|국밥|도장|신전|유적|기지|부대|타워|센터|마켓|스트리트|파크|하우스|저택|클럽|교|철길|도로|길)$/;
+const NEARBY = /(마당|종각|대웅전|법당|뒷방|안방|방|부엌|주방|문|현관|계단|창문|창가|복도|화장실|마루|책상|탁자|침대|카운터|기둥|벽|불가|아궁이|장독대)$/;
+export function isNearby(name) {
+  const [, base, part] = /^(.+?)\s*(앞|옆|곁|뒤|밑|아래|위|구석|가운데|한가운데|안쪽|쪽|끝)$/.exec(name) || [];
+  return part ? !PLACES.test(base) : NEARBY.test(name);
+}
+
 function placeWanted(state, text) {
   const open = openOf(state);
   const here = cityOf(open);
@@ -342,7 +350,7 @@ function placeWanted(state, text) {
   // "박말순 국밥집으로", "박말순에게 간다": where that person is, not a new place
   const sought = (state.npcs || []).find(n => n.locationId && spotsIn(open, here.id).some(s => s.id === n.locationId) && (named?.includes(n.name) || new RegExp(`${plainly(n.name)}(에게|한테|을 만나|를 만나|을 찾아|를 찾아)\\S*\\s*(간다|가자|가서|향한|찾아간|이동)`).test(text)));
   if (sought) return sought.locationId === open.spot ? null : { type: 'go', spot: sought.locationId };
-  if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || [here.name, spotOf(open, open.spot).name].includes(named)) return null;
+  if (!named || named.length < 2 || named.split(' ').length > 4 || NOT_PLACES.test(named) || isNearby(named) || [here.name, spotOf(open, open.spot).name].includes(named)) return null;
   return { type: 'go', name: named.slice(0, 20) };
 }
 
