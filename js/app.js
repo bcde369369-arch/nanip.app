@@ -124,8 +124,8 @@ import {
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.92.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.80.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.34.0';
-import { canAlert, showAlert } from './newsAlert.js?v=1.8.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.35.0';
+import { canAlert, pictureOf, showAlert } from './newsAlert.js?v=1.9.0';
 import { alertOf } from './core/newsWire.js?v=1.12.0';
 import { FOLLOW, toggleFollow } from './core/follow.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
@@ -3829,6 +3829,7 @@ if (!isOpen(s)) showServants($('servantPanel'), s);
     const hinted = hintNow(s);
     const tip = hinted ? Object.assign(document.createElement('p'), { className: 'skill-note first-hint', textContent: hinted }) : null;
     if (tip) choicesBox.appendChild(tip);
+    if (s.story?.open?.event?.type === 'argash') choicesBox.appendChild(Object.assign(new Image(960, 540), { className: 'beast-scene', src: pictureOf('argash'), alt: '여섯 눈의 사냥개 아르가쉬' }));
     const encounter = inEncounter(s);
     skillBar.classList.toggle('hidden', encounter);
     $('freeForm').classList.toggle('hidden', encounter);
