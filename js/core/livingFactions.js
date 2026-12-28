@@ -1,6 +1,7 @@
 // Living Factions: the powers of the open world quarrel, ally, fight and fall while the player is elsewhere.
 // Rules only, on `open.powers`: nothing here reads the clock, the screen or an AI. Where things happen is told by the caller.
 import { clamp } from './gameBrain.js';
+import { keep, leavesAt, moodOf, natureOf, NATURE, pairOf, settle, takeSides, cardOf } from './factionMind.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
 export const TENSE_DAYS = 2; // From the first threat to the war
@@ -9,28 +10,19 @@ const MOST_WARS = 2;
 const MOST_FALLEN = 2; // The world does not run out of powers
 const WEAK = 12;
 const HATE = -55, FRIEND = 55;
+const KIN = 14; // Two of one mind join hands sooner
 const COOLED = 30; // An alliance does not outlive a feeling below this
 const ODDS = [0.1, 0.9]; // Nobody is sure of a battle
 const ALLY_HELP = 0.2; // The part of an ally's power that counts in a battle
 const BATTLE = { won: 2, lost: [7, 12], heir: 10 }; // `heir`: for the one who takes a fallen power's place
 
-/** How they stand to each other before anything happens. */
-const NATURE = {
-  'agency|cult': -36, 'cult|keeper': -32, 'agency|demon': -22, 'clan|demon': -32, 'clan|corp': -20, 'corp|keeper': -20, 'cult|clan': -12, 'clan|cult': -12,
-  // The hidden sects, once their names are known
-  'bingung|magyo': -45, 'bingung|hyeolgyo': -42, 'clan|magyo': -34, 'agency|hyeolgyo': -32, 'keeper|magyo': -24, 'hyeolgyo|magyo': -8, 'bingung|keeper': 16, 'magyo|market': 26,
-  'light|yeok': -48, 'light|magyo': -30, 'cult|light': -34, 'demon|light': -36, 'hyeolgyo|light': -26, 'agency|light': 18, 'keeper|light': 12, 'cult|yeok': -14, 'demon|yeok': 14,
-  'light|odok': -40, 'clan|odok': -28, 'agency|odok': -26, 'magyo|odok': 10, 'market|odok': 14, 'bingung|yasu': -34, 'clan|yasu': -22, 'agency|yasu': -24, 'corp|yasu': -26, 'demon|yasu': 10,
-  // The five great houses
-  'namgung|tang': -38, 'tang|zhuge': -20, 'hwangbo|zhuge': -24, 'gold|hwangbo': -18, 'gold|namgung': -26, 'gold|tang': 14, 'namgung|zhuge': 18, 'hwangbo|namgung': 8, 'gold|zhuge': 10,
-  'clan|namgung': 22, 'agency|zhuge': 20, 'odok|tang': -40, 'corp|gold': -14, 'gold|market': 22, 'agency|tang': -18, 'hwangbo|yasu': -22, 'magyo|namgung': -30,
-  'agency|corp': 28, 'clan|keeper': 32, 'demon|market': 24, 'corp|market': 18, 'cult|demon': 8, 'agency|clan': 6
-};
 /** The numbers of this engine, for its page. */
 export const POWER_RULES = { TENSE_DAYS, WAR_DAYS, MOST_WARS, MOST_FALLEN, WEAK, HATE, FRIEND, COOLED, ODDS, ALLY_HELP, BATTLE, NATURE };
-const pairOf = (a, b) => [a, b].sort().join('|');
 const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 7);
 const pick = (list, number) => list[Math.floor(number * list.length)];
+
+/** The part of a feeling that nobody can explain. */
+const startOf = open => (a, b) => Math.floor(seeded(open.seed, codeOf(`power-${pairOf(a, b)}`)) * 31) - 15;
 
 /** Everybody who counts, with those who came later taken in. Changes and returns `open.powers`. */
 export function powersOf(open, ids) {
@@ -38,8 +30,8 @@ export function powersOf(open, ids) {
   const number = name => seeded(open.seed, codeOf(`power-${name}`));
   for (const id of ids) {
     if (p.f[id]) continue;
-    p.f[id] = { power: 38 + Math.floor(number(id) * 25), gone: null };
-    for (const other of Object.keys(p.f)) if (other !== id) p.ties[pairOf(id, other)] = (NATURE[pairOf(id, other)] || 0) + Math.floor(number(pairOf(id, other)) * 31) - 15;
+    p.f[id] = { power: 38 + Math.floor(number(id) * 25) + (cardOf(open, id)?.might || 0), gone: null };
+    for (const other of Object.keys(p.f)) if (other !== id) p.ties[pairOf(id, other)] = natureOf(open, id, other) + startOf(open)(id, other);
   }
   return p;
 }
@@ -55,7 +47,7 @@ export const feudIn = (open, cityId) => (open.powers?.wars || []).find(w => w.ci
 export function sway(open, id, by) { const f = open.powers?.f[id]; if (f && !f.gone) f.power = clamp(f.power + by, 1, 100); }
 export function warm(open, a, b, by) { const key = pairOf(a, b); if (open.powers?.ties[key] !== undefined) open.powers.ties[key] = clamp(open.powers.ties[key] + by, -100, 100); }
 
-function note(p, day, kind, a, b) { p.log = [...p.log, { day, kind, a, b }].slice(-80); }
+function note(p, day, kind, a, b) { keep(p, a, b, kind, day); p.log = [...p.log, { day, kind, a, b }].slice(-80); }
 
 /** Ends a war without a victor. */
 export function makePeace(open, war, day) {
@@ -81,7 +73,8 @@ export function powersDay(open, ids, day, { kept, places, helped = () => 0 }) {
   const p = powersOf(open, ids);
   const number = name => seeded(open.seed, codeOf(`powers-${day}-${name}`));
   const out = [];
-  const tell = (kind, a, b, more = {}) => { note(p, day, kind, a, b); out.push({ kind, a, b, ...more }); };
+  settle(open, day, startOf(open));
+  const tell = (kind, a, b, more = {}) => { note(p, day, kind, a, b); takeSides(open, kind, a, b, warm); out.push({ kind, a, b, ...more }); };
   const standing = Object.keys(p.f).filter(id => !p.f[id].gone);
   for (const id of standing) if (!warsOf(open, id).length) p.f[id].power = clamp(p.f[id].power + (p.f[id].power < 45 ? 2 : p.f[id].power > 70 ? -1 : 0), 1, 100);
 
@@ -115,13 +108,13 @@ export function powersDay(open, ids, day, { kept, places, helped = () => 0 }) {
   const key = number('who') < 0.45 ? pick(hot.slice(0, 2), number('hot')) : number('who') < 0.65 ? pick(hot.slice(-3), number('warm')) : pick(pairs, number('any'));
   if (key) {
     const [a, b] = number('side') < 0.5 ? key.split('|') : key.split('|').reverse();
-    const isBad = number('mood') < clamp(0.5 - p.ties[key] / 100, 0.15, 0.85);
+    const isBad = number('mood') < clamp(0.5 - p.ties[key] / 100 + moodOf(open, a, b), 0.15, 0.85);
     warm(open, a, b, isBad ? -12 - Math.floor(number('step') * 10) : 10 + Math.floor(number('step') * 9));
     const tie = p.ties[key];
     if (isBad) sway(open, b, -3);
-    if (isBad && p.pacts.includes(key) && tie < COOLED) { breakPact(a, b); tell('broken', a, b, { big: true }); }
+    if (isBad && p.pacts.includes(key) && tie < leavesAt(open, a, COOLED)) { breakPact(a, b); tell('broken', a, b, { big: true }); }
     else if (isBad && tie <= HATE && p.wars.length + p.tense.length < MOST_WARS) { p.tense.push({ a, b, day }); tell('tense', a, b, { big: true }); }
-    else if (!isBad && tie >= FRIEND && !p.pacts.includes(key)) { p.pacts.push(key); tell('pact', a, b, { big: true }); }
+    else if (!isBad && tie >= FRIEND - (natureOf(open, a, b) >= KIN ? 20 : 0) && !p.pacts.includes(key)) { p.pacts.push(key); tell('pact', a, b, { big: true }); }
     else tell(isBad ? 'plot' : 'favour', a, b);
   }
   return out;

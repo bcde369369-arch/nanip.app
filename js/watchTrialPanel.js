@@ -1,19 +1,22 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
-import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.2.0';
-import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.0.0';
-import { SEAL, sealStatus } from './core/sealHouses.js?v=1.2.0';
+import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.3.0';
+import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.1.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.3.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.1.0';
-import { STRONG, strongStatus } from './core/strongHouses.js?v=1.1.0';
+import { STRONG, strongStatus } from './core/strongHouses.js?v=1.2.0';
 import { FORGES, TURFS } from './core/strongStory.js?v=1.1.0';
-import { DARK, darkStatus } from './core/bloodCold.js?v=1.0.0';
+import { DARK, darkStatus } from './core/bloodCold.js?v=1.1.0';
+import { CARDS, TEMPERS, TRAITS } from './core/factionCards.js?v=1.0.0';
+import { MIND, previewOf } from './core/factionMind.js?v=1.0.0';
+import { powerStatus } from './core/livingFactions.js?v=1.11.0';
+import { factionName } from './core/openWorld.js?v=1.101.0';
 import { CUPS, KILLERS } from './core/bloodColdStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.1.0';
+import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.2.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.100.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.2.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
@@ -28,10 +31,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.19.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.86.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.20.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.87.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.53.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.54.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -203,6 +206,25 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['패천문의 거리', once(meanOf(all, w => Object.keys(w.open.streets?.held || {}).length))]]),
     tables: () => tableHtml('거리의 놀이', ['거리', '패장', '그의 놀이', '놀이를 깨는 법'], TURFS.map(t => [t.name, t.hand, t.ways[0].text, t.ways[1].text])) + tableHtml('다섯 번의 단련', ['날', '장면'], FORGES.map(f => [f.title, f.text.split('\n')[0]]))
+  },
+  mind: {
+    title: '세력 통합 엔진',
+    about: '세력마다 카드 한 장이 있고, 관계와 싸움과 동맹은 카드에서 나옵니다. 새 세력은 카드만 있으면 함께 움직입니다.',
+    flows: [
+      ['관계', [['카드 두 장', '바라는 것과 못 견디는 것을 견준다'], ['다툰다', `같은 땅, 돈, 유물을 바라거나 한쪽이 바라는 것을 다른 쪽이 못 견딘다 (-${MIND.CLASH})`], ['가깝다', `같은 뜻을 가졌거나 같은 것을 못 견딘다 (+${MIND.SAME_FOE})`]]],
+      ['기억', [['남는다', `전쟁 ${MIND.KEEPS.war}, 깨진 동맹 ${MIND.KEEPS.broken}, 동맹 +${MIND.KEEPS.pact}. 모두 ±${MIND.MEMORY}까지`], ['돌아온다', `감정은 ${MIND.DRIFT}일마다 1씩, 카드와 기억이 정한 자리로 돌아간다`]]],
+      ['편', [['배신하면', `배신을 못 견디는 모든 곳이 멀어진다 (-${MIND.SPREAD})`], ['전쟁이 나면', `맞은 쪽의 동맹이 친 쪽을 미워한다 (-${MIND.SIDES})`]]],
+      ['플레이어', [['돕거나 해치면', `사이가 ${MIND.RIPPLE} 이상 바뀔 때, 그 친구 ${MIND.HEARD}곳과 적 ${MIND.HEARD}곳도 ${MIND.PART * 100}%만큼 반응한다`], ['큰일은', `${MIND.DEED} 이상 바뀐 일은 세력마다 ${MIND.DEEDS}개까지 기억한다`]]]
+    ],
+    note: `새 세력은 도시괴전기 편집의 ‘세력’ 칸에서 넣습니다. 바라는 것을 비워 두면 설명에서 읽습니다. AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const { open } = watchTrial(opts).state.story;
+      const nameOf = id => factionName(open, id);
+      return tableHtml(caption(opts), ['세력', '힘', '전쟁', '동맹'], powerStatus(open).map(f => [nameOf(f.id), f.gone ? '무너짐' : f.power, f.wars.map(w => nameOf(w.foe)).join(', ') || '-', f.allies.map(nameOf).join(', ') || '-']));
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['전쟁', 'war'], ['동맹', 'pact'], ['깨진 동맹', 'broken'], ['무너진 세력', 'fall']].map(([label, kind]) => [label, once(meanOf(all, w => w.open.powers.log.filter(e => e.kind === kind).length))])),
+    tables: () => tableHtml('세력 카드', ['세력', '바라는 것', '못 견디는 것', '성격', '가까운 곳', '부딪치는 곳'], Object.values(CARDS).map(c => { const m = previewOf({ want: c.wants.map(t => TRAITS[t].name).join(' '), hate: c.hates.map(t => TRAITS[t].name).join(' ') }); const list = xs => xs.map(x => x.name).filter(n => n !== c.name).slice(0, 3).join(', ') || '-'; return [c.name, m.wants, m.hates || '-', TEMPERS[c.temper].name, list(m.friends), list(m.foes)]; }))
   },
   dark: {
     title: '용혈과 청한 엔진',

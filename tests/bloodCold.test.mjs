@@ -45,7 +45,7 @@ test('left alone, water turns red in the towns and somebody pays for the player,
     assert.equal(open.cold.n, 1);
     assert.equal(open.cold.hit.nights, 0);
     assert.ok(open.cold.hit.name && !H.DARK_IDS.includes(open.cold.hit.by));
-    for (const id of H.DARK_IDS) assert.ok(open.made.some(m => m.id === H.darkSeat(id)) && !open.powers.f[id]);
+    for (const id of H.DARK_IDS) assert.ok(open.made.some(m => m.id === H.darkSeat(id)) && open.powers.f[id]);
     assert.equal(H.darkStatus(state).cups, 0);
   }
 });

@@ -1,11 +1,11 @@
 // The nine schools and the beggars (구파일방). Unlike the five houses they take people in: the player passes a trial, learns one way to fight and rises by what is done.
 // Each keeps one key of the oldest seal. The keys walk off one after another; whoever brings one home reads one line of what was really sealed.
-// Rules only, no AI. They stand outside the war of the powers. `open.schools` =
+// Rules only, no AI. Among the powers they are like all others (factionMind.js). `open.schools` =
 // { since, next, mine: null | { id, day, merit, worked, read }, stolen: null | id, met: { id: day }, rest: { id: day }, keys: { id: { gone, c, who, known, held, sold, told } }, safe: { id: day }, lines: [ids], all }.
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SPOTS } from './earthStory.js?v=1.6.0';
 import { KEEPERS, KEEPER_LEAVE, RANKS, RANKS_OF, SCHOOLS, SCHOOL_IDS, SCHOOL_WORDS } from './schoolStory.js?v=1.0.0';
-import { sway } from './livingFactions.js?v=1.10.0';
+import { sway } from './livingFactions.js?v=1.11.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

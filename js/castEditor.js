@@ -1,12 +1,14 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.23.0';
+import { TEMPERS, TRAITS } from './core/factionCards.js?v=1.0.0';
+import { previewOf } from './core/factionMind.js?v=1.0.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.24.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.4.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.3.0';
 import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.1.0';
 import { FAULTS } from './core/writingEngine.js?v=1.5.0';
-import { TRIALS } from './core/styleTrial.js?v=1.92.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.21.0';
+import { TRIALS } from './core/styleTrial.js?v=1.93.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.22.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
@@ -17,10 +19,11 @@ const BLEND_WON = 20;
 const ADJUST_WON = 17;
 const NAMES = { people: '인물', beasts: '괴수', factions: '세력', events: '사건' };
 const STANDING = { new: '아직 안 보냄', changed: '고침, 아직 안 보냄', same: '게임에 나가 있음' };
+const wordsFor = test => Object.values(TRAITS).filter(test).map(t => t.name).join(', ');
 const FORMS = {
   people: [['name'], ['role', '예: 떠돌이 검객'], ['faction', '세력 칸에 있는 이름을 적으면 그 본거지에 삽니다'], ['voice', '예: 짧은 반말. 질문에 질문으로 답한다'], ['goal', '예: 사라진 스승을 찾는다'], ['about', '성격, 겉모습, 사연', true], ['skill', '예: 바람을 베는 검술']],
   beasts: [['name'], ['look', '처음 마주쳤을 때 보이는 모습을 두세 문장으로', true]],
-  factions: [['name'], ['kind', '예: 문파, 조직, 종족'], ['about', '무엇을 믿고 무엇을 바라는 곳인지', true]],
+  factions: [['name'], ['kind', '예: 문파, 조직, 종족'], ['about', '무엇을 믿고 무엇을 바라는 곳인지', true], ['want', `비워 두면 설명에서 읽습니다. 예: ${wordsFor(t => t.join || t.rival)}`], ['hate', `예: ${wordsFor(() => true)}`], ['temper', `하나만: ${Object.values(TEMPERS).map(t => t.name).join(', ')}`]],
   events: [['name'], ['news', '게임 속 뉴스에 나올 한 문장'], ['text', '현장에 닿은 순간 보이는 모습. 어떻게 끝나는지는 적지 않습니다', true]]
 };
 const daysText = days => (days ? `${days}일 동안` : '끝낼 때까지');
@@ -105,8 +108,15 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   function cardHtml(item) {
     const state = standing(live.cast, group, item);
     return `<article class="cast-card"><div><strong>${esc(item.name || '이름 없음')}</strong> <span class="cast-state ${state}">${STANDING[state]}</span>
-      <small>${esc(meta(item))}</small><p>${esc(item.about || item.look || item.text)}</p></div>
+      <small>${esc(meta(item))}</small><p>${esc(item.about || item.look || item.text)}</p>${group === 'factions' ? mindHtml(item) : ''}</div>
       <div class="cast-buttons"><button type="button" class="pill-btn" data-edit="${esc(item.id)}">고치기</button><button type="button" class="pill-btn" data-drop="${esc(item.id)}">빼기</button></div></article>`;
+  }
+
+  /** How the engine of the powers reads this one. */
+  function mindHtml(item) {
+    const m = previewOf(item);
+    const side = list => list.map(x => `${esc(x.name)}${x.why ? ` (${esc(x.why)})` : ''}`).join(', ') || '없음';
+    return `<details open><summary>세력 엔진이 읽은 것</summary><p class="field-help"><b>바라는 것</b> ${esc(m.wants)}${m.isGuess ? ' (설명에서 읽음)' : ''}<br><b>못 견디는 것</b> ${esc(m.hates || '없음')}<br><b>성격</b> ${esc(m.temper)}<br><b>가까울 곳</b> ${side(m.friends)}<br><b>부딪칠 곳</b> ${side(m.foes)}</p></details>`;
   }
 
   /** Who may stand in the way of an event: anybody of the list. */

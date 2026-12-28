@@ -1,5 +1,5 @@
 // 패천문 and the seven streets of 대구: whoever wins sits in the chair, and has to keep it. 천산문 and its iron door: whoever goes in is hammered, and has to break out.
-// Rules only, no AI; outside the war of the powers. `open.streets` = { since, next, met, held: { turf: 'them' | 'you' }, taken: { turf: day }, raid: null | { id, day }, nextRaid, mode: 'free' | 'tax', lord: day, bowed: day, due: day, rest: { turf: day }, said }
+// Rules only, no AI. `open.streets` = { since, next, met, held: { turf: 'them' | 'you' }, taken: { turf: day }, raid: null | { id, day }, nextRaid, mode: 'free' | 'tax', lord: day, bowed: day, due: day, rest: { turf: day }, said }
 // `open.peak` = { since, met, inside: day | 0, layers, tries, left: 'open' | 'fled' | '', said }.
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { BOSS, FLEE, FORGES, FORGE_LEAVE, GATE, PEAK_NEWS, PEAK_WORDS, STRONG_HOUSES, STRONG_IDS, TURFS, TURF_LEAVE, TURF_NEWS, TURF_WORDS } from './strongStory.js?v=1.1.0';

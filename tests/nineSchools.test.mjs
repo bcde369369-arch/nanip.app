@@ -62,7 +62,7 @@ test('they open their gates, keys walk off one by one, and every world does the 
     assert.ok(wire.some(l => l.k === 'school'));
     const told = wire.filter(l => l.k === 'school' && !l.b).map(l => l.t.replace(/^\S+ /, ''));
     for (let i = 1; i < told.length; i++) assert.notEqual(told[i], told[i - 1]);
-    for (const id of N.SCHOOL_IDS) assert.ok(!open.powers.f[id], 'they stay out of the war of the powers');
+    for (const id of N.SCHOOL_IDS) assert.ok(open.powers.f[id], 'they live among the powers');
     assert.ok(JSON.stringify(open.schools).length < 3000);
   }
 });

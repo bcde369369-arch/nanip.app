@@ -42,7 +42,7 @@ test('both begin to look for the player, quarrel over shut things, and the door 
   for (const { state, open, wire } of worlds) {
     assert.ok(open.seals.since >= H.SEAL.FROM);
     assert.ok(open.seals.n >= 3 && open.seals.n <= 10, `${open.seals.n}`);
-    for (const id of H.SEAL_IDS) assert.ok(open.made.some(m => m.id === H.sealSeat(id)) && !open.powers.f[id]);
+    for (const id of H.SEAL_IDS) assert.ok(open.made.some(m => m.id === H.sealSeat(id)) && open.powers.f[id]);
     assert.ok(open.seals.door >= 0 && open.seals.door < H.SEAL.FULL);
     assert.ok(wire.some(l => l.k === 'school' && l.t.includes('도장이 갈라졌다')));
     assert.ok(H.sealStatus(state).list.length === 2);

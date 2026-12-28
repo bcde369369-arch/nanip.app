@@ -1,20 +1,20 @@
 // The engine pages of the living world: how people, powers and records hang together, a world to let run, and the numbers.
 import { FACTIONS } from './core/earthStory.js?v=1.6.0';
-import { fill, houseText } from './core/openWorld.js?v=1.100.0';
+import { fill, houseText } from './core/openWorld.js?v=1.101.0';
 import { LIFE_RULES } from './core/livingPeople.js?v=1.8.0';
-import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.10.0';
+import { POWER_RULES, powerStatus } from './core/livingFactions.js?v=1.11.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { CLANS } from './core/fiveClans.js?v=1.2.0';
+import { CLANS } from './core/fiveClans.js?v=1.3.0';
 import { SECTS } from './core/hiddenSects.js?v=1.8.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.5.0';
-import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.83.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.57.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.45.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.56.0';
-import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.19.0';
-import { recordHtml } from './earthPanel.js?v=1.102.0';
-import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.86.0';
+import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.84.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.58.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.46.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.57.0';
+import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.20.0';
+import { recordHtml } from './earthPanel.js?v=1.103.0';
+import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.87.0';
 
 const L = LIFE_RULES;
 const P = POWER_RULES;
@@ -53,7 +53,7 @@ const PAGES = {
       ['암투가 전쟁이 되는 길', [['암투', '감정이 나빠지고 당한 쪽이 약해진다'], ['위협', `감정 ${P.HATE} 이하. 세력 소식이 온다`], [`${P.TENSE_DAYS}일`, '감정이 풀리면 물러선다'], ['전쟁', `날마다 한 번 싸운다. 길어야 ${P.WAR_DAYS}일`], ['끝', `힘 ${P.WEAK} 이하면 멸망, 아니면 휴전`]]],
       ['호의가 동맹이 되는 길', [['호의', '감정이 좋아진다'], ['동맹', `감정 ${P.FRIEND} 이상`], ['함께 싸움', `동맹의 힘 ${percent(P.ALLY_HELP)}를 더한다`], ['암투', `감정이 ${P.COOLED} 아래로 내려가면`], ['파기', '등 뒤가 가장 가깝다']]]
     ],
-    tables: () => tableHtml('처음 감정 (여기에 세계마다 -15~+15가 더해진다)', ['사이', '감정'], Object.entries(P.NATURE).filter(([pair]) => pair === pair.split('|').sort().join('|')).sort((a, b) => a[1] - b[1]).map(([pair, by]) => [pair.split('|').map(id => (FACTIONS[id] || SECTS[id] || CLANS[id]).name).join(' · '), signed(by)]))
+    tables: () => tableHtml('처음 감정 가운데 미리 정한 것 (나머지는 세력 카드에서 나온다. 여기에 세계마다 -15~+15가 더해진다)', ['사이', '감정'], Object.entries(P.NATURE).filter(([pair]) => pair === pair.split('|').sort().join('|')).sort((a, b) => a[1] - b[1]).map(([pair, by]) => [pair.split('|').map(id => (FACTIONS[id] || SECTS[id] || CLANS[id]).name).join(' · '), signed(by)]))
       + tableHtml('싸움의 규칙', ['규칙', '값'], [['이길 확률', `두 쪽의 힘을 견주어 ${percent(P.ODDS[0])}~${percent(P.ODDS[1])}`], ['이기면', `힘 ${signed(P.BATTLE.won)}`], ['지면', `힘 -${P.BATTLE.lost[0]}~-${P.BATTLE.lost[1]}, 도시를 잃기도 한다`], ['상대를 무너뜨리면', `힘 ${signed(P.BATTLE.heir)}, 그 자리를 차지한다`], ['한 번에 벌어지는 전쟁', `${P.MOST_WARS}개까지`], ['한 게임에서 무너지는 세력', `${P.MOST_FALLEN}개까지`], ['수정이의 비밀을 쥔 세력', '이야기가 풀릴 때까지 무너지지 않는다']])
   },
   houses: {

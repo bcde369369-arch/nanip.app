@@ -5,9 +5,12 @@ import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
 /** The hidden sects, once they are known, and the five great houses. */
 const SECT_COLORS = { magyo: '#d64f9a', hyeolgyo: '#a3262f', bingung: '#a9e3f5', light: '#f7ee6b', yeok: '#8a5a34', odok: '#d9f24a', yasu: '#1f6b57', namgung: '#3f5bd9', tang: '#8fbf2f', zhuge: '#eef0fa', hwangbo: '#ff5a36', gold: '#f2c230' };
-const GUEST_COLORS = ['#c9698f', '#9aa83a', '#8c8f99']; // Those from the vault or sent by the author. More than two share the last
+const GUEST_COLORS = ['#c9698f', '#9aa83a', '#8c8f99']; // The first of those from the vault or sent by the author
+const otherColor = i => GUEST_COLORS[i] || wheel(i);
 export const RACE_COLORS = { legion: '#ff8a3d', horn: '#4ade80', winter: '#4f8dff', swarm: '#b98aff' };
-export const powerColors = ids => Object.fromEntries(ids.map(id => [id, POWER_COLORS[id] || SECT_COLORS[id] || GUEST_COLORS[Math.min(2, ids.filter(x => !POWER_COLORS[x] && !SECT_COLORS[x]).indexOf(id))]]));
+/** A color of its own for every other power, however many come. */
+const wheel = i => { const h = (i * 137.5 + 20) % 360, l = [0.58, 0.44, 0.72][i % 3]; return `#${[0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - 0.5 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('')}`; };
+export const powerColors = ids => Object.fromEntries(ids.map(id => [id, POWER_COLORS[id] || SECT_COLORS[id] || otherColor(ids.filter(x => !POWER_COLORS[x] && !SECT_COLORS[x]).indexOf(id))]));
 export const emblemOf = id => (POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` : SECT_COLORS[id] ? `/assets/map/${id}.svg?v=1` : '');
 
 const ASIA = { x: 270, y: 38.4, w: 60, h: 33.75 };

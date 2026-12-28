@@ -1,9 +1,9 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.76.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.77.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.8.0';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.100.0';
+import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.9.0';
+import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.101.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -92,7 +92,7 @@ export function notesHtml(state, escapeHtml, hasVault = false) {
     ${list(s.jobs.map(j => `<b>${escapeHtml(j.title)}</b> ${escapeHtml(j.step)} <small>${escapeHtml(j.at)} · ${j.done}/${j.of}</small>`), '맡은 부탁이 없습니다.')}
     <h4>함께 가는 사람</h4>
     ${list(s.companions.map(c => `<b>${escapeHtml(c.name)}</b> ${escapeHtml(c.role)} <small>신뢰 ${c.trust}</small>`), '지금은 혼자입니다. 믿음이 쌓인 사람에게 함께 가자고 해 보세요.')}
-    ${s.powers.length ? `<h4>세력의 판세</h4>${list(s.powers.map(f => `<b>${escapeHtml(f.name)}</b> ${f.isGone ? '' : `<meter min="0" max="100" value="${f.power}" aria-label="세력의 힘"></meter> `}${f.strength} <small>${escapeHtml([f.now, f.rep ? `나와의 사이 ${f.rep > 0 ? '+' : ''}${f.rep}` : ''].filter(Boolean).join(' · '))}</small>`), '')}` : ''}
+    ${s.powers.length ? `<h4>세력의 판세</h4>${list(s.powers.map(f => `<b>${escapeHtml(f.name)}</b> ${f.isGone ? '' : `<meter min="0" max="100" value="${f.power}" aria-label="세력의 힘"></meter> `}${f.strength} <small>${escapeHtml([f.now, f.rep ? `나와의 사이 ${f.rep > 0 ? '+' : ''}${f.rep}` : '', f.mind ? `바라는 것 ${f.mind.wants}` : ''].filter(Boolean).join(' · '))}</small>${f.mind?.mine.length ? `<br><small>기억하는 일: ${escapeHtml(f.mind.mine[0])}</small>` : ''}`), '')}` : ''}
     ${s.sects.list.length ? `<h4>숨은 세력</h4>${s.sects.frozen ? `<p class="earth-next"><b>가슴의 얼음</b> ${s.sects.frozen}일 남음. 잠식이 멎고, 딸과의 유대도 오르지 않습니다.</p>` : ''}${s.sects.league ? `<p class="earth-next"><b>세력 연합</b> ${escapeHtml(s.sects.league)}</p>` : ''}${s.sects.clash.now ? `<p class="earth-next"><b>곧 부딪칠 두 무리</b> ${escapeHtml(s.sects.clash.now)}</p>` : ''}${list(s.sects.list.map(x => `<b>${escapeHtml(x.name)}</b> <small>${escapeHtml(x.now)}</small><br>${escapeHtml(x.about)}${x.next ? `<br><small>${escapeHtml(x.next)}</small>` : ''}`), '')}${s.sects.clash.past.length ? `<h4>세력끼리의 싸움</h4>${list(s.sects.clash.past.map(x => escapeHtml(x)), '')}` : ''}` : ''}
     ${s.clans ? `<h4>오대세가</h4>${s.clans.hunt ? `<p class="earth-next"><b>‘${escapeHtml(s.clans.hunt.name)}’</b> ${escapeHtml(s.clans.hunt.city)}에 다섯 가문의 천막이 서 있다. ${escapeHtml(s.clans.hunt.sides.map(x => `${x.name} ${x.part}%`).join(', '))}</p>` : ''}${list(s.clans.list.map(c => `<b>${escapeHtml(c.name)}</b> <small>${escapeHtml(`${c.city} · 괴수를 ${c.aim} · 나와의 사이 ${c.rep > 0 ? '+' : ''}${c.rep}`)}</small>${c.met ? `<br><small>가주 ${escapeHtml(c.head)}${c.done === 'keeps' ? '. 비밀을 함께 지키고 있다' : c.done === 'tells' ? '. 당신이 비밀을 세상에 알렸다' : c.secret ? '. 비밀을 알고 있다' : c.rep >= 15 ? '. 숨기는 것이 있다. 본거지에서 살펴볼 수 있다' : ''}</small>` : ''}`), '')}` : ''}
     ${s.seals ? `<h4>봉인과 해제</h4><p class="earth-next">칠혼기록경의 자물쇠 ${s.seals.locks} / ${s.seals.of} · 바다 밑의 문 ${s.seals.door}%</p>${s.seals.pact ? `<p class="earth-next"><b>계약: ${escapeHtml(s.seals.pact.name)}</b> ${s.seals.pact.left}일 남음</p>` : ''}${s.seals.isHunted ? '<p class="earth-next"><b>봉마검류의 집행검사가 찾고 있다</b></p>' : ''}${s.seals.now ? `<p class="earth-next"><b>${escapeHtml(s.seals.now.city)}, ${escapeHtml(s.seals.now.name)}</b> 봉인이 갈라졌다. ${s.seals.now.left}일 남음</p>` : ''}${list(s.seals.list.map(c => `<b>${escapeHtml(c.name)}</b> <small>${escapeHtml(`${c.city}${c.rep ? ` · 나와의 사이 ${c.rep > 0 ? '+' : ''}${c.rep}` : ''}`)}</small><br><small>${escapeHtml(c.about)}</small>`), '')}${s.seals.lines.length ? `<h4>칠혼기록경에서 읽은 글</h4>${list(s.seals.lines.map(escapeHtml), '')}` : ''}` : ''}
@@ -124,7 +124,7 @@ function powerCardHtml(c, escapeHtml) {
   return `<div class="map-card">${emblemOf(c.id) ? `<img src="${emblemOf(c.id)}" alt="" width="76" height="76">` : ''}<div><strong>${escapeHtml(c.name)}</strong><p>${escapeHtml(c.about)}</p>
     <dl>${c.gone ? row('지금', `${c.gone.day}일째 ${c.gone.by}에게 무너졌다`) : `<dt>힘</dt><dd><meter min="0" max="100" value="${c.power}"></meter> ${c.power}</dd>`}
     ${c.gone ? '' : row('세력권', c.countries ? `${c.places.join(', ')}${c.countries > c.places.length ? ` 등 ${c.countries}개 나라` : ''}` : '앞서는 나라가 없다')}
-    ${row('빼앗은 도시', c.taken.join(', '))}${row('전쟁', c.wars.map(w => `${w.foe} (${w.city})`).join(', '))}${row('동맹', c.allies.join(', '))}${row('사이가 나쁜 곳', c.foes.join(', '))}
+    ${c.mind ? row('바라는 것', c.mind.wants) + row('못 견디는 것', c.mind.hates) + row('나에 대한 기억', c.mind.mine.join(' · ')) : ''}${row('빼앗은 도시', c.taken.join(', '))}${row('전쟁', c.wars.map(w => `${w.foe} (${w.city})`).join(', '))}${row('동맹', c.allies.join(', '))}${row('사이가 나쁜 곳', c.foes.join(', '))}
     ${c.rep ? row('나를 보는 눈', `${c.rep > 0 ? '좋다' : '나쁘다'} (${c.rep > 0 ? '+' : ''}${c.rep})`) : ''}</dl></div></div>`;
 }
 

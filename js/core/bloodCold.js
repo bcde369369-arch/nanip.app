@@ -1,5 +1,5 @@
 // 용혈문: five cups of blood make the body stronger and less human, and the blood calls at night. 청한파: somebody has paid for the player; ask who, survive twice, buy it back, or turn it round.
-// Only the cold of 청한곡 can take a cup away again. Rules only, no AI; outside the war of the powers.
+// Only the cold of 청한곡 can take a cup away again. Rules only, no AI.
 // `open.blood` = { since, met, cups: [{ stat: by }], last, call: day of the next call, calm: day, well: null | { i, c, day }, next, n, said }. `open.cold` = { met, next, n, said, hit: null | { by, day, next, won, nights, known } }.
 import { CITIES, getCity } from './earthAtlas.js?v=1.1.0';
 import { CALL, COOL, CUPS, DARK_HOUSES, DARK_IDS, DARK_NEWS, DARK_WORDS, DRAGON, KILLERS, NIGHT_WAYS, WELLS, WELL_WAYS } from './bloodColdStory.js?v=1.0.0';

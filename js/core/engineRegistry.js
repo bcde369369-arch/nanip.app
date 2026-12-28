@@ -345,6 +345,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '용혈문과 청한파'
   },
   {
+    id: 'faction-mind',
+    category: 'game',
+    name: '세력 통합 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-mind',
+    files: ['js/core/factionMind.js', 'js/core/factionCards.js', 'js/core/livingFactions.js'],
+    summary: '세력마다 카드 한 장(바라는 것, 못 견디는 것, 성격)이 있다. 카드 두 장을 견주어 관계를 정하고, 전쟁과 배신을 기억하고, 편이 갈린다. 플레이어가 한쪽을 도우면 그 친구와 적도 반응한다. 편집실에 넣은 세력도 설명에서 카드를 읽어 바로 함께 움직인다. AI를 쓰지 않는다.',
+    nextUpdate: '여섯 세력의 큰 싸움과 무림맹'
+  },
+  {
     id: 'blood-and-cold',
     category: 'game',
     name: '용혈과 청한 엔진',

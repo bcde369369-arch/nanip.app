@@ -1,5 +1,6 @@
 // What the author puts into everybody's game while it runs: people, beasts and factions, as words only.
 // The same check stands at both ends: before it is sent, and again when a player's game reads it.
+import { CARD_NAMES } from './factionCards.js?v=1.0.0';
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
 import { SECTS } from './sectStory.js?v=1.3.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.6.0';
@@ -7,7 +8,7 @@ import { RACES } from './earthWar.js?v=1.8.0';
 import { SCENE_KINDS } from './styleEngine.js?v=1.4.0';
 import { readMix } from './tellingWays.js?v=1.1.0';
 
-export const CAST_MOST = { people: 30, beasts: 20, factions: 10, events: 20 }; // events last: they name the others
+export const CAST_MOST = { people: 30, beasts: 20, factions: 30, events: 20 }; // events last: they name the others
 export const CAST_GROUPS = Object.keys(CAST_MOST);
 export const SIDES = { friend: '우리 편', neutral: '중립', foe: '적' };
 export const HABITS = { press: '힘으로 몰아붙인다', feint: '빠르게 속이고 빠진다', hold: '버티다가 되받아친다' };
@@ -22,13 +23,13 @@ const WAYS_MOST = 4;
 const WORDS = {
   people: [['name', 20], ['role', 40], ['faction', 24], ['voice', 90], ['goal', 90], ['about', 300], ['skill', 110]],
   beasts: [['name', 20], ['look', 300]],
-  factions: [['name', 20], ['kind', 12], ['about', 300]],
+  factions: [['name', 20], ['kind', 12], ['about', 300], ['want', 80], ['hate', 80], ['temper', 40]],
   events: [['name', 24], ['news', 120], ['text', 500]]
 };
 const NEEDED = { people: ['name', 'role'], beasts: ['name', 'look'], factions: ['name', 'about'], events: ['name', 'text'] };
-export const LABELS = { name: '이름', role: '하는 일', faction: '소속', voice: '말투', goal: '바라는 것', about: '설명', skill: '능력', look: '모습', kind: '종류', news: '뉴스 속보', text: '현장의 모습' };
+export const LABELS = { name: '이름', role: '하는 일', faction: '소속', voice: '말투', goal: '바라는 것', want: '바라는 것', hate: '못 견디는 것', temper: '성격', about: '설명', skill: '능력', look: '모습', kind: '종류', news: '뉴스 속보', text: '현장의 모습' };
 
-const TAKEN = new Set(['수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(SECTS).flatMap(s => [s.name, s.core.foe.name, ...s.foes.map(f => f.name)]), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
+const TAKEN = new Set([...CARD_NAMES, '수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(SECTS).flatMap(s => [s.name, s.core.foe.name, ...s.foes.map(f => f.name)]), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
 const clean = (value, most) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f{}<>]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, most) : '');
 export const newCastId = (rng = Math.random) => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rng() * 31)]).join('');
 export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [], style: null, mix: null });

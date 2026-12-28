@@ -38,11 +38,11 @@ const run = (state, c, outcome = 'success') => {
 };
 const way = (state, test) => state.story.open.scene.choices.find(c => c.act.type === 'event' && test(c));
 
-test('left alone, the seven streets fall one by one and the war of the powers does not count either house', () => {
+test('left alone, the seven streets fall one by one and both houses count among the powers', () => {
   for (const { state, open } of worlds) {
     const s = H.strongStatus(state);
     assert.ok(s.theirs >= 5 && s.mine === 0, `${s.theirs}`);
-    for (const id of H.STRONG_IDS) assert.ok(open.made.some(m => m.id === H.strongSeat(id)) && !open.powers.f[id]);
+    for (const id of H.STRONG_IDS) assert.ok(open.made.some(m => m.id === H.strongSeat(id)) && open.powers.f[id]);
   }
 });
 

@@ -1,10 +1,10 @@
 // Two houses pull at the book of the seven souls: 봉마검류 binds it by contract, 해금가 opens its seven locks and is paid in memories.
-// They also quarrel over what lies shut away in the towns, and over a door under the sea. Rules only, no AI; outside the war of the powers. `open.seals` =
+// They also quarrel over what lies shut away in the towns, and over a door under the sea. Rules only, no AI. `open.seals` =
 // { since, next, n, met: {}, pact: null | { clause, day }, kept, broken: day, locks: [{ paid, who, stat, day }], opened: most locks ever, last: day of the last opening, hunt: day of the last visit, door, doors, case: null | { id, c, day }, past: [], rest, said: [] }.
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SPOTS } from './earthStory.js?v=1.6.0';
 import { BOOK_LINES, CLAUSES, ENFORCE, PRICES, SEALED, SEAL_HOUSES, SEAL_IDS, SEAL_NEWS, SEAL_WAYS, SEAL_WORDS } from './sealStory.js?v=1.1.0';
-import { SCHOOLS, schoolAfter } from './nineSchools.js?v=1.0.0';
+import { SCHOOLS, schoolAfter } from './nineSchools.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 

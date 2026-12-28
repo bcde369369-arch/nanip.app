@@ -14,7 +14,7 @@ import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEO
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.4.0';
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.8.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.8.0';
-import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.10.0';
+import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.11.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
 import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.10.0';
@@ -32,31 +32,33 @@ import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, hei
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.7.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.8.0';
 import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting, knownIn, letLoose, youngIn } from './livingBeasts.js?v=1.2.0';
-import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.2.0';
-import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.1.0';
-import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.0.0';
-import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.2.0';
-import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.1.0';
-import { DARK, DARK_HOUSES, DARK_IDS, darkAfter, darkChoices, darkDay, darkHeal, darkNight, darkSeat, darkStatus, judgeDark, judgeDarkEvent, raiseDark, wellAway } from './bloodCold.js?v=1.0.0';
+import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.3.0';
+import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.2.0';
+import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.1.0';
+import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.3.0';
+import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.2.0';
+import { DARK, DARK_HOUSES, DARK_IDS, darkAfter, darkChoices, darkDay, darkHeal, darkNight, darkSeat, darkStatus, judgeDark, judgeDarkEvent, raiseDark, wellAway } from './bloodCold.js?v=1.1.0';
+import { CARDS } from './factionCards.js?v=1.0.0';
+import { because, homeCity, mindOf, ripple } from './factionMind.js?v=1.0.0';
 import { COUNCIL_WORDS } from './councilStory.js?v=1.0.0';
 import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.2.0';
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.4.0';
-import { seatsOf } from './powerMap.js?v=1.76.0';
-import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.6.0';
+import { seatsOf } from './powerMap.js?v=1.77.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.7.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.7.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.8.0';
 import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.5.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.9.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.10.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.10.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.11.0';
 import { offersOf } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.6.0';
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.17.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.7.0';
 import { changeChoice, choiceFor, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.23.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.23.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.24.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -887,7 +889,7 @@ function troubleAt(state, spot, act, fx) {
   const { faction } = truthOf(open);
   if (open.clues.length >= 3 && !open.settled && number < 0.12) return ambushEvent(open, faction);
   if (isEnforced(state, number)) return enforceEvent(state, withFoe);
-  const hater = [...powerIds(open), ...(open.schools ? SCHOOL_IDS : []), ...(open.seals ? SEAL_IDS : []), ...(open.streets ? STRONG_IDS : []), ...(open.blood ? DARK_IDS : [])].find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
+  const hater = powerIds(open).find(f => !isGone(open, f) && (state.factions.find(x => x.id === f)?.rep || 0) <= -30);
   if (hater && number < 0.12) return ambushEvent(open, hater);
   if (spot.gate && (['search', 'wait', 'free', 'train'].includes(act.type) || act.how === 'gather') && other < 0.35) return creatureEvent(open, number);
   return null;
@@ -1016,6 +1018,7 @@ export function applyOpen(state, world, verdict, told, paths) {
   const { story } = state;
   const { open } = story;
   const { fx, act, success } = verdict;
+  const liked = Object.fromEntries(state.factions.map(f => [f.id, f.rep]));
   const deltas = [];
   const badge = (label, by) => deltas.push({ label, kind: by > 0 ? 'pos' : by < 0 ? 'neg' : 'div' });
   const gauge = (key, label, by) => {
@@ -1232,6 +1235,9 @@ export function applyOpen(state, world, verdict, told, paths) {
   for (const person of told?.people || []) addPerson(state, person, now);
   open.ideas = told?.ideas || [];
 
+  // Whoever was helped or hurt has friends and enemies
+  for (const r of ripple(state, liked, clockOf(open.hours).day, fx.deed?.text)) badge(`${factionName(open, r.id)} ${r.by > 0 ? '+' : ''}${r.by} (${factionName(open, r.of)}의 ${r.isFoe ? '적' : '친구'})`, r.by);
+
   // Time goes on, with or without the player
   if (isReal(open)) { // Most things happen while the clock runs, and only long ones move it ahead
     stamp(open, hourOf(open.hours));
@@ -1438,7 +1444,9 @@ function peopleDay(state, day, went, texts) {
 
 // ----- Factions that live on their own -----
 
-export const powerIds = open => [...FACTION_IDS, ...houses(open).map(f => f.id), ...knownSects(open), ...clansUp(open)];
+/** The houses with a story of their own, once they have shown themselves. */
+const storied = open => [...(open.schools ? SCHOOL_IDS : []), ...(open.seals ? SEAL_IDS : []), ...(open.streets ? STRONG_IDS : []), ...(open.blood ? DARK_IDS : [])];
+export const powerIds = open => [...FACTION_IDS, ...houses(open).map(f => f.id), ...knownSects(open), ...clansUp(open), ...storied(open)];
 /** A day of the powers: threats, wars, pacts and falls, heard as news. */
 function factionDay(state, day, texts, gauge) {
   const { open } = state.story;
@@ -1463,7 +1471,8 @@ function factionDay(state, day, texts, gauge) {
   musterDay(open, moves);
   for (const e of moves) {
     const words = { a: factionName(open, e.a), b: factionName(open, e.b), c: e.city ? getCity(e.city).name : '' };
-    const text = fill(pick(POWER_NEWS[e.kind], chance(open, `say-${e.kind}-${day}`)), words);
+    const why = ['tense', 'pact'].includes(e.kind) ? because(open, e.a, e.b, e.kind) : '';
+    const text = [fill(pick(POWER_NEWS[e.kind], chance(open, `say-${e.kind}-${day}`)), words), why].filter(Boolean).join(' ');
     addNews(open, text, Boolean(e.big), 'power', ['war', 'fall', 'pact', 'broken'].includes(e.kind), { a: { war: 'war', fall: 'ruin' }[e.kind] || null, c: e.city || null });
     if (e.big) texts.push(`── 세력 소식 ──\n\n${text}`);
     if (e.kind === 'war') {
@@ -1494,8 +1503,8 @@ function headDay(state, day) {
     seat(id, n = 0) {
       const rift = bornPowers(open).find(b => b.id === id);
       if (rift && !n) return rift.city;
-      if (CLANS[id]) return CLANS[id].city;
-      const all = seatsOf(open, powerIds(open).filter(x => !born.has(x) && !SECTS[x] && !CLANS[x])).filter(s => s.id === (rift?.root || id)).map(s => s.city.id);
+      if (homeCity(open, id)) return homeCity(open, id);
+      const all = seatsOf(open, powerIds(open).filter(x => !born.has(x) && !SECTS[x] && !homeCity(open, x))).filter(s => s.id === (rift?.root || id)).map(s => s.city.id);
       return (n ? all.slice(1).find(c => !bornPowers(open).some(b => b.city === c)) : all[0]) || all[0] || cityOf(open).id;
     },
     join(power) {
@@ -1625,7 +1634,7 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
     if (!['council', 'councilTurn'].includes(open.event?.type)) {
       const here = cityOf(open).id;
       const lost = Object.entries(open.war?.cities || {}).filter(([id, x]) => x.state === 'held' && !x.rise && id !== here).map(([id]) => id);
-      const powers = Object.keys(open.powers?.f || {}).filter(id => !CLANS[id] && !isGone(open, id) && (!SECTS[id] || knownSects(open).includes(id)));
+      const powers = Object.keys(open.powers?.f || {}).filter(id => !CARDS[id]?.city && !isGone(open, id) && (!SECTS[id] || knownSects(open).includes(id)));
       const free = city => { tellFigures(open, { kind: 'freed', city, by: warAt(open.war, city).by }, { day, hour: 5, minute: 0 }); endRising(open.war, city, true, day); };
       for (const n of councilDay(state, day, { here, lost, powers, free, nameOf: id => factionName(open, id), busy: id => fought.has(id) }).news) {
         report(open, { d: day, k: 'clan', ...n });
@@ -2001,11 +2010,11 @@ export function syncCast(state, cast, version) {
   for (const f of cast.factions) {
     const id = `w-${f.id}`;
     const old = factions.find(x => x.id === id);
-    if (old) { old.about = f.about; const spot = open.made.find(s => s.id === old.spot); if (spot) spot.desc = f.about; continue; }
+    if (old) { Object.assign(old, { about: f.about, want: f.want, hate: f.hate, temper: f.temper, side: f.side }); const spot = open.made.find(s => s.id === old.spot); if (spot) spot.desc = f.about; continue; }
     if (!isFree(f.name)) continue;
     const { city } = homeFor(open, 100 + Math.abs(codeOf(f.id)) % 5000, f.city ? getCity(f.city) : null);
     const spot = { id: `${city}:${id}`, city, name: `${f.name} 본거지`, faction: id, danger: 1, made: true, guest: true, desc: f.about };
-    factions.push({ id, name: f.name, kind: f.kind, about: f.about, spot: spot.id });
+    factions.push({ id, name: f.name, kind: f.kind, about: f.about, want: f.want, hate: f.hate, temper: f.temper, side: f.side, spot: spot.id });
     open.made.push(spot);
     state.factions.push({ id, name: f.name, rep: SIDE[f.side].rep });
     told.came.push(f.name);
@@ -2427,7 +2436,7 @@ function powersNow(state) {
   const open = openOf(state);
   const name = id => factionName(open, id);
   return powerStatus(open).filter(f => name(f.id)).map(f => ({
-    id: f.id, name: name(f.id), power: f.power, strength: f.strength, isGone: Boolean(f.gone), rep: state.factions.find(x => x.id === f.id)?.rep || 0,
+    id: f.id, name: name(f.id), mind: f.gone ? null : mindOf(open, f.id, name), power: f.power, strength: f.strength, isGone: Boolean(f.gone), rep: state.factions.find(x => x.id === f.id)?.rep || 0,
     now: f.gone ? `${f.gone.day}일째 ${name(f.gone.by)}에게 무너짐` : [...f.wars.map(w => `${withParticle(name(w.foe), '과')} 전쟁 중(${getCity(w.city).name})`), ...f.tense.map(id => `${withParticle(name(id), '과')} 일촉즉발`), ...f.allies.map(id => `${withParticle(name(id), '과')} 동맹`)].join(' · ')
   }));
 }
