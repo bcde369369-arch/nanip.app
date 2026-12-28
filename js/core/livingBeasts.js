@@ -44,7 +44,7 @@ const WORDS = {
   yours: ['당신과 마주친 적이 있는 그놈이다.']
 };
 /** The particle follows the last letter, not the quotation mark. */
-const joined = (word, particle) => (word.endsWith('’') ? `${word}${withParticle(word.slice(0, -1), particle).slice(word.length - 1)}` : withParticle(word, particle));
+export const joined = (word, particle) => (word.endsWith('’') ? `${word}${withParticle(word.slice(0, -1), particle).slice(word.length - 1)}` : withParticle(word, particle));
 const fill = (text, w) => text.replace(/\{(\w)(?::([^}]+))?\}/g, (_, key, particle) => (particle ? joined(w[key], particle) : w[key]));
 export const sizeOf = b => (b.lord ? 7 : Math.min(6, 1 + Math.floor(b.p / 14)));
 export const callOf = b => (b.name ? `‘${b.name}’` : `‘${kindOf(b).name}’`);
@@ -93,10 +93,10 @@ function end(open, b, day, by) {
 }
 
 /**
- * A day in their lives. `isFought(city)`: people fight there or the city is taken; `isShut(city)`: no beast may ever own it; `isBusy`: the id of the one that stands before the player.
+ * A day in their lives. `isFought(city)`: people fight there or the city is taken; `isShut(city)`: no beast may ever own it; `isBusy`: the id of the one that stands before the player; `ringed`: of the one the five houses stand around, which cannot walk away.
  * Changes `open.wilds`; returns what is told of it: [{ c, t, b, a, id }], without an hour.
  */
-export function beastDay(open, day, { isFought = () => false, isShut = () => false, isBusy = null } = {}) {
+export function beastDay(open, day, { isFought = () => false, isShut = () => false, isBusy = null, ringed = null } = {}) {
   const w = wildsOf(open);
   const news = [];
   const luck = (b, what) => chance(open, `${b.id}-${what}-${day}`);
@@ -110,7 +110,7 @@ export function beastDay(open, day, { isFought = () => false, isShut = () => fal
 
   const spared = new Set(w.list.filter(b => b.won && !b.name).slice(-BEASTS.MET)); // What threw the player down lives at least until it is known
   for (const b of [...w.list]) {
-    if (b.id === isBusy || !w.list.includes(b)) continue;
+    if (b.id === isBusy || b.id === ringed || !w.list.includes(b)) continue;
     const [least, most] = BEASTS.FEED;
     b.p = Math.min(100, b.p + (least + luck(b, 'feed') * (most - least)) * (isFought(b.c) ? 1 + BEASTS.WAR_FEED : 1) * (b.lord ? 0.3 : 1));
     if (!b.lord && luck(b, 'move') < BEASTS.MOVE) {
@@ -127,8 +127,8 @@ export function beastDay(open, day, { isFought = () => false, isShut = () => fal
   }
   // Two in one city: the larger one mostly stays
   for (const b of [...w.list]) {
-    if (!w.list.includes(b) || b.id === isBusy) continue;
-    const other = w.list.find(x => x !== b && x.c === b.c && x.id !== isBusy && !spared.has(x) && !spared.has(b));
+    if (!w.list.includes(b) || b.id === isBusy || b.id === ringed) continue;
+    const other = w.list.find(x => x !== b && x.c === b.c && x.id !== isBusy && x.id !== ringed && !spared.has(x) && !spared.has(b));
     if (!other || luck(b, 'meet') >= BEASTS.EATS) continue;
     const [won, lost] = luck(b, 'wins') < b.p / (b.p + other.p) ? [b, other] : [other, b];
     won.p = Math.min(100, won.p + lost.p * BEASTS.SHARE);
@@ -160,6 +160,22 @@ export function feedOn(open, id) {
   const b = open.wilds?.list.find(x => x.id === id);
   if (b) { b.won += 1; b.p = Math.min(100, b.p + BEASTS.GROWS); }
   return b || null;
+}
+/** Somebody ended or took one of them. Returns the beast as it was. */
+export function takeBeast(open, id, day, by) {
+  const b = open.wilds?.list.find(x => x.id === id);
+  if (!b) return null;
+  end(open, b, day, by);
+  return structuredClone(b);
+}
+/** One that was kept somewhere is loose again, larger than before. */
+export function beastBack(open, was, city, stronger) {
+  const w = wildsOf(open);
+  const b = { ...was, c: city, p: Math.min(100, was.p + stronger) };
+  delete b.lord; delete b.sign; delete b.signAt;
+  w.fallen = w.fallen.filter(x => x.n !== b.name);
+  w.list.push(b);
+  return b;
 }
 /** The player ended one of them. Returns { c, t, b, a } for the news if it had a name. */
 export function endBeast(open, id, day, who) {

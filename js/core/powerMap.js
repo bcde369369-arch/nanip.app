@@ -3,10 +3,11 @@
 // This is what everybody can see. It says nothing of who took the child: that power is treated like all the others.
 import { COUNTRIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { FACTIONS } from './earthStory.js?v=1.3.0';
+import { CLANS, clansUp } from './fiveClans.js?v=1.0.0';
 import { knownSects, SECTS } from './hiddenSects.js?v=1.8.0';
-import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.9.0';
+import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.10.0';
 import { isHeld } from './earthWar.js?v=1.8.0';
-import { factionName, powerIds } from './openWorld.js?v=1.85.0';
+import { factionName, powerIds } from './openWorld.js?v=1.86.0';
 import { bornPowers } from './powerHeads.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
@@ -63,8 +64,9 @@ export function powerMap(state) {
   const { open } = state.story;
   // A hidden sect has one house, always at the same place, so nobody else's borders jump when its name is learned
   const sects = knownSects(open);
+  const clans = clansUp(open);
   const born = bornPowers(open); // Nor when a power breaks in two
-  const homes = [...seatsOf(open, powerIds(open).filter(id => !sects.includes(id) && !born.some(b => b.id === id))), ...born.map(b => ({ id: b.id, city: getCity(b.city) })), ...sects.map(id => ({ id, city: getCity(SECTS[id].city) }))];
+  const homes = [...seatsOf(open, powerIds(open).filter(id => !sects.includes(id) && !clans.includes(id) && !born.some(b => b.id === id))), ...clans.map(id => ({ id, city: getCity(CLANS[id].city) })), ...born.map(b => ({ id: b.id, city: getCity(b.city) })), ...sects.map(id => ({ id, city: getCity(SECTS[id].city) }))];
   const seats = homes.map(s => ({ id: heirOf(open, s.id), city: s.city }));
   const taken = Object.entries(open.powers?.land || {}).map(([city, land]) => ({ city: getCity(city), by: heirOf(open, land.to), from: heirOf(open, land.from) })).filter(t => t.city);
   const owner = {};
@@ -86,7 +88,7 @@ export function powerCard(state, map, id) {
   const others = powerIds(open).filter(x => x !== id && !isGone(open, x));
   const countries = COUNTRIES.filter(c => map.owner[c.code] === id && !map.held[c.code]);
   return {
-    id, name: name(id), about: FACTIONS[id]?.about || SECTS[id]?.about || bornPowers(open).find(b => b.id === id)?.about || '', power: isGone(open, id) ? 0 : powerOf(open, id), rep: state.factions.find(f => f.id === id)?.rep || 0,
+    id, name: name(id), about: FACTIONS[id]?.about || SECTS[id]?.about || CLANS[id]?.about || bornPowers(open).find(b => b.id === id)?.about || '', power: isGone(open, id) ? 0 : powerOf(open, id), rep: state.factions.find(f => f.id === id)?.rep || 0,
     gone: isGone(open, id) ? { day: p.f[id].gone.day, by: name(p.f[id].gone.by) } : null,
     countries: countries.length, places: countries.slice(0, 6).map(c => c.name), taken: map.taken.filter(t => t.by === id).map(t => t.city.name),
     wars: (p?.wars || []).filter(w => w.a === id || w.b === id).map(w => ({ foe: name(w.a === id ? w.b : w.a), city: getCity(w.city)?.name || '' })),

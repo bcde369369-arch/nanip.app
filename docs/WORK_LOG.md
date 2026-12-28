@@ -22,6 +22,14 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-28 · 오대세가 1단계 (Claude)
+- 끝낸 일: 8.22.0. `js/core/fiveClans.js`(순수 규칙, `open.clans`), 글은 `js/core/clanStory.js`. 세력 id는 namgung, tang, zhuge, hwangbo, gold. `powerIds`에 들어가므로 전쟁과 동맹은 `livingFactions.js`가 그대로 맡는다. 무너지지 않고 가주는 아직 바뀌지 않는다.
+- 사냥: 하루에 한 번 `clanDay`. 사냥 중인 괴수는 `beastDay`의 `ringed`로 그 도시에 묶인다. 이긴 가문은 `takeBeast`로 데려가고, 가둔 것은 `beastBack`으로 돌아온다. 군대가 싸우는 도시에서는 흩어진다.
+- 플레이어: `act.type === 'five'`, 사건 `clans`. 결과는 `fx.five` 하나로 `clanAfter`에서 적용한다. 천막은 하루에 한 번.
+- 이름: 황금세가는 다른 웹소설 제목에도 쓰인다. 무공 이름은 직접 지었다(하늘 한 뼘, 천 번째 단맛, 아홉째 방위, 산이 비켜선 자리). 플랫폼 공개 전에 다시 확인할 것.
+- 확인 못 한 것: 실제 AI와 오래 해 보기, 관리자 로그인 뒤 클릭.
+- 테스트: 786 / 786 통과
+
 ### 2026-12-28 · 읽는 속보 (Claude)
 - 끝낸 일: 8.21.0. `js/core/tales.js`(순수 규칙, `open.tales`), 글은 `taleScenes.js`(포위 8, 괴수 3, 이상한 일 9)와 `foundRecords.js`(기록 12). 저장에는 틀 번호와 이름만 남고 글은 그때그때 채운다. 써 둔 틀의 `id`를 바꾸면 진행 중인 이야기가 사라진다.
 - 결말: 포위는 `tellFigures`에서 `endSiegeTale`로 전쟁의 결과를 받는다. 괴수는 `open.wilds`를 본다. 규칙이 이야기를 위해 전쟁을 바꾸는 일은 없다.

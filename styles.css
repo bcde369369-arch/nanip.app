@@ -6898,3 +6898,12 @@ details[data-fold][open] { padding-bottom: 12px; }
 @keyframes reading-line { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 @media (max-width: 480px) { .reading header button { padding: 0 10px; font-size: 0.78rem; } .reading-line { font-size: 1.14rem; } .reading-page h2 { font-size: 1.55rem; } }
 @media (prefers-reduced-motion: reduce) { .reading-page > * { animation: none; opacity: 1; } .reading-back.is-in { animation: none; opacity: 0.6; } .reading-page > .is-past { transition: none; } }
+
+/* The five houses round a beast */
+.clan-hunt { margin: 0 0 14px; padding: 14px; border: 1px solid #4a3a2a; background: linear-gradient(180deg, #1b1512, #120f12); }
+.clan-hunt p { display: grid; grid-template-columns: 6.5em 1fr 3em; gap: 2px 10px; align-items: center; margin: 10px 0; font-size: 0.92rem; }
+.clan-hunt p > span:first-child i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; }
+.clan-hunt p > b { text-align: right; font-variant-numeric: tabular-nums; }
+.clan-hunt p > small { grid-column: 2 / -1; }
+.clan-bar { display: block; height: 8px; background: #2c2630; }
+.clan-bar i { display: block; height: 100%; }

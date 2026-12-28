@@ -3,7 +3,7 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { warAt } from './earthWar.js?v=1.8.0';
 import { headsOf } from './powerHeads.js?v=1.0.0';
-import { beastStatus } from './livingBeasts.js?v=1.0.0';
+import { beastStatus } from './livingBeasts.js?v=1.1.0';
 import { legendsOf } from './warFigures.js?v=1.2.0';
 
 export const FOLLOW = { MOST: 8, LOG: 60 };

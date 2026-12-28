@@ -5,7 +5,7 @@ import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { RACES } from './earthWar.js?v=1.8.0';
 import { RECORDS } from './foundRecords.js?v=1.0.0';
 import { spanOf } from './frontLine.js?v=1.0.0';
-import { beastStatus } from './livingBeasts.js?v=1.0.0';
+import { beastStatus } from './livingBeasts.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { dawnOf, hourOf, dayAt } from './realClock.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
@@ -81,7 +81,7 @@ export function taleDay(open, day, { here = null, isFought = () => false, late =
   }
   const strange = () => {
     if (running(open, 'beast').length + talesOf(open).filter(t => t.kind === 'still' && lastAt(t) > from).length > 1) return;
-    const beasts = beastStatus(open).named.filter(b => !isFought(b.c) && !talesOf(open).some(t => t.b === b.id || t.c === b.c));
+    const beasts = beastStatus(open).named.filter(b => open.clans?.hunt?.b !== b.id && !isFought(b.c) && !talesOf(open).some(t => t.b === b.id || t.c === b.c));
     const b = beasts.length && !running(open, 'beast').length && chance(open, `beast-${day}`) < 0.34 ? pick(beasts, chance(open, `which-${day}`)) : null;
     const id = choose(open, [b ? 'beast' : 'still']);
     const c = b ? b.c : pick(free(), chance(open, `city-${day}`)).id;

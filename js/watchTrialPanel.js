@@ -1,12 +1,14 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
-import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.0.0';
+import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.0.0';
+import { getCity } from './core/earthAtlas.js?v=1.1.0';
+import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.1.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
-import { FOLLOW } from './core/follow.js?v=1.2.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.6.0';
+import { FOLLOW } from './core/follow.js?v=1.3.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.7.0';
 import { HEADS } from './core/powerHeads.js?v=1.0.0';
-import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.0.0';
+import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.1.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
 import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.1.0';
 import { SECTS } from './core/hiddenSects.js?v=1.8.0';
@@ -14,10 +16,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.3.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.70.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.4.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.71.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.37.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.38.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -135,6 +137,26 @@ const PAGES = {
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 한 주에'], [['괴물의 소식', x => x.k === 'beast'], ['새 주인', x => x.a === 'lord'], ['주인의 죽음', x => x.a === 'slain']].map(([name, is]) => { const m = meanOf(all, w => w.wire.filter(is).length); return [name, once(m), once(m / opts.days * REAL_DAY * 7)]; })),
     tables: () => tableHtml('삶의 규칙', ['규칙', '값'], [['하루에 자라는 힘', `${BEASTS.FEED.join('~')}. 전쟁터에서는 ${1 + BEASTS.WAR_FEED}배`], ['하루에 도시를 옮길 확률', percent(BEASTS.MOVE)], ['한 도시에서 만난 둘이 싸울 확률', `하루 ${percent(BEASTS.EATS)}. 큰 쪽이 이기기 쉽다`], ['잡아먹으면', `상대 힘의 ${percent(BEASTS.SHARE)}와 몸의 특징 하나를 얻는다`], ['사냥꾼에게 쓰러질 확률', `하루 ${percent(BEASTS.HUNTED)}, 도시의 주인은 ${percent(BEASTS.LORD_HUNTED)}`], ['주인이 있는 도시의 방어', `-${percent(BEASTS.DRAG)}`], ['주인이 못 되는 곳', '전쟁 중인 도시와 이야기의 중심 도시']])
       + tableHtml('이름과 글', ['무엇', '가짓수'], [['이름', '여덟 종류에 다섯씩, 이름 붙인 도시까지 더해 갈린다'], ['소식 문장', beastWords()]])
+  },
+  clans: {
+    title: '오대세가 엔진',
+    about: '이름 있는 괴수가 나타나면 다섯 가문이 저마다 다른 뜻을 품고 모여듭니다. 한 가문의 뜻만 이루어집니다. 당신이 없어도 다투고 끝을 냅니다.',
+    flows: [
+      ['괴수를 둘러싸다', [['부름', `지난 사냥이 끝나고 ${CLAN.REST}일 뒤, 이름 있는 괴수에게`], ['모임', `적어도 ${CLAN.LEAST}가문`], ['하루하루', `저마다 ${CLAN.STEP[0]}~${CLAN.STEP[1]}씩 다가간다. 세력이 클수록 빠르고, 괴수가 클수록 느리다`], ['끝', `먼저 ${CLAN.GOAL}에 닿은 가문의 뜻대로. ${CLAN.DAYS}일이 지나면 괴수가 모두 떨쳐 낸다`]]],
+      ['서로 막는다', [['훼방', `하루 ${percent(CLAN.SPOIL)}. 뒤처진 가문이 앞선 가문을 ${CLAN.SPOILS} 끌어내린다`], ['괴수의 습격', `하루 ${percent(CLAN.BITE)}. 한 가문이 ${CLAN.BITES} 물러난다`], ['원한', '막을 때마다 두 가문의 사이가 나빠져 세력 전쟁으로 번진다']]],
+      ['당신이 끼어들면', [['한쪽을 돕는다', `그 가문이 ${CLAN.HELP} 나아간다. 나머지는 당신을 기억한다`], ['둘을 돕는다', '먼저 도운 가문이 싫어한다'], ['모두 속인다', '다섯 가문의 일이 반으로 줄고, 괴수와 단둘이 남는다']]],
+      ['가문의 비밀', [['가주를 만난다', '본거지에 찾아가서'], ['비밀을 본다', `사이가 ${CLAN.ASK} 이상이면`], ['묻어 두거나 알린다', '묻으면 깊은 믿음을, 알리면 원한을 산다'], ['선물', `사이가 ${CLAN.GIFT} 이상이면 한 번`]]]
+    ],
+    note: `가둔 괴수는 언젠가 풀려날 수 있습니다. 당가, 제갈, 황금이 가둔 것은 ${CLAN.BACK_AFTER}일 뒤부터 더 커져서 돌아오기도 합니다. AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const { list, hunt, past, kept } = clanStatus(watchTrial(opts).state);
+      return tiles([['끝난 사냥', past.length], ['지금', hunt ? `${esc(hunt.city)}의 ${esc(hunt.name)}` : '없음'], ['갇혀 있는 괴수', kept.length]])
+        + tableHtml('다섯 가문', ['가문', '뜻', '힘', '이룬 일'], list.map(c => [esc(c.name), esc(c.aim), c.power, c.wins]))
+        + tableHtml('사냥의 끝', ['날', '괴수', '도시', '끝'], past.map(p => [`${p.d}일째`, esc(p.n), esc(p.city), p.by ? `${esc(p.by)}의 뜻` : { broke: '괴수가 떨쳐 냄', left: '흩어짐', yours: '당신' }[p.how]]));
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['시작한 사냥', w => w.open.clans?.n || 0], ...CLAN_IDS.map(id => [`${CLANS[id].name}의 뜻대로`, w => (w.open.clans?.past || []).filter(p => p.by === id).length]), ['괴수가 떨쳐 냄', w => (w.open.clans?.past || []).filter(p => p.how === 'broke').length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
+    tables: () => tableHtml('다섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
   },
   tales: {
     title: '연재 속보 · 발견된 기록 엔진',

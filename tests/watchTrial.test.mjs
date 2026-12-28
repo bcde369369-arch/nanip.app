@@ -47,9 +47,9 @@ test('the bigger the soul the harder it is to bind, and every help helps', () =>
   assert.ok(chances({ level: 20, heard: true, known: true }).every(c => c <= 0.95));
 });
 
-test('eleven engines have a page of their own, and every file in the list is there', () => {
+test('twelve engines have a page of their own, and every file in the list is there', () => {
   const tools = Object.fromEntries(NANIP_ENGINES.map(e => [e.id, e.tool]));
-  const pages = { 'earth-war': 'war', 'real-time': 'time', 'live-world': 'names', 'power-heads': 'heads', 'living-beasts': 'beasts', 'news-tales': 'tales', 'breaking-news': 'alerts', 'sect-rumors': 'rumors', 'soul-drink': 'souls', 'ability-souls': 'binding', 'creature-level': 'creatures' };
+  const pages = { 'earth-war': 'war', 'real-time': 'time', 'live-world': 'names', 'power-heads': 'heads', 'living-beasts': 'beasts', 'five-clans': 'clans', 'news-tales': 'tales', 'breaking-news': 'alerts', 'sect-rumors': 'rumors', 'soul-drink': 'souls', 'ability-souls': 'binding', 'creature-level': 'creatures' };
   const source = fs.readFileSync('js/watchTrialPanel.js', 'utf8');
   for (const [id, page] of Object.entries(pages)) { assert.equal(tools[id], `living-${page}`); assert.match(source, new RegExp(`^  ${page}: \\{`, 'm')); }
   for (const e of NANIP_ENGINES) for (const f of e.files) assert.ok(fs.existsSync(f), `${e.id}: ${f}`);
