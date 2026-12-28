@@ -4,7 +4,8 @@ import { WORLDS } from '../js/worlds.js';
 import { adventureWorld, newOpenGame } from '../js/core/adventure.js';
 import { createCampaignState, executeTurnCommit, generateOfflineOutcome, settleGift } from '../js/core/turnPipeline.js';
 import * as O from '../js/core/openWorld.js';
-import { DEEP, DEEP_ROOMS } from '../js/core/deepStory.js';
+import { existsSync } from 'node:fs';
+import { DEEP, DEEP_ART, DEEP_ROOMS, deepPicture } from '../js/core/deepStory.js';
 import { LEAST_HP, hintNow, tombNews } from '../js/core/tomb.js';
 import { CALLS, bindingStatus, drink, firstSoul, stirLate } from '../js/core/soulBinding.js';
 import { changeArt, knownArts, mainArt } from '../js/core/heartRules.js';
@@ -169,4 +170,12 @@ test('nobody hunts or trades for the lowest book', () => {
   const s = through(5);
   assert.doesNotMatch(told(s), /붉은 시장|비급/);
   assert.ok(!s.log.some(l => (l.deltas || []).some(d => /비급|시장/.test(d.label))));
+});
+
+test('every room has its picture, found by its title', () => {
+  const titles = Object.fromEntries(Object.entries(DEEP_ART).map(([title, a]) => [a.room, title]));
+  assert.deepEqual(Object.keys(titles).sort(), [...DEEP_ROOMS].sort());
+  let s = start(7);
+  while (s.story.open.piece !== null) { assert.equal(titles[room(s)], s.story.open.event.title); assert.ok(told(s).includes(`── ${titles[room(s)]} ──`)); s = go(s, 'human'); }
+  for (const { room: id } of Object.values(DEEP_ART)) assert.ok(existsSync(`.${deepPicture(id).split('?')[0]}`), id);
 });

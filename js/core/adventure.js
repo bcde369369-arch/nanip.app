@@ -3,13 +3,13 @@
 import { ADVERSARIES, COMPANIONS, DAUGHTERS } from './adventurePeople.js?v=1.0.0';
 import { ENDS, HOMES, SECRETS } from './adventureEnds.js?v=1.0.0';
 import { FOE_SOULS } from './foeSouls.js?v=1.0.0';
-import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.1.0';
+import { DEEP_ROAD, deepRooms, roomsFor } from './tomb.js?v=1.2.0';
 import { OBSTACLES, OUTSIDES } from './adventureWorlds.js?v=1.0.0';
 import { VOICES } from './adventureVoices.js?v=1.1.0';
 import { createSouls, seeded } from './soulEngine.js?v=1.9.0';
 import { firstSoul, giftOf } from './soulBinding.js?v=1.43.0';
 import { PEOPLE, TRUTHS } from './earthStory.js?v=1.6.0';
-import { openBook, openEndings, worldNow } from './openWorld.js?v=1.104.0';
+import { openBook, openEndings, worldNow } from './openWorld.js?v=1.105.0';
 import { BOTTLE_LAST_LINES } from './oldManScenes.js?v=1.2.0';
 
 const SOUL_SCENES = [0, 2, 3, 5, 6, 7, 10]; // The first ability comes at once, six more on the way

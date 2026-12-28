@@ -6,7 +6,7 @@ import { makeAbility, seeded } from './soulEngine.js?v=1.9.0';
 import { beginPowers, changePower, fillPowers, fitSkill, isOpened, openPower, POWER_START } from './powers.js?v=1.3.0';
 import { SOUL_KINDS } from './soulBook.js?v=1.1.0';
 import { callingOf, isBoundFoe, meetFoeSoul, meetInScene, meetStray, settleCalling, takeFallen } from './soulBinding.js?v=1.43.0';
-import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.1.0';
+import { TOMB_ROAD, judgeRoom, outsideFor, tombNews, FIRST_NEWS } from './tomb.js?v=1.2.0';
 import { OPENING_HINT } from './tombStory.js?v=1.0.0';
 import { fallenOf, sizeOf, WORTH } from './soulDrink.js?v=1.1.0';
 import { CITIES, COUNTRIES, cityNamed, distanceKm, findDestination, getCity, getCountry, journey } from './earthAtlas.js?v=1.1.0';
@@ -47,7 +47,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.80.0';
+import { seatsOf } from './powerMap.js?v=1.81.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.8.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.9.0';

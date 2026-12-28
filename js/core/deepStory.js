@@ -505,3 +505,16 @@ export const DEEP_OUTSIDE = `{밖}
 타다 남은 종각 옆에서 스님 한 사람이 재를 쓸고 있다. 맨발이다.`;
 export const DEEP_SKIPPED = '아는 길이다. 살 생 자를 밟지 않고, 모퉁이를 세 번 돌고, 스님의 말을 끝까지 듣는다. 책을 받아 들이쉬고 내쉰다. 여덟 손 앞에서는 참말을 한다. 당신은 재 냄새가 나는 쪽으로 걷는다.';
 export const DEEP_CRACK = '하늘에 금이 하나 더 생겼다. 당신은 손가락으로 짚어 가며 두 번 센다. 둘이다.\n\n땅 밑의 벽에 긁혀 있던 글이 떠오른다. ‘하나면 아직 산다. 둘이면’. 그다음은 전부 뭉개져 있었다.';
+
+/** The picture of each room, found by the title its words open with: { room, alt }. */
+export const DEEP_ART = {
+  '세 갈래': { room: 'fork', alt: '세 갈래로 나뉜 지하 통로와 안에서 걸어 나온 맨발 자국' },
+  '쉰일곱 개의 돌': { room: 'trap', alt: '내려앉은 돌을 밟은 채 구멍 뚫린 천장을 올려다보는 윤대성' },
+  '하나 모자란 것': { room: 'bones', alt: '뼈 무더기에서 일어나 갈비뼈를 찾는 해골귀신' },
+  '같이 나가자는 남자': { room: 'nail', alt: '무릎이 뒤로 꺾인 채 웃고 있는, 못을 쥔 남자' },
+  '땅속의 전각': { room: 'court', alt: '재가 내리는 땅속, 한쪽이 터져 나간 전각과 끊어진 사슬' },
+  '마지막 말': { room: 'monk', alt: '윤대성에게 낡은 책을 건네는 늙은 스님' },
+  '제일 낮은 책': { room: 'breath', alt: '마른 우물 바닥에 앉아 숨을 고르는 윤대성' },
+  '여덟 손': { room: 'door', alt: '빈손 하나를 내민 여덟 손의 거대한 석상' }
+};
+export const deepPicture = room => `/assets/deep/${room}.webp?v=1`;
