@@ -107,6 +107,14 @@ export function rumorDay(open, day, { here, shut = () => false }) {
   return out;
 }
 
+/** Puts a sign of a sect where the player stands, to be seen this very turn. */
+export function signHere(open, sect, city, day) {
+  const all = structuredClone(stateOf(open));
+  all.list = [...all.list.filter(r => r.city !== city), { sect, n: (all.heard[sect] || 0) % RUMORS[sect].length, city, day, until: day }];
+  all.heard[sect] = (all.heard[sect] || 0) + 1;
+  open.sects = { ...open.sects, rumors: all };
+}
+
 /** The player stands where word went round, and nothing else is going on: { sect, text, picture }, or null. The rumour is used up. Changes `open.sects`, which is a copy already. */
 export function seeRumor(open, cityId) {
   const r = rumorAt(open, cityId);

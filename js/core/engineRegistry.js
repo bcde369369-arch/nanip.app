@@ -312,6 +312,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '괴물끼리의 무리, 새 종류'
   },
   {
+    id: 'news-tales',
+    category: 'game',
+    name: '연재 속보 · 발견된 기록 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-tales',
+    files: ['js/core/tales.js', 'js/core/taleScenes.js', 'js/core/foundRecords.js', 'js/readingRoom.js'],
+    summary: '속보가 한 도시의 한 사람을 여러 장면에 걸쳐 따라간다. 무너지는 도시의 결말은 실제 전쟁의 결과가 정한다. 누가 남긴 기록은 조각조각 발견되고, 마지막 조각이 나오면 그곳에 직접 갈 수 있다. AI를 쓰지 않는다.',
+    nextUpdate: '새 이야기 틀, 이야기 속 인물을 게임에서 만나기'
+  },
+  {
     id: 'breaking-news',
     category: 'game',
     name: '긴급 속보 · 따라가기 엔진',

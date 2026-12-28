@@ -84,6 +84,80 @@ export function playAlarm() {
   }
 }
 
+let ambience = null;
+/** A low room under the reading: wind, a far hum, now and then a siren a long way off. Stops with stopAmbience(). */
+export function startAmbience() {
+  if (ambience) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0.0001, ctx.currentTime);
+  out.gain.linearRampToValueAtTime(1, ctx.currentTime + 4);
+  out.connect(ctx.destination);
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < data.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.2 * Math.min(1, i / 9000, (data.length - i) / 9000); }
+  const wind = ctx.createBufferSource();
+  wind.buffer = noise;
+  wind.loop = true;
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 260;
+  const breath = ctx.createGain();
+  breath.gain.value = 0.16;
+  const slow = ctx.createOscillator();
+  slow.frequency.value = 0.07;
+  const depth = ctx.createGain();
+  depth.gain.value = 0.07;
+  slow.connect(depth).connect(breath.gain);
+  wind.connect(low).connect(breath).connect(out);
+  const hum = [41, 43.4].map(freq => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = freq; g.gain.value = 0.05; o.connect(g).connect(out); o.start(); return o; });
+  wind.start();
+  slow.start();
+  const siren = () => {
+    const at = ctx.currentTime + 0.1;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(250, at);
+    for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(370, at + 2 + i * 4); o.frequency.linearRampToValueAtTime(250, at + 4 + i * 4); }
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(0.008, at + 4);
+    g.gain.linearRampToValueAtTime(0.0001, at + 12);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + 12.2);
+  };
+  ambience = { ctx, out, stop: [wind, slow, ...hum], timer: setInterval(siren, 48000) };
+}
+export function stopAmbience() {
+  if (!ambience) return;
+  const { ctx, out, stop, timer } = ambience;
+  ambience = null;
+  clearInterval(timer);
+  out.gain.cancelScheduledValues(ctx.currentTime);
+  out.gain.setValueAtTime(out.gain.value, ctx.currentTime);
+  out.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.8);
+  setTimeout(() => { for (const x of stop) x.stop(); out.disconnect(); }, 900);
+}
+/** A breath of static before somebody speaks on the radio. */
+export function playStatic() {
+  if (!ambience) return;
+  const { ctx, out } = ambience;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.35, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = ctx.createBufferSource();
+  const band = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  src.buffer = buffer;
+  band.type = 'bandpass';
+  band.frequency.value = 1700;
+  g.gain.value = 0.035;
+  src.connect(band).connect(g).connect(out);
+  src.start();
+}
+
 export function playOutcomeChime(outcome) {
   if (!isSfxEnabled()) return;
   const ctx = getAudioCtx();

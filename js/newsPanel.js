@@ -1,22 +1,24 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive, starHtml } from './livePanel.js?v=1.4.0';
-import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.1.0';
+import { openLive, starHtml } from './livePanel.js?v=1.5.0';
+import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.2.0';
 import { beastStatus } from './core/livingBeasts.js?v=1.0.0';
+import { toldBy, isVisitable } from './core/tales.js?v=1.0.0';
+import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.0.0';
 import { headStatus } from './core/powerHeads.js?v=1.0.0';
-import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.1.0';
-import { figureStatus } from './core/warFigures.js?v=1.1.0';
-import { factionName, liveFeed } from './core/openWorld.js?v=1.84.0';
+import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.2.0';
+import { figureStatus } from './core/warFigures.js?v=1.2.0';
+import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.85.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.9.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
 import { withParticle } from './core/particles.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.5.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.6.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
-const TABS = [['live', '관전'], ['star', '따라가기'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '인물']];
+const TABS = [['tale', '이야기'], ['live', '관전'], ['star', '따라가기'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '인물']];
 const two = n => String(n).padStart(2, '0');
 const clock = x => `${two(x.h ?? 0)}:${two(x.m ?? 0)}`;
 /** In hours of the real world: that is what the player plans by. */
@@ -32,11 +34,20 @@ export function renderTicker(box, state, { nowOf, escapeHtml, onOpen }) {
   if (!open || open.piece !== null) return;
   box.innerHTML = '<button type="button" class="news-ticker"><b>속보</b><span></span><i aria-hidden="true">›</i></button>';
   const line = box.querySelector('span');
-  let i = 0;
+  let i = -1; // The story that goes on comes first
   let said = '';
   const show = () => {
     // The newest from the fronts, and every third time one of the last larger things
     const now = nowOf();
+    const tale = i % 4 === -1 || i % 4 === 3 ? toldBy(open, now).find(t => isNew(open, t)) : null;
+    if (tale) {
+      line.innerHTML = `<em>${escapeHtml(tale.city)}, ${escapeHtml(tale.title)}</em> ${escapeHtml(tale.scenes[Math.min(readOf(open, tale), tale.scenes.length - 1)].lines[0])}`;
+      line.classList.remove('is-new');
+      void line.offsetWidth;
+      line.classList.add('is-new');
+      i += 1;
+      return;
+    }
     const live = liveFeed(state, now - 2, now).reverse();
     const starred = live.filter(x => followOf(open, x));
     const list = i % 3 === 1 && starred.length ? starred : i % 3 === 2 || !live.length ? heardBy(open, now).slice(0, 5) : live.slice(0, 3);
@@ -68,14 +79,40 @@ export function digestOf(state, since, now) {
   return { long, real: realWords(hours), lines, stars, war, text: `── 당신이 없던 ${long} ──\n\n${war ? `${war}\n\n` : ''}${stars.length ? `지켜보던 이름들의 소식이 먼저 와 있다.\n\n${stars.map(x => x.t).join('\n\n')}\n\n` : ''}${lines.filter(x => !stars.some(s => s.t === x.t)).map(x => x.t).join('\n\n')}` };
 }
 
-const wireHtml = (open, list, today, escapeHtml) => {
+/** The small moves of the war and of money are put away, one line for a day, so that what people live through can be read. */
+const isSmall = (open, x) => ['war', 'money'].includes(x.k) && !x.b && !followOf(open, x);
+const wireHtml = (open, all, today, escapeHtml) => {
   let day = null;
-  return list.map(x => {
+  const small = d => ['war', 'money'].map(k => { const list = all.filter(x => x.d === d && x.k === k && isSmall(open, x)); return list.length ? `<details class="wire-small"><summary>${{ war: '전쟁', money: '재벌' }[k]}의 자잘한 소식 ${list.length}줄</summary>${list.map(x => `<p class="wire-line"><time>${clock(x)}</time><span>${escapeHtml(x.t)}</span></p>`).join('')}</details>` : ''; }).join('');
+  const list = all.filter(x => !isSmall(open, x));
+  const days = [...new Set(all.map(x => x.d))];
+  return days.map(d => { const own = list.filter(x => x.d === d); return `${own.length ? '' : `<h4>${d === today ? '오늘' : d === today - 1 ? '어제' : `${d}일째`}</h4>`}${own.map(x => {
     const head = x.d !== day ? `<h4>${x.d === today ? '오늘' : x.d === today - 1 ? '어제' : `${x.d}일째`}</h4>` : '';
     day = x.d;
     return `${head}<p class="wire-line${x.b ? ' is-big' : ''}${followOf(open, x) ? ' is-star' : ''}"><time>${clock(x)}</time><span class="wire-kind">${WIRE_KINDS[x.k] || '세계'}</span><span>${escapeHtml(x.t)}</span></p>`;
-  }).join('');
+  }).join('')}${small(d)}`; }).join('');
 };
+
+/** The stories: what goes on, what somebody left behind, and what is over. */
+function talesHtml(open, now, escapeHtml, canVisit) {
+  const list = toldBy(open, now);
+  if (!list.length) return '<p class="earth-none">아직 들려줄 이야기가 없습니다. 하늘의 금이 넓어지면 시작됩니다.</p>';
+  const fresh = list.filter(t => isNew(open, t)).reduce((n, t) => n + t.scenes.length - readOf(open, t), 0);
+  const card = t => {
+    const last = t.scenes.at(-1);
+    const left = t.scenes.length - readOf(open, t);
+    const goes = t.kind === 'record' && isVisitable(open, t.tale);
+    return `<article class="tale-card is-${t.kind}${t.isOver ? ' is-over' : ''}"><button type="button" data-tale="${t.tale.i}"><img src="/assets/tale/${t.kind}.webp?v=1" alt="" width="1280" height="720" loading="lazy">
+      <span class="tale-text"><small>${escapeHtml(t.form || TALE_KINDS[t.kind])} · ${escapeHtml(t.city)}</small><b>${escapeHtml(t.title)}</b><span>${escapeHtml(last.lines[0])}</span>
+      <em>${left > 0 ? `<i>새 ${t.kind === 'record' ? '조각' : '장면'} ${left}</i> ` : ''}${t.tale.seen ? '다녀온 곳' : goes ? '기록이 가리키는 곳이 열렸습니다' : escapeHtml(nextWords(t, now))}</em></span></button>
+      ${goes && canVisit(t.c) ? `<button type="button" class="btn btn-primary tale-go" data-tale-go="${t.c}">그곳으로 간다</button>` : ''}</article>`;
+  };
+  const going = list.filter(t => !t.isOver || isVisitable(open, t.tale));
+  const over = list.filter(t => !going.includes(t));
+  return `<div class="tale-top"><p>${fresh ? `읽지 않은 장면이 ${fresh}개 있습니다.` : '모두 읽었습니다. 켜 두면 전선의 소식이 흐릅니다.'}</p><button type="button" class="btn btn-primary" data-tale="">이어서 읽기</button></div>
+    ${going.length ? `<h4>지금 이어지는 이야기</h4><div class="tale-list">${going.map(card).join('')}</div>` : ''}
+    ${over.length ? `<h4>끝난 이야기</h4><div class="tale-list">${over.map(card).join('')}</div>` : ''}`;
+}
 
 function nowHtml(state, now, escapeHtml) {
   const { open } = state.story;
@@ -213,8 +250,8 @@ function deadHtml(open, today, escapeHtml) {
 }
 
 /** The whole window. `digest`: what was missed, shown first. */
-export function openNews(body, { stateOf, nowOf, escapeHtml, tab = 'live', digest = null, city = null, canGo = () => false, onGo = () => {}, onStar = () => {} }) {
-  let which = tab;
+export function openNews(body, { stateOf, nowOf, escapeHtml, tab = 'tale', digest = null, city = null, canGo = () => false, onGo = () => {}, onStar = () => {} }) {
+  let which = tab === 'tale' && !toldBy(stateOf().story.open, nowOf()).length ? 'live' : tab;
   let live = null;
   body.onclick = event => {
     const btn = event.target.closest('[data-star]');
@@ -235,9 +272,11 @@ export function openNews(body, { stateOf, nowOf, escapeHtml, tab = 'live', diges
     body.innerHTML = `
       <div class="map-tabs news-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" class="pill-btn${id === which ? ' active' : ''}" role="tab" aria-selected="${id === which}" data-news="${id}">${name}</button>`).join('')}</div>
       ${digest && which === 'wire' ? `<div class="news-digest">${(kind => (kind ? `<img src="${pictureOf(kind)}" alt="" width="960" height="540">` : ''))([...digest.lines].sort((a, b) => Number(Boolean(b.b)) - Number(Boolean(a.b))).find(x => x.a)?.a)}${digest.stars.length ? `<h4>★ 따라가는 이름</h4>${digest.stars.map(x => `<p class="wire-line is-star"><time>${x.d}일째</time><span>${escapeHtml(x.t)}</span></p>`).join('')}` : ''}<h4>당신이 없던 현실 ${digest.real}(게임 ${digest.long}), 가장 큰일</h4>${digest.war ? `<p class="earth-next">${digest.war}</p>` : ''}${digest.lines.map(x => `<p class="wire-line"><time>${x.d === today ? '오늘' : `${x.d}일째`} ${clock(x)}</time><span>${escapeHtml(x.t)}</span></p>`).join('')}</div>` : ''}
-      ${which === 'live' ? '<div class="live-box"></div>' : which === 'star' ? starsHtml(open, escapeHtml) : which === 'dead' ? deadHtml(open, today, escapeHtml) : which === 'wire' ? (list.length ? wireHtml(open, list.slice(0, 90), today, escapeHtml) : '<p class="earth-none">아직 들어온 소식이 없습니다. 세상은 지금도 움직이고 있습니다.</p>') : which === 'now' ? nowHtml(state, now, escapeHtml) : tides.html}
+      ${which === 'tale' ? talesHtml(open, now, escapeHtml, c => canGo() && cityOf(open).id !== c && openStatus(state).canLeave) : which === 'live' ? '<div class="live-box"></div>' : which === 'star' ? starsHtml(open, escapeHtml) : which === 'dead' ? deadHtml(open, today, escapeHtml) : which === 'wire' ? (list.length ? wireHtml(open, list.slice(0, 90), today, escapeHtml) : '<p class="earth-none">아직 들어온 소식이 없습니다. 세상은 지금도 움직이고 있습니다.</p>') : which === 'now' ? nowHtml(state, now, escapeHtml) : tides.html}
       <label class="alert-switch"><input type="checkbox" data-alerts${alertsOn() ? ' checked' : ''}> 큰일이 나면 화면 위에 긴급 속보 띄우기</label>`;
     for (const btn of body.querySelectorAll('[data-news]')) btn.addEventListener('click', () => draw(btn.dataset.news));
+    for (const btn of body.querySelectorAll('[data-tale]')) btn.addEventListener('click', () => openReading({ stateOf, nowOf, escapeHtml, first: Number(btn.dataset.tale) || null, onClose: () => { if (body.isConnected && which === 'tale') draw('tale'); } }));
+    for (const btn of body.querySelectorAll('[data-tale-go]')) btn.addEventListener('click', () => onGo(tripChoice(stateOf(), btn.dataset.taleGo)));
     if (which === 'live') { live = openLive(body.querySelector('.live-box'), { stateOf, nowOf, escapeHtml, canGo, onGo, city }); city = null; }
     const sw = body.querySelector('[data-alerts]');
     sw.addEventListener('change', () => setAlerts(sw.checked));

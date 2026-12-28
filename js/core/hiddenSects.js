@@ -4,7 +4,7 @@ import { getCity } from './earthAtlas.js?v=1.1.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { fitSkill, isOpened, openPower, widenPower } from './powers.js?v=1.2.0';
 import { SECTS, SECT_IDS } from './sectStory.js?v=1.3.0';
-import { RUMORS, rumorText, rumorsOf, seeRumor } from './sectRumors.js?v=1.0.0';
+import { RUMORS, rumorText, rumorsOf, seeRumor } from './sectRumors.js?v=1.1.0';
 import { makeAbility, seeded } from './soulEngine.js?v=1.8.0';
 
 export { SECTS, SECT_IDS };

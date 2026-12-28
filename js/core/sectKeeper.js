@@ -2,7 +2,7 @@
 // Each has a bent and follows it. How far the people lean to the keeper is a number the player can see, and nobody takes a sect without a sign.
 // Pure rules on `sects[id].rule.keeper`. The AI only tells it.
 import { YOUNG } from './earthStory.js?v=1.3.0';
-import { SECTS, seatOf } from './hiddenSects.js?v=1.7.0';
+import { SECTS, seatOf } from './hiddenSects.js?v=1.8.0';
 import { BENTS, KEEPER_WORDS, KEPT } from './keeperStory.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { RULERS } from './ruleStory.js?v=1.0.0';

@@ -1,22 +1,23 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
+import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.0.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
-import { FOLLOW } from './core/follow.js?v=1.1.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.5.0';
+import { FOLLOW } from './core/follow.js?v=1.2.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.6.0';
 import { HEADS } from './core/powerHeads.js?v=1.0.0';
 import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.0.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
-import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.0.0';
-import { SECTS } from './core/hiddenSects.js?v=1.7.0';
+import { RUMOR, RUMORS } from './core/sectRumors.js?v=1.1.0';
+import { SECTS } from './core/hiddenSects.js?v=1.8.0';
 import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
-import { FIGURES, figureStatus } from './core/warFigures.js?v=1.1.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.2.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.69.0';
+import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.3.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.70.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.36.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.37.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -24,6 +25,8 @@ const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const S = SOUL_TRIAL;
 const meanOf = (all, of) => all.reduce((sum, x) => sum + of(x), 0) / all.length;
 const perReal = (n, days) => once(n / days * REAL_DAY);
+const TALE_NAMES = { siege: '무너지는 도시', beast: '괴수 곁에서', still: '이상한 일', record: '발견된 기록' };
+const TALE_ENDS = { held: '지켜 냄', died: '쓰러짐', fled: '숨음', lost: '소식 끊김', stays: '남음', gone: '떠남', fell: '쓰러짐', a: '첫째 결말', b: '둘째 결말', open: '모두 발견됨' };
 const REAL = `현실 하루는 게임 ${REAL_DAY}일입니다.`;
 const tiles = list => `<ul class="lv-tiles">${list.map(([label, n]) => `<li><b>${n}</b>${label}</li>`).join('')}</ul>`;
 const lineLog = (list, mine = x => x.b) => list.map(x => ({ day: x.d, mine: Boolean(mine(x)), text: x.t }));
@@ -132,6 +135,27 @@ const PAGES = {
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 한 주에'], [['괴물의 소식', x => x.k === 'beast'], ['새 주인', x => x.a === 'lord'], ['주인의 죽음', x => x.a === 'slain']].map(([name, is]) => { const m = meanOf(all, w => w.wire.filter(is).length); return [name, once(m), once(m / opts.days * REAL_DAY * 7)]; })),
     tables: () => tableHtml('삶의 규칙', ['규칙', '값'], [['하루에 자라는 힘', `${BEASTS.FEED.join('~')}. 전쟁터에서는 ${1 + BEASTS.WAR_FEED}배`], ['하루에 도시를 옮길 확률', percent(BEASTS.MOVE)], ['한 도시에서 만난 둘이 싸울 확률', `하루 ${percent(BEASTS.EATS)}. 큰 쪽이 이기기 쉽다`], ['잡아먹으면', `상대 힘의 ${percent(BEASTS.SHARE)}와 몸의 특징 하나를 얻는다`], ['사냥꾼에게 쓰러질 확률', `하루 ${percent(BEASTS.HUNTED)}, 도시의 주인은 ${percent(BEASTS.LORD_HUNTED)}`], ['주인이 있는 도시의 방어', `-${percent(BEASTS.DRAG)}`], ['주인이 못 되는 곳', '전쟁 중인 도시와 이야기의 중심 도시']])
       + tableHtml('이름과 글', ['무엇', '가짓수'], [['이름', '여덟 종류에 다섯씩, 이름 붙인 도시까지 더해 갈린다'], ['소식 문장', beastWords()]])
+  },
+  tales: {
+    title: '연재 속보 · 발견된 기록 엔진',
+    about: '속보를 소설처럼 읽게 합니다. 규칙은 누구의, 어느 도시의, 언제의 이야기인지만 고릅니다. 누가 살고 죽는지는 이야기가 아니라 전쟁이 정합니다.',
+    flows: [
+      ['무너지는 도시', [['고름', `${TALE.SIEGE[0]}~${TALE.SIEGE[1]}시간 안에 결판날 도시 하나`], ['주인공', '그 도시를 지키는 대장'], ['일곱 장면', '결판이 나기 전까지 나누어 온다'], ['결말', '지켜 냄, 쓰러짐, 숨음, 소식 끊김. 전쟁의 결과를 따른다']]],
+      ['발견된 기록', [['조각 넷', `게임 ${TALE.PIECE}시간쯤에 하나씩`], ['열림', `마지막 조각이 나오면 ${TALE.OPEN_DAYS}일 동안`], ['찾아감', '그 도시에 가면 행동에 나온다'], ['만남', '숨은 세력의 흔적, 괴수, 또는 작은 사례금']]],
+      ['이상한 일과 괴수 곁에서', [['이틀에 하나', '전쟁이 없는 도시에서'], ['괴수가 있으면', '이름 있는 괴수의 이야기가 섞인다'], ['결말', '괴수의 이야기는 그 괴수가 어떻게 되었는지를 따른다']]]
+    ],
+    note: `이야기는 미리 써 둔 글이라 AI 비용이 들지 않습니다. 오래 들려주지 않은 것부터 나옵니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const t = watchTrial(opts);
+      const all = toldBy(t.open, Infinity);
+      const { n } = t.open.tales || { n: 0 };
+      return tiles([['들려준 이야기', n], ['현실 하루에', perReal(n, opts.days)], ['서로 다른 이야기', Object.keys(t.open.tales?.seen || {}).length]])
+        + tableHtml('마지막 이야기들', ['이야기', '도시', '장면', '끝'], all.map(x => [`${esc(x.title)} <small>${TALE_NAMES[x.kind]}</small>`, esc(x.city), x.scenes.length, x.tale.end ? TALE_ENDS[x.tale.end.how] : '이어지는 중']))
+        + all.slice(0, 3).map(x => `<details><summary>${esc(x.title)} · ${esc(x.city)} 읽기</summary>${x.scenes.map(s => `<p><b>${s.isEnd ? '마지막' : s.n}</b> ${s.lines.map(esc).join('<br>')}</p>`).join('')}</details>`).join('');
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['들려준 이야기', w => w.open.tales?.n || 0], ['서로 다른 이야기', w => Object.keys(w.open.tales?.seen || {}).length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
+    tables: () => { const c = taleCounts(); return tableHtml('써 둔 글', ['종류', '이야기'], [['무너지는 도시', `${c.siege} (결말 넷씩)`], ['괴수 곁에서', `${c.beast} (결말 셋씩)`], ['이상한 일', `${c.still} (결말 둘씩)`], ['발견된 기록', c.record], ['장면과 조각을 모두 더하면', c.scenes]]); }
   },
   alerts: {
     title: '긴급 속보 · 따라가기 엔진',

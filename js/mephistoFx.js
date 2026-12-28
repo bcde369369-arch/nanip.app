@@ -2,7 +2,7 @@
 
 import { CORNERS, SIDES, about, axesOf, restOf, times, turn } from './core/boneDie.js?v=1.0.0';
 import { FIRST_WORDS, fateOf } from './core/mephisto.js?v=1.0.0';
-import { playDiceClatter, playOutcomeChime } from './diceFx.js?v=1.5.0';
+import { playDiceClatter, playOutcomeChime } from './diceFx.js?v=1.6.0';
 
 const art = face => `/assets/mephisto/${face}.webp?v=1`;
 const RISE = 900, ROLL = 1900, STAY = 7000; // milliseconds: he comes, it rolls, the answer stays

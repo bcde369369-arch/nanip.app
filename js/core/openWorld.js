@@ -15,8 +15,8 @@ import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } fr
 import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.9.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.5.0';
-import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.1.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.6.0';
+import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.2.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.1.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
 import { areMenSent, fadeGrudge, grudgeOf, houseAct, intrigueStatus, jobNow, judgeHouse, judgeMen, menEvent, offersFrom, sellPay, workChoices } from './intrigue.js?v=1.17.0';
@@ -28,18 +28,19 @@ import { formLine } from './forms.js?v=1.32.0';
 import { COLOR, losesDay } from './coloring.js?v=1.9.0';
 import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, heirTrial, judgeHeir } from './heirs.js?v=1.7.0';
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.7.0';
-import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.7.0';
+import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.8.0';
 import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting, knownIn, letLoose, youngIn } from './livingBeasts.js?v=1.0.0';
-import { rumorDay, rumorsOf } from './sectRumors.js?v=1.0.0';
+import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.0.0';
+import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
-import { endFollows } from './follow.js?v=1.1.0';
-import { seatsOf } from './powerMap.js?v=1.60.0';
-import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.1.0';
+import { endFollows } from './follow.js?v=1.2.0';
+import { seatsOf } from './powerMap.js?v=1.61.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.2.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.2.0';
-import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.1.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.4.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.5.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.3.0';
+import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.2.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.5.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.6.0';
 import { offersOf } from './bookTrade.js?v=1.5.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.6.0';
@@ -501,6 +502,14 @@ export function judgeOpen(world, state, text, meta, roll) {
     const beast = beastsIn(open, spot.city).find(b => b.id === act.beast);
     if (beast) { fx.event = beastEvent(beast); tell = `사람들이 가리키는 쪽으로 간다. 가까워질수록 거리가 빈다. 문마다 안에서 빗장을 거는 소리가 난다. ${withParticle(beast.name, '이')} 저 앞에 있다.`; }
     else tell = '그런 것은 이제 여기에 없다. 부서진 담장만 남아 있다.';
+  } else if (act.type === 'record') {
+    const seen = openRecord(open, spot.city)?.i === act.tale ? visitRecord(open, act.tale) : null;
+    if (seen) {
+      Object.assign(fx, { tale: { i: act.tale, sect: seen.to === 'sect' ? seen.sect : null }, hours: 1 });
+      if (seen.to === 'beast') fx.event = creatureEvent(open, number);
+      if (!seen.to) { fx.gold = 20 + Math.floor(number * 40); fx.stability = 1; }
+      tell = seen.text;
+    } else tell = '적힌 주소에는 이제 아무것도 없다. 벽에 종이를 뗀 자국만 남아 있다.';
   } else if (act.type === 'scene') {
     const sent = sentIn(open, spot.city).find(e => e.id === act.event);
     if (sent) { fx.event = sentEvent(state, sent); tell = '사람들이 모여 웅성거리는 쪽으로 간다. 누군가 손가락으로 앞을 가리킨다.'; }
@@ -1077,6 +1086,15 @@ export function applyOpen(state, world, verdict, told, paths) {
   }
   if (fx.beaten && open.cast?.beasts.some(b => b.id === fx.beaten)) open.cast.beaten = [...open.cast.beaten, fx.beaten].slice(-60);
 
+  if (fx.tale) {
+    const tale = open.tales?.list.find(t => t.i === fx.tale.i);
+    if (tale) tale.seen = today;
+    // What the record told of was the work of a sect: here is a sign of it, seen by hiddenSects.js as any rumour is
+    const { sect } = fx.tale;
+    if (sect && !open.sects?.[sect]?.known) signHere(open, sect, spotBefore.city, today);
+    badge(`기록의 끝을 보았다`, 1);
+  }
+
   if (fx.feud) {
     const { a, b } = open.event;
     const war = open.powers.wars.find(w => w.a === a && w.b === b);
@@ -1194,6 +1212,11 @@ const holdOf = (state, id) => clamp({ guarded: 0.6, closed: 0.5, boom: 0.45, pac
 /** What the war did, for those who have a name: who fell, and who comes after them. */
 function tellFigures(open, move, at, mine = '') {
   for (const x of settleFigures(open, move, at, mine)) report(open, { d: at.day, h: at.hour, m: at.minute, k: x.k, b: x.b, c: x.c, t: x.t, a: x.a });
+  if (['held', 'fell'].includes(move.kind)) {
+    const lead = open.tales?.list.find(t => t.kind === 'siege' && t.c === move.city && !t.end)?.v.k;
+    const died = open.legends?.dead.some(x => x.n === lead && x.c === move.city && x.d === at.day);
+    if (lead) endSiegeTale(open, move.city, died ? 'died' : move.kind === 'held' ? 'held' : open.legends?.hidden[move.city]?.name === lead ? 'fled' : 'lost', dawnOf(at.day) + at.hour + at.minute / 60);
+  }
   endFollows(open);
 }
 /** A city that is fought over right now: { cap, champ, avenger, isRising, raceName, gauge, from, to, left }, or null. `now`: hours with the minutes as a part. */
@@ -1489,6 +1512,7 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
     report(open, { d: day, k: 'rumor', c: r.c, t: r.t });
     if (!isAway && r.isNew) texts.push(`── 이상한 소문 ──\n\n${r.t}`);
   }
+  tellTales(open, day);
   if (day % 2 === 0 && open.heat) open.heat -= 1;
   // The world finds its level again, a lower one the more of it is lost
   const level = clamp(78 - (open.war ? warStatus(open.war).held.length / 3 : 0) - (open.settled ? 0 : 6), 15, 85);
@@ -1500,6 +1524,11 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
 }
 
 /** Word of an art for a single heir begins, and ends when nobody came. */
+/** The stories of the news. `late`: a game that has none yet gets its first ones as if they had begun some hours ago. */
+function tellTales(open, day, late = 0) {
+  if (!isReal(open)) return;
+  taleDay(open, day, { late, here: cityOf(open).id, isFought: id => Boolean(open.war?.cities[id]?.rise) || ['held', 'siege'].includes(open.war?.cities[id]?.state) });
+}
 function heirDay(state, day, texts) {
   const { open } = state.story;
   const heir = heirNow(state);
@@ -1574,6 +1603,7 @@ export function passHours(state, to) {
   const away = runWorld(state, to, { badge: nothing, gauge, texts, called: nothing });
   if (event) open.event = event;
   if (!isThere && open.event) dropEvent(open, texts);
+  if (!open.tales && open.war) tellTales(open, clockOf(open.hours).day, 26 - (open.hours - dawnOf(clockOf(open.hours).day)));
   planGoesOn(open, gauge, texts);
   const hours = to - from;
   if (hours > 0) {
@@ -2038,6 +2068,8 @@ function choicesNow(state) {
   }
   const lost = state.npcs.find(n => n.isAlive && n.away?.spot && n.away.spot !== spot.id && troubleOf(open, n) === 'missing' && spotOf(open, n.away.spot).city === spot.city);
   if (lost) add(`${withParticle(lost.name, '을')} 보았다는 ${withParticle(spotOf(open, lost.away.spot).name, '으로')} 간다.`, { type: 'go', spot: lost.away.spot }, { roll: false, note: '사라진 사람' });
+  const record = openRecord(open, spot.city);
+  if (record) add(`‘${titleOf(record)}’, 그 기록이 가리키는 곳으로 간다.`, { type: 'record', tale: record.i }, { roll: false, note: '발견된 기록' });
   for (const beast of beastsIn(open, spot.city).slice(0, 1)) add(`${withParticle(beast.name, '이')} 나타난 곳으로 간다.`, { type: 'hunt', beast: beast.id }, { roll: false, note: beast.of ? '떠나지 못한 사람' : `${beast.lord ? '도시의 주인' : beast.won ? '당신을 기억하는 놈' : '괴수'} · 위험 ${'★'.repeat(beast.level)}` });
   const feud = feudIn(open, spot.city);
   if (feud) add(`${withParticle(factionName(open, feud.a), '과')} ${withParticle(factionName(open, feud.b), '이')} 싸우는 거리로 간다.`, { type: 'front', feud: true }, { roll: false, note: '세력 전쟁' });

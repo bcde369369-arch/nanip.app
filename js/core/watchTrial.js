@@ -2,19 +2,19 @@
 // And what souls bring: how fast the hero and those who are called grow, and how hard a soul is to bind. All by the very rules of the game; no AI, no game is touched.
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { RACE_IDS, warStatus } from './earthWar.js?v=1.8.0';
-import { endFollows, followsOf, toggleFollow } from './follow.js?v=1.1.0';
-import { newWorld } from './livingTrial.js?v=1.66.0';
-import { alertOf, heardBy, missedSince, timeOf } from './newsWire.js?v=1.5.0';
-import { factionName, passHours, spotOf } from './openWorld.js?v=1.84.0';
+import { endFollows, followsOf, toggleFollow } from './follow.js?v=1.2.0';
+import { newWorld } from './livingTrial.js?v=1.67.0';
+import { alertOf, heardBy, missedSince, timeOf } from './newsWire.js?v=1.6.0';
+import { factionName, passHours, spotOf } from './openWorld.js?v=1.85.0';
 import { bornPowers, headStatus } from './powerHeads.js?v=1.0.0';
 import { RATE, START_HOUR, dayAt, startReal } from './realClock.js?v=1.1.0';
-import { rumorsOf } from './sectRumors.js?v=1.0.0';
-import { SECTS } from './hiddenSects.js?v=1.7.0';
+import { rumorsOf } from './sectRumors.js?v=1.1.0';
+import { SECTS } from './hiddenSects.js?v=1.8.0';
 import { BODY, GROWTH, growCalled, growthOf, levelOf, needOf } from './servantBody.js?v=1.4.0';
 import { amountOf, levelPowers } from './powers.js?v=1.2.0';
 import { SOUL_SIZES, takeFallen, weighBinding } from './soulBinding.js?v=1.40.0';
 import { SHARE, beastWorth } from './soulDrink.js?v=1.1.0';
-import { figureStatus } from './warFigures.js?v=1.1.0';
+import { figureStatus } from './warFigures.js?v=1.2.0';
 
 export const WATCH = { number: 1, days: 30, worlds: 8 };
 export const FOLLOWING = { '': '아무도 안 따라간다', city: '내가 있는 도시', champ: '가장 두려운 선봉장' };

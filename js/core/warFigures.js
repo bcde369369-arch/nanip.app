@@ -34,6 +34,8 @@ function humanOf(open, cityId, key) {
   const name = pick(PEOPLE[country] || PEOPLE[getCountry(country).part], luck(open, `${key}-name`));
   return { name: country === 'KR' ? `${pick(FAMILY, luck(open, `${key}-family`))}${name}` : name, wins: 0 };
 }
+/** Somebody who lives there, for the stories of the news. */
+export const someoneOf = (open, cityId, key) => humanOf(open, cityId, key).name;
 function championOf(open, all, race, key) {
   const { names, titles } = FOES[race];
   const alive = new Set((all.champs[race] || []).map(c => c.name));
