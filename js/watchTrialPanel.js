@@ -6,12 +6,14 @@ import { SEAL, sealStatus } from './core/sealHouses.js?v=1.2.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.1.0';
 import { STRONG, strongStatus } from './core/strongHouses.js?v=1.1.0';
 import { FORGES, TURFS } from './core/strongStory.js?v=1.1.0';
+import { DARK, darkStatus } from './core/bloodCold.js?v=1.0.0';
+import { CUPS, KILLERS } from './core/bloodColdStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.1.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.99.0';
+import { factionName } from './core/openWorld.js?v=1.100.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.2.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
@@ -26,10 +28,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.18.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.85.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.19.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.86.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.52.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.53.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -201,6 +203,23 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['패천문의 거리', once(meanOf(all, w => Object.keys(w.open.streets?.held || {}).length))]]),
     tables: () => tableHtml('거리의 놀이', ['거리', '패장', '그의 놀이', '놀이를 깨는 법'], TURFS.map(t => [t.name, t.hand, t.ways[0].text, t.ways[1].text])) + tableHtml('다섯 번의 단련', ['날', '장면'], FORGES.map(f => [f.title, f.text.split('\n')[0]]))
+  },
+  dark: {
+    title: '용혈과 청한 엔진',
+    about: '용혈문은 피를 나누어 주고, 청한파는 돈을 받고 밤에 찾아옵니다.',
+    flows: [
+      ['용의 피', [['마신다', `하루 한 잔, 모두 ${DARK.CUPS}잔`], ['부르는 밤', `둘째 잔부터 ${DARK.CALL_GAP - DARK.CUPS}~${DARK.CALL_GAP - DARK.CALL_AT}일마다. 지면 체력 -${DARK.CALL_HP}, 딸과의 유대 -2`], ['식힌다', `청한곡에서 ${DARK.COOL}만 원에 한 잔씩`], ['끝', '다섯 잔을 마시고 백룡현을 이기면 피가 더는 부르지 않는다']]],
+      ['피가 풀린 물', [['생긴다', `${DARK.WELL_GAP.join('~')}일마다 한국의 한 도시에`], ['고른다', '막거나, 사람들을 달래거나, 피를 들이켠다']]],
+      ['밤에 오는 사람', [['의뢰', `${DARK.HIT_GAP.join('~')}일마다. 플레이어를 가장 미워하는 세력이 돈을 낸다`], ['찾아온다', `${DARK.NIGHTS.join('~')}일마다. 집에도 온다. 딸이 곁에 있으면 오지 않는다`], ['끝낸다', `${DARK.NEED}번 살아남기, ${DARK.BUY}만 원에 되사기, 의뢰인을 알아내 ${DARK.TURN}만 원에 돌려보내기`]]]
+    ],
+    note: `AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const s = darkStatus(watchTrial(opts).state);
+      return s ? tiles([['피가 풀린 물', s.wells], ['의뢰', s.hits]]) : tiles([['두 문파', '아직 나타나지 않음']]);
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['피가 풀린 물', once(meanOf(all, w => w.open.blood?.n || 0))], ['의뢰', once(meanOf(all, w => w.open.cold?.n || 0))]]),
+    tables: () => tableHtml('다섯 잔', ['이름', '달라지는 것'], CUPS.map(c => [c.name, c.sign])) + tableHtml('밤에 오는 사람', ['이름', '장면'], KILLERS.map(k => [k.name, k.text.split('\n')[0]]))
   },
   schools: {
     title: '구파일방 엔진',

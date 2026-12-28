@@ -345,6 +345,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '용혈문과 청한파'
   },
   {
+    id: 'blood-and-cold',
+    category: 'game',
+    name: '용혈과 청한 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-dark',
+    files: ['js/core/bloodCold.js', 'js/core/bloodColdStory.js'],
+    summary: '용혈문의 피 다섯 잔은 몸을 강하게 하고 사람에게서 멀어지게 한다. 밤마다 피가 부른다. 청한파는 플레이어를 가장 미워하는 세력의 돈을 받고 찾아온다. 의뢰인을 묻거나, 두 번 살아남거나, 되사거나, 돌려보낸다. 용의 피는 청한곡의 추위로만 식는다. AI를 쓰지 않는다.',
+    nextUpdate: '여섯 세력의 큰 싸움'
+  },
+  {
     id: 'nine-schools',
     category: 'game',
     name: '구파일방 엔진',
