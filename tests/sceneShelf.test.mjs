@@ -83,8 +83,11 @@ test('what only an AI can tell is left to it', () => {
   assert.ok(take(quiet(), REST));
   const no = [
     ['a roll', quiet(), REST, { outcome: 'success', d20: 12 }], ['words', quiet(), act({ type: 'free' })], ['the first scenes', quiet({ told: ['count'] }), REST],
-    ['a story that runs', quiet({ tale: { beat: 1, last: 1 } }), REST], ['below', quiet({ piece: 0 }), REST], ['an event', quiet({ event: { type: 'creature', title: 'x', text: 'x', ways: [] } }), REST]
+    ['below', quiet({ piece: 0 }), REST], ['an event', quiet({ event: { type: 'creature', title: 'x', text: 'x', ways: [] } }), REST]
   ];
+  const told = quiet(); const tale = { id: null, who: '박상구', spot: told.story.open.spot, beat: 1, last: told.turn, ra: '끝', rb: '끝' };
+  told.story.open.tale = tale; no.push(['a story that runs here', told, REST]);
+  const elsewhere = quiet({ tale: { ...tale, spot: 'far' } }); assert.ok(take(elsewhere, REST), 'one that waits somewhere else keeps nobody');
   const fought = quiet(); fought.story.open.fight = { turn: fought.turn - 1 }; no.push(['after a fight', fought, REST]);
   const due = quiet(); due.story.open.threads = [{ id: 'a', text: '문 앞의 젖은 우산 하나', spot: due.story.open.spot, below: false, born: due.turn - 6, last: due.turn - 6, step: 0 }]; no.push(['a thread that is due', due, REST]);
   for (const [name, state, meta, roll] of no) assert.equal(take(state, meta, roll || null), null, name);

@@ -4208,8 +4208,8 @@ function renderEncounter(w, s, box) {
   }
   box.appendChild(card);
   if (pending) {
-    const { actionText, meta, roll } = pending;
-    const finish = result => finishTurn(actionText, meta, result, { shown: true });
+    const { actionText, meta, roll, isOffered = false } = pending;
+    const finish = result => finishTurn(actionText, meta, result, { shown: true, isOffered });
     const prices = openPrices(w, s, meta, roll);
     if (!prices.length || isBusy) {
       card.innerHTML = `<strong>${escapeHtml(roll.outcomeLabel)}</strong><p>${isBusy ? '이야기를 쓰는 중입니다.' : '판정이 끝났습니다. 이야기를 이어 가세요.'}</p>`;
@@ -4348,7 +4348,7 @@ async function handleAction(actionText, choiceMeta = null) {
   const roll = addFortune(currentWorld, currentState, choiceMeta, rollAction(currentWorld, currentState, actionText, choiceMeta));
   if (openPrices(currentWorld, currentState, choiceMeta, roll).length) {
     const next = structuredClone(currentState);
-    next.story.pending = { actionText, meta: choiceMeta, roll };
+    next.story.pending = { actionText, meta: choiceMeta, roll, isOffered: offered };
     keepState(next);
     isBusy = true;
     document.querySelectorAll('#actionDeck button').forEach(b => { b.disabled = true; });
@@ -4357,7 +4357,7 @@ async function handleAction(actionText, choiceMeta = null) {
     renderGame();
     return;
   }
-  await finishTurn(actionText, choiceMeta, roll);
+  await finishTurn(actionText, choiceMeta, roll, { isOffered: offered });
 }
 
 const noteShelf = from => { try { localStorage.setItem('nanip_shelf_count', JSON.stringify(countShelf(readJson('nanip_shelf_count'), from))); } catch { /* only a count */ } };

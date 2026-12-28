@@ -14,6 +14,7 @@ import { NOTHING } from './earthLife.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { dueThread, keepThreads } from './sceneThreads.js?v=1.0.0';
+import { planTale } from './askTales.js?v=1.0.0';
 import { WAYS, amountOf } from './tellingWays.js?v=1.0.0';
 import { tellWays } from './writingEngine.js?v=1.0.0';
 
@@ -30,20 +31,23 @@ const PLACES = new Set(['gate', 'seal', 'hunt', 'strong', 'front', 'scene', 'rec
 const FIRST = 3; // Scenes above the ground that are always told anew: the beginning belongs to the player
 
 /** Whether a plain turn has nothing in it that only an AI can tell. Returns the reason why not, or ''. */
-export function whyNot(world, state, verdict, roll) {
+export function whyNot(world, state, verdict, roll, text = '') {
   const { open } = state.story;
   const { act, fx } = verdict;
   if (!(roll ? ROLLED : PLAIN).has(act?.type)) return 'act';
   if (act.type === 'search' && (act.force || verdict.path === 'demon')) return 'act'; // Whoever breaks a door in is not told of a quiet look round
   if (isGreat(roll) || fx.step?.to === 'done') return 'great'; // An errand that is over has its own end
   if (open.piece !== null || open.finale || open.event || fx.event || fx.eventStay || fx.finale || verdict.reveal || verdict.skill) return 'event';
-  if (open.tale || (open.fight && state.turn - open.fight.turn <= 1) || dueThread({ ...open, spot: fx.spot || open.spot }, state.turn)) return 'story';
+  // A story of several turns goes on before anything else, but only where it is; one that would only begin can wait a turn
+  const people = peopleAt(world, state, verdict);
+  const tale = planTale({ open: { ...open, spot: fx.spot || open.spot }, turn: state.turn, text, people });
+  if ((tale && tale.kind !== 'start') || (open.fight && state.turn - open.fight.turn <= 1) || dueThread({ ...open, spot: fx.spot || open.spot }, state.turn)) return 'story';
   if ((open.told || []).length < FIRST) return 'first';
   if (isChildHere(state)) return 'child';
   // Meeting one of the story's own people for the first time is worth its own scene, and nobody sits in silence beside them.
   // Somebody of the town is everywhere: they can be spoken to on the next turn
   const isKnown = n => (world.npcs.some(w => w.id === n.id) || n.guest || n.id.startsWith('w-')) && !open.companions.includes(n.id);
-  if (peopleAt(world, state, verdict).some(n => isKnown(n) && (act.type === 'wait' || (fx.spot && !open.mem[n.id])))) return 'people';
+  if (people.some(n => isKnown(n) && (act.type === 'wait' || (fx.spot && !open.mem[n.id])))) return 'people';
   // So is the house of a faction
   if (fx.made) return 'house'; // A place the player has made up is only in their mind yet
   const to = spotOf(open, fx.spot || open.spot);
@@ -134,7 +138,7 @@ export function takeFromShelf(world, state, actionText, meta, roll, { mix = null
   const count = { run: run + 1, turn: state.turn };
   const code = writtenWords(state, verdict, roll);
   if (code !== null) return { id: 'written', name: '써 둔 사건 글', narrative: verdict.tell, ways: [], keep: { shelf: { ...shelf, heard: [...(shelf.heard || []), code].slice(-HEARD), ...count } } };
-  if (whyNot(world, state, verdict, roll)) return null;
+  if (whyNot(world, state, verdict, roll, actionText)) return null;
   const [scene] = shelfFor(state, verdict.act, verdict.success);
   const narrative = scene && setIn(verdict.tell, scene.text, verdict.act, { isBack: open.seen.includes(verdict.fx.spot), won: verdict.success });
   if (!narrative) return null;
