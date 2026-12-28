@@ -4,7 +4,8 @@ import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
 import { SECTS } from './sectStory.js?v=1.3.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.3.0';
 import { RACES } from './earthWar.js?v=1.8.0';
-import { SCENE_KINDS } from './styleEngine.js?v=1.2.0';
+import { SCENE_KINDS } from './styleEngine.js?v=1.3.0';
+import { readMix } from './tellingWays.js?v=1.0.0';
 
 export const CAST_MOST = { people: 30, beasts: 20, factions: 10, events: 20 }; // events last: they name the others
 export const CAST_GROUPS = Object.keys(CAST_MOST);
@@ -30,7 +31,7 @@ export const LABELS = { name: '이름', role: '하는 일', faction: '소속', v
 const TAKEN = new Set(['수정이', '윤수정', '윤대성', ...PEOPLE.map(p => p.name), ...Object.values(FACTIONS).map(f => f.name), ...Object.values(SECTS).flatMap(s => [s.name, s.core.foe.name, ...s.foes.map(f => f.name)]), ...Object.values(RACES).flatMap(r => [r.name, r.captain.name])]);
 const clean = (value, most) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f{}<>]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, most) : '');
 export const newCastId = (rng = Math.random) => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(rng() * 31)]).join('');
-export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [], style: null });
+export const emptyCast = () => ({ v: 1, people: [], beasts: [], factions: [], events: [], style: null, mix: null });
 export const castSize = cast => CAST_GROUPS.reduce((sum, group) => sum + cast[group].length, 0);
 
 const NUMBERS = ['sentence', 'short', 'long', 'paragraph', 'talk', 'past', 'now', 'cut', 'likeness', 'sounds'];
@@ -67,7 +68,7 @@ const wordsOf = item => [item.name, item.news, item.text, ...item.ways.flatMap(w
 
 /** { cast, problems }: only what is whole stays in `cast`. Each problem is { group, id, message }. */
 export function checkCast(raw) {
-  const cast = { ...emptyCast(), style: readStyle(raw?.style) };
+  const cast = { ...emptyCast(), style: readStyle(raw?.style), mix: readMix(raw?.mix) };
   const problems = [];
   const names = new Set();
   const ids = new Set();
@@ -100,8 +101,9 @@ export function standing(live, group, item) {
   return !out ? 'new' : JSON.stringify(readItem(group, out)) === JSON.stringify(readItem(group, item)) ? 'same' : 'changed';
 }
 export const sameStyle = (a, b) => JSON.stringify(readStyle(a)) === JSON.stringify(readStyle(b));
+export const sameMix = (a, b) => JSON.stringify(readMix(a)) === JSON.stringify(readMix(b));
 /** Whether two casts say the same. */
-export const sameCast = (a, b) => CAST_GROUPS.every(group => JSON.stringify(a[group].map(i => readItem(group, i))) === JSON.stringify(b[group].map(i => readItem(group, i)))) && sameStyle(a.style, b.style);
+export const sameCast = (a, b) => CAST_GROUPS.every(group => JSON.stringify(a[group].map(i => readItem(group, i))) === JSON.stringify(b[group].map(i => readItem(group, i)))) && sameStyle(a.style, b.style) && sameMix(a.mix, b.mix);
 
 /** The abilities of a beast. The author gives only a level and a habit. */
 export function beastStats({ level, habit }) {

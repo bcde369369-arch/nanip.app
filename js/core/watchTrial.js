@@ -3,9 +3,9 @@
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { RACE_IDS, warStatus } from './earthWar.js?v=1.8.0';
 import { endFollows, followsOf, toggleFollow } from './follow.js?v=1.3.0';
-import { newWorld } from './livingTrial.js?v=1.71.0';
+import { newWorld } from './livingTrial.js?v=1.72.0';
 import { alertOf, heardBy, missedSince, timeOf } from './newsWire.js?v=1.8.0';
-import { factionName, passHours, spotOf } from './openWorld.js?v=1.88.0';
+import { factionName, passHours, spotOf } from './openWorld.js?v=1.89.0';
 import { bornPowers, headStatus } from './powerHeads.js?v=1.0.0';
 import { RATE, START_HOUR, dayAt, startReal } from './realClock.js?v=1.1.0';
 import { rumorsOf } from './sectRumors.js?v=1.1.0';

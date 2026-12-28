@@ -83,7 +83,7 @@ test('the house style speaks unless another was sent out, and the darkness is to
   assert.match(other.systemPrompt, /다른 규칙 하나/); assert.match(other.systemPrompt, /어둠의 세기: 처절함/);
   assert.ok(!other.systemPrompt.includes(HOUSE_STYLE.scenes.battle.how[0])); assert.doesNotMatch(other.userPrompt, /꼭 있어야 할 것/);
   const { sent: [mood] } = await send('mood', { style: own }, [told]);
-  assert.ok(mood.systemPrompt.includes(HOUSE_STYLE.scenes.mood.how[0]), 'a style without this kind of scene leaves it to the house');
+  assert.ok(mood.systemPrompt.includes(HOUSE_STYLE.scenes.mood.how[1]), 'a style without this kind of scene leaves it to the house');
 });
 
 test('a scene the AI will not tell is told once more, a step lighter', async () => {

@@ -1,10 +1,12 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameStyle, standing } from './core/worldCast.js?v=1.18.0';
-import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.2.0';
-import { BLEND_MOST } from './core/styleBlend.js?v=1.1.0';
-import { TRIALS } from './core/styleTrial.js?v=1.80.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.16.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.19.0';
+import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.3.0';
+import { BLEND_MOST } from './core/styleBlend.js?v=1.2.0';
+import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.0.0';
+import { FAULTS } from './core/writingEngine.js?v=1.0.0';
+import { TRIALS } from './core/styleTrial.js?v=1.81.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.17.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';
@@ -33,11 +35,12 @@ const when = time => new Date(time).toLocaleString('ko-KR', { month: 'long', day
  * getLoose(): personas without a work book. remake(picks, say) and openWork(show) belong to the work book.
  * tryStyles([style or null], kind): the same scene in each of them, { texts, best, why, weak }.
  * blendStyles([craft], the backbone first): { craft, why, missing }. adjustStyle(craft, wish): { craft, why, changed }.
+ * tryWriting({ style, mix, kind }): one scene, { text, ways, faults }. getChecks(): what the check of the game's scenes has counted here.
  * saveStyle(name, craft): keeps a style that was made; resolves to false when the name is taken.
  * guard(cast): whether nothing of other people's novels is in it. publish({ baseVersion, note, scenario }) sends it.
  * onSent(live) after sending. onTry(cast, cityId) starts a trial game. isOff(): the open world is replaced by a fixed scenario.
  */
-export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], getLoose = () => [], remake, openWork, tryStyles, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
+export function createCastEditor({ root, getLive, reload, listWorks, getUser, signIn, ask, getStyles = () => [], getLoose = () => [], remake, openWork, tryStyles, tryWriting, getChecks = () => null, blendStyles, adjustStyle, saveStyle, guard, publish, toast, onSent, onTry, isOff }) {
   let live = { version: 0, publishedAt: 0, cast: emptyCast() };
   let cast = emptyCast();
   let base = 0; // the version the draft was made from
@@ -48,6 +51,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   let idea = ''; // the line an event is drafted from
   let drafting = false;
   let picks = {};
+  let sample = null; // one scene written with the style and the ways: { kind, busy, text, ways, faults, failure }
   let trial = null; // { kind, busy, told: [{ title, text }], best, why, weak, failure }
   let way = '';
   let making = ''; // 'mix' or 'adjust' while the AI works on a style
@@ -87,13 +91,13 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
   function readDraft() {
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
-      return draft?.cast ? { ...draft, cast: { v: 1, ...Object.fromEntries(CAST_GROUPS.map(g => [g, Array.isArray(draft.cast[g]) ? draft.cast[g] : []])), style: readStyle(draft.cast.style) } } : null;
+      return draft?.cast ? { ...draft, cast: { v: 1, ...Object.fromEntries(CAST_GROUPS.map(g => [g, Array.isArray(draft.cast[g]) ? draft.cast[g] : []])), style: readStyle(draft.cast.style), mix: readMix(draft.cast.mix) } } : null;
     } catch { return null; }
   }
 
   const kindsOf = style => SCENE_KINDS.filter(k => style?.scenes[k.id]).map(k => k.label);
-  const hasAny = c => castSize(c) > 0 || Boolean(c.style);
-  const count = c => `${CAST_GROUPS.map(g => `${NAMES[g]} ${c[g].length}`).join(' · ')}${c.style ? ` · 문체 ${kindsOf(c.style).length}가지` : ''}`;
+  const hasAny = c => castSize(c) > 0 || Boolean(c.style || c.mix);
+  const count = c => `${CAST_GROUPS.map(g => `${NAMES[g]} ${c[g].length}`).join(' · ')}${c.style ? ` · 문체 ${kindsOf(c.style).length}가지` : ''}${c.mix ? ' · 작법 묶음' : ''}`;
   const hasLevel = () => ['beasts', 'events'].includes(group);
   const anywhere = () => ({ beasts: '여러 나라의 게이트', events: '어느 도시에서나' }[group] || '사는 곳은 게임마다 다름');
   const meta = item => [hasLevel() ? `위험 ${'★'.repeat(item.level)}` : SIDES[item.side], item.role || item.kind, item.city ? cityLabel(item.city) : anywhere(), group === 'events' ? `${daysText(item.days)} · 보상 ${REWARDS[item.reward]} · 선택지 ${item.ways.length}개` : ''].filter(Boolean).join(' · ');
@@ -176,6 +180,32 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     return mix.length > 1 ? mix.map(s => ({ title: s.title, style: readStyle(s.craft) })) : [{ title: live.cast.style ? '지금 나가 있는 문체' : '다크호러 문체 (게임 기본)', style: live.cast.style }];
   }
 
+  /** The ways of telling: how much of each, one scene to try them on, and how the game's own scenes have come out. */
+  function waysHtml() {
+    const off = making || trial?.busy || sample?.busy ? 'disabled' : '';
+    const log = getChecks();
+    const isSent = sameMix(cast.mix, live.cast.mix);
+    return `<div class="cast-form"><h4>작법 묶음</h4>
+      <p class="field-help">문체는 문장의 소리이고, 작법은 재미의 짜임입니다. 장면마다 작법 ${WAYS.length}가지 가운데 한두 가지를 골라 위 문체와 합칩니다. 무엇을 자주 고를지 정해 주세요.${isSent ? '' : ' <b class="cast-state changed">아직 보내지 않았습니다.</b>'}</p>
+      <div class="cast-styles">${Object.entries(FLAVOURS).map(([id, label]) => `<label>${label}<select data-mix="${id}" ${off}>${AMOUNTS.map((a, i) => `<option value="${i}" ${amountOf(cast.mix, id) === i ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`).join('')}</div>
+      <details><summary>작법 ${WAYS.length}가지 보기</summary>${Object.entries(FLAVOURS).map(([id, label]) => `<p><b>${label}</b></p><ul>${WAYS.filter(w => w.flavour === id).map(w => `<li><b>${esc(w.name)}</b>${w.part === 'fight' ? ' (싸움)' : ''} ${esc(w.say)}</li>`).join('')}</ul>`).join('')}</details>
+      <p><b>시험 쓰기</b></p><p class="field-help">지금 고른 문체와 작법으로 장면 하나를 씁니다. 한 번에 약 5원입니다. 누를 때마다 다른 작법이 나옵니다.</p>
+      <div class="cast-buttons">${Object.entries(TRIALS).map(([k, label]) => `<button type="button" class="btn btn-secondary" data-sample="${k}" ${off}>${label} 장면 쓰기</button>`).join('')}</div>
+      ${sample?.busy ? '<p role="status">쓰는 중입니다. 20초쯤 걸립니다.</p>' : sample?.failure ? `<p role="status">${esc(sample.failure)}</p>` : sample ? `<div class="omen-box" role="status"><b>쓴 작법:</b> ${sample.ways.map(w => `${esc(w.name)} (${FLAVOURS[w.flavour]})`).join(' + ') || '없음'}<br><b>글 검사:</b> ${sample.faults.map(f => FAULTS[f]).join(', ') || '걸린 것 없음'}</div><div class="cast-compare"><section><p>${esc(sample.text)}</p></section></div>` : ''}
+      <p><b>글 검사 기록</b></p><p class="field-help">${log?.n ? `이 기기에서 한 게임의 AI 글 ${log.n}개 가운데 ${log.clean}개가 걸린 것 없이 나왔습니다.${Object.entries(log.by).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]).map(([f, n]) => ` ${FAULTS[f]} ${n}번.`).join('')}` : '아직 기록이 없습니다. 게임을 하면 이 기기에 쌓입니다.'} 검사는 AI를 쓰지 않아 비용이 없고, 글을 고치지는 않습니다.</p></div>`;
+  }
+
+  async function writeSample(kind) {
+    const { style, mix } = cast;
+    sample = { kind, busy: true };
+    render();
+    let next;
+    try { next = { kind, ...(await tryWriting({ style, mix, kind })) }; } catch (err) { next = { failure: `써 보지 못했습니다. ${err.message}` }; }
+    if (!sample?.busy) return;
+    sample = next;
+    render();
+  }
+
   function styleHtml() {
     const styles = getStyles();
     const exact = cast.style && styles.find(s => sameStyle(s.craft, cast.style));
@@ -198,7 +228,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
         <div class="cast-buttons"><button type="button" class="btn btn-secondary" data-style-save ${off}>내 문체로 저장</button></div>
         <p class="field-help">저장하면 ‘하나만 쓰기’에 ★로 나오고, 서재에서 소설을 쓸 때도 고를 수 있습니다.</p>`}
         <div class="cast-buttons"><button type="button" class="pill-btn" data-style-off ${off}>게임 기본 문체로 되돌리기</button></div>` : ''}
-      <p class="field-help">쓰는 법과 새로 쓴 본보기 글만 보냅니다. 작품 제목과 원작의 글은 보내지 않습니다.</p></div>`;
+      <p class="field-help">쓰는 법과 새로 쓴 본보기 글만 보냅니다. 작품 제목과 원작의 글은 보내지 않습니다.</p></div>${waysHtml()}`;
   }
 
   /** Runs work on a style; the screen shows it, and nothing else can be pressed meanwhile. */
@@ -237,7 +267,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     render();
   }
 
-  function setStyle(style) { cast = { ...cast, style: readStyle(style) }; trial = null; made = null; keep(); render(); }
+  function setStyle(style) { cast = { ...cast, style: readStyle(style) }; trial = null; sample = null; made = null; keep(); render(); }
 
   const keepPicks = next => { picks = next; try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); } catch { /* the choice then has to be made again */ } };
 
@@ -265,7 +295,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     root.innerHTML = `
       <p class="field-help">${live.version && hasAny(live.cast) ? `지금 모두의 게임에 나가 있는 것: ${count(live.cast)} (${when(live.publishedAt)})` : '아직 게임에 보낸 것이 없습니다.'}${changed ? ' <b class="cast-state changed">보내지 않은 변경이 있습니다.</b>' : ''}</p>
       ${isOff() ? '<p class="field-help">지금은 고정 시나리오를 쓰고 있어 여기서 보낸 것이 게임에 나오지 않습니다. 맨 위에서 자유 모험으로 돌아가면 나옵니다.</p>' : ''}
-      <div class="cast-buttons" role="tablist"><button type="button" role="tab" class="pill-btn ${group === 'books' ? 'active' : ''}" aria-selected="${group === 'books'}" data-group="books">추출한 작품 ${books.count()}</button>${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}<button type="button" role="tab" class="pill-btn ${group === 'style' ? 'active' : ''}" aria-selected="${group === 'style'}" data-group="style">문체 ${kindsOf(cast.style).length}</button></div>
+      <div class="cast-buttons" role="tablist"><button type="button" role="tab" class="pill-btn ${group === 'books' ? 'active' : ''}" aria-selected="${group === 'books'}" data-group="books">추출한 작품 ${books.count()}</button>${CAST_GROUPS.map(g => `<button type="button" role="tab" class="pill-btn ${g === group ? 'active' : ''}" aria-selected="${g === group}" data-group="${g}">${NAMES[g]} ${cast[g].length}</button>`).join('')}<button type="button" role="tab" class="pill-btn ${group === 'style' ? 'active' : ''}" aria-selected="${group === 'style'}" data-group="style">문체와 작법</button></div>
       <datalist id="castCities">${editing ? CITIES.map(c => `<option value="${esc(cityLabel(c.id))}">`).join('') : ''}</datalist>
       ${editing ? formHtml() : picking ? pickHtml() : `${group === 'books' ? books.html() : group === 'style' ? styleHtml() : `
         <div class="cast-buttons">${group === 'events' ? '' : '<button type="button" class="btn btn-secondary" data-pick>창고에서 고르기</button>'}<button type="button" class="btn btn-secondary" data-make>새로 만들기</button></div>
@@ -355,7 +385,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
         const before = live.cast;
         live = (await reload()) || live;
         const added = g => live.cast[g].filter(x => !before[g].some(b => b.id === x.id) && !cast[g].some(c => c.id === x.id));
-        cast = { v: 1, ...Object.fromEntries(CAST_GROUPS.map(g => [g, [...cast[g], ...added(g)]])), style: sameStyle(cast.style, before.style) ? live.cast.style : cast.style };
+        cast = { v: 1, ...Object.fromEntries(CAST_GROUPS.map(g => [g, [...cast[g], ...added(g)]])), style: sameStyle(cast.style, before.style) ? live.cast.style : cast.style, mix: sameMix(cast.mix, before.mix) ? live.cast.mix : cast.mix };
         base = live.version;
         keep();
       } else toast(err.code === 'permission-denied' ? '이 Google 계정에는 보낼 권한이 없습니다. 관리자로 등록한 계정으로 로그인해 주세요.' : err.message);
@@ -376,7 +406,14 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     box.setSelectionRange(at, at);
   });
   root.addEventListener('change', event => {
-    const { stylePick, styleMix } = event.target.dataset;
+    const { stylePick, styleMix, mix: flavour } = event.target.dataset;
+    if (flavour) {
+      cast = { ...cast, mix: readMix({ ...Object.fromEntries(Object.keys(FLAVOURS).map(id => [id, amountOf(cast.mix, id)])), [flavour]: Number(event.target.value) }) };
+      sample = null;
+      keep(); render();
+      root.querySelector(`[data-mix="${flavour}"]`)?.focus();
+      return;
+    }
     books.onChange(event.target);
     if (styleMix) {
       const mix = (picks.mix || []).filter(id => id !== styleMix && getStyles().some(s => s.id === id));
@@ -405,6 +442,7 @@ export function createCastEditor({ root, getLive, reload, listWorks, getUser, si
     if (d.group) { group = d.group; editing = null; picking = null; render(); if (group === 'books') await loadBooks(); }
     else if (await books.onClick(d)) return;
     else if (d.styleTry) await compare(d.styleTry);
+    else if (d.sample) await writeSample(d.sample);
     else if (d.styleWay) { way = d.styleWay; render(); }
     else if (d.styleOne) pickOne(d.styleOne);
     else if (d.styleSpine) { keepPicks({ ...picks, mix: [d.styleSpine, ...picks.mix.filter(id => id !== d.styleSpine)] }); render(); }

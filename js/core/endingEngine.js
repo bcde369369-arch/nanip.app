@@ -3,12 +3,12 @@
 import { answerSoul, drawSoul, soulStatus } from './soulEngine.js?v=1.8.0';
 import { getSkillBonus } from './skillBrain.js?v=1.4.0';
 import { pullReels, reelStatus } from './fateReels.js?v=1.7.0';
-import { openPrices, payFor } from './closeCall.js?v=1.96.0';
-import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.96.0';
+import { openPrices, payFor } from './closeCall.js?v=1.97.0';
+import { bestStance, duelHabit, playExchange, startDuel } from './duel.js?v=1.97.0';
 import { autoMeeting, bindingStatus } from './soulBinding.js?v=1.41.0';
-import { addFortune, rollAction } from './contest.js?v=1.98.0';
-import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.105.0';
-import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.107.0';
+import { addFortune, rollAction } from './contest.js?v=1.99.0';
+import { CITY_STATES, FATES, allEndings, applyStoryTurn, cityState, createStoryState, extraEndingKey, fitsLastMoment, getScene, getStoryEpilogue, judgeStoryTurn, supportingCast } from './storyArc.js?v=1.106.0';
+import { createCampaignState, executeTurnCommit, generateOfflineOutcome } from './turnPipeline.js?v=2.108.0';
 
 const GOOD_PATHS = ['angel', 'human']; // First one present in the scene is suggested
 const BAD_PATHS = ['demon', 'watcher'];

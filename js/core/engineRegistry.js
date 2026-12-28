@@ -345,14 +345,14 @@ export const NANIP_ENGINES = [
     nextUpdate: '새 이야기 틀, 이야기 속 인물을 게임에서 만나기'
   },
   {
-    id: 'grip',
+    id: 'writing-engine',
     category: 'game',
-    name: '재미 엔진 (AI 장면 짜임)',
+    name: '글쓰기 엔진 (문체 + 작법)',
     version: 'v1.0.0',
     status: 'active',
-    files: ['js/core/grip.js', 'js/ai.js'],
-    summary: 'AI가 쓰는 장면마다 첫 문장부터 일이 벌어지고, 사람마다 바라는 것이 있고, 하나가 뒤집히고, 궁금한 데서 끊기게 한다. 무엇이 뒤집힐지와 어떻게 끝날지는 규칙이 턴마다 돌려 가며 정한다. 쓰기 전에 마지막 문장을 먼저 정하게 하고, 수정이의 거짓 흔적은 막는다.',
-    nextUpdate: '플레이어가 좋아한 장면을 모아 짜임 고르기'
+    files: ['js/core/writingEngine.js', 'js/core/tellingWays.js', 'js/core/grip.js', 'js/core/houseStyle.js', 'js/ai.js'],
+    summary: '장면의 종류를 보고 문체에서 맞는 부분을 꺼내고, 작법 창고 50가지에서 한두 가지를 골라 지시 하나로 합친다. 최근에 쓴 작법은 빼고 문체와 잘 맞는 것을 먼저 고른다. 부딪치면 게임 결과, 작법, 문체 차례로 앞선다. 나온 글은 AI 없이 검사해 기록한다.',
+    nextUpdate: '소설에서 작법 추출하기, 많이 나쁜 글만 다시 쓰기'
   },
   {
     id: 'first-rooms',

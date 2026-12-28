@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENDINGS, GRIP_LENGTH, TURNS, gripCheck, gripLength, gripOf, inTurn, mendBreaks } from '../js/core/grip.js';
+import { ENDINGS, GRIP_LENGTH, gripCheck, gripLength, gripOf, inTurn, mendBreaks } from '../js/core/grip.js';
 
 const at = (turn, piece = null, seed = 12345) => ({ turn, story: { open: { seed, piece } } });
 
-test('every way a scene can turn is met before one comes twice', () => {
-  for (const list of [...Object.values(TURNS), ENDINGS]) for (const seed of [0, 7, 991, 2 ** 31]) {
+test('every ending is met before one comes twice', () => {
+  for (const list of [ENDINGS]) for (const seed of [0, 7, 991, 2 ** 31]) {
     const met = list.map((_, i) => inTurn(list, seed, i + 3));
     assert.equal(new Set(met).size, list.length);
   }
@@ -19,9 +19,9 @@ test('who is there and where one is decide what may turn', () => {
   assert.doesNotMatch(gripCheck(at(4)), /바깥의 거리, 자동차/);
 });
 
-test('fun never brings false traces of the child, and a fight keeps its own rules', () => {
-  for (const isFight of [true, false]) assert.match(gripCheck(at(1), { isFight }), /수정이의 이름, 물건, 목소리/);
-  assert.doesNotMatch(gripCheck(at(1), { isFight: true }), /이번 장면에서 뒤집히는 것/);
+test('fun never brings false traces of the child', () => {
+  assert.match(gripCheck(at(1)), /수정이의 이름, 물건, 목소리/);
+  assert.match(gripCheck(at(1), { ways: '- 고른 작법' }), /- 고른 작법\n- 끝맺음/);
   assert.match(gripCheck(at(1), { isWon: false }), /왜 안 되었고/);
   assert.doesNotMatch(gripCheck(at(1), { text: '이발소에 들어간다' }), /재미의 본보기/);
 });

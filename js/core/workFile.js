@@ -1,7 +1,7 @@
 // A novel that was read and written down outside the site, as a file for the work book. Pure: no DOM, no storage.
 // file: { format, title, size, share, outline, notes: [{ title, summary }], craft, people: [{ name, aliases, kind, count, first, <field>: text }], factions, skills }
 import { GROUPS, GROUP_IDS, checkOutline } from './workBook.js?v=1.8.0';
-import { SCENE_KINDS, checkStyle } from './styleEngine.js?v=1.2.0';
+import { SCENE_KINDS, checkStyle } from './styleEngine.js?v=1.3.0';
 
 export const WORK_FORMAT = 'NANIP_WORK_V1';
 export const FILE_MOST = 3_000_000; // letters

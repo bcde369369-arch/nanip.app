@@ -1,7 +1,7 @@
 // The game's own style: dark horror fantasy. Every rule and every sample was written for this game.
 // It speaks whenever the author has sent out no other style. How dark a turn is told is decided here too, never by the AI.
 // Pure: no DOM, no storage, no network.
-import { measure } from './styleEngine.js?v=1.2.0';
+import { measure } from './styleEngine.js?v=1.3.0';
 
 const SCENES = {
   battle: {
@@ -228,7 +228,7 @@ const WOUND = {
   }
 };
 /** The last thing the AI reads before it writes: what a scene of this kind must hold. The main kind comes first in kinds. */
-export function darkCheck(level, kinds = [], isWon = true) {
+export function darkCheck(level, kinds = [], isWon = true, hasEnding = true) {
   const main = kinds[0];
   const lines = {
     battle: [WOUND[level][isWon ? 'won' : 'lost'], '큰 소리 하나를 한 줄에 혼자 세운다(그 물건이 낼 만한 소리로 새로 짓고 느낌표를 붙인다). 무슨 소리였는지는 다음 문장에서 밝힌다.', '당신이 상대의 움직임을 놓치는 순간을 한 번 넣는다.', '지켜본 사람이 있으면 그의 낯빛이나 뒷걸음질로 얼마나 끔찍했는지 보인다.'],
@@ -238,7 +238,7 @@ export function darkCheck(level, kinds = [], isWon = true) {
     feeling: ['마음을 가리키는 말 없이, 물건 하나를 만지는 손으로 보인다.', '비슷한 짧은 문장을 세 번 되풀이하고 세 번째에서 달라지게 한다.'],
     method: ['달라진 세상에 익숙해진 사람들의 몸짓을 하나 넣는다.', '따뜻한 것 하나와 어두운 것 하나를 나란히 둔다.']
   }[main] || [];
-  return `\n\n[이 장면에 꼭 있어야 할 것]\n${lines.map(l => `- ${l}`).join('\n')}\n- 마지막 문단은 한 문장이고 가장 짧다. 보이거나 들리는 것 하나에서 끊는다.`;
+  return `\n\n[이 장면에 꼭 있어야 할 것]\n${lines.map(l => `- ${l}`).join('\n')}${hasEnding ? '\n- 마지막 문단은 한 문장이고 가장 짧다. 보이거나 들리는 것 하나에서 끊는다.' : ''}`;
 }
 
 /** Said to the AI in every turn, whatever the style is. */
