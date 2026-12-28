@@ -35,14 +35,14 @@ import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting
 import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.2.0';
 import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.1.0';
 import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.0.0';
-import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.1.0';
-import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.0.0';
+import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.2.0';
+import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.1.0';
 import { COUNCIL_WORDS } from './councilStory.js?v=1.0.0';
 import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.2.0';
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.1.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.0.0';
 import { endFollows } from './follow.js?v=1.4.0';
-import { seatsOf } from './powerMap.js?v=1.74.0';
+import { seatsOf } from './powerMap.js?v=1.75.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.6.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.7.0';

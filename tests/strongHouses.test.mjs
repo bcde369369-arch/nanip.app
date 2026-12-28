@@ -115,6 +115,7 @@ test('the iron door shuts: no road leads out, by choice or by words', () => {
   assert.equal(state.story.open.spot, spot);
   assert.ok(H.isShutIn(state.story.open));
   assert.ok(openDirective(world, state, { kind: 'open', act: { type: 'free' }, fx: {}, tell: '', success: true }, null).includes('쇠문 안에'));
+  assert.ok(openDirective(world, state, { kind: 'open', act: { type: 'free' }, fx: {}, tell: '', success: true }, null).includes(T.STRONG_HOUSES.cheonsan.inside));
   const bond = state.story.bond;
   H.strongDay(state, dayOf(open) + 1);
   assert.equal(state.story.bond, bond - 1);

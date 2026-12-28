@@ -2,7 +2,7 @@
 // Rules only, no AI; outside the war of the powers. `open.streets` = { since, next, met, held: { turf: 'them' | 'you' }, taken: { turf: day }, raid: null | { id, day }, nextRaid, mode: 'free' | 'tax', lord: day, bowed: day, due: day, rest: { turf: day }, said }
 // `open.peak` = { since, met, inside: day | 0, layers, tries, left: 'open' | 'fled' | '', said }.
 import { getCity } from './earthAtlas.js?v=1.1.0';
-import { BOSS, FLEE, FORGES, FORGE_LEAVE, GATE, PEAK_NEWS, PEAK_WORDS, STRONG_HOUSES, STRONG_IDS, TURFS, TURF_LEAVE, TURF_NEWS, TURF_WORDS } from './strongStory.js?v=1.0.0';
+import { BOSS, FLEE, FORGES, FORGE_LEAVE, GATE, PEAK_NEWS, PEAK_WORDS, STRONG_HOUSES, STRONG_IDS, TURFS, TURF_LEAVE, TURF_NEWS, TURF_WORDS } from './strongStory.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
 
@@ -289,6 +289,7 @@ export function strongLine(state, cityId) {
   if (!open.streets) return '';
   const s = strongStatus(state);
   return [
+    seatHere({ id: open.spot }) ? `지금 있는 곳은 ${STRONG_HOUSES[seatHere({ id: open.spot })].inside}. 이 장소의 물건과 말투로만 쓴다.` : '',
     s.isInside ? '주인공은 태백산 천산문의 쇠문 안에 있다. 바깥으로 나갈 수 없고 전화도 되지 않는다. 땅 밑에서 셋 치고 쉬는 망치 소리가 난다. 그것이 무엇인지 밝히지 마라. 문이 열리는 일은 시스템이 정한다.' : '',
     cityId === HOME && (s.theirs || s.mine) ? `대구의 거리: 패천문이 ${s.theirs}곳, 주인공이 ${s.mine}곳을 가졌다.${s.isLord ? ' 주인공은 대구의 돌의자에 앉은 사람이다. 거리 사람들이 알아본다.' : s.isBowed ? ' 주인공은 패천문에 무릎을 꿇었다.' : ''}${s.mine && s.tax ? ' 상인들은 자릿세 때문에 주인공을 두려워한다.' : s.mine ? ' 상인들은 주인공을 고맙게 여긴다.' : ''} 이어질 때만 비친다.` : '',
     s.layers >= STRONG.GATE_AT ? '주인공의 몸은 천산문에서 두드려져 단단하다.' : ''

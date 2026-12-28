@@ -3,7 +3,7 @@
 // { since, next, n, met: {}, pact: null | { clause, day }, kept, broken: day, locks: [{ paid, who, stat, day }], opened: most locks ever, last: day of the last opening, hunt: day of the last visit, door, doors, case: null | { id, c, day }, past: [], rest, said: [] }.
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SPOTS } from './earthStory.js?v=1.6.0';
-import { BOOK_LINES, CLAUSES, ENFORCE, PRICES, SEALED, SEAL_HOUSES, SEAL_IDS, SEAL_NEWS, SEAL_WAYS, SEAL_WORDS } from './sealStory.js?v=1.0.0';
+import { BOOK_LINES, CLAUSES, ENFORCE, PRICES, SEALED, SEAL_HOUSES, SEAL_IDS, SEAL_NEWS, SEAL_WAYS, SEAL_WORDS } from './sealStory.js?v=1.1.0';
 import { SCHOOLS, schoolAfter } from './nineSchools.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.8.0';
@@ -286,6 +286,7 @@ export function sealLine(state, cityId) {
   const near = SEAL_IDS.filter(id => SEAL_HOUSES[id].city === cityId);
   const lost = all.locks.map(l => (l.paid === 'day' ? '딸과 보낸 어느 여름 하루(아이가 무언가를 내밀며 웃은 놀이터)' : l.paid === 'face' ? `${state.npcs.find(n => n.id === l.who)?.name || '아는 사람'}의 얼굴(만나도 알아보지 못하고, 이름은 안다)` : '')).filter(Boolean);
   return [
+    seatHere({ id: state.story.open.spot }) ? `지금 있는 곳은 ${SEAL_HOUSES[seatHere({ id: state.story.open.spot })].inside}. 이 장소의 물건과 말투로만 쓴다.` : '',
     lost.length ? `주인공이 잃은 기억: ${lost.join(', ')}. 떠올리게 하지 마라. 이어질 때만 빈자리로 짧게 비친다.` : '',
     all.pact ? `주인공은 봉마검류와 계약했다: ${CLAUSES[all.pact.clause].name}. 지켰는지 어겼는지는 시스템이 정한다.` : '',
     near.length ? `이 도시에 있는 집단: ${near.map(id => `${SEAL_HOUSES[id].place}(${SEAL_HOUSES[id].name}. ${SEAL_HOUSES[id].about})`).join(' / ')}. 이 장면과 이어질 때만 비친다.` : '',
