@@ -347,11 +347,11 @@ export const NANIP_ENGINES = [
   {
     id: 'writing-engine',
     category: 'game',
-    name: '글쓰기 엔진 (문체 + 작법 + 떡밥)',
-    version: 'v2.0.0',
+    name: '글쓰기 엔진 (문체 + 작법 + 떡밥 + 전개)',
+    version: 'v3.0.0',
     status: 'active',
-    files: ['js/core/writingEngine.js', 'js/core/tellingWays.js', 'js/core/sceneThreads.js', 'js/core/grip.js', 'js/core/houseStyle.js', 'js/ai.js'],
-    summary: '장면의 종류를 보고 문체에서 맞는 부분을 꺼내고, 작법 창고 50가지에서 한두 가지를 골라 지시 하나로 합친다. 최근에 쓴 작법은 빼고 문체와 잘 맞는 것을 먼저 고른다. 부딪치면 게임 결과, 작법, 문체 차례로 앞선다. 첫 문장을 여는 법을 돌려 쓰고, 무서운 장면이 이어지면 숨을 돌리게 한다. 까닭 없이 남겨 둔 것을 장부에 적어 두었다가 몇 턴 뒤 같은 곳에서 풀어 준다. 플레이어가 재밌었다고 한 짜임을 더 자주 고른다. 나온 글은 AI 없이 검사하고, 크게 걸린 글만 한 번 다시 쓴다.',
+    files: ['js/core/writingEngine.js', 'js/core/tellingWays.js', 'js/core/sceneThreads.js', 'js/core/sceneFlow.js', 'js/core/grip.js', 'js/core/houseStyle.js', 'js/ai.js'],
+    summary: '장면의 종류를 보고 문체에서 맞는 부분을 꺼내고, 작법 창고 50가지에서 한두 가지를 골라 지시 하나로 합친다. 최근에 쓴 작법은 빼고 문체와 잘 맞는 것을 먼저 고른다. 부딪치면 게임 결과, 작법, 문체 차례로 앞선다. 첫 문장을 여는 법을 돌려 쓰고, 무서운 장면이 이어지면 숨을 돌리게 한다. 까닭 없이 남겨 둔 것을 장부에 적어 두었다가 몇 턴 뒤 같은 곳에서 풀어 준다. 한곳에 머문 턴을 세어 장면마다 알게 되는 것을 하나 주고, 네 번째에는 그 일을 매듭짓는다. 밝혀진 사실은 적어 두어 뒤집히지 않게 하고, 여러 번 나온 물건은 쉬게 한다. 플레이어가 재밌었다고 한 짜임을 더 자주 고른다. 나온 글은 AI 없이 검사하고, 크게 걸린 글만 한 번 다시 쓴다.',
     nextUpdate: '소설에서 작법 추출하기, 인물마다 말버릇 기억하기'
   },
   {

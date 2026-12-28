@@ -137,10 +137,10 @@ test('what is left behind comes back stranger, then with its reason, and is gone
 
 test('a thread waits at its place, and never comes in the middle of a fight', () => {
   const open = { spot: 'inn', piece: null, threads: keepThreads({ spot: 'inn', piece: null }, 1, { left: '벽시계가 거꾸로 걸려 있었다' }) };
-  assert.equal(dueThread(open, 2), null); assert.equal(dueThread(open, 4).step, 'odd');
+  assert.equal(dueThread(open, 2), null); assert.equal(dueThread(open, 5).step, 'odd');
   assert.equal(dueThread({ ...open, spot: 'port' }, 9), null); assert.equal(dueThread({ ...open, piece: 2 }, 9), null);
   assert.equal(dueThread(open, 9, { isBusy: true }), null); assert.equal(dueThread(open, 99), null);
-  assert.ok(mayLeave(open, 9)); assert.ok(!mayLeave({ ...open, threads: [...open.threads, ...open.threads] }, 9));
+  assert.ok(mayLeave({ ...open, spot: 'port' }, 9)); assert.ok(!mayLeave(open, 9), 'one at a place');
   assert.equal(planScene({ open: { ...open, seed: 1 }, turn: 9, kinds: ['battle'], where: 'person', numbers: null, turnsTold: 9 }).due, null);
 });
 

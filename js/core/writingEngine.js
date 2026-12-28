@@ -2,8 +2,8 @@
 // into one order for the AI. What is told first when they disagree: the rules and the result, then the ways, then the style.
 // Pure: no DOM, no storage, no network.
 import { WAYS, amountOf, wayById } from './tellingWays.js?v=1.0.0';
-import { dueThread, keepThreads, mayLeave, threadInWords } from './sceneThreads.js?v=1.0.0';
-import { WORN, gripLength } from './grip.js?v=1.2.0';
+import { dueThread, keepThreads, mayLeave, threadInWords } from './sceneThreads.js?v=1.1.0';
+import { WORN, gripLength } from './grip.js?v=1.3.0';
 
 const RECENT = 12; // So many ways back nothing comes again
 const WEIGHT = [1, 3, 9];
@@ -152,6 +152,10 @@ function sharesRun(text, from, size) {
   return false;
 }
 
+/** Closes a speech the AI forgot to close: that is no reason to pay for the scene again. */
+export const closeSpeech = text => String(text || '').split(/(\n+)/).map(p => ([['“', '”'], ['『', '』']].reduce((t, [a, b]) => (t.split(a).length - t.split(b).length === 1 && t.lastIndexOf(a) > t.lastIndexOf(b) ? `${t}${b}` : t), p)))
+  .map(p => (/^"[^"]+$/.test(p) ? `“${p.slice(1)}”` : p)).join('');
+
 /** The player is ‘당신’ wherever nobody is speaking. */
 export const callYou = text => String(text || '').split(/([“"『‘][^”"』’]*[”"』’])/).map((p, i) => (i % 2 ? p : p.replace(/(?<![가-힣])(?:윤\s?)?대성(?=(?:은|이|을|의|에게|과|도)(?![가-힣]))/g, '당신'))).join('');
 
@@ -178,7 +182,7 @@ const WISHES = {
 export const wishesFor = faults => `\n\n[다시 쓴다. 앞서 쓴 글이 이래서 버려졌다]\n${faults.map(f => `- ${WISHES[f]}`).join('\n')}`;
 
 /** What is wrong with a told scene, without asking an AI: ids of FAULTS. before: what was told lately. */
-export function checkText(text, { before = '', length = gripLength('novel', true), ways = [], needsTalk = true } = {}) {
+export function checkText(text, { before = '', length = gripLength('novel', true), ways = [], needsTalk = true, isRevealed = false } = {}) {
   const all = sentences(text);
   if (!all.length) return ['short'];
   const paragraphs = String(text).split(/\n+/).map(p => p.trim()).filter(Boolean);
@@ -197,7 +201,7 @@ export function checkText(text, { before = '', length = gripLength('novel', true
     opening: /^당신은/.test(all[0]) && String(before).split(/\n\n\n/).slice(-2).filter(t => /^당신은/.test(t.trim())).length === 2,
     order: /(대답 대신 되묻는 (?:버릇|대신|것이)|뒤집히는 것|끝맺음|이번 장면|읽는 사람)/.test(text) || ways.some(w => sharesRun(bare(text), bare(w.say), 14)),
     knot: /지 않(?:은|는) (?:적|것|일)[이은도] (?:없|아니)|대신 [^.]{0,14} 대신/.test(text),
-    trace: /크레파스[^.]{0,8}(?:자국|흠집|가루|조각|냄새)|수정이의 (?:목소리|발자국|신발|머리핀)[^.]{0,20}(?:들린|들려|보인|찍혀|놓여|떨어져)/.test(text),
+    trace: /크레파스[^.]{0,8}(?:자국|흠집|가루|조각|냄새)|수정이의 (?:목소리|발자국|신발|머리핀)[^.]{0,20}(?:들린|들려|보인|찍혀|놓여|떨어져)/.test(text) || (!isRevealed && /(?:아이|여자애|꼬마)(?:가|는|들이|들은|들도)? [^.”]{0,16}(?:있었습|있었어|있었지|있었다|머물렀|숨어 있|지나갔|다녀갔|내려갔|달렸|달아났)/.test(text)),
     broken: paragraphs.some(p => !/[.!?…”’』」"')]$/.test(p)),
     felt: (text.match(/(느낀다|느껴진다|느낌이 든다)/g) || []).length >= 3
   };

@@ -3,8 +3,8 @@
 // The AI names what it left and tells how it ends. When it comes back is decided here. Pure: no DOM, no storage, no network.
 
 const MOST = 6; // So many stay open in the whole world
-const HERE = 2; // and so many at one place; more nobody remembers
-const WAIT = 3; // Turns before one may come back
+const HERE = 1; // and one at a place: two about the same corner make the story circle
+const WAIT = 4; // Turns before one may come back
 const OLD = 60; // After so many turns it is forgotten
 
 /** A thread the AI named, or null when it cannot be used. The child is never one: a false trace of her would spoil the story. */
