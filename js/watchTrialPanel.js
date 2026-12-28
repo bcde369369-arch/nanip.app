@@ -2,14 +2,16 @@
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
 import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.2.0';
 import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.0.0';
-import { SEAL, sealStatus } from './core/sealHouses.js?v=1.0.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.1.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.0.0';
+import { STRONG, strongStatus } from './core/strongHouses.js?v=1.0.0';
+import { FORGES, TURFS } from './core/strongStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.0.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.1.0';
 import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { factionName } from './core/openWorld.js?v=1.97.0';
+import { factionName } from './core/openWorld.js?v=1.98.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.2.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
@@ -24,10 +26,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.16.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.83.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.17.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.84.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.50.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.51.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -182,6 +184,23 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['바다 밑의 문', once(meanOf(all, w => w.open.seals?.door || 0))], ['문이 열린 횟수', once(meanOf(all, w => w.open.seals?.doors || 0))], ['갈라진 봉인', once(meanOf(all, w => w.open.seals?.n || 0))]]),
     tables: () => tableHtml('봉인된 것', ['이름', '장면'], SEALED.map(x => [x.name, x.text.split('\n')[0]])) + tableHtml('책에서 읽히는 글', ['자물쇠', '글'], BOOK_LINES.map((l, i) => [i + 1, l]))
+  },
+  strong: {
+    title: '힘의 문파 엔진',
+    about: '패천문은 대구의 거리를 힘으로 정하고, 천산문은 들어온 사람을 쇠처럼 두드립니다.',
+    flows: [
+      ['대구의 거리', [['퍼진다', `처음 두 곳, 그 뒤 ${STRONG.SPREAD.join('~')}일마다 한 곳`], ['뺏는다', '거리마다 다른 놀이로 겨루거나 놀이를 깬다'], ['지킨다', `${STRONG.RAID.join('~')}일마다 다시 온다. ${STRONG.WAIT}일 안에 가지 않으면 잃는다`], ['다스린다', `자릿세 한 곳당 하루 ${STRONG.TAX}만 원, 걷지 않으면 대구에서 영향력 판정 +${STRONG.HOME}`]]],
+      ['돌의자', [['겨룬다', `거리 ${STRONG.BOSS_AT}곳을 가지면 문주 황패천과`], ['이기면', `모든 거리와 무력 판정 +${STRONG.BOW}. ${STRONG.AGAIN}일 뒤 다시 온다`], ['무릎 꿇기', `무력 판정 +${STRONG.BOW}, ${STRONG.DUE}일마다 상납 ${STRONG.TRIBUTE}만 원`]]],
+      ['쇠문', [['들어간다', '다른 곳으로 갈 수 없다. 딸과의 유대가 날마다 1 줄어든다'], ['단련', `${STRONG.HOURS}시간에 한 번, 다섯 겹. 최대 체력 +${STRONG.LIFE}, 다칠 때 ${Math.round(STRONG.SOFTER * 100)}%씩 덜 다친다`], ['나온다', '다섯 겹을 채우거나, 산문에 부딪치거나, 환기구로 달아난다']]]
+    ],
+    note: `AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const s = strongStatus(watchTrial(opts).state);
+      return s ? tiles([['패천문의 거리', `${s.theirs} / ${s.of}`]]) + tableHtml('대구의 거리', ['거리', '패장', '주인'], s.turfs.map(t => [esc(t.name), esc(t.hand), esc(t.who)])) : tiles([['힘의 문파', '아직 나타나지 않음']]);
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균'], [['패천문의 거리', once(meanOf(all, w => Object.keys(w.open.streets?.held || {}).length))]]),
+    tables: () => tableHtml('거리의 놀이', ['거리', '패장', '그의 놀이', '놀이를 깨는 법'], TURFS.map(t => [t.name, t.hand, t.ways[0].text, t.ways[1].text])) + tableHtml('다섯 번의 단련', ['날', '장면'], FORGES.map(f => [f.title, f.text.split('\n')[0]]))
   },
   schools: {
     title: '구파일방 엔진',

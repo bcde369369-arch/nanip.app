@@ -334,6 +334,17 @@ export const NANIP_ENGINES = [
     nextUpdate: '패천문과 천산문, 용혈문과 청한파'
   },
   {
+    id: 'strong-houses',
+    category: 'game',
+    name: '힘의 문파 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-strong',
+    files: ['js/core/strongHouses.js', 'js/core/strongStory.js'],
+    summary: '패천문이 대구의 거리 일곱 곳을 하나씩 차지한다. 거리마다 다른 놀이로 이기면 의자가 플레이어의 것이 되고, 지켜야 한다. 다섯 곳을 가지면 문주와 돌의자를 두고 겨룬다. 천산문은 들어가면 문이 닫히고, 다섯 번 단련하거나 부딪치거나 달아나야 나온다. AI를 쓰지 않는다.',
+    nextUpdate: '용혈문과 청한파'
+  },
+  {
     id: 'nine-schools',
     category: 'game',
     name: '구파일방 엔진',

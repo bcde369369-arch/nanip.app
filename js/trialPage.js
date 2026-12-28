@@ -1,6 +1,6 @@
 // The common frame of the engine pages that run a trial: the rules, a form, what one world gives, and the average of ten others.
-import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.83.0';
-import { recordHtml } from './earthPanel.js?v=1.99.0';
+import { esc, flowHtml, options } from './heartCalcPanel.js?v=1.84.0';
+import { recordHtml } from './earthPanel.js?v=1.100.0';
 
 const DAYS = [['10', '10일'], ['20', '20일'], ['30', '30일'], ['60', '60일'], ['120', '120일']];
 export const NO_COST = '실제 게임에는 아무 영향이 없고 AI 비용도 들지 않습니다.';

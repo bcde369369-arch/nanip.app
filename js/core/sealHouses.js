@@ -178,7 +178,7 @@ export const judgeEnforce = (event, { way, success }) => (way?.yields ? { seal: 
 /** What is done at a door: { tell, fx }. Changes nothing. */
 export function judgeSeal(state, act, spot) {
   const { open } = state.story;
-  const same = c => ['how', 'id', 'clause', 'paid'].every(k => c.act[k] === act[k]);
+  const same = c => ['how', 'id', ...(act.how === 'sign' ? [] : ['paid'])].every(k => c.act[k] === act[k]);
   if (!sealChoices(state, spot).some(same)) return { tell: SEAL_WORDS.dull, fx: {} };
   const all = open.seals;
   switch (act.how) {
