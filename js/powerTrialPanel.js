@@ -8,7 +8,7 @@ import { BUYERS, MAGES, POWER_TRIAL, RESTS, callingTrial, magicTrial, tradeTrial
 import { POWERS, POWER_START } from './core/powers.js?v=1.2.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.41.0';
 import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.87.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.54.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.55.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const T = POWER_TRIAL;

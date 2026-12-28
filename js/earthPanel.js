@@ -10,7 +10,7 @@ const HOURS = ['새벽', '낮', '저녁', '밤'];
 const stars = heat => `${'★'.repeat(heat)}${'☆'.repeat(MAX_HEAT - heat)}`;
 
 /** Where, when, how much money, who is after the player. */
-export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes, onHouses, onStall = null }) {
+export function renderEarthBar(box, state, { escapeHtml, onMap, onNews, onNotes, onHouses, onStall = null }) {
   const s = openStatus(state);
   box.classList.remove('hidden');
   box.innerHTML = `
@@ -19,12 +19,14 @@ export function renderEarthBar(box, state, { escapeHtml, onMap, onNotes, onHouse
     ${s.hunt.follows ? `<p class="earth-lead"><b class="earth-alarm">뒤를 밟는 사람</b> 비급을 가졌다는 소문 ${s.hunt.word}/${s.hunt.most}</p>` : ''}
     <p class="earth-lead"><b>지금 좇는 것</b> ${escapeHtml(s.lead.text)}</p>
     <div class="earth-buttons">
+      <button type="button" class="pill-btn earth-news" data-earth="news">속보</button>
       <button type="button" class="pill-btn" data-earth="map">세계 지도</button>
       <button type="button" class="pill-btn" data-earth="powers">세력도</button>
       <button type="button" class="pill-btn" data-earth="houses">재벌</button>
       ${onStall ? '<button type="button" class="pill-btn stall-open" data-earth="stall">뒷방</button>' : ''}
       <button type="button" class="pill-btn" data-earth="notes">수첩${s.clues.length ? ` ${s.clues.length}/5` : ''}</button>
     </div>`;
+  box.querySelector('[data-earth="news"]').addEventListener('click', onNews);
   box.querySelector('[data-earth="map"]').addEventListener('click', () => onMap('world'));
   box.querySelector('[data-earth="powers"]').addEventListener('click', () => onMap('powers'));
   box.querySelector('[data-earth="houses"]').addEventListener('click', onHouses);

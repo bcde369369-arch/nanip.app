@@ -6526,6 +6526,8 @@ body:not(.library-open):not(.library-admin) .library-only {
 
 /* The news window */
 .news-ticker { display: flex; align-items: baseline; gap: 10px; width: 100%; margin-bottom: 10px; padding: 9px 14px; border: 1px solid var(--border-gold); border-radius: 10px; background: rgba(16, 15, 22, 0.92); color: var(--text-soft); font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
+.news-ticker.is-silent { color: var(--text-soft); }
+.earth-news { border-color: #ff9b5e; color: #ff9b5e; }
 .news-ticker:hover { border-color: var(--gold); }
 .news-ticker b { flex: none; color: #ff9b5e; font-size: 0.76rem; }
 .news-ticker span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

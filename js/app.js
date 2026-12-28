@@ -124,14 +124,14 @@ import {
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.88.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.77.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.30.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.31.0';
 import { canAlert, showAlert } from './newsAlert.js?v=1.6.0';
 import { alertOf } from './core/newsWire.js?v=1.10.0';
 import { FOLLOW, toggleFollow } from './core/follow.js?v=1.4.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
 import { openMapEngine } from './mapPanel.js?v=1.82.0';
-import { openLiving } from './livingPanel.js?v=1.89.0';
+import { openLiving } from './livingPanel.js?v=1.90.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.87.0';
 import {
   CODEX_RELATION_TYPES,
@@ -212,8 +212,8 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.8.0';
 import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.41.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.6.0';
-import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.103.0';
-import { openChaebol } from './chaebolPanel.js?v=1.53.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.104.0';
+import { openChaebol } from './chaebolPanel.js?v=1.54.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.101.0';
 import { hintNow, isInTomb } from './core/tomb.js?v=1.0.0';
 import { adventureBook, adventureWorld, newOpenGame } from './core/adventure.js?v=1.105.0';
@@ -3877,7 +3877,7 @@ function renderEarth(s, roams) {
   showNotes($('earthNotes'), notesHtml(s, escapeHtml, hasVault));
   const { city, country, place, situation } = openStatus(s);
   $('currentLocationBox').innerHTML = `${escapeHtml(country)} ${escapeHtml(city.name)} · ${escapeHtml(place)} <small>${escapeHtml(situation.name)}</small>`;
-  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onHouses: showHouses, onStall: !isBusy && !inEncounter(s) && stallHere(s) ? showStall : null, onNotes: () => showEarthModal('수첩', body => { showNotes(body, notesHtml(currentState, escapeHtml, hasVault)); }) });
+  if (roams && !s.isEnding) renderEarthBar($('earthBar'), s, { escapeHtml, onMap: showEarthMap, onNews: () => newsWindow('tale'), onHouses: showHouses, onStall: !isBusy && !inEncounter(s) && stallHere(s) ? showStall : null, onNotes: () => showEarthModal('수첩', body => { showNotes(body, notesHtml(currentState, escapeHtml, hasVault)); }) });
   if (isInTomb(s)) $('earthBar').querySelectorAll('[data-earth]:not([data-earth="notes"])').forEach(b => b.classList.add('hidden')); // The world comes after the first daylight
 }
 

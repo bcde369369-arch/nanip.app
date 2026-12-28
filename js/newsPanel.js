@@ -33,8 +33,12 @@ let turning = null;
 export function renderTicker(box, state, { nowOf, escapeHtml, onOpen }) {
   clearInterval(turning);
   const open = state?.story?.open;
-  box.classList.toggle('hidden', !open || open.piece !== null);
-  if (!open || open.piece !== null) return;
+  box.classList.toggle('hidden', !open);
+  if (!open) return;
+  if (open.piece !== null) { // Under the ground nobody hears of the world, but the window is there and says so
+    box.innerHTML = '<div class="news-ticker is-silent"><b>속보</b><span>신호가 없다. 땅 위로 나가면 세상의 소식이 들어온다.</span></div>';
+    return;
+  }
   box.innerHTML = '<button type="button" class="news-ticker"><b>속보</b><span></span><i aria-hidden="true">›</i></button>';
   const line = box.querySelector('span');
   let i = -1; // The story that goes on comes first
