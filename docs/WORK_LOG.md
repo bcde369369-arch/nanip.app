@@ -22,6 +22,15 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-28 · 오룡회 (Claude)
+- 끝낸 일: 8.23.0. `js/core/dragonCouncil.js`(순수 규칙, `open.clans.council`), 글은 `js/core/councilStory.js`. `fiveClans.js`는 이 파일을 부르지 않고 `open.clans.due`(다음 짐승을 약속받은 가문)와 `open.clans.out`(제명된 가문)만 읽는다.
+- 하루에 한 번 `councilDay`. 세상을 바꾸는 일은 openWorld가 넘겨 준 도구(`free` 등)로만 한다. 결정할 때 세상이 이미 바뀌었으면(도시가 풀렸거나 괴수가 없으면) 아무 일도 일어나지 않고 소식도 없다.
+- 플레이어: `act.type === 'five'`의 `hear`, `table`. 사건은 `council`(식탁)과 `councilTurn`(한 사람). 결과는 `fx.council`로 `councilAfter`에서 적용한다.
+- 모르는 플레이어에게는 '오룡회'라는 말이 속보에 나오지 않는다(테스트로 막아 둠).
+- 그림: 그림 서버가 거부해서 `assets/news/council.webp`는 코드로 그린 임시 그림이다. 되살아나면 바꿀 것.
+- 확인 못 한 것: 실제 AI와 오래 해 보기, 관리자 로그인 뒤 클릭.
+- 테스트: 794 / 794 통과
+
 ### 2026-12-28 · 오대세가 1단계 (Claude)
 - 끝낸 일: 8.22.0. `js/core/fiveClans.js`(순수 규칙, `open.clans`), 글은 `js/core/clanStory.js`. 세력 id는 namgung, tang, zhuge, hwangbo, gold. `powerIds`에 들어가므로 전쟁과 동맹은 `livingFactions.js`가 그대로 맡는다. 무너지지 않고 가주는 아직 바뀌지 않는다.
 - 사냥: 하루에 한 번 `clanDay`. 사냥 중인 괴수는 `beastDay`의 `ringed`로 그 도시에 묶인다. 이긴 가문은 `takeBeast`로 데려가고, 가둔 것은 `beastBack`으로 돌아온다. 군대가 싸우는 도시에서는 흩어진다.

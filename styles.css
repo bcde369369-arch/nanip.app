@@ -6907,3 +6907,13 @@ details[data-fold][open] { padding-bottom: 12px; }
 .clan-hunt p > small { grid-column: 2 / -1; }
 .clan-bar { display: block; height: 8px; background: #2c2630; }
 .clan-bar i { display: block; height: 100%; }
+
+/* The hidden table */
+.dragon-table { border-color: #55482f; }
+.clan-hunt.dragon-table p { display: block; line-height: 1.7; }
+.clan-hunt.dragon-table ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.dragon-table li { display: grid; grid-template-columns: 18px 6.5em 1fr; gap: 10px; align-items: center; min-height: 34px; }
+.dragon-table li i { width: 18px; height: 14px; border-radius: 50%; border: 1px solid #8d7a5c; }
+.dragon-table .is-yes { background: #f4f1ea; }
+.dragon-table .is-no { background: #0b0a0d; }
+.dragon-table li span { border-left: 3px solid var(--clan); padding-left: 8px; }

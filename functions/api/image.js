@@ -94,13 +94,13 @@ export async function onRequestPost(context) {
     }
 
     const candidates = [PRIMARY_MODEL, 'gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
-    let lastErr = null;
+    let lastErr = null; // The first to refuse says why: the ones after it are only there in case it is gone
     for (const m of candidates) {
       try {
         const out = await callGeminiImageModel(apiKey, m, prompt, references, aspectRatio);
         return jsonResponse(out, 200);
       } catch (err) {
-        lastErr = err;
+        lastErr ||= err;
       }
     }
 
@@ -110,7 +110,7 @@ export async function onRequestPost(context) {
         const out = await callImagen3(apiKey, prompt);
         return jsonResponse(out, 200);
       } catch (err) {
-        lastErr = err;
+        lastErr ||= err;
       }
     }
 

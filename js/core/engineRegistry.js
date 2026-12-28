@@ -320,7 +320,18 @@ export const NANIP_ENGINES = [
     tool: 'living-clans',
     files: ['js/core/fiveClans.js', 'js/core/clanStory.js'],
     summary: '이름 있는 괴수를 두고 다섯 가문이 다툰다. 베거나, 산 채로 잡거나, 봉인하거나, 맨손으로 이기거나, 계약한다. 한 가문의 뜻만 이루어지고, 주인공은 편을 들거나 모두 속일 수 있다. 가문마다 숨기는 일이 있다. AI를 쓰지 않는다.',
-    nextUpdate: '오룡회의 표결, 번호가 붙은 108짐승'
+    nextUpdate: '번호가 붙은 108짐승'
+  },
+  {
+    id: 'dragon-council',
+    category: 'game',
+    name: '오룡회 엔진',
+    version: 'v1.0.0',
+    status: 'active',
+    tool: 'living-council',
+    files: ['js/core/dragonCouncil.js', 'js/core/councilStory.js'],
+    summary: '다섯 가주의 숨은 회의. 3표, 4표, 만장일치로 열 가지 안건을 정하고, 그 결정이 전쟁과 세력과 괴수를 바꾼다. 모르는 동안에는 이유 없는 사건으로만 보인다. 알게 되면 표를 설득하거나 사거나 위협할 수 있다. AI를 쓰지 않는다.',
+    nextUpdate: '플레이어가 안건 내기, 가주의 교체'
   },
   {
     id: 'news-tales',

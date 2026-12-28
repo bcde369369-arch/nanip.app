@@ -1,12 +1,16 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
-import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.0.0';
+import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.1.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
+import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.0.0';
+import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
+import { moneyText } from './core/money.js?v=1.0.0';
+import { factionName } from './core/openWorld.js?v=1.87.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.1.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.8.0';
 import { FRONT, LINES } from './core/frontLine.js?v=1.0.0';
 import { FOLLOW } from './core/follow.js?v=1.3.0';
-import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.7.0';
+import { ALERTS, ALERT_NAMES, WIRE, WIRE_KINDS } from './core/newsWire.js?v=1.8.0';
 import { HEADS } from './core/powerHeads.js?v=1.0.0';
 import { BEASTS, beastStatus, beastWords } from './core/livingBeasts.js?v=1.1.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
@@ -16,10 +20,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.4.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.40.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.2.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.4.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.71.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.5.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.72.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.38.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.39.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
@@ -157,6 +161,28 @@ const PAGES = {
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['시작한 사냥', w => w.open.clans?.n || 0], ...CLAN_IDS.map(id => [`${CLANS[id].name}의 뜻대로`, w => (w.open.clans?.past || []).filter(p => p.by === id).length]), ['괴수가 떨쳐 냄', w => (w.open.clans?.past || []).filter(p => p.how === 'broke').length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
     tables: () => tableHtml('다섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
+  },
+  council: {
+    title: '오룡회 엔진',
+    about: '다섯 가문의 가주들이 몰래 모여 세상의 일을 돌로 정합니다. 당신이 모르는 동안에는 이유 없는 사건으로만 보입니다. 알게 되면 표를 하나씩 바꿀 수 있습니다.',
+    flows: [
+      ['열리고 정해진다', [['열림', `지난 회의가 끝나고 ${COUNCIL.REST}일 뒤. 열에 일곱은 당신 가까이`], ['안건', '한 가문이 꺼낸다. 같은 안건은 세 번 쉬고 돌아온다'], ['마음', '가문의 성격 + 서로의 사이 + 그날의 운'], ['흔들림', `하루 ${percent(COUNCIL.MOVES)}. 저희끼리 표 하나가 뒤집힌다`], ['결정', `${COUNCIL.DAYS}일 뒤 돌을 센다`]]],
+      ['세 가지 문턱', [['보통 안건', '다섯 중 셋: 짐승의 몫, 균열의 자리, 화해, 금지된 책'], ['무거운 안건', '다섯 중 넷: 빼앗긴 도시, 도시 봉쇄, 숨은 칼, 비밀 협정'], ['특별 안건', '모두: 가문의 제명, 칠혼기록경']]],
+      ['알게 되는 길', [['엿듣는다', `창문을 가린 찻집에 숨어든다(목표 ${COUNCIL.HEAR_DC})`], ['듣는다', `가주를 ${COUNCIL.KNOWN}명 만나거나, 한 가문의 비밀을 지켜 주면`]]],
+      ['표를 바꾼다', [['한 번씩', '회의마다 한 사람에게 한 번'], ['설득', '가주마다 통하는 말이 다르다'], ['돈', '당가와 황금만 받는다'], ['비밀', '반드시 통한다. 대신 미움을 산다. 지켜 준다던 비밀이면 더'], ['위협', `목표 ${COUNCIL.FORCE_DC}. 이겨도 미움을 산다`]]]
+    ],
+    note: `굳은 표와 안건을 꺼낸 집의 표는 목표가 ${COUNCIL.FIRM_DC} 높고 값이 반 더 비쌉니다. 제명된 가문은 ${COUNCIL.OUT}일 뒤에 돌아옵니다. AI 비용이 들지 않습니다. ${REAL}`,
+    trial: WATCH, field: '', read: () => ({}), one: watchTrial,
+    result(opts) {
+      const { state, open } = watchTrial(opts);
+      const c = councilStatus(state, id => factionName(open, id)) || { n: 0, past: [], sit: null };
+      return tiles([['열린 회의', c.n], ['통과', c.past.filter(p => p.passed).length], ['지금', c.sit ? `${esc(c.sit.city)} · ${esc(c.sit.name)}` : '비어 있음']])
+        + (c.sit ? tableHtml(esc(c.sit.ask), ['가문', '돌'], c.sit.votes.map(v => [esc(v.name), `${v.yes ? '찬성' : '반대'}${v.isFirm ? ' (굳음)' : ''}`])) : '')
+        + tableHtml('지난 결정', ['날', '안건', '누구를', '찬성', '끝'], c.past.map(p => [`${p.d}일째`, esc(p.name), esc(p.t || p.w), `${p.yes} / ${p.of}`, p.passed ? '통과' : '부결']));
+    },
+    average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['열린 회의', w => w.open.clans?.council?.n || 0], ['통과', w => (w.open.clans?.council?.past || []).filter(p => p.passed).length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
+    tables: () => tableHtml('가문의 성격이 표에 주는 힘 (+는 찬성, -는 반대)', ['안건', '필요', ...CLAN_IDS.map(id => CLANS[id].name)], Object.entries(BENT).map(([a, by]) => [AGENDAS[a].name, AGENDAS[a].need, ...CLAN_IDS.map(id => (by[id] > 0 ? `+${by[id]}` : by[id]))]))
+      + tableHtml('표를 바꾸는 값', ['가주', '설득', '돈'], CLAN_IDS.map(id => [CLANS[id].head, `${TURNS[id].talk.stat} ${TURNS[id].talk.dc}`, TURNS[id].buy ? moneyText(TURNS[id].buy.cost) : '받지 않는다']))
   },
   tales: {
     title: '연재 속보 · 발견된 기록 엔진',

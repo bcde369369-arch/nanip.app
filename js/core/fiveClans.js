@@ -13,7 +13,7 @@ export const CLAN = {
   FROM: 6, REST: 6, DAYS: 9, // The first day, days between two hunts, and how long one may last
   COMES: 0.72, LEAST: 3, NEAR: 0.7, // How often a house comes, how many at least, and how often it is a beast near the player
   STEP: [9, 21], GOAL: 100, SPOIL: 0.55, SPOILS: 16, JOIN: 0.12, BITE: 0.35, BITES: 14, // What a day brings, and what they do to one another
-  HELP: 38, SLIP: 10, BACK: { tang: 0.02, zhuge: 0.012, gold: 0.015 }, BACK_AFTER: 12, STRONGER: 14, KEPT: 12, // What the player brings; how often what was kept gets loose again
+  HELP: 38, SLIP: 10, BACK: { tang: 0.02, zhuge: 0.012, gold: 0.015 }, BACK_AFTER: 12, STRONGER: 14, KEPT: 12, DUE: 40, // What the player brings; how often what was kept gets loose again
   ASK: 15, GIFT: 45, TRICK_DC: 17, PAY: 3000
 };
 /** How a house looks at the player afterwards. */
@@ -136,9 +136,11 @@ export function clanDay(open, day, { here, isFought = () => false, isTold = () =
   if (!wild.length) return news;
   const b = luck('near') < CLAN.NEAR ? wild[0] : pick(wild, luck('which'));
   const order = [...CLAN_IDS].sort((x, y) => luck(`come-${x}`) - luck(`come-${y}`));
-  const comers = order.filter((id, i) => i < CLAN.LEAST || luck(`come-${id}`) < CLAN.COMES);
+  const { due = null } = all; // What the hidden table promised, see dragonCouncil.js
+  const comers = order.filter(id => !all.out?.[id]).filter((id, i) => i < CLAN.LEAST || id === due || luck(`come-${id}`) < CLAN.COMES);
   all.n += 1;
-  all.hunt = { b: b.id, name: b.name, c: b.c, day, last: 0, in: Object.fromEntries(CLAN_IDS.filter(id => comers.includes(id)).map(id => [id, 0])), you: {} };
+  all.hunt = { b: b.id, name: b.name, c: b.c, day, last: 0, in: Object.fromEntries(CLAN_IDS.filter(id => comers.includes(id)).map(id => [id, id === due ? CLAN.DUE : 0])), you: {} };
+  if (due) all.due = null;
   tell(CLAN_WORDS.comes, wordsOf(all.hunt), { b: true, a: 'clans' });
   tell([CLANS[comers[0]].joins], wordsOf(all.hunt));
   return news;
@@ -230,7 +232,7 @@ export function clanAfter(state, five, day) {
   const news = [];
   const h = all?.hunt;
   if (!all) return { deltas, news };
-  if (h) h.last = day;
+  if (h && (five.helped || five.trick || five.caught || five.sat)) h.last = day;
   if (five.helped && h) {
     const id = five.helped;
     if (five.ok) {

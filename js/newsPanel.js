@@ -1,15 +1,16 @@
 // The news window: a line that changes over the story, and behind it what came in, what is going on now, and who rises and falls.
 // Only draws. What happens is decided in core/earthWar.js, core/livingFactions.js, core/chaebol.js and kept by core/newsWire.js.
-import { openLive, starHtml } from './livePanel.js?v=1.6.0';
+import { openLive, starHtml } from './livePanel.js?v=1.7.0';
 import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.3.0';
 import { beastStatus } from './core/livingBeasts.js?v=1.1.0';
-import { clanStatus } from './core/fiveClans.js?v=1.0.0';
+import { clanStatus } from './core/fiveClans.js?v=1.1.0';
+import { councilStatus } from './core/dragonCouncil.js?v=1.0.0';
 import { toldBy, isVisitable } from './core/tales.js?v=1.1.0';
-import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.1.0';
+import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.2.0';
 import { headStatus } from './core/powerHeads.js?v=1.0.0';
-import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.3.0';
+import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.4.0';
 import { figureStatus } from './core/warFigures.js?v=1.2.0';
-import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.86.0';
+import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.87.0';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.8.0';
 import { powerStatus } from './core/livingFactions.js?v=1.10.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.8.0';
@@ -17,7 +18,7 @@ import { withParticle } from './core/particles.js?v=1.0.0';
 import { powerColors } from './worldMap.js?v=1.8.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
-import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.7.0';
+import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.8.0';
 
 export const RISE_COLORS = { legion: '#e76624', horn: '#0aac23', winter: '#338ced', swarm: '#9887ef' }; // The hues of the map, stepped so that lines can be told apart
 const TABS = [['tale', '이야기'], ['live', '관전'], ['star', '따라가기'], ['wire', '속보'], ['now', '지금'], ['tides', '흥망성쇠'], ['dead', '인물']];
@@ -242,6 +243,18 @@ function huntHtml(state, escapeHtml) {
       <small>먼저 100%에 닿은 가문의 뜻대로 됩니다.</small></div>` : '<p class="earth-none">지금은 다섯 가문이 모두 제집에 있습니다. 이름 있는 괴수가 나타나면 움직입니다.</p>'}
     ${past.length || kept.length ? `<details class="fallen-beasts"><summary>지난 사냥 ${past.length}</summary>${past.map(p => `<p class="wire-line dead-line"><time>${p.d}일째</time><span><b>${escapeHtml(p.n)}</b><br>${escapeHtml(p.city)} · ${p.by ? `${escapeHtml(p.by)}의 뜻대로` : HOW[p.how]}</span></p>`).join('')}${kept.length ? `<p class="earth-none">갇혀 있는 괴수: ${escapeHtml(kept.map(k => `${k.name} (${k.by})`).join(', '))}</p>` : ''}</details>` : ''}`;
 }
+/** The hidden table, for those who know of it: five stones, white and black. */
+function tableHtml(state, escapeHtml) {
+  const c = councilStatus(state, id => factionName(state.story.open, id));
+  if (!c?.known) return '';
+  const { sit, past, out } = c;
+  return `<h4>오룡회</h4>${sit ? `<div class="clan-hunt dragon-table"><b>${escapeHtml(sit.name)}</b> <small>${escapeHtml(sit.city)}의 닫힌 찻집 · ${escapeHtml(sit.by)}의 안건 · ${sit.left ? `게임 ${sit.left}일 뒤 결정` : '오늘 결정'}</small>
+      <p>${escapeHtml(sit.ask)}</p>
+      <ul>${sit.votes.map(v => `<li><i class="${v.yes ? 'is-yes' : 'is-no'}"></i><span style="--clan:${powerColors([v.id])[v.id]}">${escapeHtml(v.name)}</span><small>${v.yes ? '찬성' : '반대'}${v.turned ? ' · 당신이 바꿨다' : v.isFirm ? ' · 굳었다' : ''}</small></li>`).join('')}</ul>
+      <small>찬성 ${sit.yes} / 필요 ${sit.need}. 그 도시에 가면 표마다 한 번씩 말을 걸 수 있습니다.</small></div>` : '<p class="earth-none">지금은 찻집이 비어 있습니다. 다음 안건이 나오면 속보에 뜹니다.</p>'}
+    ${out.length ? `<p class="earth-none">의자가 없는 가문: ${escapeHtml(out.join(', '))}</p>` : ''}
+    ${past.length ? `<details class="fallen-beasts"><summary>지난 결정 ${past.length}</summary>${past.map(p => `<p class="wire-line dead-line"><time>${p.d}일째</time><span><b>${escapeHtml(p.name)}</b> ${escapeHtml(p.t || p.w)}<br>${p.passed ? '통과' : '부결'} · 찬성 ${p.yes} / ${p.of}${p.mine ? ' · 당신이 움직인 표가 있다' : ''}</span></p>`).join('')}</details>` : ''}`;
+}
 /** Who fell, who is feared, and who still stands. */
 function deadHtml(state, today, escapeHtml) {
   const { open } = state.story;
@@ -255,6 +268,7 @@ function deadHtml(state, today, escapeHtml) {
   return `
     <h4>가장 두려운 이름</h4>${feared.length ? `<ol class="name-list">${feared.map(c => `<li><i style="background:${RISE_COLORS[c.race]}"></i><b>${escapeHtml(c.name)}</b>${star({ name: c.name, role: `${c.raceName}의 선봉장` })}<span>${escapeHtml(c.raceName)}의 선봉장 · 무너뜨린 도시 ${c.took}곳</span>${c.hunters.length ? `<small>쫓는 사람: ${c.hunters.map(h => escapeHtml(`${h.name}(${h.tie})`)).join(', ')}</small>` : ''}</li>`).join('')}</ol>` : '<p class="earth-none">아직 이름난 자가 없습니다.</p>'}
     ${huntHtml(state, escapeHtml)}
+    ${tableHtml(state, escapeHtml)}
     ${wild.named.length ? `<h4>이름을 얻은 괴수 <small>${wild.named.length}</small></h4><ol class="name-list">${wild.named.slice(0, 12).map(b => `<li><i style="background:#ff7a5c"></i><b>${escapeHtml(b.name)}</b>${star({ name: b.name, role: '괴수' })}<span>${b.lord ? `<strong>${escapeHtml(b.city)}의 주인</strong>` : `지금 ${escapeHtml(b.city)}`} · ${'★'.repeat(b.size)} · ${today - b.born}일을 살았다${b.ate ? ` · 잡아먹은 괴수 ${b.ate}` : ''}${b.won ? ' · 당신을 기억한다' : ''}</span></li>`).join('')}</ol>` : ''}
     ${wild.fallen.length ? `<details class="fallen-beasts"><summary>끝난 괴수 ${wild.fallen.length}</summary>${wild.fallen.slice(0, 40).map(b => `<p class="wire-line dead-line"><time>${b.d}일째</time><span><b>${escapeHtml(b.n)}</b><br>${escapeHtml(getCity(b.c).name)}에서 ${escapeHtml(b.by)} · ${b.days}일을 살았다</span></p>`).join('')}</details>` : ''}
     <h4>도시를 지키는 이름</h4>${s.caps.length ? `<ol class="name-list">${s.caps.slice(0, 6).map(c => `<li><i></i><b>${escapeHtml(c.name)}</b>${star({ name: c.name, role: `${c.city} ${c.role}`, c: c.id })}<span>${escapeHtml(c.city)}의 ${escapeHtml(c.role)} · ${c.wins}번 지켜 냄</span></li>`).join('')}</ol>` : '<p class="earth-none">아직 도시를 지켜 낸 사람이 없습니다.</p>'}
