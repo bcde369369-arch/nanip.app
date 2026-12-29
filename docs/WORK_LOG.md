@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.13 황보세가 문장
+- `assets/map/hwangbo.webp`, `assets/crest/hwangbo.webp`. `CLAN_CRESTS`에 황보 추가.
+
 ### 2026-12-29 · Claude · 8.48.12 사천당가 문장
 - `assets/map/tang.webp`, `assets/crest/tang.webp`. `worldMap.js`의 `CLAN_CRESTS`(남궁, 당가)만 그림을 쓴다.
 

@@ -8,7 +8,7 @@ import { followOf, isFollowed } from './core/follow.js?v=1.5.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
 import { WIRE_KINDS } from './core/newsWire.js?v=1.12.0';
-import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.22.0';
+import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.23.0';
 
 const EVERY = 3000; // Milliseconds between two looks
 const BACK = 2; // Hours of the game that stand there when the window opens
