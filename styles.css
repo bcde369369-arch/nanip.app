@@ -6962,3 +6962,4 @@ details[data-fold][open] { padding-bottom: 12px; }
 /* Two scrollers would keep the status column and the top bar from staying in sight */
 @media (min-width: 861px) { body { overflow-x: visible; } }
 .school-crest { display: block; width: 76px; height: 76px; margin: 4px auto 10px; border-radius: 50%; }
+.entry-picture:has(img[src*="/crest/"]) span { position: static; padding: 10px 4px 2px; background: none; text-align: center; }

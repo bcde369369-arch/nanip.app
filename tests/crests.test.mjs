@@ -18,6 +18,6 @@ test('the crest is shown once when the school is met and once when it is joined'
   assert.equal(crestNews(at({ sorim: 3 }), at({ sorim: 3 })), null);
   assert.match(crestNews(at({ sorim: 3 }), at({ sorim: 3 }, { id: 'sorim' })).words, /소매/);
   assert.equal(crestNews(at({ sorim: 3 }, { id: 'sorim' }), at({ sorim: 3 }, { id: 'sorim', merit: 9 })), null);
-  assert.equal(crestNews(at({}), at({ gaebang: 3 })), null, 'no crest yet');
+  assert.equal(crestNews(at({}), at({ nobody: 3 })), null, 'no crest');
   assert.equal(crestNews({ story: {} }, { story: {} }), null);
 });

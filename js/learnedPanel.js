@@ -1,6 +1,6 @@
 // 익힌 것: heart arts, martial arts, magic and summoning at a glance, under the bars of the hero. Each line opens for more.
 // The servants of the scripture are no skill of the hero: they stand in a box of their own (soulPanel.js), and here only while they are out.
-import { CRESTS, schoolStatus } from './core/nineSchools.js?v=1.3.0';
+import { CRESTS, schoolStatus } from './core/nineSchools.js?v=1.4.0';
 import { learnedStatus, starWord } from './core/learned.js?v=1.5.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.9.0';
 import { GHOST, staysFor } from './core/ghostPower.js?v=1.0.0';

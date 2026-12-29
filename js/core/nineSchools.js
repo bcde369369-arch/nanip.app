@@ -12,7 +12,8 @@ import { seeded } from './soulEngine.js?v=1.9.0';
 export { SCHOOLS, SCHOOL_IDS };
 /** The schools whose crest is painted: how it is called and what it shows. assets/crest/<id>.webp for the story, assets/map/<id>.webp for the map. */
 export const CRESTS = {
-  sorim: { name: '소림', words: '금강저 뒤로 해가 뜬다' }
+  sorim: { name: '소림', words: '금강저 뒤로 해가 뜬다' },
+  mudang: { name: '무당파', words: '검은 쪽에도 흰 점이 하나 있다' }
 };
 export const SCHOOL = {
   FROM: 4, FIRST: 7, GAP: [9, 16], SAFE: 60, KNOWN: 10, // The first day; days until the first key, between two, how long one that came home stays, and until they learn who holds it

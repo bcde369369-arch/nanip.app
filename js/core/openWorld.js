@@ -34,8 +34,8 @@ import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sect
 import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting, knownIn, letLoose, youngIn } from './livingBeasts.js?v=1.3.0';
 import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.5.0';
 import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.4.0';
-import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.3.0';
-import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.5.0';
+import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.4.0';
+import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.6.0';
 import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.2.0';
 import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.2.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
@@ -49,7 +49,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.88.0';
+import { seatsOf } from './powerMap.js?v=1.89.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.9.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.10.0';

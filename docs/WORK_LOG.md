@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.1 무당파 문장
+- `assets/crest/mudang.webp`, `assets/map/mudang.webp`. 남은 문장: 화산, 아미, 곤륜, 공동, 청성, 점창, 해남, 개방.
+
 ### 2026-12-29 · Claude · 8.48.0 소림의 문장
 - 이름은 `소림`으로 둔다. 실제 절의 이름은 쓰지 않는다(`tests/nineSchools.test.mjs`).
 - 사용자가 그린 문장을 `assets/crest/sorim.webp`(이야기용 720)와 `assets/map/sorim.webp`(지도용 160, 둥글게 오림)에 넣었다.
