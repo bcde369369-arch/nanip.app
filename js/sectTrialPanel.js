@@ -11,7 +11,7 @@ import { BENTS } from './core/keeperStory.js?v=1.0.0';
 import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.67.0';
 import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.13.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.87.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.88.0';
 import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.109.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
