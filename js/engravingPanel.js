@@ -14,7 +14,7 @@ import { SOUL_SIZES } from './core/soulBinding.js?v=1.49.0';
 import { SPELL_GRADES } from './core/spells.js?v=1.1.0';
 import { MAGIC_RULES } from './core/magic.js?v=1.8.0';
 import { limitOf, rulesOf } from './core/heartRules.js?v=1.25.0';
-import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.103.0';
+import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.104.0';
 
 const tags = art => `${ART_LINES[art.line].name} · ${ART_SOURCES[art.source].name} · ${ART_GRADES[art.grade].name}`;
 const paragraphs = text => text.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
