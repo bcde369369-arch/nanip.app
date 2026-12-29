@@ -1,9 +1,10 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.99.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.100.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.25.14';
-import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.122.1';
+import { MAX_HEAT, factionName, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.123.0';
+import { countsOf, hegemony, plotsOf } from './core/factionPlots.js?v=1.0.0';
 
 const $ = id => document.getElementById(id);
 const HOURS = ['새벽', '낮', '저녁', '밤'];
@@ -143,6 +144,10 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world', ca
   const land = powerMap(state);
   const ids = [...new Set([...powers.map(f => f.id), ...land.seats.map(s => s.id)])];
   const colors = powerColors(ids);
+  // The hegemony and the rumours of plots that the player has heard of. A plot not yet heard of is not shown
+  const rank = hegemony(open, countsOf(land)).slice(0, 5);
+  const rumors = plotsOf(open).filter(pl => pl.heard);
+  const rankHtml = `<div class="map-rank"><h5>패권 순위</h5><ol>${rank.map(r => `<li>${escapeHtml(factionName(open, r.id))} <small>점수 ${r.score} · 나라 ${r.countries}곳 · 빼앗은 곳 ${r.taken}곳</small></li>`).join('') || '<li>아직 없다</li>'}</ol>${rumors.length ? `<h5>소문</h5><ul>${rumors.map(pl => `<li>${escapeHtml(factionName(open, pl.a))}이(가) ${escapeHtml(factionName(open, pl.b))}을(를) 몰래 노린다는 말이 돈다.</li>`).join('')}</ul>` : ''}</div>`;
   const list = ids.map(id => powers.find(f => f.id === id) || { id, name: powerCard(state, land, id).name, power: 50, isGone: false });
   let part = '';
   let chosen = null;
@@ -154,6 +159,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world', ca
       <p class="earth-legend">나라마다 가장 센 세력의 색입니다. 가위표는 전쟁터, 점선은 동맹, 깃발은 빼앗은 도시입니다.</p>
       <div id="earthPower" aria-live="polite"></div>
       <div class="map-powers">${powerButtons(list, colors, escapeHtml)}</div>
+      ${rankHtml}
     </div>
     <p class="earth-legend"><i class="here"></i>지금 있는 곳 <i class="goal"></i>실마리가 있을 곳 <i class="seen"></i>가 본 곳</p>
     ${war ? `<p class="earth-legend">${war.races.map(r => `<span><i class="war ${r.id}"></i>${escapeHtml(r.name)} ${r.held}곳</span>`).join('')}<span><i class="siege"></i>빈 고리는 공격받는 중</span></p>` : ''}

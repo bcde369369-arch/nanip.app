@@ -2,8 +2,8 @@
 // It looks at what the engines of intrigue and of the player's money bring. No AI, and no game is touched.
 import { CHAEBOL_RULES, FIRMS, oddsOf } from './chaebol.js?v=1.9.0';
 import { areMenSent, grudgeOf, jobNow, judgeHouse, judgeMen, offersFrom, settleIntrigue, takeWork, workChoices } from './intrigue.js?v=1.26.0';
-import { newWorld } from './livingTrial.js?v=1.107.0';
-import { dayAlone, spotOf, spotsIn } from './openWorld.js?v=1.122.1';
+import { newWorld } from './livingTrial.js?v=1.108.0';
+import { dayAlone, spotOf, spotsIn } from './openWorld.js?v=1.123.0';
 import { MARKET, OWN, TRADES, priceOf } from './venture.js?v=1.29.0';
 
 export const HOUSE_TRIAL = { number: 1, days: 30, skill: 60, sum: 5000, gold: 1000, worlds: 10, checks: 3, blindDays: 5 };

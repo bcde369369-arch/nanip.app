@@ -15,6 +15,7 @@ import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, 
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.9.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.9.0';
 import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.14.0';
+import { PLOT_NEWS, PLOT_SEEN, plotsDay } from './factionPlots.js?v=1.0.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
 import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.12.0';
@@ -49,7 +50,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.99.0';
+import { seatsOf } from './powerMap.js?v=1.100.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.10.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.11.0';
@@ -1507,6 +1508,12 @@ function factionDay(state, day, texts, gauge) {
   const helped = (war, id) => helpFor(open, 'war', warKey(war), id);
   const moves = powersDay(open, powerIds(open), day, { kept, places, helped });
   musterDay(open, moves);
+  // Plots run beside the wars: a rumour is news, a strike and a betrayal are news at once, a plan being made is not
+  for (const e of plotsDay(open, powerIds(open), day).filter(x => PLOT_SEEN.includes(x.kind))) {
+    const text = fill(pick(PLOT_NEWS[e.kind], chance(open, `plot-say-${e.kind}-${e.a}-${e.b}-${day}`)), { a: factionName(open, e.a), b: factionName(open, e.b) });
+    addNews(open, text, e.kind !== 'heard', 'power', e.kind === 'betray', { a: null, c: null });
+    if (e.kind !== 'heard') texts.push(`── 세력 소식 ──\n\n${text}`);
+  }
   for (const e of moves) {
     const words = { a: factionName(open, e.a), b: factionName(open, e.b), c: e.city ? getCity(e.city).name : '' };
     const why = ['tense', 'pact'].includes(e.kind) ? because(open, e.a, e.b, e.kind) : '';

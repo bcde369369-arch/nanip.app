@@ -22,6 +22,12 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.49.0 세력 음모 · 패권 · 세력도 소문
+- 확인한 것: 세력 전쟁·동맹·배신(`livingFactions.js`)과 날마다 뜨는 세력 소식은 이미 있었다. 새로 더한 것은 며칠짜리 음모(숨은 계획 → 준비 → 공격/배신), 소문, 패권 점수, 세력도 옆의 패권 순위와 소문 목록.
+- 파일: `js/core/factionPlots.js`(새 엔진), `js/core/openWorld.js`(하루마다 호출, 소문·공격·배신만 뉴스), `js/earthPanel.js`(패권 순위·소문), `styles.css`(.map-rank).
+- 테스트: `tests/factionPlots.test.mjs` 9개.
+- 아직 없음: 플레이어가 음모의 대상이 되는 것, 음모 결과를 플레이어가 막는 선택지, 서버에서 플레이어 없이 돌리는 것.
+
 ### 2026-12-29 · Claude · 8.48.29 성전의 빛 문장
 - `assets/map/light.webp`, `assets/crest/light.webp`. `CLAN_CRESTS`에 light 추가, SECT_COLORS에 금색 추가. 기존 light.svg는 남겨 둠.
 
