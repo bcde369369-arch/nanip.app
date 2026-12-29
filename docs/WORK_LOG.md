@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.28 역성단(배교) 문장
+- 사용자는 '배교'라고 불렀으나 게임의 세력 id는 yeok(역성단)이다. `assets/map/yeok.webp`, `assets/crest/yeok.webp`. `CLAN_CRESTS`에 yeok 추가, SECT_COLORS에 보라색 추가. 기존 yeok.svg는 남겨 둠.
+
 ### 2026-12-29 · Claude · 8.48.27 남만야수궁 문장
 - `assets/map/yasu.webp`, `assets/crest/yasu.webp`. `CLAN_CRESTS`에 yasu 추가.
 

@@ -2,7 +2,7 @@
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
 import { powerCard, powerMap } from './core/powerMap.js?v=1.99.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.25.12';
+import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.25.13';
 import { MAX_HEAT, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.122.1';
 
 const $ = id => document.getElementById(id);
