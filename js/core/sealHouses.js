@@ -4,7 +4,7 @@
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SPOTS } from './earthStory.js?v=1.6.0';
 import { BOOK_LINES, CLAUSES, ENFORCE, PRICES, SEALED, SEAL_HOUSES, SEAL_IDS, SEAL_NEWS, SEAL_WAYS, SEAL_WORDS } from './sealStory.js?v=1.1.0';
-import { SCHOOLS, schoolAfter } from './nineSchools.js?v=1.12.0';
+import { SCHOOLS, schoolAfter } from './nineSchools.js?v=1.13.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
