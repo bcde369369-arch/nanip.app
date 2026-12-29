@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.25 오독교 문장
+- `assets/map/odok.webp`, `assets/crest/odok.webp`. `CLAN_CRESTS`에 odok 추가.
+
 ### 2026-12-29 · Claude · 8.48.24 혈교 문장
 - `assets/map/hyeolgyo.webp`, `assets/crest/hyeolgyo.webp`. `CLAN_CRESTS`에 hyeolgyo 추가.
 

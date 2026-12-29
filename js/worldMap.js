@@ -5,7 +5,7 @@ import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
 /** The hidden sects, once they are known, and the five great houses. */
 /** The five great houses whose emblem is a painted crest. */
-const CLAN_CRESTS = new Set(['namgung', 'tang', 'hwangbo', 'zhuge', 'gold', 'mo', 'bongma', 'yonghyeol', 'pacheon', 'haegeum', 'cheonsan', 'cheonghan', 'magyo', 'hyeolgyo']);
+const CLAN_CRESTS = new Set(['namgung', 'tang', 'hwangbo', 'zhuge', 'gold', 'mo', 'bongma', 'yonghyeol', 'pacheon', 'haegeum', 'cheonsan', 'cheonghan', 'magyo', 'hyeolgyo', 'odok']);
 const SECT_COLORS = { cheonghan: '#3d6fd1', cheonsan: '#9aa3ad', haegeum: '#2fa3a8', pacheon: '#d42a2a', yonghyeol: '#5e1a2e', bongma: '#d8c48a', mo: '#7d93b8', magyo: '#d64f9a', hyeolgyo: '#a3262f', bingung: '#a9e3f5', light: '#f7ee6b', yeok: '#8a5a34', odok: '#d9f24a', yasu: '#1f6b57', namgung: '#3f5bd9', tang: '#8fbf2f', zhuge: '#eef0fa', hwangbo: '#ff5a36', gold: '#f2c230' };
 /** Of the nine schools, those whose crest is painted. */
 const SCHOOL_COLORS = { sorim: '#e0a63a', mudang: '#8ea6c4', hwasan: '#e8748a', ami: '#b06aa6', gonryun: '#7fb8e6', haenam: '#2fb8b0', gaebang: '#b8a070', gongdong: '#d98a6b', cheongseong: '#58c46e', jeomchang: '#5a6fd8' };
