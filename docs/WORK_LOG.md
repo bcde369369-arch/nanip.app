@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.27 남만야수궁 문장
+- `assets/map/yasu.webp`, `assets/crest/yasu.webp`. `CLAN_CRESTS`에 yasu 추가.
+
 ### 2026-12-29 · Claude · 8.48.26 북해빙궁 문장
 - `assets/map/bingung.webp`, `assets/crest/bingung.webp`. `CLAN_CRESTS`에 bingung 추가.
 
