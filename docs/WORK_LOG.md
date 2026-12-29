@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.22 청한파 문장
+- `assets/map/cheonghan.webp`, `assets/crest/cheonghan.webp`. `CLAN_CRESTS`에 cheonghan 추가. 혹(청한파 이야기 속 문장)은 아직 없다.
+
 ### 2026-12-29 · Claude · 8.48.21 천산문 문장
 - `assets/map/cheonsan.webp`, `assets/crest/cheonsan.webp`. `CLAN_CRESTS`에 cheonsan 추가.
 
