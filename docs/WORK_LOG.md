@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.5 곤륜파 문장
+- `assets/crest/gonryun.webp`, `assets/map/gonryun.webp`. 남은 문장: 공동, 청성, 점창, 해남, 개방.
+
 ### 2026-12-29 · Claude · 8.48.4 아미파 문장
 - `assets/crest/ami.webp`, `assets/map/ami.webp`. 남은 문장: 곤륜, 공동, 청성, 점창, 해남, 개방.
 

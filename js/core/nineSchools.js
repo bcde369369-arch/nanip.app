@@ -15,7 +15,8 @@ export const CRESTS = {
   sorim: { name: '소림', words: '금강저 뒤로 해가 뜬다' },
   mudang: { name: '무당파', words: '검은 쪽에도 흰 점이 하나 있다' },
   hwasan: { name: '화산파', words: '꽃이 지기 전에 칼이 먼저 닿는다' },
-  ami: { name: '아미파', words: '한 방울이면 살린다. 값은 나중에 묻는다' }
+  ami: { name: '아미파', words: '한 방울이면 살린다. 값은 나중에 묻는다' },
+  gonryun: { name: '곤륜파', words: '문은 어느 쪽으로 열리는지 말하지 않는다' }
 };
 export const SCHOOL = {
   FROM: 4, FIRST: 7, GAP: [9, 16], SAFE: 60, KNOWN: 10, // The first day; days until the first key, between two, how long one that came home stays, and until they learn who holds it
