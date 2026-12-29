@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.24 혈교 문장
+- `assets/map/hyeolgyo.webp`, `assets/crest/hyeolgyo.webp`. `CLAN_CRESTS`에 hyeolgyo 추가.
+
 ### 2026-12-29 · Claude · 8.48.23 마교 문장
 - `assets/map/magyo.webp`, `assets/crest/magyo.webp`. `CLAN_CRESTS`에 magyo 추가. 마교 색은 이미 SECT_COLORS에 있다.
 
