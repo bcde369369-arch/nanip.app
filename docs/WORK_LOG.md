@@ -22,6 +22,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.16 모용세가 (육대세가)
+- `clanStory.js`에 `mo` 추가. `fiveClans`, `dragonCouncil`, `councilStory`(VOICES·TURNS), `factionCards`, `worldMap`(색·표지), 화면 문구의 “오대” “다섯 가문”을 “육대” “여섯 가문”으로 바꿨다.
+- 오룡회 좌석 수는 CLAN_IDS를 따른다(6). 과반 기준 숫자(need 3/4/5)는 그대로다. 6명일 때 밸런스 검수가 필요하다.
+- 테스트 기준 변경: 세가 수 5→6, 천막 선택지 5→6, 오룡회 선택지 6→7, 필요 찬성 4→5(추가된 모용이 빠진 자리).
+
 ### 2026-12-29 · Claude · 8.48.15 황금세가 문장
 - `assets/map/gold.webp`, `assets/crest/gold.webp`. `CLAN_CRESTS`에 황금 추가. 오대세가 그림 다섯이 모두 들어갔다.
 

@@ -24,7 +24,7 @@ function camp() {
   open.clans.hunt = null;
   Object.assign(open.clans, { kept: [], past: [], met: {}, secret: {}, done: {}, gift: {}, rest: {} });
   open.wilds.list = [{ id: 'w900', k: 0, c: 'KR2', born: 2, p: 60, ate: 1, marks: [], won: 0, name: '검은 종', named: 9 }];
-  open.clans.hunt = { b: 'w900', name: '검은 종', c: 'KR2', day: Math.floor((22 + open.hours) / 24) + 1, last: 0, in: { namgung: 40, tang: 70, zhuge: 50, hwangbo: 30, gold: 20 }, you: {} };
+  open.clans.hunt = { b: 'w900', name: '검은 종', c: 'KR2', day: Math.floor((22 + open.hours) / 24) + 1, last: 0, in: { namgung: 40, tang: 70, zhuge: 50, hwangbo: 30, gold: 20, mo: 25 }, you: {} };
   open.spot = 'KR2:center';
   O.refresh(state);
   return state;
@@ -36,7 +36,7 @@ test('five houses come out, quarrel over beasts and end each hunt one way, the s
   assert.deepEqual(watchTrial({ number: 2, days: 60 }).open.clans, worlds[1].open.clans);
   const ways = new Set();
   for (const { open, state, wire } of worlds) {
-    assert.equal(state.factions.filter(f => CLANS[f.id]).length, 5);
+    assert.equal(state.factions.filter(f => CLANS[f.id]).length, 6);
     assert.ok(open.clans.n >= 2 && open.clans.n <= 9, `${open.clans.n} hunts`);
     for (const p of open.clans.past) { ways.add(p.how); assert.ok(p.days <= C.CLAN.DAYS); }
     for (const x of wire.filter(l => l.k === 'clan')) assert.doesNotMatch(x.t, /undefined|\{|null/);
@@ -53,14 +53,14 @@ test('they have a seat, a colour, a sign on the map and a line in the directive,
   for (const id of C.CLAN_IDS) {
     assert.equal(map.seats.filter(s => s.id === id && s.city.id === CLANS[id].city).length, 1);
     assert.equal(powerCard(state, map, id).name, CLANS[id].name);
-    assert.ok(existsSync(`assets/map/${id}.svg`));
+    assert.ok(existsSync(`assets/map/${id}.svg`) || existsSync(`assets/map/${id}.webp`));
     assert.equal(O.spotOf(state.story.open, C.seatId(id)).name, CLANS[id].place);
   }
   const without = structuredClone(state);
   delete without.story.open.clans;
   assert.deepEqual(powerMap(without).seats, map.seats.filter(s => !CLANS[s.id]));
   const inCamp = camp();
-  assert.match(openDirective(adventureWorld(WORLDS[0], inCamp), inCamp, { kind: 'open', act: { type: 'wait' }, fx: {} }, null), /다섯 가문의 천막/);
+  assert.match(openDirective(adventureWorld(WORLDS[0], inCamp), inCamp, { kind: 'open', act: { type: 'wait' }, fx: {} }, null), /여섯 가문의 천막/);
 });
 
 test('one side is helped, the others remember, and the one who gets there has its way', () => {
@@ -69,7 +69,7 @@ test('one side is helped, the others remember, and the one who gets there has it
   const choice = C.clanChoices(state, O.spotOf(open, open.spot))[0];
   assert.equal(choice.act.how, 'camp');
   const event = C.campEvent(state);
-  assert.equal(event.ways.filter(w => w.clan).length, 5);
+  assert.equal(event.ways.filter(w => w.clan).length, 6);
   assert.doesNotMatch(JSON.stringify(event), /undefined|\{b|\{c/);
   const way = event.ways.find(w => w.clan === 'tang');
   const before = C.CLAN_IDS.map(id => repOf(state, id));
@@ -94,7 +94,7 @@ test('a failed step helps nobody, a trick halves them all, and the one who signs
   assert.equal(hunt.in.tang, 35);
   assert.equal(C.judgeCamp(event, { way: event.ways.find(w => w.clan === 'gold'), success: true }).gold, C.CLAN.PAY);
   const taken = C.huntTaken(state, 'w900', day(state), 'slain');
-  assert.match(taken.news.t, /다섯 가문보다 먼저/);
+  assert.match(taken.news.t, /여섯 가문보다 먼저/);
   assert.equal(state.story.open.clans.past[0].how, 'yours');
 });
 

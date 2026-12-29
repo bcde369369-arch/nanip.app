@@ -1,21 +1,21 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
-import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.5.0';
-import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.13.0';
-import { SEAL, sealStatus } from './core/sealHouses.js?v=1.15.0';
+import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.5.1';
+import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.14.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.16.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.1.0';
 import { STRONG, strongStatus } from './core/strongHouses.js?v=1.3.0';
 import { FORGES, TURFS } from './core/strongStory.js?v=1.1.0';
 import { DARK, darkStatus } from './core/bloodCold.js?v=1.2.0';
-import { CARDS, TEMPERS, TRAITS } from './core/factionCards.js?v=1.1.0';
-import { MIND, previewOf } from './core/factionMind.js?v=1.1.0';
-import { powerStatus } from './core/livingFactions.js?v=1.13.0';
-import { factionName } from './core/openWorld.js?v=1.122.0';
+import { CARDS, TEMPERS, TRAITS } from './core/factionCards.js?v=1.1.1';
+import { MIND, previewOf } from './core/factionMind.js?v=1.2.0';
+import { powerStatus } from './core/livingFactions.js?v=1.14.0';
+import { factionName } from './core/openWorld.js?v=1.122.1';
 import { CUPS, KILLERS } from './core/bloodColdStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.1.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
-import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.4.0';
-import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.0';
+import { BENT, COUNCIL, councilStatus } from './core/dragonCouncil.js?v=1.4.1';
+import { AGENDAS, TURNS } from './core/councilStory.js?v=1.0.1';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { TALE, taleCounts, toldBy } from './core/tales.js?v=1.4.0';
 import { RACES, RACE_IDS, RISE_DAYS, SIEGE_DAYS, TIDE } from './core/earthWar.js?v=1.9.0';
@@ -31,8 +31,8 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.9.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.49.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.3.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.42.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.108.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.43.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.109.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
 import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.81.0';
 
@@ -154,12 +154,12 @@ const PAGES = {
       + tableHtml('이름과 글', ['무엇', '가짓수'], [['이름', '여덟 종류에 다섯씩, 이름 붙인 도시까지 더해 갈린다'], ['소식 문장', beastWords()]])
   },
   clans: {
-    title: '오대세가 엔진',
-    about: '이름 있는 괴수가 나타나면 다섯 가문이 저마다 다른 뜻을 품고 모여듭니다. 한 가문의 뜻만 이루어집니다. 당신이 없어도 다투고 끝을 냅니다.',
+    title: '육대세가 엔진',
+    about: '이름 있는 괴수가 나타나면 여섯 가문이 저마다 다른 뜻을 품고 모여듭니다. 한 가문의 뜻만 이루어집니다. 당신이 없어도 다투고 끝을 냅니다.',
     flows: [
       ['괴수를 둘러싸다', [['부름', `지난 사냥이 끝나고 ${CLAN.REST}일 뒤, 이름 있는 괴수에게`], ['모임', `적어도 ${CLAN.LEAST}가문`], ['하루하루', `저마다 ${CLAN.STEP[0]}~${CLAN.STEP[1]}씩 다가간다. 세력이 클수록 빠르고, 괴수가 클수록 느리다`], ['끝', `먼저 ${CLAN.GOAL}에 닿은 가문의 뜻대로. ${CLAN.DAYS}일이 지나면 괴수가 모두 떨쳐 낸다`]]],
       ['서로 막는다', [['훼방', `하루 ${percent(CLAN.SPOIL)}. 뒤처진 가문이 앞선 가문을 ${CLAN.SPOILS} 끌어내린다`], ['괴수의 습격', `하루 ${percent(CLAN.BITE)}. 한 가문이 ${CLAN.BITES} 물러난다`], ['원한', '막을 때마다 두 가문의 사이가 나빠져 세력 전쟁으로 번진다']]],
-      ['당신이 끼어들면', [['한쪽을 돕는다', `그 가문이 ${CLAN.HELP} 나아간다. 나머지는 당신을 기억한다`], ['둘을 돕는다', '먼저 도운 가문이 싫어한다'], ['모두 속인다', '다섯 가문의 일이 반으로 줄고, 괴수와 단둘이 남는다']]],
+      ['당신이 끼어들면', [['한쪽을 돕는다', `그 가문이 ${CLAN.HELP} 나아간다. 나머지는 당신을 기억한다`], ['둘을 돕는다', '먼저 도운 가문이 싫어한다'], ['모두 속인다', '여섯 가문의 일이 반으로 줄고, 괴수와 단둘이 남는다']]],
       ['가문의 비밀', [['가주를 만난다', '본거지에 찾아가서'], ['비밀을 본다', `사이가 ${CLAN.ASK} 이상이면`], ['묻어 두거나 알린다', '묻으면 깊은 믿음을, 알리면 원한을 산다'], ['선물', `사이가 ${CLAN.GIFT} 이상이면 한 번`]]]
     ],
     note: `가둔 괴수는 언젠가 풀려날 수 있습니다. 당가, 제갈, 황금이 가둔 것은 ${CLAN.BACK_AFTER}일 뒤부터 더 커져서 돌아오기도 합니다. AI 비용이 들지 않습니다. ${REAL}`,
@@ -167,11 +167,11 @@ const PAGES = {
     result(opts) {
       const { list, hunt, past, kept } = clanStatus(watchTrial(opts).state);
       return tiles([['끝난 사냥', past.length], ['지금', hunt ? `${esc(hunt.city)}의 ${esc(hunt.name)}` : '없음'], ['갇혀 있는 괴수', kept.length]])
-        + tableHtml('다섯 가문', ['가문', '뜻', '힘', '이룬 일'], list.map(c => [esc(c.name), esc(c.aim), c.power, c.wins]))
+        + tableHtml('여섯 가문', ['가문', '뜻', '힘', '이룬 일'], list.map(c => [esc(c.name), esc(c.aim), c.power, c.wins]))
         + tableHtml('사냥의 끝', ['날', '괴수', '도시', '끝'], past.map(p => [`${p.d}일째`, esc(p.n), esc(p.city), p.by ? `${esc(p.by)}의 뜻` : { broke: '괴수가 떨쳐 냄', left: '흩어짐', yours: '당신' }[p.how]]));
     },
     average: (all, opts) => tableHtml(caption(opts), ['무엇', '평균', '현실 하루에'], [['시작한 사냥', w => w.open.clans?.n || 0], ...CLAN_IDS.map(id => [`${CLANS[id].name}의 뜻대로`, w => (w.open.clans?.past || []).filter(p => p.by === id).length]), ['괴수가 떨쳐 냄', w => (w.open.clans?.past || []).filter(p => p.how === 'broke').length]].map(([name, count]) => { const m = meanOf(all, count); return [name, once(m), once(m / opts.days * REAL_DAY)]; })),
-    tables: () => tableHtml('다섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
+    tables: () => tableHtml('여섯 가문의 뜻', ['가문', '본거지', '가주', '괴수를'], CLAN_IDS.map(id => [CLANS[id].name, getCity(CLANS[id].city).name, CLANS[id].head, CLANS[id].aim]))
   },
   seals: {
     title: '봉인과 해제 엔진',
@@ -262,10 +262,10 @@ const PAGES = {
   },
   council: {
     title: '오룡회 엔진',
-    about: '다섯 가문의 가주들이 몰래 모여 세상의 일을 돌로 정합니다. 당신이 모르는 동안에는 이유 없는 사건으로만 보입니다. 알게 되면 표를 하나씩 바꿀 수 있습니다.',
+    about: '여섯 가문의 가주들이 몰래 모여 세상의 일을 돌로 정합니다. 당신이 모르는 동안에는 이유 없는 사건으로만 보입니다. 알게 되면 표를 하나씩 바꿀 수 있습니다.',
     flows: [
       ['열리고 정해진다', [['열림', `지난 회의가 끝나고 ${COUNCIL.REST}일 뒤. 열에 일곱은 당신 가까이`], ['안건', '한 가문이 꺼낸다. 같은 안건은 세 번 쉬고 돌아온다'], ['마음', '가문의 성격 + 서로의 사이 + 그날의 운'], ['흔들림', `하루 ${percent(COUNCIL.MOVES)}. 저희끼리 표 하나가 뒤집힌다`], ['결정', `${COUNCIL.DAYS}일 뒤 돌을 센다`]]],
-      ['세 가지 문턱', [['보통 안건', '다섯 중 셋: 짐승의 몫, 균열의 자리, 화해, 금지된 책'], ['무거운 안건', '다섯 중 넷: 빼앗긴 도시, 도시 봉쇄, 숨은 칼, 비밀 협정'], ['특별 안건', '모두: 가문의 제명, 칠혼기록경']]],
+      ['세 가지 문턱', [['보통 안건', '여섯 중 셋: 짐승의 몫, 균열의 자리, 화해, 금지된 책'], ['무거운 안건', '여섯 중 넷: 빼앗긴 도시, 도시 봉쇄, 숨은 칼, 비밀 협정'], ['특별 안건', '모두: 가문의 제명, 칠혼기록경']]],
       ['알게 되는 길', [['엿듣는다', `창문을 가린 찻집에 숨어든다(목표 ${COUNCIL.HEAR_DC})`], ['듣는다', `가주를 ${COUNCIL.KNOWN}명 만나거나, 한 가문의 비밀을 지켜 주면`]]],
       ['표를 바꾼다', [['한 번씩', '회의마다 한 사람에게 한 번'], ['설득', '가주마다 통하는 말이 다르다'], ['돈', '당가와 황금만 받는다'], ['비밀', '반드시 통한다. 대신 미움을 산다. 지켜 준다던 비밀이면 더'], ['위협', `목표 ${COUNCIL.FORCE_DC}. 이겨도 미움을 산다`]]]
     ],

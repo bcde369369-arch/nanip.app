@@ -62,7 +62,7 @@ test('three, four or all: the stones decide by the kind of matter, and an empty 
   const all = sitting('expel', { t: 'hwangbo' });
   const { sit } = all.story.open.clans.council;
   delete sit.votes.hwangbo;
-  assert.equal(D.needOf(all.story.open, sit), 4);
+  assert.equal(D.needOf(all.story.open, sit), 5);
   for (const v of Object.values(sit.votes)) v.yes = true;
   D.endSitting(all, 90, tools(all));
   assert.equal(all.story.open.clans.out.hwangbo, 90);
@@ -99,7 +99,7 @@ test('the tea house is overheard, entered, one head is spoken to once, and the v
   assert.ok(D.knowsCouncil(s.story.open));
   s = turn(s, find(s, '뒷문을 두드린다'));
   assert.equal(s.story.open.event.type, 'council');
-  assert.equal(s.story.open.event.ways.length, 6);
+  assert.equal(s.story.open.event.ways.length, 7);
   s = turn(s, find(s, '당유화에게 다가간다'));
   assert.equal(s.story.open.event.type, 'councilTurn');
   s = turn(s, find(s, '돌은 그대로 둔다'));

@@ -4,7 +4,7 @@ import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, r
 import { BY_KEEPER } from './keeperStory.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { RIVALS, SECT_IDS, SECTS, sectOf } from './hiddenSects.js?v=1.9.0';
-import { isGone, powersOf, sway } from './livingFactions.js?v=1.13.0';
+import { isGone, powersOf, sway } from './livingFactions.js?v=1.14.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { CHILD_KNOWS, CROWNED, LEFT_QUIETLY, ORDER_FAILED, ORDER_WORDS, RISE_LOST, RISE_WORDS, RULERS } from './ruleStory.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';

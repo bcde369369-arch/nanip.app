@@ -2,13 +2,13 @@
 // The player says where and for whom. The rules decide what their coming changes, and every chance is told beforehand.
 // Pure rules. Those who are away have the order 'march' in `sects[id].rule.order`: { kind, day, fight, ref, a, b, how, side, foe, won, lost }.
 import { SECTS, SECT_IDS, sectOf } from './hiddenSects.js?v=1.9.0';
-import { battleOdds, isGone, makePeace, powersOf, sway, warm, warsOf } from './livingFactions.js?v=1.13.0';
+import { battleOdds, isGone, makePeace, powersOf, sway, warm, warsOf } from './livingFactions.js?v=1.14.0';
 import { LEAGUE_ENDS } from './leagueStory.js?v=1.0.0';
-import { LEAGUE, boostOf, leagueBack, matesOf } from './sectLeague.js?v=1.9.0';
+import { LEAGUE, boostOf, leagueBack, matesOf } from './sectLeague.js?v=1.10.0';
 import { MUSTER_ENDS, MUSTER_WORDS } from './musterStory.js?v=1.1.0';
 import { fill } from './particles.js?v=1.0.0';
 import { RULERS } from './ruleStory.js?v=1.0.0';
-import { ruleOf, ruledSects } from './sectRule.js?v=1.12.0';
+import { ruleOf, ruledSects } from './sectRule.js?v=1.13.0';
 
 /** `HELP`: the part of a sect's power that counts for the side it stands on. `EASIER`: how much lower the target is for a player who stands there too. */
 export const MUSTER = {

@@ -50,6 +50,7 @@ export const CARDS = {
   zhuge: card('제갈세가', 'secret order', 'noise', 'calm', { city: 'CN2' }),
   hwangbo: card('황보세가', 'power beast', 'betray', 'fierce', { city: 'CN0' }),
   gold: card('황금세가', 'money relic', 'honor', 'sly', { city: 'HK0' }),
+  mo: card('모용세가', 'secret close', 'open noise', 'calm', { city: 'CN7' }),
   // The nine schools and the beggars
   sorim: card('소림', 'close honor people', 'blood', 'calm', { city: 'CN0', might: 5 }),
   mudang: card('무당파', 'order close', 'noise blood', 'calm', { city: 'CN5', might: 3 }),

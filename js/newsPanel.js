@@ -3,19 +3,19 @@
 import { openLive, starHtml } from './livePanel.js?v=1.47.0';
 import { FOLLOW, followOf, followsOf, whereabouts } from './core/follow.js?v=1.5.0';
 import { beastStatus } from './core/livingBeasts.js?v=1.3.0';
-import { clanStatus } from './core/fiveClans.js?v=1.5.0';
-import { councilStatus } from './core/dragonCouncil.js?v=1.4.0';
+import { clanStatus } from './core/fiveClans.js?v=1.5.1';
+import { councilStatus } from './core/dragonCouncil.js?v=1.4.1';
 import { toldBy, isVisitable } from './core/tales.js?v=1.4.0';
-import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.37.0';
+import { TALE_KINDS, isNew, nextWords, openReading, readOf } from './readingRoom.js?v=1.38.0';
 import { headStatus } from './core/powerHeads.js?v=1.1.0';
 import { alertsOn, pictureOf, setAlerts } from './newsAlert.js?v=1.9.0';
 import { figureStatus } from './core/warFigures.js?v=1.3.0';
-import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.122.0';
+import { cityOf, factionName, liveFeed, openStatus, tripChoice } from './core/openWorld.js?v=1.122.1';
 import { RACES, RACE_IDS, endOf, warStatus } from './core/earthWar.js?v=1.9.0';
-import { powerStatus } from './core/livingFactions.js?v=1.13.0';
+import { powerStatus } from './core/livingFactions.js?v=1.14.0';
 import { FIRMS, chaebolStatus, houseOf } from './core/chaebol.js?v=1.9.0';
 import { withParticle } from './core/particles.js?v=1.0.0';
-import { powerColors } from './worldMap.js?v=1.25.0';
+import { powerColors } from './worldMap.js?v=1.25.1';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE, dawnOf } from './core/realClock.js?v=1.1.0';
 import { WIRE_KINDS, changeOf, heardBy, lineOf, missedSince, starredSince, timeOf } from './core/newsWire.js?v=1.12.0';
@@ -241,10 +241,10 @@ function huntHtml(state, escapeHtml) {
   const c = clanStatus(state);
   if (!c) return '';
   const { hunt, past, kept } = c;
-  const HOW = { broke: '짐승이 다섯 가문을 모두 떨쳐 냈다', left: '흩어졌다', yours: '당신이 먼저 끝냈다' };
-  return `<h4>오대세가</h4>${hunt ? `<div class="clan-hunt"><b>‘${escapeHtml(hunt.name)}’</b> <small>${escapeHtml(hunt.city)}${hunt.lord ? '의 주인' : ''} · ${'★'.repeat(hunt.size)}</small>
+  const HOW = { broke: '짐승이 여섯 가문을 모두 떨쳐 냈다', left: '흩어졌다', yours: '당신이 먼저 끝냈다' };
+  return `<h4>육대세가</h4>${hunt ? `<div class="clan-hunt"><b>‘${escapeHtml(hunt.name)}’</b> <small>${escapeHtml(hunt.city)}${hunt.lord ? '의 주인' : ''} · ${'★'.repeat(hunt.size)}</small>
       ${hunt.sides.map(s => `<p><span><i style="background:${powerColors([s.id])[s.id]}"></i>${escapeHtml(s.name)}</span><span class="clan-bar"><i style="width:${s.part}%;background:${powerColors([s.id])[s.id]}"></i></span><b>${s.part}%</b><small>${escapeHtml(s.aim)}${s.helped ? ' · 당신이 도왔다' : ''}</small></p>`).join('')}
-      <small>먼저 100%에 닿은 가문의 뜻대로 됩니다.</small></div>` : '<p class="earth-none">지금은 다섯 가문이 모두 제집에 있습니다. 이름 있는 괴수가 나타나면 움직입니다.</p>'}
+      <small>먼저 100%에 닿은 가문의 뜻대로 됩니다.</small></div>` : '<p class="earth-none">지금은 여섯 가문이 모두 제집에 있습니다. 이름 있는 괴수가 나타나면 움직입니다.</p>'}
     ${past.length || kept.length ? `<details class="fallen-beasts"><summary>지난 사냥 ${past.length}</summary>${past.map(p => `<p class="wire-line dead-line"><time>${p.d}일째</time><span><b>${escapeHtml(p.n)}</b><br>${escapeHtml(p.city)} · ${p.by ? `${escapeHtml(p.by)}의 뜻대로` : HOW[p.how]}</span></p>`).join('')}${kept.length ? `<p class="earth-none">갇혀 있는 괴수: ${escapeHtml(kept.map(k => `${k.name} (${k.by})`).join(', '))}</p>` : ''}</details>` : ''}`;
 }
 /** The hidden table, for those who know of it: five stones, white and black. */

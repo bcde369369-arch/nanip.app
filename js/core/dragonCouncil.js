@@ -3,10 +3,10 @@
 // Rules only, no AI. `open.clans.council` = { n, last, known, sit: null | { a, by, t, o, w, b, c, day, votes: { id: { yes, firm } }, tried: { id: 1 }, for: { id: ±1 }, said }, past: [], used: {} };
 // `open.clans.out` = { id: day } a house without a chair; `open.clans.due` = the house the next beast was promised to.
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
-import { AGENDAS, COUNCIL_WORDS, FORCE, LEAVE_ONE, TURNS, VOICES } from './councilStory.js?v=1.0.0';
-import { CLANS, CLAN_IDS } from './clanStory.js?v=1.0.0';
+import { AGENDAS, COUNCIL_WORDS, FORCE, LEAVE_ONE, TURNS, VOICES } from './councilStory.js?v=1.0.1';
+import { CLANS, CLAN_IDS } from './clanStory.js?v=1.0.1';
 import { beastStatus, takeBeast } from './livingBeasts.js?v=1.3.0';
-import { makePeace, sway, warm } from './livingFactions.js?v=1.13.0';
+import { makePeace, sway, warm } from './livingFactions.js?v=1.14.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
@@ -18,9 +18,9 @@ export const COUNCIL = {
 const REP = { talk: 6, buy: 2, know: -18, broken: -35, force: -14, fails: -3, won: 8, lost: -6, named: -10, spared: 10 };
 /** What a house thinks of a matter before it asks whom it is about: they are who they are. */
 export const BENT = {
-  beast: { namgung: 0, tang: -5, zhuge: 10, hwangbo: -15, gold: 5 }, gate: { namgung: 0, tang: 10, zhuge: 5, hwangbo: -10, gold: 20 }, truce: { namgung: 25, tang: 0, zhuge: 20, hwangbo: -20, gold: 5 },
-  art: { namgung: 35, tang: -30, zhuge: 5, hwangbo: 15, gold: -20 }, free: { namgung: 40, tang: -10, zhuge: 5, hwangbo: 30, gold: -10 }, shut: { namgung: -15, tang: 5, zhuge: 35, hwangbo: -30, gold: 15 },
-  strike: { namgung: -25, tang: 25, zhuge: 5, hwangbo: -20, gold: 25 }, pact: { namgung: 20, tang: -15, zhuge: 25, hwangbo: -10, gold: 20 }, expel: { namgung: 0, tang: 5, zhuge: 0, hwangbo: -10, gold: 5 }, book: { namgung: 5, tang: 30, zhuge: 20, hwangbo: -15, gold: 30 }
+  beast: { namgung: 0, tang: -5, zhuge: 10, hwangbo: -15, gold: 5, mo: -10 }, gate: { namgung: 0, tang: 10, zhuge: 5, hwangbo: -10, gold: 20, mo: 0 }, truce: { namgung: 25, tang: 0, zhuge: 20, hwangbo: -20, gold: 5, mo: 10 },
+  art: { namgung: 35, tang: -30, zhuge: 5, hwangbo: 15, gold: -20, mo: -5 }, free: { namgung: 40, tang: -10, zhuge: 5, hwangbo: 30, gold: -10, mo: -15 }, shut: { namgung: -15, tang: 5, zhuge: 35, hwangbo: -30, gold: 15, mo: 25 },
+  strike: { namgung: -25, tang: 25, zhuge: 5, hwangbo: -20, gold: 25, mo: -20 }, pact: { namgung: 20, tang: -15, zhuge: 25, hwangbo: -10, gold: 20, mo: 0 }, expel: { namgung: 0, tang: 5, zhuge: 0, hwangbo: -10, gold: 5, mo: 15 }, book: { namgung: 5, tang: 30, zhuge: 20, hwangbo: -15, gold: 30, mo: 20 }
 };
 const codeOf = text => [...text].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) | 0, 37);
 const chance = (open, name) => seeded(open.seed, codeOf(`council-${name}`));
@@ -88,7 +88,7 @@ export function councilDay(state, day, tools) {
   const all = councilOf(open);
   const news = [];
   const luck = what => chance(open, `${what}-${day}`);
-  for (const [id, d] of Object.entries(open.clans.out || {})) if (day - d >= COUNCIL.OUT) { delete open.clans.out[id]; if (all.known) news.push({ c: null, t: fill('네 가문이 {t}의 자리에 새 의자를 놓았다. 아무도 환영한다고 말하지 않았다. 차는 따라 주었다.', { t: CLANS[id].name }) }); }
+  for (const [id, d] of Object.entries(open.clans.out || {})) if (day - d >= COUNCIL.OUT) { delete open.clans.out[id]; if (all.known) news.push({ c: null, t: fill('나머지 가문이 {t}의 자리에 새 의자를 놓았다. 아무도 환영한다고 말하지 않았다. 차는 따라 주었다.', { t: CLANS[id].name }) }); }
   const s = all.sit;
   if (s) {
     if (day - s.day >= COUNCIL.DAYS) return { news: [...news, ...endSitting(state, day, tools)] };
@@ -179,7 +179,7 @@ export function tableEvent(state, nameOf) {
   const n = needOf(open, s);
   return {
     type: 'council', title: `오룡회 · ${AGENDAS[s.a].name}`, foe: null,
-    text: `${fill(COUNCIL_WORDS.table, { k: seated(open).length === 5 ? '다섯' : '네' })}\n\n${w.p}가 꺼낸 말이다. ‘${fill(AGENDAS[s.a].ask, w)}’\n\n${ids.map(id => `${CLANS[id].head}. ${pick(VOICES[id][s.votes[id].yes ? 'yes' : 'no'], chance(open, `voice-${id}-${s.day}-${s.votes[id].yes}`))}`).join('\n\n')}\n\n지금 흰 돌 ${yesOf(s)}, 검은 돌 ${ids.length - yesOf(s)}. ${n === ids.length ? '모두가 흰 돌을 놓아야 정해진다.' : `흰 돌이 ${n}개면 정해진다.`}`,
+    text: `${fill(COUNCIL_WORDS.table, { k: seated(open).length === 6 ? '여섯' : seated(open).length === 5 ? '다섯' : '네' })}\n\n${w.p}가 꺼낸 말이다. ‘${fill(AGENDAS[s.a].ask, w)}’\n\n${ids.map(id => `${CLANS[id].head}. ${pick(VOICES[id][s.votes[id].yes ? 'yes' : 'no'], chance(open, `voice-${id}-${s.day}-${s.votes[id].yes}`))}`).join('\n\n')}\n\n지금 흰 돌 ${yesOf(s)}, 검은 돌 ${ids.length - yesOf(s)}. ${n === ids.length ? '모두가 흰 돌을 놓아야 정해진다.' : `흰 돌이 ${n}개면 정해진다.`}`,
     ways: [...ids.filter(id => !s.tried[id]).map(id => ({ path: null, easy: true, whom: id, text: `${fill('{h}에게 다가간다.', { h: CLANS[id].head })}`, note: `${CLANS[id].name} · 지금 ${s.votes[id].yes ? '찬성' : '반대'}${s.votes[id].firm >= COUNCIL.FIRM ? ' · 굳었다' : ''}${id === s.by ? ' · 안건을 꺼낸 집' : ''}`, win: `당신이 다가가자 ${fill('{h:이}', { h: CLANS[id].head })} 돌에서 눈을 뗀다. 나머지 네 사람의 말소리가 멀어진다.` })),
       { path: null, easy: true, leaves: true, text: '차를 마저 마시고 일어난다.', note: '돌은 그대로 둔다', win: '여섯째 잔은 끝까지 식지 않았다. 문을 나서며 돌아보니 찻집에는 간판이 없다.' }]
   };

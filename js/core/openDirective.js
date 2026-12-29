@@ -1,17 +1,17 @@
 // Tells the AI how to write one turn of the open world: where, who, what is known, what just happened, and what may be added.
 import { SECTS } from './sectStory.js?v=1.3.0';
 import { frontOf } from './warFigures.js?v=1.3.0';
-import { SCHOOLS, schoolLine } from './nineSchools.js?v=1.13.0';
-import { SEAL_HOUSES, sealLine } from './sealHouses.js?v=1.15.0';
+import { SCHOOLS, schoolLine } from './nineSchools.js?v=1.14.0';
+import { SEAL_HOUSES, sealLine } from './sealHouses.js?v=1.16.0';
 import { STRONG_HOUSES, strongLine } from './strongHouses.js?v=1.3.0';
 import { DARK_HOUSES, darkLine } from './bloodCold.js?v=1.2.0';
-import { mindLine } from './factionMind.js?v=1.1.0';
-import { CLANS, huntIn } from './fiveClans.js?v=1.5.0';
-import { rulerHere } from './powerMap.js?v=1.98.0';
+import { mindLine } from './factionMind.js?v=1.2.0';
+import { CLANS, huntIn } from './fiveClans.js?v=1.5.1';
+import { rulerHere } from './powerMap.js?v=1.99.0';
 import { chaebolStatus, countryOf, houseOf } from './chaebol.js?v=1.9.0';
 import { lifeWords } from './livingPeople.js?v=1.9.0';
 import { PEOPLE } from './earthStory.js?v=1.6.0';
-import { STORY_PATHS } from './storyArc.js?v=1.139.0';
+import { STORY_PATHS } from './storyArc.js?v=1.140.0';
 import { formDirective } from './forms.js?v=1.39.0';
 import { colorWords } from './coloring.js?v=1.11.0';
 import { carvingWords } from './carving.js?v=1.19.0';
@@ -23,10 +23,10 @@ import { magicDirective } from './magic.js?v=1.8.0';
 import { heartDirective } from './heartRules.js?v=1.25.0';
 import { sectDirective } from './hiddenSects.js?v=1.9.0';
 import { groupDirective } from './ownHouse.js?v=1.23.0';
-import { leagueDirective } from './sectLeague.js?v=1.9.0';
-import { musterDirective } from './sectMuster.js?v=1.10.0';
-import { ruleDirective } from './sectRule.js?v=1.12.0';
-import { clashDirective } from './sectClash.js?v=1.13.0';
+import { leagueDirective } from './sectLeague.js?v=1.10.0';
+import { musterDirective } from './sectMuster.js?v=1.11.0';
+import { ruleDirective } from './sectRule.js?v=1.13.0';
+import { clashDirective } from './sectClash.js?v=1.14.0';
 import { guideDirective } from './demonGuide.js?v=1.1.0';
 import { rivalDirective } from './demonRivals.js?v=1.2.0';
 import { argashDirective } from './argash.js?v=1.0.0';
@@ -34,7 +34,7 @@ import { learnedDirective } from './learned.js?v=1.5.0';
 import { hourOf, isReal } from './realClock.js?v=1.1.0';
 import { bindingDirective } from './soulBinding.js?v=1.49.0';
 import { headStatus } from './powerHeads.js?v=1.1.0';
-import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf, factionName } from './openWorld.js?v=1.122.0';
+import { beastsIn, named, sentIn, DAUGHTER, applyOpen, openStatus, tiesHere, spotOf, truthOf, factionName } from './openWorld.js?v=1.122.1';
 
 const HOUR_WORDS = ['새벽', '낮', '해 질 녘', '밤'];
 const HEAT_WORDS = ['아무도 쫓지 않는다', '몇 사람이 얼굴을 기억한다', '경찰이 이름을 묻고 다닌다', '수배 전단이 붙었다', '여러 나라가 쫓고 있다', '어디를 가도 숨을 곳이 드물다'];
@@ -146,7 +146,7 @@ function castLine(state) {
     strongLine(state, city.id),
     darkLine(state),
     mindLine(state, spotOf(state.story.open, state.story.open.spot)?.faction, id => factionName(state.story.open, id)),
-    ringed ? `‘${ringed.name}’ 둘레에 다섯 가문의 천막이 섰다: ${Object.keys(ringed.in).map(id => `${CLANS[id].name}(짐승을 ${CLANS[id].aim})`).join(', ')}. 누구의 뜻대로 되는지는 시스템이 정한다. 멀리 보이는 천막과 사람들의 말로만 쓴다.` : '',
+    ringed ? `‘${ringed.name}’ 둘레에 여섯 가문의 천막이 섰다: ${Object.keys(ringed.in).map(id => `${CLANS[id].name}(짐승을 ${CLANS[id].aim})`).join(', ')}. 누구의 뜻대로 되는지는 시스템이 정한다. 멀리 보이는 천막과 사람들의 말로만 쓴다.` : '',
     beasts.length && !open.event ? `이 도시에 괴수가 나타났다는 소문이 돈다: ${beasts.map(b => `${b.name}(${b.lord ? '이 도시를 제 것으로 삼은 거대한 괴수. ' : b.won ? '주인공과 마주친 적이 있고 주인공을 기억하는 괴수. ' : ''}${b.look.slice(0, 80)})`).join(' / ')}. 소문과 흔적까지만 쓰고 직접 마주치게 하지는 마라.` : '',
     sent.length ? `이 도시에서 벌어지는 일(소문으로만 들린다. 현장에 가거나 해결되게 하지는 마라): ${sent.slice(0, 2).map(e => `${e.name} — ${e.news || e.text.slice(0, 80)}`).join(' / ')}` : '',
     near.length ? `이 도시에 자리 잡은 세력: ${near.map(f => `${f.name} — ${f.about.slice(0, 120)}`).join(' / ')}` : ''

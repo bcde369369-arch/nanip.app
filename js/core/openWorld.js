@@ -14,7 +14,7 @@ import { YOUNG, CASES, FACTIONS, FACTION_IDS, NEWS, OPEN_CITY, OPEN_ENDINGS, PEO
 import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, CHASE_WAYS, CREATURES, CREATURE_WAYS, GUARD_WAYS, JOBS, MEMBERS, NAMES, NOTHING, REFUSES, STRANGERS, TRAIL, SMALL_TALK } from './earthLife.js?v=1.4.0';
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.9.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.9.0';
-import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.13.0';
+import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.14.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
 import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.12.0';
@@ -32,37 +32,37 @@ import { heirArt, heirDays, heirDue, heirGone, heirNews, heirNow, heirPlace, hei
 import { errandChoices, errandNow, errandOffer, fadeWord, huntStatus, hunterEvent, isHunted, judgeErrand, judgeHunter, takeErrand } from './bookHunt.js?v=1.9.0';
 import { coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectAfter, sectChoices, sectEvent, sectHeir, sectNow, SECTS, sectStatus } from './hiddenSects.js?v=1.9.0';
 import { LEAVES, asBeast, beastDay, dragOf, driveOut, endBeast, feedOn, greeting, knownIn, letLoose, youngIn } from './livingBeasts.js?v=1.3.0';
-import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.5.0';
-import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.4.0';
-import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.13.0';
-import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.15.0';
+import { CLAN, CLANS, campEvent, clanAfter, clanChoices, clanDay, clanStatus, clansUp, huntIn, huntOf, huntTaken, judgeCamp, judgeClan, raiseClans } from './fiveClans.js?v=1.5.1';
+import { councilAfter, councilChoices, councilDay, councilStatus, isTold, knowsCouncil, tableEvent, turnEvent } from './dragonCouncil.js?v=1.4.1';
+import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, raiseSchools, schoolAfter, schoolChoices, schoolDay, schoolHeal, schoolSeat, schoolStatus, schoolTrip } from './nineSchools.js?v=1.14.0';
+import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.16.0';
 import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.2.0';
 import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.2.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
 import { askWords, judgeWord, saysWords, wordChoices, wordsAfter, wordsDay } from './lastWords.js?v=1.0.0';
 import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.3.0';
 import { DARK, DARK_HOUSES, DARK_IDS, darkAfter, darkChoices, darkDay, darkHeal, darkNight, darkSeat, darkStatus, judgeDark, judgeDarkEvent, raiseDark, wellAway } from './bloodCold.js?v=1.2.0';
-import { CARDS } from './factionCards.js?v=1.1.0';
-import { because, homeCity, mindOf, ripple } from './factionMind.js?v=1.1.0';
-import { COUNCIL_WORDS } from './councilStory.js?v=1.0.0';
+import { CARDS } from './factionCards.js?v=1.1.1';
+import { because, homeCity, mindOf, ripple } from './factionMind.js?v=1.2.0';
+import { COUNCIL_WORDS } from './councilStory.js?v=1.0.1';
 import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales.js?v=1.4.0';
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.98.0';
-import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.9.0';
+import { seatsOf } from './powerMap.js?v=1.99.0';
+import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.10.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.10.0';
+import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.11.0';
 import { judgeKeeper, keeperEvent } from './sectKeeper.js?v=1.6.0';
-import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.12.0';
-import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.13.0';
+import { judgeOrder, judgeRise, orderEvent, riseEvent, riseLost, risingNow, ruleAfter, ruleChoices, ruleOf, ruleWords } from './sectRule.js?v=1.13.0';
+import { clashEvent, clashStatus, isClashing, judgeClash } from './sectClash.js?v=1.14.0';
 import { offersOf } from './bookTrade.js?v=1.7.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { booksOnSale, buyChoice, gatherChoice, judgeMagic, magicChoice, readChoice } from './magic.js?v=1.8.0';
 import { carvedEnd, carvedHelp, judgeCarving } from './carving.js?v=1.19.0';
 import { dealChoice, judgeDeal, stallOf } from './engraving.js?v=1.9.0';
 import { changeChoice, choiceFor, learnBreath, TRAIN_HOURS, trainChoice, trainResult } from './heartRules.js?v=1.25.0';
-import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.27.0';
+import { EVENT_WAYS, beastGold, beastStats } from './worldCast.js?v=1.28.0';
 
 export { fill, withParticle };
 export const DAUGHTER = 'sujeong';
@@ -1675,7 +1675,7 @@ function newDay(state, day, badge, gauge, texts, called, { went: told = null, is
     const busy = open.event?.type === 'clans' || (open.event?.wild && open.event.beast === huntOf(open)?.b); // Nobody moves while the player stands between them
     for (const { won, ...n } of busy ? [] : clanDay(open, day, { here: cityOf(open).id, isFought: id => fought.has(id), isTold })) {
       report(open, { d: day, k: 'clan', ...n });
-      if (!isAway && n.b) texts.push(`── 오대세가 ──\n\n${n.t}`);
+      if (!isAway && n.b) texts.push(`── 육대세가 ──\n\n${n.t}`);
     }
     if (!['council', 'councilTurn'].includes(open.event?.type)) {
       const here = cityOf(open).id;
