@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.17 봉마검류 문장
+- `assets/map/bongma.webp`, `assets/crest/bongma.webp`. `CLAN_CRESTS`(표지 그림 목록)에 bongma 추가. 게임 이름은 봉마검류(사용자가 말한 ‘봉마율검문’은 이름 확인 필요).
+
 ### 2026-12-29 · Claude · 8.48.16 모용세가 (육대세가)
 - `clanStory.js`에 `mo` 추가. `fiveClans`, `dragonCouncil`, `councilStory`(VOICES·TURNS), `factionCards`, `worldMap`(색·표지), 화면 문구의 “오대” “다섯 가문”을 “육대” “여섯 가문”으로 바꿨다.
 - 오룡회 좌석 수는 CLAN_IDS를 따른다(6). 과반 기준 숫자(need 3/4/5)는 그대로다. 6명일 때 밸런스 검수가 필요하다.
