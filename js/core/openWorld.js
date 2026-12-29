@@ -15,7 +15,7 @@ import { AMBUSH, AMBUSH_WAYS, BOSS_SHADOW, BOSS_WAYS, BREAK_IN, CHASE, CHASERS, 
 import { RACES, WAR_DAY, WAYS, REVOLT, beginWar, calledNow, TIDE, endOf, endRising, endSiege, isBesieged, isHeld, isRising, luckOf, markWay, revoltWays, patrolWays, siegeWays, turnedAway, warAt, warDay, warStatus } from './earthWar.js?v=1.9.0';
 import { WRAITH_WAYS, comfort, feel, lifeWords, livePeople, note, troubleOf } from './livingPeople.js?v=1.9.0';
 import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeace, powerStatus, powersDay, powersOf, sway, warsOf } from './livingFactions.js?v=1.14.0';
-import { PLOT_NEWS, PLOT_SEEN, plotsDay } from './factionPlots.js?v=1.0.0';
+import { PLOT_NEWS, PLOT_RULES, PLOT_SEEN, YOU, YOU_NEWS, plotsDay, plotsOf } from './factionPlots.js?v=1.1.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
 import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.12.0';
@@ -50,7 +50,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.100.0';
+import { seatsOf } from './powerMap.js?v=1.101.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.10.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.11.0';
@@ -929,6 +929,29 @@ function feudEvent(open, war) {
     text: `${getCity(war.city).name}의 큰길 양쪽에 다른 표식이 걸려 있다. 이쪽은 ${words.a}, 저쪽은 ${withParticle(words.b, '이다')}. 가운데에 뒤집힌 차와 버려진 신발이 있다. 어떤 신발은 아직 젖어 있고, 젖은 데로 파리가 모인다. 창문마다 커튼이 닫혀 있고, 커튼마다 눈이 하나씩 있다.`,
     foe: withFoe({ name: '전선의 지휘관', role: '이 거리를 맡은 사람', voice: '쉰 목소리로 짧게 말한다', goal: '오늘 안에 이 거리를 갖는다', stats: { PWR: 15, AGI: 12, VIT: 14, ARC: 11, SNS: 12, INF: 13 } }, words.b), ways: waysFrom(FEUD_WAYS.map(w => (w.side && helpFor(open, 'war', warKey(war), war[w.side]) ? { ...w, dc: w.dc - MUSTER.EASIER, note: `내 사람들이 함께 있어 목표값 -${MUSTER.EASIER}` } : w)), words) };
 }
+/** A rumour that somebody plots against the player: the way to answer it is chosen when it is met. */
+const PLOT_WAYS = [
+  { path: 'human', stop: true, stat: 'INF', dc: 13, text: '음모를 미리 찾아 막는다', win: '{a}의 연락책을 붙잡아 입을 연다. 누가 누구를 노리는지 종이에 적힌다. 당신은 그 종이를 불태운다.', lose: '연락책은 이미 도망쳤다. 다음 날 아침, 당신의 이름이 적힌 쪽지가 문 앞에 붙어 있다.' },
+  { path: 'demon', side: true, stat: 'PWR', dc: 13, text: '{a}의 편에 서서 함께 칼을 든다', win: '{a}의 사람들이 당신을 우두머리처럼 대한다. 음모는 이제 당신의 것이다.', lose: '{a}의 사람들이 당신의 칼을 보고 웃는다. 당신을 믿지 않는다.' },
+  { path: 'watcher', ignore: true, stat: 'SNS', dc: 12, text: '모르는 척 지나간다', win: '아무 일 없다는 얼굴로 골목을 나온다. 등 뒤가 오래 따갑다.', lose: '눈이 마주친다. 상대가 웃는다. 이미 들켰다.' }
+];
+function plotEvent(open, a) {
+  const name = factionName(open, a);
+  const here = cityOf(open);
+  return { type: 'plot', a, city: here.id, title: `${name}의 음모`, habit: 'press', tries: 0,
+    text: `${here.name}의 골목에서 ${withParticle(name, '이')} 당신을 가리키는 것을 본다. 누군가 당신의 이름을 적은 종이를 발밑에 떨어뜨린다.`,
+    ways: waysFrom(PLOT_WAYS, { a: name }) };
+}
+const dropPlot = (open, a) => { open.powers.plots = plotsOf(open).filter(pl => !(pl.a === a && pl.b === YOU)); };
+function judgePlot(open, event, way, success) {
+  const name = factionName(open, event.a);
+  const place = getCity(event.city).name;
+  if (!success) { dropPlot(open, event.a); return { rep: { [event.a]: -6 }, tell: `${way?.lose || ''}\n\n${place}에서 ${name}의 사람들이 당신의 뒤를 쳤다. 평판이 떨어졌다.`.trim() }; }
+  if (way?.stop) { dropPlot(open, event.a); return { rep: { [event.a]: 5 }, deed: { text: `${place}에서 ${name}의 음모를 미리 막았다`, good: 2 }, tell: way.win }; }
+  if (way?.side) { dropPlot(open, event.a); return { rep: { [event.a]: 8 }, tell: way.win }; }
+  return { tell: way?.win || '모르는 척 지나간다. 음모는 아직 살아 있다.' };
+}
+
 function judgeFeud(open, way, plan, success, end, words) {
   const { a, b, city } = open.event;
   const place = getCity(city).name;
@@ -1017,6 +1040,7 @@ function judgeEvent(state, plan, success, skill, text) {
   if (event.type === 'sectRise') return { ...end, ...judgeRise(event, { way, path: plan.path, success }), ...(success ? {} : { thrown: true, tell: riseLost(words) }) };
   if (event.type === 'heir') return { ...end, ...judgeHeir(event, success, words) };
   if (event.type === 'sent') return judgeSent(open, event, success, violent, end, words);
+  if (event.type === 'plot') return { ...end, ...judgePlot(open, event, way, success) };
   if (event.type === 'feud') return judgeFeud(open, way, plan, success, end, words);
   if (event.type === 'siege') return judgeSiege(open, state, way, plan, success, end, words);
   if (event.type === 'revolt') return judgeRevolt(open, way, plan, success, end, words);
@@ -1509,7 +1533,23 @@ function factionDay(state, day, texts, gauge) {
   const moves = powersDay(open, powerIds(open), day, { kept, places, helped });
   musterDay(open, moves);
   // Plots run beside the wars: a rumour is news, a strike and a betrayal are news at once, a plan being made is not
-  for (const e of plotsDay(open, powerIds(open), day).filter(x => PLOT_SEEN.includes(x.kind))) {
+  const hostile = id => (state.factions.find(f => f.id === id)?.rep ?? 0) <= PLOT_RULES.HOSTILE;
+  for (const e of plotsDay(open, powerIds(open), day, { hostile })) {
+    if (e.b === YOU) {
+      // Against the player: a rumour offers a way to answer it, and a strike costs reputation with the plotter
+      if (e.kind === 'heard' && !open.event) {
+        open.event = { ...plotEvent(open, e.a), tries: 0 };
+        addNews(open, fill(pick(YOU_NEWS.heard, chance(open, `you-say-${e.a}-${day}`)), { a: factionName(open, e.a) }), false, 'power', false, { a: null, c: null });
+      }
+      if (e.kind === 'strike') {
+        state.factions.filter(f => f.id === e.a).forEach(f => { f.rep = (f.rep || 0) - 6; });
+        const text = fill(YOU_NEWS.strike[0], { a: factionName(open, e.a) });
+        addNews(open, text, true, 'power', true, { a: null, c: null });
+        texts.push(`── 세력 소식 ──\n\n${text}`);
+      }
+      continue;
+    }
+    if (!PLOT_SEEN.includes(e.kind)) continue;
     const text = fill(pick(PLOT_NEWS[e.kind], chance(open, `plot-say-${e.kind}-${e.a}-${e.b}-${day}`)), { a: factionName(open, e.a), b: factionName(open, e.b) });
     addNews(open, text, e.kind !== 'heard', 'power', e.kind === 'betray', { a: null, c: null });
     if (e.kind !== 'heard') texts.push(`── 세력 소식 ──\n\n${text}`);
@@ -1858,7 +1898,7 @@ function runWorld(state, to, { badge, gauge, texts, called, isHere = false }) {
 /** What stood before the player ends without them when its time is over. */
 function dropEvent(open, texts) {
   const { type, city } = open.event;
-  const isOver = type === 'siege' ? !isBesieged(open.war, city) : type === 'revolt' ? !isRising(open.war, city) : type === 'patrol' ? !isHeld(open.war, city) : type === 'feud' ? !feudIn(open, cityOf(open).id) : false;
+  const isOver = type === 'siege' ? !isBesieged(open.war, city) : type === 'revolt' ? !isRising(open.war, city) : type === 'patrol' ? !isHeld(open.war, city) : type === 'feud' ? !feudIn(open, cityOf(open).id) : type === 'plot' ? !plotsOf(open).some(pl => pl.a === open.event.a && pl.b === YOU) : false;
   if (!isOver) return;
   open.event = null;
   open.quiet = 3;

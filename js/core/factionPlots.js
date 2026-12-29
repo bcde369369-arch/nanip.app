@@ -5,7 +5,9 @@ import { pairOf } from './factionMind.js?v=1.2.0';
 import { isGone, sway, warm } from './livingFactions.js?v=1.14.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
-export const PLOT_RULES = { START: -25, BETRAY: 50, BETRAY_SHARE: 0.4, CHANCE: 0.12, READY: 2, STRIKE: 4, MOST: 2, HEARD: 0.6, WEIGHT: { power: 1, country: 4, taken: 3 } };
+/** The player's name in a plot. Nobody is plotted against by the powers but the player, when they hold them in contempt. */
+export const YOU = 'you';
+export const PLOT_RULES = { START: -25, BETRAY: 50, BETRAY_SHARE: 0.4, CHANCE: 0.12, HOSTILE: -20, YOU_CHANCE: 0.05, READY: 2, STRIKE: 4, MOST: 2, HEARD: 0.6, WEIGHT: { power: 1, country: 4, taken: 3 } };
 /** The kinds that the world shows. A plot that is only planned stays hidden. */
 export const PLOT_SEEN = ['heard', 'strike', 'betray'];
 
@@ -18,7 +20,7 @@ export const plotsOf = open => open.powers?.plots || [];
  * One day of plots. `ids` are the powers that count. Changes `open.powers`.
  * Returns [{ kind, a, b, day }] where kind is 'scheme' (hidden), 'heard' (a rumour), 'strike' or 'betray'.
  */
-export function plotsDay(open, ids, day) {
+export function plotsDay(open, ids, day, { hostile = () => false } = {}) {
   const p = open.powers;
   const out = [];
   if (!p) return out;
@@ -79,6 +81,15 @@ export function plotsDay(open, ids, day) {
       out.push({ kind: 'scheme', a, b, day });
     }
   }
+  // Against the player: a power that holds the player in contempt may plot against them. One such plot at a time
+  if (!keep.some(pl => pl.b === YOU) && number('you') < PLOT_RULES.YOU_CHANCE) {
+    const foes = standing.filter(id => hostile(id));
+    if (foes.length) {
+      const a = foes[Math.floor(number('foe') * foes.length)];
+      keep.push({ a, b: YOU, day, stage: 'scheme', betray: false, heard: false });
+      out.push({ kind: 'scheme', a, b: YOU, day });
+    }
+  }
   p.plots = keep;
   p.plotCount = { ...{ heard: 0, strike: 0, betray: 0, scheme: 0 }, ...p.plotCount };
   for (const e of out) p.plotCount[e.kind] += 1;
@@ -110,6 +121,11 @@ export function hegemony(open, counts) {
 }
 
 // ----- In words. {a} did it to {b} -----
+
+export const YOU_NEWS = {
+  heard: ['{a:이} 당신을 노린다는 말이 돈다. 당신의 이름이 적힌 종이가 돌고 있다.'],
+  strike: ['{a}의 사람들이 당신의 뒤를 쳤다. 평판이 떨어졌다.']
+};
 
 export const PLOT_NEWS = {
   heard: ['{a:이} {b} 몰래 사람을 세운다는 말이 돈다. 아직 아무도 확실히 보지 못했다.', '{b}의 사람이 {a} 쪽 창고 열쇠를 가졌다는 소문이 있다.', '{a:과} {b} 사이에 밤마다 사람이 오간다고 한다.'],

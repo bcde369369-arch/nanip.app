@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLOT_NEWS, PLOT_RULES, PLOT_SEEN, countsOf, hegemony, plotsDay, plotsOf } from '../js/core/factionPlots.js';
+import { PLOT_NEWS, PLOT_RULES, PLOT_SEEN, YOU, countsOf, hegemony, plotsDay, plotsOf } from '../js/core/factionPlots.js';
 
 /** A small world of powers with the feelings and pacts given. */
 function worldOf({ ties = {}, pacts = [], wars = [], power = {}, gone = {}, seed = 7 } = {}) {
@@ -102,4 +102,27 @@ test('a world with no powers yet gives nothing and does not break', () => {
   const open = { seed: 1 };
   assert.deepEqual(plotsDay(open, ['a'], 1), []);
   assert.deepEqual(hegemony(open, {}), []);
+});
+
+test('a power that holds the player in contempt may plot against the player, one at a time', () => {
+  const hostile = id => id === 'a';
+  let plans = 0;
+  let strikes = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const open = worldOf({ seed });
+    for (let d = 1; d <= 40; d++) {
+      const events = plotsDay(open, ['a', 'b', 'c'], d, { hostile });
+      plans += events.filter(e => e.kind === 'scheme' && e.b === YOU).length;
+      strikes += events.filter(e => e.kind === 'strike' && e.b === YOU).length;
+      assert.ok(plotsOf(open).filter(pl => pl.b === YOU).length <= 1);
+    }
+  }
+  assert.ok(plans > 0, 'some plots are made against the player');
+  assert.ok(strikes > 0, 'and some strike');
+});
+
+test('nobody plots against the player who is not hostile', () => {
+  const open = worldOf({ seed: 3 });
+  for (let d = 1; d <= 60; d++) plotsDay(open, ['a', 'b', 'c'], d, { hostile: () => false });
+  assert.equal(plotsOf(open).some(pl => pl.b === YOU), false);
 });
