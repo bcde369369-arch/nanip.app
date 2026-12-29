@@ -9,11 +9,11 @@ import { helpAtLast } from './soulBinding.js?v=1.49.0';
 import { spinSymbols } from './fateReels.js?v=1.8.0';
 import { colorPress } from './coloring.js?v=1.11.0';
 import { pressOf } from './forms.js?v=1.39.0';
-import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.115.0';
-import { schoolHelp } from './nineSchools.js?v=1.6.0';
-import { pactHelp } from './sealHouses.js?v=1.8.0';
+import { helpFrom, isOpen, readAct } from './openWorld.js?v=1.116.0';
+import { schoolHelp } from './nineSchools.js?v=1.7.0';
+import { pactHelp } from './sealHouses.js?v=1.9.0';
 import { strongHelp } from './strongHouses.js?v=1.3.0';
-import { getScene, isTurningPoint } from './storyArc.js?v=1.132.0';
+import { getScene, isTurningPoint } from './storyArc.js?v=1.133.0';
 
 /** What the other side answers with: a blow is met with strength, hiding with sharp eyes. */
 export const ANSWERED_BY = { PWR: 'PWR', AGI: 'SNS', VIT: 'PWR', ARC: 'ARC', SNS: 'INF', INF: 'SNS' };
