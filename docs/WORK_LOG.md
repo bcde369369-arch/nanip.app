@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.3 화산파 문장
+- `assets/crest/hwasan.webp`, `assets/map/hwasan.webp`. 남은 문장: 아미, 곤륜, 공동, 청성, 점창, 해남, 개방.
+
 ### 2026-12-29 · Claude · 8.48.2 무당파 문장 교체
 - 팔괘를 고친 그림. 문장 그림을 같은 이름으로 바꿀 때는 그림 주소의 `?v=`를 올린다(`nineSchools.js`, `worldMap.js`, `learnedPanel.js`).
 

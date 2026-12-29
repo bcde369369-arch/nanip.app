@@ -1,12 +1,12 @@
 // Living Trial: lets a world of its own live for some days by the very rules of the game, to look at what the living engines do.
 import { WORLDS } from '../worlds.js?v=5.19.0';
-import { adventureWorld, newOpenGame } from './adventure.js?v=1.119.0';
+import { adventureWorld, newOpenGame } from './adventure.js?v=1.120.0';
 import { comfort, troubleOf } from './livingPeople.js?v=1.9.0';
 import { PEOPLE } from './earthStory.js?v=1.6.0';
-import { dayAlone, trialAt } from './openWorld.js?v=1.114.0';
+import { dayAlone, trialAt } from './openWorld.js?v=1.115.0';
 import { drink } from './soulBinding.js?v=1.49.0';
-import { getStoryEpilogue } from './storyArc.js?v=1.131.0';
-import { createCampaignState, settleGift } from './turnPipeline.js?v=2.133.0';
+import { getStoryEpilogue } from './storyArc.js?v=1.132.0';
+import { createCampaignState, settleGift } from './turnPipeline.js?v=2.134.0';
 
 export const TRIAL = { number: 1, days: 30, stability: 50, help: false };
 
