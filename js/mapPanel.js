@@ -5,7 +5,7 @@ import { runTrial } from './core/livingTrial.js?v=1.106.0';
 import { POWER_RULES } from './core/livingFactions.js?v=1.13.0';
 import { MAP_RULES, contestOf, powerCard, powerMap } from './core/powerMap.js?v=1.98.0';
 import { RACES } from './core/earthWar.js?v=1.9.0';
-import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.24.0';
+import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.25.0';
 import { esc, flowHtml, percent, tableHtml } from './heartCalcPanel.js?v=1.108.0';
 
 const START = getCity('KR3'); // Where the game begins

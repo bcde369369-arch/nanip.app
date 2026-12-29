@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.15 황금세가 문장
+- `assets/map/gold.webp`, `assets/crest/gold.webp`. `CLAN_CRESTS`에 황금 추가. 오대세가 그림 다섯이 모두 들어갔다.
+
 ### 2026-12-29 · Claude · 8.48.14 제갈세가 문장
 - `assets/map/zhuge.webp`, `assets/crest/zhuge.webp`. `CLAN_CRESTS`에 제갈 추가. 남은 세가: 모용(모용세가 그림 대기).
 
