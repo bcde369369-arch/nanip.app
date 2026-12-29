@@ -9,11 +9,11 @@ import { SECTS } from './core/hiddenSects.js?v=1.9.0';
 import { CHAEBOL_RULES, HOUSES, WEAK, chaebolStatus, houseOf } from './core/chaebol.js?v=1.9.0';
 import { LIFE_ENDINGS, RECORD_WORDS, recordOf } from './core/livingRecords.js?v=1.6.0';
 import { TRIAL, averageOf, countsOf, endingOf, runTrial } from './core/livingTrial.js?v=1.106.0';
-import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.84.0';
-import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.72.0';
-import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.83.0';
-import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.46.0';
-import { recordHtml } from './earthPanel.js?v=1.128.0';
+import { CHAIN, openMoneyTrial } from './houseTrialPanel.js?v=1.85.0';
+import { SECT_KINDS, openSectTrial } from './sectTrialPanel.js?v=1.73.0';
+import { POWER_KINDS, openPowerTrial } from './powerTrialPanel.js?v=1.84.0';
+import { WATCH_KINDS, openWatchTrial } from './watchTrialPanel.js?v=1.47.0';
+import { recordHtml } from './earthPanel.js?v=1.129.0';
 import { esc, flowHtml, options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.108.0';
 
 const L = LIFE_RULES;
