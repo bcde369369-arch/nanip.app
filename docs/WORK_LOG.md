@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.19 패천문 문장
+- `assets/map/pacheon.webp`, `assets/crest/pacheon.webp`. `CLAN_CRESTS`에 pacheon 추가.
+
 ### 2026-12-29 · Claude · 8.48.18 용혈문 문장
 - `assets/map/yonghyeol.webp`, `assets/crest/yonghyeol.webp`. `CLAN_CRESTS`에 yonghyeol 추가. 해금가 문장은 아직 없다.
 

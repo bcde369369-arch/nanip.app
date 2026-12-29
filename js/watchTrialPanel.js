@@ -34,7 +34,7 @@ import { FIGURES, figureStatus } from './core/warFigures.js?v=1.3.0';
 import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.43.0';
 import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.109.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.83.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.84.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
