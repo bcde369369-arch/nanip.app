@@ -22,6 +22,11 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.0 소림의 문장
+- 이름은 `소림`으로 둔다. 실제 절의 이름은 쓰지 않는다(`tests/nineSchools.test.mjs`).
+- 사용자가 그린 문장을 `assets/crest/sorim.webp`(이야기용 720)와 `assets/map/sorim.webp`(지도용 160, 둥글게 오림)에 넣었다.
+- 다른 문파의 문장을 넣는 법: 두 파일을 넣고 `nineSchools.js`의 `CRESTS`와 `worldMap.js`의 `SCHOOL_COLORS`에 한 줄씩 더한다. 테스트 `tests/crests.test.mjs`가 빠진 것을 알려 준다. 모두 973개.
+
 ### 2026-12-28 · Claude · 8.47.0 귀력과 소환 유지 엔진
 - 새 파일 `js/core/ghostPower.js`: 귀력의 숫자는 모두 `GHOST`에 있다. `drainOf`(한 시간), `callPrice`(부를 때), `useRate`(힘을 시킬 때의 배수), `passHours`(모자랄 때 누가 먼저 가는가), `keepNear`(소환수가 남는 시간).
 - `formCost`가 `useRate`를 곱하므로 버튼, 판정, 상태창의 값이 언제나 같다.

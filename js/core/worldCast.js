@@ -1,6 +1,6 @@
 // What the author puts into everybody's game while it runs: people, beasts and factions, as words only.
 // The same check stands at both ends: before it is sent, and again when a player's game reads it.
-import { CARD_NAMES } from './factionCards.js?v=1.0.0';
+import { CARD_NAMES } from './factionCards.js?v=1.1.0';
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
 import { SECTS } from './sectStory.js?v=1.3.0';
 import { FACTIONS, PEOPLE } from './earthStory.js?v=1.6.0';

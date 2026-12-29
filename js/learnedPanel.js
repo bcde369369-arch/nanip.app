@@ -1,6 +1,6 @@
 // 익힌 것: heart arts, martial arts, magic and summoning at a glance, under the bars of the hero. Each line opens for more.
 // The servants of the scripture are no skill of the hero: they stand in a box of their own (soulPanel.js), and here only while they are out.
-import { schoolStatus } from './core/nineSchools.js?v=1.2.0';
+import { CRESTS, schoolStatus } from './core/nineSchools.js?v=1.3.0';
 import { learnedStatus, starWord } from './core/learned.js?v=1.5.0';
 import { creatureOf, creatureStatus, isBeast } from './core/servantBody.js?v=1.9.0';
 import { GHOST, staysFor } from './core/ghostPower.js?v=1.0.0';
@@ -45,7 +45,7 @@ export function renderLearned(panel, state) {
   const school = state.story?.open && schoolStatus(state);
   const { mine = null, stolen = null } = school || {};
   panel.innerHTML = [
-    mine ? group('문파', '', [line('school', mine.name, mine.rank, [`${mine.art} ${mine.level}단계 · ${mine.how}`, mine.next ? `다음 계급까지 공 ${mine.next - mine.merit}` : '더 오를 계급이 없습니다'])], '') : stolen ? group('훔친 비전', '', [line('school', stolen.art, stolen.name, [stolen.how, '그 문파에 들키면 쫓깁니다'])], '') : '',
+    mine ? group('문파', '', [...(CRESTS[mine.id] ? [`<img class="school-crest" src="/assets/map/${mine.id}.webp?v=1" alt="${esc(CRESTS[mine.id].name)}의 문장" width="160" height="160">`] : []), line('school', mine.name, mine.rank, [`${mine.art} ${mine.level}단계 · ${mine.how}`, mine.next ? `다음 계급까지 공 ${mine.next - mine.merit}` : '더 오를 계급이 없습니다'])], '') : stolen ? group('훔친 비전', '', [line('school', stolen.art, stolen.name, [stolen.how, '그 문파에 들키면 쫓깁니다'])], '') : '',
     group('심법', '', l.hearts.map(h => line(`h-${h.id}`, h.name, `${h.at.n}성 / ${h.at.most}성`,
       [`${h.grade}${h.isMain ? ' · 지금 쓰는 심법' : ''}`, h.at.isDone ? '끝까지 익혔습니다' : h.at.atWall ? '벽에 닿았습니다. 넘어야 다음 성으로 갑니다' : `다음 성까지 수련 ${h.at.need - h.at.points}`])), '심법을 배우지 않았습니다.'),
     group('무공', '', l.martial.map(({ skill, star }) => line(`k-${skill.id}`, skill.name, `${star.n}성 / ${star.most}성`,

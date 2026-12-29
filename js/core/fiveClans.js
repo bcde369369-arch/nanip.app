@@ -3,7 +3,7 @@
 // Rules only, no AI. `open.clans` = { since, n, last, hunt: null | { b, name, c, day, last, in: { id: progress }, you: { id: 1 }, said }, kept: [{ by, c, day, beast }], past: [], met: {}, secret: {}, done: {}, gift: {}, rest: {} }.
 import { CITIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { CLANS, CLAN_IDS, CLAN_WORDS } from './clanStory.js?v=1.0.0';
-import { sway, warm } from './livingFactions.js?v=1.12.0';
+import { sway, warm } from './livingFactions.js?v=1.13.0';
 import { beastBack, beastStatus, callOf, joined, takeBeast } from './livingBeasts.js?v=1.3.0';
 import { fill } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';

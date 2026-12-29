@@ -4,12 +4,16 @@
 // { since, next, mine: null | { id, day, merit, worked, read }, stolen: null | id, met: { id: day }, rest: { id: day }, keys: { id: { gone, c, who, known, held, sold, told } }, safe: { id: day }, lines: [ids], all }.
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
 import { SPOTS } from './earthStory.js?v=1.6.0';
-import { KEEPERS, KEEPER_LEAVE, RANKS, RANKS_OF, SCHOOLS, SCHOOL_IDS, SCHOOL_WORDS } from './schoolStory.js?v=1.0.0';
-import { sway } from './livingFactions.js?v=1.12.0';
+import { KEEPERS, KEEPER_LEAVE, RANKS, RANKS_OF, SCHOOLS, SCHOOL_IDS, SCHOOL_WORDS } from './schoolStory.js?v=1.1.0';
+import { sway } from './livingFactions.js?v=1.13.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 export { SCHOOLS, SCHOOL_IDS };
+/** The schools whose crest is painted: how it is called and what it shows. assets/crest/<id>.webp for the story, assets/map/<id>.webp for the map. */
+export const CRESTS = {
+  sorim: { name: '소림', words: '금강저 뒤로 해가 뜬다' }
+};
 export const SCHOOL = {
   FROM: 4, FIRST: 7, GAP: [9, 16], SAFE: 60, KNOWN: 10, // The first day; days until the first key, between two, how long one that came home stays, and until they learn who holds it
   STEPS: [0, 30, 80, 160, 280], WORK: 12, TRIED: 3, BEAST: 20, SMALL: 6, OTHER_WAY: -8, HOME: 60, AWAY_KEY: 25, RIVAL: -5, // What a step needs, and what brings it
@@ -222,6 +226,15 @@ export function judgeSchool(state, act, success, spot) {
     case 'sell': return does(say(SCHOOL_WORDS.sold), { sell: act.id }, { gold: SCHOOL.SOLD, stability: -4, deed: { text: `${s.name}의 열쇠를 팔았다`, good: -2 } });
     default: return does(say(SCHOOL_WORDS.read), { read: act.id });
   }
+}
+
+/** The crest of a school that was met or joined in this turn, as a picture for the story, or null. */
+export function crestNews(before, after) {
+  const [was, now] = [before, after].map(s => s.story?.open?.schools);
+  if (!now) return null;
+  const joined = now.mine && now.mine.id !== was?.mine?.id ? now.mine.id : null;
+  const id = [joined, ...Object.keys(now.met).filter(x => !was?.met[x])].find(x => CRESTS[x]);
+  return id ? { src: `/assets/crest/${id}.webp?v=1`, name: `${CRESTS[id].name}의 문장`, words: id === joined ? `${SCHOOL_WORDS.crest} · ${CRESTS[id].words}` : CRESTS[id].words } : null;
 }
 
 /** Carries it out. Changes `state`; returns { deltas, texts }. */

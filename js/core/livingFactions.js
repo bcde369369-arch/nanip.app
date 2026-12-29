@@ -1,7 +1,7 @@
 // Living Factions: the powers of the open world quarrel, ally, fight and fall while the player is elsewhere.
 // Rules only, on `open.powers`: nothing here reads the clock, the screen or an AI. Where things happen is told by the caller.
 import { clamp } from './gameBrain.js';
-import { keep, leavesAt, moodOf, natureOf, NATURE, pairOf, settle, takeSides, cardOf } from './factionMind.js?v=1.0.0';
+import { keep, leavesAt, moodOf, natureOf, NATURE, pairOf, settle, takeSides, cardOf } from './factionMind.js?v=1.1.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 export const TENSE_DAYS = 2; // From the first threat to the war

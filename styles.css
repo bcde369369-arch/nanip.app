@@ -6961,3 +6961,4 @@ details[data-fold][open] { padding-bottom: 12px; }
 .feed-earlier { align-self: center; }
 /* Two scrollers would keep the status column and the top bar from staying in sight */
 @media (min-width: 861px) { body { overflow-x: visible; } }
+.school-crest { display: block; width: 76px; height: 76px; margin: 4px auto 10px; border-radius: 50%; }

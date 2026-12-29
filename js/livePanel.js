@@ -1,6 +1,6 @@
 // The world watched as it goes: the map with the cities that are fought over, the fight for one of them, and what comes in, line by line.
 // Only draws, and asks again every few seconds. What happens is decided in core/earthWar.js, core/warFigures.js and told by core/frontLine.js.
-import { cityOf, frontNow, liveFeed, openStatus, tripChoice, tripTo } from './core/openWorld.js?v=1.111.0';
+import { cityOf, frontNow, liveFeed, openStatus, tripChoice, tripTo } from './core/openWorld.js?v=1.112.0';
 import { RACES } from './core/earthWar.js?v=1.9.0';
 import { beastStatus, knownIn } from './core/livingBeasts.js?v=1.3.0';
 import { rumorAt, rumorText, rumorsOf } from './core/sectRumors.js?v=1.2.0';
@@ -8,7 +8,7 @@ import { followOf, isFollowed } from './core/follow.js?v=1.5.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { RATE } from './core/realClock.js?v=1.1.0';
 import { WIRE_KINDS } from './core/newsWire.js?v=1.12.0';
-import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.9.0';
+import { RACE_COLORS, frameHtml, worldMap } from './worldMap.js?v=1.10.0';
 
 const EVERY = 3000; // Milliseconds between two looks
 const BACK = 2; // Hours of the game that stand there when the window opens

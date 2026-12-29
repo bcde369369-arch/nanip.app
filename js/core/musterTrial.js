@@ -1,11 +1,11 @@
 // Muster Trial: the master of one sect in one world where sects and powers fight, by the very rules of the game. No AI, and no game is touched.
 import { SECT_IDS, revealSect } from './hiddenSects.js?v=1.9.0';
-import { newWorld } from './livingTrial.js?v=1.95.0';
-import { isGone, warsOf } from './livingFactions.js?v=1.12.0';
-import { dayAlone, powerIds } from './openWorld.js?v=1.111.0';
-import { settleClash } from './sectClash.js?v=1.12.0';
-import { canMuster, fightsFor, judgeMuster, musterEvent, settleMuster } from './sectMuster.js?v=1.9.0';
-import { ruleOf, settleRule } from './sectRule.js?v=1.11.0';
+import { newWorld } from './livingTrial.js?v=1.96.0';
+import { isGone, warsOf } from './livingFactions.js?v=1.13.0';
+import { dayAlone, powerIds } from './openWorld.js?v=1.112.0';
+import { settleClash } from './sectClash.js?v=1.13.0';
+import { canMuster, fightsFor, judgeMuster, musterEvent, settleMuster } from './sectMuster.js?v=1.10.0';
+import { ruleOf, settleRule } from './sectRule.js?v=1.12.0';
 
 export const MUSTER_TRIAL = { number: 1, days: 30, sect: 'magyo', worlds: 6, steps: 5, loyal: 60 };
 /** `own`: only their own fights. `pick`: which of the ways is taken. */
