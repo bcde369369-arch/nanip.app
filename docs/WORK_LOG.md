@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.7 개방 문장
+- `assets/crest/gaebang.webp`, `assets/map/gaebang.webp`. 남은 문장: 공동, 청성, 점창.
+
 ### 2026-12-29 · Claude · 8.48.6 해남파 문장
 - `assets/crest/haenam.webp`, `assets/map/haenam.webp`. 남은 문장: 공동, 청성, 점창, 개방.
 

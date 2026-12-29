@@ -6,7 +6,7 @@ export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b
 /** The hidden sects, once they are known, and the five great houses. */
 const SECT_COLORS = { magyo: '#d64f9a', hyeolgyo: '#a3262f', bingung: '#a9e3f5', light: '#f7ee6b', yeok: '#8a5a34', odok: '#d9f24a', yasu: '#1f6b57', namgung: '#3f5bd9', tang: '#8fbf2f', zhuge: '#eef0fa', hwangbo: '#ff5a36', gold: '#f2c230' };
 /** Of the nine schools, those whose crest is painted. */
-const SCHOOL_COLORS = { sorim: '#e0a63a', mudang: '#8ea6c4', hwasan: '#e8748a', ami: '#b06aa6', gonryun: '#7fb8e6', haenam: '#2fb8b0' };
+const SCHOOL_COLORS = { sorim: '#e0a63a', mudang: '#8ea6c4', hwasan: '#e8748a', ami: '#b06aa6', gonryun: '#7fb8e6', haenam: '#2fb8b0', gaebang: '#b8a070' };
 const GUEST_COLORS = ['#c9698f', '#9aa83a', '#8c8f99']; // The first of those from the vault or sent by the author
 const otherColor = i => GUEST_COLORS[i] || wheel(i);
 export const RACE_COLORS = { legion: '#ff8a3d', horn: '#4ade80', winter: '#4f8dff', swarm: '#b98aff' };

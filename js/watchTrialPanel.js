@@ -1,8 +1,8 @@
 // The engine pages of the world that goes on by itself and of the souls: the tide of war, the clock and the news, the named, the heads of powers,
 // what breaks in, the rumours, and how souls are drunk, bound and grown.
 import { CLAN, CLANS, CLAN_IDS, clanStatus } from './core/fiveClans.js?v=1.5.0';
-import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.9.0';
-import { SEAL, sealStatus } from './core/sealHouses.js?v=1.11.0';
+import { GIVES, SCHOOL, SCHOOLS, SCHOOL_IDS, schoolStatus } from './core/nineSchools.js?v=1.10.0';
+import { SEAL, sealStatus } from './core/sealHouses.js?v=1.12.0';
 import { BOOK_LINES, CLAUSES, PRICES, SEALED } from './core/sealStory.js?v=1.1.0';
 import { STRONG, strongStatus } from './core/strongHouses.js?v=1.3.0';
 import { FORGES, TURFS } from './core/strongStory.js?v=1.1.0';
@@ -10,7 +10,7 @@ import { DARK, darkStatus } from './core/bloodCold.js?v=1.2.0';
 import { CARDS, TEMPERS, TRAITS } from './core/factionCards.js?v=1.1.0';
 import { MIND, previewOf } from './core/factionMind.js?v=1.1.0';
 import { powerStatus } from './core/livingFactions.js?v=1.13.0';
-import { factionName } from './core/openWorld.js?v=1.118.0';
+import { factionName } from './core/openWorld.js?v=1.119.0';
 import { CUPS, KILLERS } from './core/bloodColdStory.js?v=1.0.0';
 import { RANKS } from './core/schoolStory.js?v=1.1.0';
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
@@ -31,10 +31,10 @@ import { BODY, GROWTH, LOW, MEND_HOURS } from './core/servantBody.js?v=1.9.0';
 import { AWAKE_MOST, SOUL_SIZES } from './core/soulBinding.js?v=1.49.0';
 import { HUMAN, SHARE, TIRES, WORTH, beastWorth } from './core/soulDrink.js?v=1.1.0';
 import { FIGURES, figureStatus } from './core/warFigures.js?v=1.3.0';
-import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.38.0';
-import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.104.0';
+import { FOLLOWING, PATHS, REAL_DAY, SOUL_TRIAL, WATCH, awayTrial, bindTrial, drinkTrial, headsAfter, levelsOf, watchCounts, watchTrial } from './core/watchTrial.js?v=1.39.0';
+import { esc, percent, tableHtml } from './heartCalcPanel.js?v=1.105.0';
 import { lineChart, wakeChart } from './trialChart.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.72.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.73.0';
 
 // Lines need more room between their colours than the lands of the map do, for those who see few of them
 const COLORS = { legion: '#d95926', horn: '#199e70', winter: '#3987e5', swarm: '#c98500' };
