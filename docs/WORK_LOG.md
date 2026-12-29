@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.18 용혈문 문장
+- `assets/map/yonghyeol.webp`, `assets/crest/yonghyeol.webp`. `CLAN_CRESTS`에 yonghyeol 추가. 해금가 문장은 아직 없다.
+
 ### 2026-12-29 · Claude · 8.48.17 봉마검류 문장
 - `assets/map/bongma.webp`, `assets/crest/bongma.webp`. `CLAN_CRESTS`(표지 그림 목록)에 bongma 추가. 게임 이름은 봉마검류(사용자가 말한 ‘봉마율검문’은 이름 확인 필요).
 
