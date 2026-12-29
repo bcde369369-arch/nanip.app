@@ -124,14 +124,14 @@ import {
   formatEngineRegistryMarkdown
 } from './core/engineRegistry.js?v=7.96.0';
 import { openCarving, openEngraving, openStall } from './engravingPanel.js?v=1.98.0';
-import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.54.0';
+import { digestOf, openNews, renderTicker } from './newsPanel.js?v=1.55.0';
 import { canAlert, pictureOf, showAlert } from './newsAlert.js?v=1.9.0';
 import { alertOf } from './core/newsWire.js?v=1.12.0';
 import { FOLLOW, toggleFollow } from './core/follow.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
-import { openMapEngine } from './mapPanel.js?v=1.105.0';
-import { openLiving } from './livingPanel.js?v=1.113.0';
+import { openMapEngine } from './mapPanel.js?v=1.106.0';
+import { openLiving } from './livingPanel.js?v=1.114.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.108.0';
 import {
   CODEX_RELATION_TYPES,
@@ -212,8 +212,8 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.9.0';
 import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.49.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.7.0';
-import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.126.0';
-import { openChaebol } from './chaebolPanel.js?v=1.76.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.127.0';
+import { openChaebol } from './chaebolPanel.js?v=1.77.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.122.0';
 import { DEEP_ART, deepPicture } from './core/deepStory.js?v=1.1.0';
 import { hintNow, isInTomb } from './core/tomb.js?v=1.6.0';

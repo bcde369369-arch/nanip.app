@@ -4,6 +4,8 @@ import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 
 export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
 /** The hidden sects, once they are known, and the five great houses. */
+/** The five great houses whose emblem is a painted crest. */
+const CLAN_CRESTS = new Set(['namgung', 'tang']);
 const SECT_COLORS = { magyo: '#d64f9a', hyeolgyo: '#a3262f', bingung: '#a9e3f5', light: '#f7ee6b', yeok: '#8a5a34', odok: '#d9f24a', yasu: '#1f6b57', namgung: '#3f5bd9', tang: '#8fbf2f', zhuge: '#eef0fa', hwangbo: '#ff5a36', gold: '#f2c230' };
 /** Of the nine schools, those whose crest is painted. */
 const SCHOOL_COLORS = { sorim: '#e0a63a', mudang: '#8ea6c4', hwasan: '#e8748a', ami: '#b06aa6', gonryun: '#7fb8e6', haenam: '#2fb8b0', gaebang: '#b8a070', gongdong: '#d98a6b', cheongseong: '#58c46e', jeomchang: '#5a6fd8' };
@@ -13,7 +15,7 @@ export const RACE_COLORS = { legion: '#ff8a3d', horn: '#4ade80', winter: '#4f8df
 /** A color of its own for every other power, however many come. */
 const wheel = i => { const h = (i * 137.5 + 20) % 360, l = [0.58, 0.44, 0.72][i % 3]; return `#${[0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - 0.5 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('')}`; };
 export const powerColors = ids => Object.fromEntries(ids.map(id => [id, POWER_COLORS[id] || SECT_COLORS[id] || SCHOOL_COLORS[id] || otherColor(ids.filter(x => !POWER_COLORS[x] && !SECT_COLORS[x]).indexOf(id))]));
-export const emblemOf = id => (id === 'namgung' ? `/assets/map/namgung.webp?v=1` : POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` : SECT_COLORS[id] ? `/assets/map/${id}.svg?v=1` : SCHOOL_COLORS[id] ? `/assets/map/${id}.webp?v=2` : '');
+export const emblemOf = id => (CLAN_CRESTS.has(id) ? `/assets/map/${id}.webp?v=2` : POWER_COLORS[id] ? `/assets/map/${id}.webp?v=1` : SECT_COLORS[id] ? `/assets/map/${id}.svg?v=1` : SCHOOL_COLORS[id] ? `/assets/map/${id}.webp?v=2` : '');
 
 const ASIA = { x: 270, y: 38.4, w: 60, h: 33.75 };
 const PLACES = [['아시아', 95, 48], ['유럽', 20, 52], ['아프리카', 20, 8], ['북아메리카', -100, 48], ['남아메리카', -60, -12], ['오세아니아', 134, -25], ['태평양', -150, 5], ['대서양', -38, 28], ['인도양', 78, -22]];
