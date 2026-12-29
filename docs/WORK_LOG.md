@@ -22,6 +22,9 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-29 · Claude · 8.48.9 청성파 문장
+- `assets/crest/cheongseong.webp`, `assets/map/cheongseong.webp`. 남은 문장: 점창.
+
 ### 2026-12-29 · Claude · 8.48.8 공동파 문장
 - `assets/crest/gongdong.webp`, `assets/map/gongdong.webp`. 남은 문장: 청성, 점창.
 

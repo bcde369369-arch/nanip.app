@@ -19,7 +19,8 @@ export const CRESTS = {
   gonryun: { name: '곤륜파', words: '문은 어느 쪽으로 열리는지 말하지 않는다' },
   haenam: { name: '해남파', words: '물 높이를 적은 금이 천장보다 높다' },
   gaebang: { name: '개방', words: '방주가 앉는 자리가 곧 본거지다' },
-  gongdong: { name: '공동파', words: '겉은 멀쩡한데 뒤의 바위가 모래다' }
+  gongdong: { name: '공동파', words: '겉은 멀쩡한데 뒤의 바위가 모래다' },
+  cheongseong: { name: '청성파', words: '바람이 없는데 부적 한 장이 흔들린다' }
 };
 export const SCHOOL = {
   FROM: 4, FIRST: 7, GAP: [9, 16], SAFE: 60, KNOWN: 10, // The first day; days until the first key, between two, how long one that came home stays, and until they learn who holds it
