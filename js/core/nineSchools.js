@@ -235,7 +235,7 @@ export function crestNews(before, after) {
   if (!now) return null;
   const joined = now.mine && now.mine.id !== was?.mine?.id ? now.mine.id : null;
   const id = [joined, ...Object.keys(now.met).filter(x => !was?.met[x])].find(x => CRESTS[x]);
-  return id ? { src: `/assets/crest/${id}.webp?v=1`, name: `${CRESTS[id].name}의 문장`, words: id === joined ? `${SCHOOL_WORDS.crest} · ${CRESTS[id].words}` : CRESTS[id].words } : null;
+  return id ? { src: `/assets/crest/${id}.webp?v=2`, name: `${CRESTS[id].name}의 문장`, words: id === joined ? `${SCHOOL_WORDS.crest} · ${CRESTS[id].words}` : CRESTS[id].words } : null;
 }
 
 /** Carries it out. Changes `state`; returns { deltas, texts }. */
