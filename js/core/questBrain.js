@@ -1,5 +1,5 @@
 // Quest & Faction & Tactical Combat Brain
-import { marginOf } from './contest.js?v=1.129.0';
+import { marginOf } from './contest.js?v=1.130.0';
 
 export function createInitialFactions(world) {
   if (Array.isArray(world.factions) && world.factions.length > 0) {
