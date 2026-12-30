@@ -131,7 +131,7 @@ import { FOLLOW, toggleFollow } from './core/follow.js?v=1.5.0';
 import { clockAge, serverNow, syncClock } from './worldClock.js?v=1.0.0';
 import { hourOf, hoursAt, isReal, isTied, lastActed, minuteAt, startReal } from './core/realClock.js?v=1.1.0';
 import { openMapEngine } from './mapPanel.js?v=1.124.0';
-import { openLiving } from './livingPanel.js?v=1.133.0';
+import { openLiving } from './livingPanel.js?v=1.134.0';
 import { openHeartCalc } from './heartCalcPanel.js?v=1.111.0';
 import {
   CODEX_RELATION_TYPES,
@@ -212,8 +212,8 @@ import { STANCES, STANCE_IDS, duelChance, duelHabit, duelLines, foeLean, heldNow
 import { drawSoul, soulStatus } from './core/soulEngine.js?v=1.9.0';
 import { actOnSoul, awakeServants, bindingStatus, canLetGo, drink, letGo, lossesOf, setAwake } from './core/soulBinding.js?v=1.49.0';
 import { reelIcon, showSpin, turnReels } from './reelFx.js?v=1.7.0';
-import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.146.0';
-import { openChaebol } from './chaebolPanel.js?v=1.96.0';
+import { notesHtml, recordHtml, showNotes, openEarthMap, renderEarthBar } from './earthPanel.js?v=1.147.0';
+import { openChaebol } from './chaebolPanel.js?v=1.97.0';
 import { housesHere, houseChoice, dealAt, stallHere, bringGuests, goChoice, guestKeys, guestRoom, isOpen, livedOf, openStatus, passHours, plainChoice, readAct, skipTomb, syncCast, trialAt, withParticle } from './core/openWorld.js?v=1.124.0';
 import { DEEP_ART, deepPicture } from './core/deepStory.js?v=1.1.0';
 import { hintNow, isInTomb } from './core/tomb.js?v=1.6.0';

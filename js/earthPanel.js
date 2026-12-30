@@ -142,10 +142,12 @@ function startWire(list, { stateOf, nowOf, escapeHtml }) {
     if (!list.isConnected) { clearInterval(timer); return; }
     const open = stateOf()?.story?.open;
     if (!open) return;
-    const lines = heardBy(open, nowOf()).filter(x => x.k === 'people').slice(0, 12);
+    const heard = heardBy(open, nowOf());
+    const people = heard.filter(x => x.k === 'people').slice(0, 12);
+    const lines = people.length ? people : heard.slice(0, 8); // Until a person is heard of, the wire says what happens
     const html = lines.length
       ? lines.map(x => `<li><time>${x.d}일 ${String(x.h ?? 0).padStart(2, '0')}:${String(x.m ?? 0).padStart(2, '0')}</time>${followOf(open, x) ? '<em>★</em> ' : ''}${escapeHtml(x.t)}</li>`).join('')
-      : '<li class="wire-empty">아직 주요 인물의 소식이 없습니다.</li>';
+      : '<li class="wire-empty">아직 들어온 소식이 없습니다.</li>';
     if (html !== last) { list.innerHTML = html; last = html; }
   };
   draw();
@@ -173,7 +175,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world', ca
   let chosen = null;
 
   body.innerHTML = `
-    <div class="map-tabs" role="group" aria-label="지도 종류"><button type="button" class="pill-btn" data-view="world">세계 지도</button><button type="button" class="pill-btn" data-view="powers">세력도</button></div>
+    <div class="map-tabs" role="group" aria-label="지도 종류"><button type="button" class="pill-btn" data-view="world">세계 지도</button><button type="button" class="pill-btn" data-view="powers">세력도</button><button type="button" class="pill-btn" data-wire-jump>실시간 속보</button></div>
     <div class="map-with-wire">${frameHtml()}<aside class="map-wire" aria-label="실시간 속보, 주요 인물"><h4>실시간 속보 · 주요 인물</h4><ol id="mapWire"></ol></aside></div>
     <div data-only="powers">
       <p class="earth-legend">나라마다 가장 센 세력의 색입니다. 가위표는 전쟁터, 점선은 동맹, 깃발은 빼앗은 도시입니다.</p>
@@ -238,6 +240,7 @@ export function openEarthMap(body, state, { escapeHtml, onGo, view = 'world', ca
     map.show(next);
   };
   body.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { showView(b.dataset.view); if (b.dataset.view === 'world') map.focus(here, 90); }));
+  body.querySelector('[data-wire-jump]')?.addEventListener('click', () => body.querySelector('.map-wire')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   body.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', () => showPower(b.dataset.power)));
   showList();
   if (goal && goal.id !== here.id) choose(goal);
