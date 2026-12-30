@@ -4,9 +4,9 @@ import { seeded } from './soulEngine.js?v=1.9.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { CLASHES, CLASH_LOSE, TRACES } from './clashStory.js?v=1.0.0';
 import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.9.0';
-import { ruleOf } from './sectRule.js?v=1.13.0';
-import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.11.0';
-import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.14.0';
+import { ruleOf } from './sectRule.js?v=1.14.0';
+import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.12.0';
+import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.15.0';
 
 export { CLASHES };
 /** `GAP`: days between two clashes. `KNOWN`: days a name has been known. `WAIT`: from the sign to the day. `STAY`: how long it waits for the player before it ends without them. */

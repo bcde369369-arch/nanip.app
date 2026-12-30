@@ -2,13 +2,13 @@
 // A power has three seats somewhere on earth. Its hold reaches as far as its strength carries, so borders move with every war.
 // This is what everybody can see. It says nothing of who took the child: that power is treated like all the others.
 import { COUNTRIES, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
-import { FACTIONS } from './earthStory.js?v=1.6.0';
-import { CLANS } from './fiveClans.js?v=1.5.1';
-import { homeCity, mindOf } from './factionMind.js?v=1.2.0';
+import { FACTIONS } from './earthStory.js?v=1.7.0';
+import { CLANS } from './fiveClans.js?v=1.6.0';
+import { homeCity, mindOf } from './factionMind.js?v=1.3.0';
 import { knownSects, SECTS } from './hiddenSects.js?v=1.9.0';
-import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.14.0';
+import { heirOf, isGone, POWER_RULES } from './livingFactions.js?v=1.15.0';
 import { isHeld } from './earthWar.js?v=1.9.0';
-import { factionName, powerIds } from './openWorld.js?v=1.124.0';
+import { factionName, powerIds } from './openWorld.js?v=1.125.0';
 import { bornPowers } from './powerHeads.js?v=1.1.0';
 import { DARK_HOUSES } from './bloodCold.js?v=1.2.0';
 import { SCHOOLS } from './schoolStory.js?v=1.1.0';

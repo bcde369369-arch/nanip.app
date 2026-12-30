@@ -3,9 +3,9 @@
 // Rules only, no AI. Among the powers they are like all others (factionMind.js). `open.schools` =
 // { since, next, mine: null | { id, day, merit, worked, read }, stolen: null | id, met: { id: day }, rest: { id: day }, keys: { id: { gone, c, who, known, held, sold, told } }, safe: { id: day }, lines: [ids], all }.
 import { CITIES, cityNamed, distanceKm, getCity } from './earthAtlas.js?v=1.1.0';
-import { SPOTS } from './earthStory.js?v=1.6.0';
+import { SPOTS } from './earthStory.js?v=1.7.0';
 import { KEEPERS, KEEPER_LEAVE, RANKS, RANKS_OF, SCHOOLS, SCHOOL_IDS, SCHOOL_WORDS } from './schoolStory.js?v=1.1.0';
-import { sway } from './livingFactions.js?v=1.14.0';
+import { sway } from './livingFactions.js?v=1.15.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 

@@ -2,7 +2,7 @@
 import { MAP, fitView, nearestTo, placeLabels, project, toMap, toScreen, zoomAt } from './core/mapView.js?v=1.0.0';
 import { CITIES, COUNTRIES, getCity } from './core/earthAtlas.js?v=1.1.0';
 
-export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a' };
+export const POWER_COLORS = { cult: '#e9d8a6', agency: '#4f8fe8', clan: '#3fae6b', corp: '#35c4cf', market: '#e0525c', demon: '#a06be8', keeper: '#e8923a', meca: '#6f8fb0' };
 /** The hidden sects, once they are known, and the five great houses. */
 /** The five great houses whose emblem is a painted crest. */
 const CLAN_CRESTS = new Set(['namgung', 'tang', 'hwangbo', 'zhuge', 'gold', 'mo', 'bongma', 'yonghyeol', 'pacheon', 'haegeum', 'cheonsan', 'cheonghan', 'magyo', 'hyeolgyo', 'odok', 'bingung', 'yasu', 'yeok', 'light']);

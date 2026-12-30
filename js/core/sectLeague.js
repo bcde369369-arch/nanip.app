@@ -4,11 +4,11 @@
 import { CLASHES } from './clashStory.js?v=1.0.0';
 import { RIVALS, SECTS } from './hiddenSects.js?v=1.9.0';
 import { LEAGUE_NEWS, LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
-import { warm } from './livingFactions.js?v=1.14.0';
+import { warm } from './livingFactions.js?v=1.15.0';
 import { moneyText } from './money.js?v=1.0.0';
 import { fill } from './particles.js?v=1.0.0';
 import { RULERS } from './ruleStory.js?v=1.0.0';
-import { ruleOf, ruledSects } from './sectRule.js?v=1.13.0';
+import { ruleOf, ruledSects } from './sectRule.js?v=1.14.0';
 
 /** `BOOST`: how much more a league at full harmony brings to a fight than its members one by one. `SMOOTH`: from here on sworn enemies bear each other. */
 export const LEAGUE = {

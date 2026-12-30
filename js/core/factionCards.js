@@ -31,6 +31,7 @@ const card = (name, wants, hates, temper, more = {}) => ({ name, wants: wants.sp
 export const CARDS = {
   cult: card('새벽교단', 'faith open people', 'close', 'sly'),
   agency: card('균열대책본부', 'order close secret', 'faith blood', 'calm', { might: 6 }),
+  meca: card('MECA', 'order power secret', 'faith', 'fierce', { city: 'US0', might: 6, with: { agency: -40 } }),
   clan: card('청산회', 'honor people', 'betray blood money', 'loyal'),
   corp: card('노바렌 그룹', 'money secret relic', 'order noise', 'sly', { might: 4 }),
   market: card('붉은 시장', 'money secret', 'order betray', 'calm'),
