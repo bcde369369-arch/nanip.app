@@ -32,7 +32,15 @@ export const BEASTS = [
     pressure: '숨을 쉬면 폐 안까지 썩은 피비린내가 찬다. 살이 스스로 썩어 가고 핏줄이 기어 다니는 환각이 든다. 머릿속에서 “너는 이미 먹혔다”는 소리가 울린다.',
     past: '대륙 동부 델리아 평원에서 병사 30만 명의 피를 빨아들여 핏물 대지를 만들었다. 싸운 병사들의 시체는 하나의 핏물 괴체가 되었고, 그 땅은 수백 년 동안 풀 한 포기 자라지 않는 황무지가 되었다.'
   },
-  { id: 'beast3', name: '짐승 3 (임시)', nature: '임시 설정', temp: true }
+  {
+    id: 'cytril', name: '시트릴', title: '잠식하는 달', erases: true, nature: '하늘에 떠 있는 반달. 그림자가 닿은 것은 기억과 기록까지 지워진다.',
+    size: '반달 전체 길이 약 13미터, 두께 약 3.5미터. 크기와 위치가 보이지 않게 끊임없이 바뀐다.',
+    form: '검고 매끄러운 흑요석 표면. 안쪽에는 고통받는 영혼들의 잔상이 소용돌이친다. 양 끝은 실처럼 가늘어져 하늘에 실금처럼 퍼진다.',
+    motion: '스스로 움직이지 않는다. 세계가 그의 위치를 조정해, 시야 바깥에 있다가 어느 순간 정중앙에 있다.',
+    attack: '그림자가 닿은 영역의 모든 것을 지운다. 지워진 존재는 세계의 누구에게도 인식되지 않으며, 기록과 문서에서도 함께 사라진다. 죽은 줄도 모르게 죽는다.',
+    pressure: '이름을 잊는다. 몸이 느껴지지 않는다. 그림자 아래에서 자기가 존재한 적 없던 것 같은 감각이 든다.',
+    past: '북쪽 고원의 왕국 카이리온을 하룻밤 사이 통째로 지웠다. 기사단, 학자, 백성 모두 기록이 남지 않았다. 지금 그 땅은 “비어 있는 지역”으로만 지도에 표시되어 있다.'
+  }
 ];
 
 // Which game day a beast wakes on: one per month, in list order. Beast k wakes on day k*30 + 1.
@@ -99,6 +107,13 @@ export function beastsDay(open, day) {
       if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
     }
     // Eat: a bigger or equal beast in the same city, not of its own band, is taken first; otherwise a person.
+    // An eraser wipes one other beast from the city without a trace; no name is left in the news.
+    if (def.erases && seeded(open.seed, beast.index * 61 + day) < 0.1) {
+      // A beast there goes first; otherwise a person, unnamed.
+      const victim = alive.find(o => o !== beast && o.alive && o.city === beast.city);
+      if (victim) victim.alive = false;
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 무언가가 사라졌다. 아무도 그것을 기억하지 못한다.`, img: def.image });
+    }
     const prey = alive.find(o => o !== beast && o.alive && o.city === beast.city && o.level <= beast.level && !(beast.band && o.band === beast.band));
     if (prey) {
       prey.alive = false;

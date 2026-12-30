@@ -1,16 +1,16 @@
 // The engine pages of the player among the great houses: the work and the grudges, and the player's own money.
 import { CHAEBOL_RULES, FIRMS } from './core/chaebol.js?v=1.9.0';
-import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.86.0';
+import { HOUSE_TRIAL, STYLES, WAYS_OUT, intrigueTrial, marketTrial, paybackOf, tradeSums } from './core/houseTrial.js?v=1.87.0';
 import { ALLY } from './core/houseAlly.js?v=1.21.0';
-import { ALLY_TRIAL, FRIENDS, GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.73.0';
+import { ALLY_TRIAL, FRIENDS, GROUP_TRIAL, HEADS, groupTrial } from './core/groupTrial.js?v=1.74.0';
 import { GROUP, POLICIES, RISES } from './core/ownHouse.js?v=1.23.0';
-import { chanceAt } from './core/sectTrial.js?v=1.75.0';
+import { chanceAt } from './core/sectTrial.js?v=1.76.0';
 import { GRUDGE, SECRET, WORK, WORKS } from './core/intrigue.js?v=1.26.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { SOUL_SIZES } from './core/soulBinding.js?v=1.49.0';
 import { FUND, MARKET, MOVES, OWN, TRADES, shareText } from './core/venture.js?v=1.29.0';
-import { logHtml, openTrialPage } from './trialPage.js?v=1.104.0';
-import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.117.0';
+import { logHtml, openTrialPage } from './trialPage.js?v=1.105.0';
+import { options, percent, signed, tableHtml } from './heartCalcPanel.js?v=1.118.0';
 
 /** How the three engines of the houses lead into one another. Stands on top of all three pages. */
 export const CHAIN = ['네 알고리즘이 이어지는 순서', [['1단계 · 재벌이 싸운다', '인수전, 빚, 후계 다툼'], ['징조가 보인다', '큰일 며칠 전에 소식이 온다'], ['2단계 · 끼어든다', '일을 맡거나 비밀을 쓴다'], ['3단계 · 돈을 넣는다', '주식, 내 회사, 한쪽에 대는 돈'], ['4단계 · 재벌이 된다', '그룹을 세우고 회사를 가져온다'], ['판이 바뀐다', '회사와 후계자의 주인이 달라진다'], ['돌아온다', '원한이나 이익']]];

@@ -1,11 +1,11 @@
 // Sect Trial: four kinds of players among the hidden sects, and five ways to meet a clash, in worlds that run by the very rules of the game.
 // Only the walking about is made simpler: so many steps a day, half of them where somebody can be met. No AI, and no game is touched.
 import { KEEPER } from './sectKeeper.js?v=1.7.0';
-import { successChance } from './contest.js?v=1.141.0';
+import { successChance } from './contest.js?v=1.142.0';
 import { SECTS, SECT_IDS, SECT_RULES, coreEvent, judgeCore, judgeSect, judgeStep, knownSects, sectChoices, sectEvent, sectNow, sectOf, seatOf, settleSects } from './hiddenSects.js?v=1.9.0';
-import { newWorld } from './livingTrial.js?v=1.115.0';
+import { newWorld } from './livingTrial.js?v=1.116.0';
 import { isGone } from './livingFactions.js?v=1.15.0';
-import { dayAlone, powerIds } from './openWorld.js?v=1.130.0';
+import { dayAlone, powerIds } from './openWorld.js?v=1.131.0';
 import { ORDERS, RULERS, RULE, judgeOrder, judgeRise, orderEvent, riseEvent, risingNow, ruleOf, settleRule, waiting } from './sectRule.js?v=1.14.0';
 import { CLASH, CLASHES, clashEvent, clashNow, isClashing, judgeClash, settleClash } from './sectClash.js?v=1.15.0';
 

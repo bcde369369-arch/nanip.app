@@ -7,7 +7,7 @@ import { STAT_DEFS } from './worlds.js';
 import { FORM_MATCHES, MATCH, SHAPES } from './core/matchup.js?v=1.2.0';
 import { ENERGIES, FITS, LINE_FITS, SOURCE_FITS, TAMED, fitLabel } from './core/affinity.js?v=1.4.0';
 import { ALL_STEPS, HOLD, HOLLOW, LOADS, MASTERY } from './core/pour.js?v=1.1.0';
-import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.117.0';
+import { DEFAULTS, gradeTable, overTable, reckon, typicalArt } from './core/heartCalc.js?v=1.118.0';
 import { SOUL_RANKS } from './core/soulEngine.js?v=1.9.0';
 
 export const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
