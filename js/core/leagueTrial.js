@@ -1,13 +1,13 @@
 // League Trial: the master of three sects in one world, with and without a table for them, by the very rules of the game. No AI, and no game is touched.
 import { SECTS, SECT_IDS, revealSect } from './hiddenSects.js?v=1.9.0';
-import { newWorld } from './livingTrial.js?v=1.112.0';
+import { newWorld } from './livingTrial.js?v=1.113.0';
 import { isGone } from './livingFactions.js?v=1.15.0';
-import { dayAlone, powerIds } from './openWorld.js?v=1.127.0';
+import { dayAlone, powerIds } from './openWorld.js?v=1.128.0';
 import { settleClash } from './sectClash.js?v=1.15.0';
 import { canGather, judgeLeague, leagueEvent, leagueOf, settleLeague } from './sectLeague.js?v=1.11.0';
 import { canMuster, judgeMuster, musterEvent, settleMuster } from './sectMuster.js?v=1.12.0';
 import { ruleOf, ruledSects, settleRule } from './sectRule.js?v=1.14.0';
-import { chanceAt } from './sectTrial.js?v=1.72.0';
+import { chanceAt } from './sectTrial.js?v=1.73.0';
 
 /** Three who can stand each other, three with bad blood, and three with sworn enemies among them. */
 export const TRIOS = { calm: { name: '사이가 나쁘지 않은 셋', ids: ['magyo', 'hyeolgyo', 'light'] }, bad: { name: '사이 나쁜 짝이 낀 셋', ids: ['magyo', 'hyeolgyo', 'yasu'] }, sworn: { name: '원수가 낀 셋', ids: ['light', 'yeok', 'magyo'] } };
