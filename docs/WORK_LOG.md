@@ -22,6 +22,13 @@ v7.2.0에서 시작했다. 인물·세력 초상화 기본 모델과 대체 경�
 
 ## 인계 기록
 
+### 2026-12-30 · Claude · 8.50.0 세계 지도 실시간 속보
+- `js/earthPanel.js`의 `startWire`: 지도 창 안에서 `heardBy`의 `k === 'people'` 줄을 3초마다 다시 그린다. 창을 닫으면 멈춘다. `js/app.js`의 `showEarthMap`이 `stateOf`, `nowOf`를 넘긴다.
+- `styles.css`: `.map-with-wire`, `.map-wire`. 넓은 화면은 두 칸, 좁은 화면은 아래로.
+- 테스트: `tests/mapWire.test.mjs`(사람 소식이 있고 최신순인지).
+- 아직 안 한 것: 브라우저에서 실제 화면을 보지 않음. 사용자 확인 필요.
+
+
 ### 2026-12-29 · 인계 · 8.49.1까지 한 일 (Claude)
 - 세력 그림 표지 완료: 구파일방 10, 육대세가 6(남궁·당가·황보·제갈·황금·모용), 봉마검류, 용혈문, 패천문, 해금가, 천산문, 청한파, 마교, 혈교, 오독교, 북해빙궁, 남만야수궁, 역성단(사용자는 '배교'라고 부름), 성전의 빛. 모두 `assets/crest/<id>.webp`(720px)와 `assets/map/<id>.webp`(160px 원형)이고, `js/worldMap.js`의 `CLAN_CRESTS`에 들어 있다.
 - 세력 음모 엔진 `js/core/factionPlots.js`(8.49.0): 세력끼리 숨은 음모(준비 2일, 공격 4일 뒤), 차갑게 식은 동맹의 배신, 소문(일부만 뉴스), 패권 점수(힘 + 나라 수×4 + 빼앗은 도시×3). `openWorld.js`의 `factionDay`에서 하루마다 호출. 세력도(`js/earthPanel.js`) 옆에 패권 순위 5개와 소문 목록을 보여 준다.

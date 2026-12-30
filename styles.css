@@ -5633,6 +5633,15 @@ body:not(.library-open):not(.library-admin) .library-only {
 .map-tools { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 6px; }
 .map-tools button { width: 40px; height: 40px; border: 1px solid var(--border-gold); border-radius: 10px; background: rgba(12, 11, 16, 0.86); color: var(--gold-bright); font: 700 1.05rem inherit; cursor: pointer; }
 .map-powers { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.map-with-wire { display: grid; gap: 12px; }
+@media (min-width: 900px) { .map-with-wire { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; } }
+.map-wire { border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 10px 12px; max-height: 240px; overflow: auto; }
+@media (min-width: 900px) { .map-wire { max-height: 420px; } }
+.map-wire h4 { margin: 0 0 6px; font-size: 14px; }
+.map-wire ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.map-wire li { font-size: 13px; line-height: 1.5; }
+.map-wire time { display: block; font-size: 11px; opacity: 0.6; }
+.map-wire em { color: #e0c070; font-style: normal; }
 .map-rank { margin-top: 12px; } .map-rank ol, .map-rank ul { padding-left: 1.2em; margin: 4px 0; } .map-rank small { opacity: .7; }
 .map-power { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-left: 4px solid var(--power); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .map-power.active { border-color: var(--power); }
