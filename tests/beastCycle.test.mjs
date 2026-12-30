@@ -51,3 +51,24 @@ test('a strong hunter kills, a weak one only wounds', () => {
   assert.equal(weak.beast.wounds, 1);
   assert.equal(B.hunt({ ...beast, alive: false }, 99).outcome, 'gone');
 });
+
+test('woken beasts walk, eat people or smaller beasts, and never simulate the placeholders or argash', async () => {
+  const B2 = await import('../js/core/beastCycle.js');
+  const open = { seed: 4242 };
+  const news = [];
+  for (let day = 1; day <= 200; day++) news.push(...B2.beastsDay(open, day).news);
+  const nuak = open.beasts.nuak;
+  assert.ok(nuak, 'nuak wakes on day 31');
+  assert.equal(B2.wakeDay(1), 31);
+  assert.equal(B2.BEASTS[1].id, 'nuak');
+  assert.ok(nuak.fed > 0);
+  assert.ok(news.some(n => n.t.includes('사람 한 명')));
+  assert.equal(Object.keys(open.beasts).some(k => k.startsWith('beast')), false);
+  assert.equal(B2.beastsLive().some(({ k }) => k === 0), false);
+});
+
+test('the living world is the same for the same seed', async () => {
+  const B2 = await import('../js/core/beastCycle.js');
+  const run = () => { const o = { seed: 9 }; const out = []; for (let d = 1; d <= 120; d++) out.push(...B2.beastsDay(o, d).news.map(n => n.t)); return out; };
+  assert.deepEqual(run(), run());
+});

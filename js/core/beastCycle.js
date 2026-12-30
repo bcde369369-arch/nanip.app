@@ -3,7 +3,7 @@
 // Placeholder beasts: only 누악 is the author's; the other two are drafts to be replaced when the 108 list is written.
 
 import { seeded } from './soulEngine.js';
-import { CITIES } from './earthAtlas.js';
+import { CITIES, distanceKm, getCity } from './earthAtlas.js';
 
 export const BEASTS_TOTAL = 108;
 export const DAY = 24;          // game hours in a day (the clock in realClock.js)
@@ -12,6 +12,7 @@ export const MAX_LEVEL = 10;
 
 // Only the first beasts are written; the rest are added by the author. Order is the order they wake.
 export const BEASTS = [
+  { id: 'argash', name: '아르가쉬', nature: '1번. 기존 argash.js가 따로 움직인다.', owner: 'argash' },
   {
     id: 'nuak', name: '누악', title: '망각의 사제', nature: '기억을 빼앗는 무형의 사제. 가까이 가면 이름부터 잊는다.',
     size: '키 2.3미터, 어깨 0.8미터, 몸무게 약 27킬로그램. 뼈와 피부만 남은 시체 수준이라 무겁지 않지만 존재가 공허를 짓누른다.',
@@ -21,8 +22,8 @@ export const BEASTS = [
     pressure: '가까이 가면 뇌가 비워진다. 이름과 과거가 찬 공기처럼 흘러나가고, 남는 것은 “나는 누구였지?”라는 공포뿐이다.',
     past: '대륙 남부 마브리트 왕국의 수도를 3일 만에 무너뜨렸다. 시민들은 서로의 얼굴과 이름을 잊고 서로를 낯선 이방인으로 여겨 몰살했다. 국왕은 죽을 때 자기 이름조차 기억하지 못했다. 왕국은 ‘기억을 잃은 유령의 나라’로 역사에서 사라졌다.'
   },
-  { id: 'beast2', name: '짐승 2 (임시)', nature: '임시 설정' },
-  { id: 'beast3', name: '짐승 3 (임시)', nature: '임시 설정' }
+  { id: 'beast2', name: '짐승 2 (임시)', nature: '임시 설정', temp: true },
+  { id: 'beast3', name: '짐승 3 (임시)', nature: '임시 설정', temp: true }
 ];
 
 // Which game day a beast wakes on: one per month, in list order. Beast k wakes on day k*30 + 1.
@@ -43,8 +44,6 @@ export function beastDay(seed, beast, day) {
   if (!beast.alive) return { beast, news: [] };
   const news = [];
   const next = { ...beast, age: beast.age + 1 };
-  // Hunger: on some days the beast finds prey.
-  if (seeded(seed, next.index * 9973 + day) < 0.3) { next.fed += 1; news.push('feed'); }
   // Growth: once a month, a beast that has eaten grows more likely to rise a level.
   if (next.age % MONTH_DAYS === 0) {
     const chance = Math.min(0.9, 0.5 + 0.03 * next.fed);
@@ -66,4 +65,51 @@ export function hunt(beast, hunterPower) {
   if (!beast.alive) return { beast, outcome: 'gone' };
   if (hunterPower >= beast.level * 10) return { beast: { ...beast, alive: false }, outcome: 'killed' };
   return { beast: { ...beast, wounds: beast.wounds + 1 }, outcome: 'wounded' };
+}
+
+// ---- Living world: the woken beasts walk, eat and grow once a day ----
+// Index 0 (아르가쉬) belongs to argash.js and is not simulated here. Placeholders (temp) are not simulated until written.
+// `open.beasts` holds { [id]: beast }. Returns { news: [{ c, t, b }] }. Text is short fact only; the AI may dress it up later.
+const MOVE_DAYS = 5;
+const REACH_KM = 2500;
+export const beastsLive = () => BEASTS.map((b, k) => ({ b, k })).filter(({ b, k }) => k > 0 && !b.temp && !b.owner);
+
+export function beastsDay(open, day) {
+  const news = [];
+  if (!open) return { news };
+  open.beasts = open.beasts || {};
+  for (const { b, k } of beastsLive()) {
+    if (day < wakeDay(k) || open.beasts[b.id]) continue;
+    open.beasts[b.id] = wake(open.seed, k);
+    news.push({ c: open.beasts[b.id].city, b: true, t: `${getCity(open.beasts[b.id].city).name}에서 ${b.name}이(가) 봉인에서 깨어났다.` });
+  }
+  const alive = Object.values(open.beasts).filter(x => x.alive);
+  for (const beast of alive) {
+    const def = BEASTS[beast.index];
+    // Walk: every few days, to a city in reach, chosen by the seed.
+    if ((day + beast.index) % MOVE_DAYS === 0) {
+      const from = getCity(beast.city);
+      const reach = CITIES.filter(c => c.id !== beast.city && distanceKm(from, c) <= REACH_KM);
+      if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
+    }
+    // Eat: a bigger or equal beast in the same city takes a smaller one; otherwise a person is taken.
+    const others = alive.filter(o => o !== beast && o.alive && o.city === beast.city && o.level <= beast.level);
+    if (others.length) {
+      const prey = others[0];
+      prey.alive = false;
+      beast.fed += 2;
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 ${def.name}이(가) 다른 짐승 하나를 잡아먹었다.` });
+    } else if (seeded(open.seed, beast.index * 53 + day) < 0.2) {
+      beast.fed += 1;
+      news.push({ c: beast.city, t: `${getCity(beast.city).name}에서 사람 한 명이 사라졌다.` });
+    }
+    // Growth and death (monthly / rare), then report what happened.
+    const after = beastDay(open.seed, beast, day);
+    Object.assign(beast, after.beast);
+    for (const code of after.news) {
+      if (code === 'grow') news.push({ c: beast.city, b: true, t: `${def.name}이(가) 한 단계 자랐다. 지금 레벨 ${beast.level}.` });
+      if (code === 'die') news.push({ c: beast.city, b: true, t: `${def.name}이(가) 죽은 채 발견되었다.` });
+    }
+  }
+  return { news };
 }
