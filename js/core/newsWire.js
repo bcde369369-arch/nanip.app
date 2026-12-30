@@ -10,8 +10,8 @@ export const WIRE = { KEEP: 220, BIG: 160, SAMPLES: 140, FRESH: 40, MISSED: 5 };
 export const WIRE_KINDS = { war: '전쟁', power: '세력', money: '재벌', people: '사람', dead: '전사', front: '중계', rumor: '소문', beast: '괴수', clan: '세가', school: '문파', world: '세계' };
 /** Adds a line. Without an hour it is given one of its day later on, by `spread`. */
 export function report(open, line) {
-  const { d, h = null, m = null, k = 'world', b = false, t, c = null, a = null } = line;
-  open.wire = [...(open.wire || []), { d, h, m, k, t, ...(b ? { b: 1 } : {}), ...(c ? { c } : {}), ...(a ? { a } : {}) }];
+  const { d, h = null, m = null, k = 'world', b = false, t, c = null, a = null, img = null } = line;
+  open.wire = [...(open.wire || []), { d, h, m, k, t, ...(b ? { b: 1 } : {}), ...(c ? { c } : {}), ...(a ? { a } : {}), ...(img ? { img } : {}) }];
   if (h !== null) keep(open, open.wire.at(-1));
   if (open.wire.length <= WIRE.KEEP) return;
   // The large things stay longer than the small ones: that is the history of this world

@@ -18,7 +18,7 @@ import { warm, FEUD_WAYS, POWER_NEWS, endPower, feudIn, heirOf, isGone, makePeac
 import { PLOT_NEWS, PLOT_RULES, PLOT_SEEN, YOU, YOU_NEWS, plotsDay, plotsOf } from './factionPlots.js?v=1.2.0';
 import { darkResult } from './darkScenes.js?v=1.1.0';
 import { RATE, dawnOf, dayAt, hourOf, isReal, lastActed, moveClock } from './realClock.js?v=1.1.0';
-import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.12.0';
+import { heardBy, report, sampleDay, spread, stamp, timeOf } from './newsWire.js?v=1.13.0';
 import { FIGURES, frontOf, legendsOf, settleFigures } from './warFigures.js?v=1.3.0';
 import { beatsOf, gaugeAt, mingle, spanOf } from './frontLine.js?v=1.2.0';
 import { fill, hasFinal, withParticle } from './particles.js?v=1.0.0';
@@ -39,7 +39,7 @@ import { SCHOOL, SCHOOLS, SCHOOL_IDS, judgeKey, judgeSchool, keyAway, keyEvent, 
 import { SEAL, SEAL_HOUSES, SEAL_IDS, brokenBy, caseAway, caseEvent, enforceEvent, isEnforced, judgeCase, judgeEnforce, judgeSeal, raiseSeals, sealAfter, sealChoices, sealDay, sealSeat, sealStatus } from './sealHouses.js?v=1.17.0';
 import { demonTale, judgeTale, taleBegins } from './demonTales.js?v=1.2.0';
 import { judgeRival, keptIn, rivalAfter, rivalChoices, rivalComes, rivalDay, rivalEvent, rivalStatus } from './demonRivals.js?v=1.2.0';
-import { beastsDay } from './beastCycle.js?v=1.3.0';
+import { beastsDay } from './beastCycle.js?v=1.4.0';
 import { argashAfter, argashChoices, argashComes, argashDay, argashEvent, argashStatus, goesToIt, judgeArgash, letOut } from './argash.js?v=1.0.0';
 import { askWords, judgeWord, saysWords, wordChoices, wordsAfter, wordsDay } from './lastWords.js?v=1.0.0';
 import { STRONG, STRONG_HOUSES, STRONG_IDS, isShutIn, isWalled, judgeStrong, judgeStrongEvent, raiseStrong, strongAfter, strongChoices, strongDay, strongDoor, strongSeat, strongStatus, wallText } from './strongHouses.js?v=1.3.0';
@@ -51,7 +51,7 @@ import { endSiegeTale, openRecord, taleDay, titleOf, visitRecord } from './tales
 import { rumorDay, rumorsOf, signHere } from './sectRumors.js?v=1.2.0';
 import { bornPowers, headStatus, headsDay } from './powerHeads.js?v=1.1.0';
 import { endFollows } from './follow.js?v=1.5.0';
-import { seatsOf } from './powerMap.js?v=1.106.0';
+import { seatsOf } from './powerMap.js?v=1.107.0';
 import { canGather, judgeLeague, leagueAfter, leagueChoices, leagueEvent, leagueWords } from './sectLeague.js?v=1.11.0';
 import { LEAGUE_WORDS } from './leagueStory.js?v=1.0.0';
 import { MUSTER, canMuster, helpFor, judgeMuster, marchWords, musterChoices, musterDay, musterEvent, warKey } from './sectMuster.js?v=1.12.0';

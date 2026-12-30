@@ -86,11 +86,12 @@ export function beastsDay(open, day) {
   for (const { b, k } of beastsLive()) {
     if (day < wakeDay(k) || open.beasts[b.id]) continue;
     open.beasts[b.id] = wake(open.seed, k);
-    news.push({ c: open.beasts[b.id].city, b: true, t: `${getCity(open.beasts[b.id].city).name}에서 ${b.name}이(가) 봉인에서 깨어났다.` });
+    news.push({ c: open.beasts[b.id].city, b: true, t: `${getCity(open.beasts[b.id].city).name}에서 ${b.name}이(가) 봉인에서 깨어났다.`, ...(b.image ? { img: b.image } : {}) });
   }
   const alive = Object.values(open.beasts).filter(x => x.alive);
   for (const beast of alive) {
     const def = BEASTS[beast.index];
+    const first = news.length;
     // Walk: every few days, to a city in reach, chosen by the seed.
     if ((day + beast.index) % MOVE_DAYS === 0) {
       const from = getCity(beast.city);
@@ -123,6 +124,8 @@ export function beastsDay(open, day) {
         }
       }
     }
+    // Every piece of news about this beast carries its picture, if it has one.
+    if (def.image) for (let i = first; i < news.length; i++) news[i].img = def.image;
   }
   return { news };
 }

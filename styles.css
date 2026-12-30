@@ -5640,6 +5640,7 @@ body:not(.library-open):not(.library-admin) .library-only {
 .map-wire h4 { margin: 0 0 6px; font-size: 14px; }
 .map-wire ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .map-wire li { font-size: 13px; line-height: 1.5; }
+.map-wire .wire-img { float: left; width: 56px; height: 38px; object-fit: cover; border-radius: 6px; margin: 2px 8px 2px 0; }
 .map-wire time { display: block; font-size: 11px; opacity: 0.6; }
 .map-wire em { color: #e0c070; font-style: normal; }
 .map-rank { margin-top: 12px; } .map-rank ol, .map-rank ul { padding-left: 1.2em; margin: 4px 0; } .map-rank small { opacity: .7; }

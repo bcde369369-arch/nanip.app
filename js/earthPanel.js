@@ -1,11 +1,11 @@
 // The open world on the screen: the line above the choices, the notebook in the sidebar, and the map of the earth.
 import { CITIES, PARTS, COUNTRIES, getCity, getCountry, searchPlaces, distanceKm } from './core/earthAtlas.js?v=1.1.0';
-import { powerCard, powerMap } from './core/powerMap.js?v=1.106.0';
+import { powerCard, powerMap } from './core/powerMap.js?v=1.107.0';
 import { moneyText } from './core/money.js?v=1.0.0';
 import { emblemOf, frameHtml, powerColors, worldMap } from './worldMap.js?v=1.26.0';
-import { MAX_HEAT, factionName, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.129.0';
+import { MAX_HEAT, factionName, guestList, livedOf, openStatus, situationOf, spotOf, tripChoice, tripNote, tripTo } from './core/openWorld.js?v=1.130.0';
 import { countsOf, hegemony, plotsOf } from './core/factionPlots.js?v=1.2.0';
-import { heardBy } from './core/newsWire.js?v=1.12.0';
+import { heardBy } from './core/newsWire.js?v=1.13.0';
 import { followOf } from './core/follow.js?v=1.5.0';
 
 const $ = id => document.getElementById(id);
@@ -143,10 +143,10 @@ function startWire(list, { stateOf, nowOf, escapeHtml }) {
     const open = stateOf()?.story?.open;
     if (!open) return;
     const heard = heardBy(open, nowOf());
-    const people = heard.filter(x => x.k === 'people').slice(0, 12);
-    const lines = people.length ? people : heard.slice(0, 8); // Until a person is heard of, the wire says what happens
-    const html = lines.length
-      ? lines.map(x => `<li><time>${x.d}일 ${String(x.h ?? 0).padStart(2, '0')}:${String(x.m ?? 0).padStart(2, '0')}</time>${followOf(open, x) ? '<em>★</em> ' : ''}${escapeHtml(x.t)}</li>`).join('')
+    const lines = heard.filter(x => x.k === 'people' || x.k === 'beast').slice(0, 12); // People and beasts, newest first
+    const shown = lines.length ? lines : heard.slice(0, 8);
+    const html = shown.length
+      ? shown.map(x => `<li><time>${x.d}일 ${String(x.h ?? 0).padStart(2, '0')}:${String(x.m ?? 0).padStart(2, '0')}</time>${x.img ? `<img class="wire-img" src="${escapeHtml(x.img)}" alt="">` : ''}${followOf(open, x) ? '<em>★</em> ' : ''}${escapeHtml(x.t)}</li>`).join('')
       : '<li class="wire-empty">아직 들어온 소식이 없습니다.</li>';
     if (html !== last) { list.innerHTML = html; last = html; }
   };

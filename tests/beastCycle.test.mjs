@@ -72,3 +72,13 @@ test('the living world is the same for the same seed', async () => {
   const run = () => { const o = { seed: 9 }; const out = []; for (let d = 1; d <= 120; d++) out.push(...B2.beastsDay(o, d).news.map(n => n.t)); return out; };
   assert.deepEqual(run(), run());
 });
+
+test('news about a beast carries its picture', async () => {
+  const B2 = await import('../js/core/beastCycle.js');
+  const open = { seed: 4242 };
+  const news = [];
+  for (let day = 1; day <= 120; day++) news.push(...B2.beastsDay(open, day).news);
+  const about = news.filter(n => n.t.includes('누악'));
+  assert.ok(about.length > 0);
+  assert.ok(about.every(n => n.img === 'assets/beast/nuak.webp' || n.img === '/assets/beast/nuak.webp'));
+});
