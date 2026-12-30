@@ -8,7 +8,8 @@ import { CITIES, distanceKm, getCity } from './earthAtlas.js';
 export const BEASTS_TOTAL = 108;
 export const DAY = 24;          // game hours in a day (the clock in realClock.js)
 export const MONTH_DAYS = 30;   // one month of game time = 30 game days
-export const MAX_LEVEL = 10;
+export const MAX_LEVEL = 100;
+export const MIND_LEVEL = 30; // From this level a beast is intelligent: it can gather a band of its own.
 
 // Only the first beasts are written; the rest are added by the author. Order is the order they wake.
 export const BEASTS = [
@@ -52,11 +53,7 @@ export function beastDay(seed, beast, day) {
       news.push('grow');
     }
   }
-  // A beast dies of age only after its second year and never before, so growth is not wasted.
-  if (next.age > MONTH_DAYS * 24 && seeded(seed, next.index * 17 + day) < 0.02) {
-    next.alive = false;
-    news.push('die');
-  }
+  // No beast dies of age. Only a hunter can end one (see hunt).
   return { beast: next, news };
 }
 
@@ -92,23 +89,31 @@ export function beastsDay(open, day) {
       const reach = CITIES.filter(c => c.id !== beast.city && distanceKm(from, c) <= REACH_KM);
       if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
     }
-    // Eat: a bigger or equal beast in the same city takes a smaller one; otherwise a person is taken.
-    const others = alive.filter(o => o !== beast && o.alive && o.city === beast.city && o.level <= beast.level);
-    if (others.length) {
-      const prey = others[0];
+    // Eat: a bigger or equal beast in the same city, not of its own band, is taken first; otherwise a person.
+    const prey = alive.find(o => o !== beast && o.alive && o.city === beast.city && o.level <= beast.level && !(beast.band && o.band === beast.band));
+    if (prey) {
       prey.alive = false;
       beast.fed += 2;
-      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 ${def.name}이(가) 다른 짐승 하나를 잡아먹었다.` });
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 ${def.name}이(가) ${BEASTS[prey.index].name}을(를) 잡아먹었다.` });
     } else if (seeded(open.seed, beast.index * 53 + day) < 0.2) {
       beast.fed += 1;
       news.push({ c: beast.city, t: `${getCity(beast.city).name}에서 사람 한 명이 사라졌다.` });
     }
-    // Growth and death (monthly / rare), then report what happened.
+    // Grow (monthly), then an intelligent beast may found a band and draw weaker beasts of its city into it.
     const after = beastDay(open.seed, beast, day);
     Object.assign(beast, after.beast);
-    for (const code of after.news) {
-      if (code === 'grow') news.push({ c: beast.city, b: true, t: `${def.name}이(가) 한 단계 자랐다. 지금 레벨 ${beast.level}.` });
-      if (code === 'die') news.push({ c: beast.city, b: true, t: `${def.name}이(가) 죽은 채 발견되었다.` });
+    if (after.news.includes('grow')) news.push({ c: beast.city, b: true, t: `${def.name}이(가) 한 단계 자랐다. 지금 레벨 ${beast.level}.` });
+    if (beast.level >= MIND_LEVEL && !beast.band && seeded(open.seed, beast.index * 71 + day) < 0.5) {
+      beast.band = `band:${beast.id}`;
+      news.push({ c: beast.city, b: true, t: `${def.name}이(가) 자기 무리를 세웠다. 짐승들이 이름을 붙이기 시작했다.` });
+    }
+    if (beast.band) {
+      for (const o of alive) {
+        if (o.alive && o !== beast && !o.band && o.city === beast.city && o.level < beast.level && seeded(open.seed, o.index * 97 + day) < 0.3) {
+          o.band = beast.band;
+          news.push({ c: beast.city, t: `${BEASTS[o.index].name}이(가) ${def.name}의 무리에 들어갔다.` });
+        }
+      }
     }
   }
   return { news };
