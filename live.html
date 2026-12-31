@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>난입 · 실시간 속보</title>
+<style>
+  /* Broadcast screen: no menu, no buttons, big text. Reads the world saved in this browser. */
+  html, body { margin: 0; height: 100%; background: #0c0b10; color: #f1ead8; font-family: "Noto Serif KR", serif; overflow: hidden; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 4vh 5vw; box-sizing: border-box; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #3a3346; padding-bottom: 2vh; }
+  h1 { margin: 0; font-size: 4vh; color: #e9d8a6; letter-spacing: 0.1em; }
+  #clock { font-size: 2.6vh; color: #b9ae98; }
+  ol { list-style: none; margin: 2vh 0 0; padding: 0; overflow: hidden; flex: 1; }
+  li { display: flex; align-items: center; gap: 1.6vw; padding: 1.2vh 0; border-bottom: 1px dashed #2a2433; font-size: 3vh; line-height: 1.5; }
+  li time { min-width: 9vw; color: #8f8576; font-size: 2.4vh; }
+  li img { width: 9vw; height: 6vw; object-fit: cover; border-radius: 8px; flex: none; }
+  .empty { font-size: 3.4vh; color: #8f8576; margin-top: 10vh; text-align: center; }
+  .fresh { color: #fff3c4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>실시간 속보</h1>
+    <div id="clock"></div>
+  </header>
+  <ol id="wire"></ol>
+  <div id="empty" class="empty" hidden>아직 들어온 소식이 없습니다.</div>
+</div>
+<script>
+  // The save is kept in this browser under nanip_save_v3_<worldId>. ?world=<id> picks one; otherwise the one with the newest news.
+  const PREFIX = 'nanip_save_v3_';
+  const wanted = new URLSearchParams(location.search).get('world');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const stamp = x => (x.d ?? 0) * 24 + (x.h ?? 0) + (x.m ?? 0) / 60;
+
+  function read() {
+    let best = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key.startsWith(PREFIX)) continue;
+      if (wanted && key !== PREFIX + wanted) continue;
+      try {
+        const wire = JSON.parse(localStorage.getItem(key))?.story?.open?.wire || [];
+        const last = wire.length ? Math.max(...wire.map(stamp)) : -1;
+        if (!best || last > best.last) best = { wire, last };
+      } catch { /* a broken save is skipped */ }
+    }
+    return best ? best.wire : [];
+  }
+
+  function draw() {
+    const wire = read();
+    const list = document.getElementById('wire');
+    const shown = [...wire].sort((a, b) => stamp(b) - stamp(a)).slice(0, 12);
+    const newest = shown[0] ? stamp(shown[0]) : -1;
+    list.innerHTML = shown.map(x => `<li class="${stamp(x) === newest ? 'fresh' : ''}"><time>${esc(x.d)}일 ${String(x.h ?? 0).padStart(2, '0')}:${String(x.m ?? 0).padStart(2, '0')}</time>${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<span>${esc(x.t)}</span></li>`).join('');
+    document.getElementById('empty').hidden = shown.length > 0;
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  draw();
+  setInterval(draw, 3000);
+</script>
+</body>
+</html>
