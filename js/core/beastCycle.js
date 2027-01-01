@@ -40,6 +40,15 @@ export const BEASTS = [
     attack: '그림자가 닿은 영역의 모든 것을 지운다. 지워진 존재는 세계의 누구에게도 인식되지 않으며, 기록과 문서에서도 함께 사라진다. 죽은 줄도 모르게 죽는다.',
     pressure: '이름을 잊는다. 몸이 느껴지지 않는다. 그림자 아래에서 자기가 존재한 적 없던 것 같은 감각이 든다.',
     past: '북쪽 고원의 왕국 카이리온을 하룻밤 사이 통째로 지웠다. 기사단, 학자, 백성 모두 기록이 남지 않았다. 지금 그 땅은 “비어 있는 지역”으로만 지도에 표시되어 있다.'
+  },
+  {
+    id: 'egrios', name: '에그리오스', title: '분노의 씨앗', incites: true, nature: '심장 모양의 살덩이에서 뿌리가 뻗어, 근처 사람들의 분노를 끌어내 서로를 해치게 한다.',
+    size: '중심체 지름 약 6.5미터, 중심체 무게 약 10톤. 뿌리는 반경 80미터 이상 뻗고, 한 지역 전체를 덮을 만큼 퍼질 수 있다.',
+    form: '짙은 붉은 살덩이에 심장 근육을 꿰맨 듯한 표면. 박동할 때마다 붉은 액체를 뿜는다. 뿌리는 힘줄과 마른 살점이 엉킨 형태이고, 끝에는 수백 개의 이빨과 빨판이 달려 있다. 표면에는 고통에 뒤틀린 얼굴 무늬가 부풀었다 가라앉는다.',
+    motion: '소리 없이 뿌리를 통해 퍼진다. 분노나 폭력 충동을 가진 생명체를 감지하면 뿌리를 그쪽으로 집중시킨다.',
+    attack: '뿌리로 생명체를 묶고 심장을 조여 터뜨린다. 중심체가 박동할 때마다 500미터 안의 사람들은 증오와 광기에 빠져 서로를 공격한다. 흡수한 피와 뼈로 새 뿌리를 만든다.',
+    pressure: '이유 없는 분노가 솟는다. 가까이 있을수록 이성이 무너지고, 누구든 찢어 죽이고 싶다는 광기가 머리를 채운다.',
+    past: '서대륙의 세렌 연합 도시 3곳을 72시간 만에 무너뜨렸다. 직접 죽인 사람은 없었다. 시민들이 서로를 찢고, 가족을 죽이고, 목을 매게 만들었다. 그 땅은 ‘붉은 뿌리의 평야’로 불리며 누구도 접근할 수 없게 되었다.'
   }
 ];
 
@@ -107,6 +116,11 @@ export function beastsDay(open, day) {
       if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
     }
     // Eat: a bigger or equal beast in the same city, not of its own band, is taken first; otherwise a person.
+    // An inciter turns the people of its city against each other: news only, the number of the dead is never named.
+    if (def.incites && seeded(open.seed, beast.index * 67 + day) < 0.05) {
+      beast.fed += 1;
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 이웃끼리 서로를 해쳤다. 이유를 묻는 사람은 아무도 없었다.`, img: def.image });
+    }
     // An eraser wipes one other beast from the city without a trace; no name is left in the news.
     if (def.erases && seeded(open.seed, beast.index * 61 + day) < 0.1) {
       // A beast there goes first; otherwise a person, unnamed.
