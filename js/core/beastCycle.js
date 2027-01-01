@@ -49,6 +49,15 @@ export const BEASTS = [
     attack: '뿌리로 생명체를 묶고 심장을 조여 터뜨린다. 중심체가 박동할 때마다 500미터 안의 사람들은 증오와 광기에 빠져 서로를 공격한다. 흡수한 피와 뼈로 새 뿌리를 만든다.',
     pressure: '이유 없는 분노가 솟는다. 가까이 있을수록 이성이 무너지고, 누구든 찢어 죽이고 싶다는 광기가 머리를 채운다.',
     past: '서대륙의 세렌 연합 도시 3곳을 72시간 만에 무너뜨렸다. 직접 죽인 사람은 없었다. 시민들이 서로를 찢고, 가족을 죽이고, 목을 매게 만들었다. 그 땅은 ‘붉은 뿌리의 평야’로 불리며 누구도 접근할 수 없게 되었다.'
+  },
+  {
+    id: 'skuras', name: '스쿠라스', title: '부패의 왕', rots: true, nature: '온몸이 썩은 살덩이인 거대한 존재. 주변 공기를 썩게 해 숨 쉬는 것만으로 병들게 한다.',
+    size: '신장 약 6.7미터, 어깨너비 약 4.5미터, 무게 약 4.2톤. 걸을 때마다 땅이 뚫리고 썩은 액체가 퍼진다.',
+    form: '피부가 없다. 노출된 근육은 시커멓고 고름과 썩은 피가 떨어진다. 녹아내린 해골 머리의 눈구멍에서는 끈적한 어둠이 스멀거린다. 곰팡이와 시체벌레가 몸을 기어다닌다. 다리는 사람 뼈를 짜 맞춘 기형이다.',
+    motion: '느리고 무겁게 움직인다. 가까운 생명체를 감지하면 전신을 뒤틀어 미친 듯이 돌진한다. 지나간 자리에는 부패한 진창과 역병이 남는다.',
+    attack: '부패한 체액을 뿌려 살을 괴사시키고, 긴 발톱으로 심장을 뚫어 안에서부터 썩게 한다. 가장 무서운 것은 공기 자체를 썩게 하여, 숨 쉬는 것만으로 치명상을 입히는 능력이다.',
+    pressure: '숨 쉬는 것이 고문이 된다. 목구멍과 폐가 타들어 가고, 뼛속까지 썩는 환각이 든다. 썩은 피와 내장 냄새에 구토가 난다.',
+    past: '동방의 오르넬 평원을 7일 만에 썩어 가는 죽음의 대지로 만들었다. 농작물과 가축이 전멸했고, 사람들은 살아 있는 채로 몸이 부서졌다. 그 땅은 다시는 생명이 자라지 않는 ‘죽은 대지’가 되었다.'
   }
 ];
 
@@ -116,6 +125,11 @@ export function beastsDay(open, day) {
       if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
     }
     // Eat: a bigger or equal beast in the same city, not of its own band, is taken first; otherwise a person.
+    // A rotter poisons the air of its city: news only, the number of the sick is never named.
+    if (def.rots && seeded(open.seed, beast.index * 71 + day) < 0.05) {
+      beast.fed += 1;
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}의 공기가 썩었다. 숨을 쉰 사람들이 쓰러졌다.`, img: def.image });
+    }
     // An inciter turns the people of its city against each other: news only, the number of the dead is never named.
     if (def.incites && seeded(open.seed, beast.index * 67 + day) < 0.05) {
       beast.fed += 1;
