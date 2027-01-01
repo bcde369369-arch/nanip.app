@@ -5,9 +5,9 @@
 // or a happening, told as they stand the first time they come up (`written`).
 // open.shelf = { seen: [ids], heard: [codes of written words], run: how many in a row, turn: the last one }. Pure: no DOM, no storage, no network.
 import { SHELF } from './shelfScenes.js?v=1.1.0';
-import { clockOf, spotOf, tripTo } from './openWorld.js?v=1.133.0';
-import { judgeStoryTurn } from './storyArc.js?v=1.151.0';
-import { isChildHere, peopleAt } from './openDirective.js?v=1.135.0';
+import { clockOf, spotOf, tripTo } from './openWorld.js?v=1.134.0';
+import { judgeStoryTurn } from './storyArc.js?v=1.152.0';
+import { isChildHere, peopleAt } from './openDirective.js?v=1.136.0';
 import { awakeServants } from './soulBinding.js?v=1.49.0';
 import { getCity } from './earthAtlas.js?v=1.1.0';
 import { NOTHING } from './earthLife.js?v=1.4.0';

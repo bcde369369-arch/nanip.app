@@ -1,5 +1,8 @@
 # Changelog
 
+## 8.52.8 (2027-01-01)
+- 시트릴 그림을 `assets/beast/cytril.webp`로 넣고 목록에 연결했다.
+
 ## 8.52.7 (2027-01-01)
 - 에그리오스 그림을 `assets/beast/egrios.webp`로 넣고 목록에 연결했다. 짐승 소식에 그림이 붙는다.
 
