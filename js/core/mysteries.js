@@ -39,5 +39,26 @@ export const scatter = seed => MYSTERIES.filter(m => m.written).map(m => placeMy
 /** Short lines for the admin list. No placement: the admin sees the catalog, not the world. */
 export const catalogLines = () => [
   ...MYSTERIES.map(m => `${m.no}. ${m.name} · ${FORMS[m.form]}${m.written ? '' : ' (빈 자리)'}`),
-  `번호 없음. ${RECORD.name} · ${FORMS[RECORD.form]} · ${RECORD.note}`
+  `번호 없음. ${RECORD.name} · ${FORMS[RECORD.form]} · ${RECORD.note}`,
+  `일인전승 ${ILIN.no}. ${ILIN.name} · ${FORMS[ILIN.form]} · ${ILIN.note}`
 ];
+
+// ---- 일인전승: one holder at a time. When the holder dies, the art becomes a 비급 hidden in a random place. ----
+// 제1일인전승 강신무권. Only one who has broken a thing without feeling can receive it (the holder must have `punched`).
+export const ILIN = { id: 'gangshin', no: 1, name: '강신무권', form: 'art', note: '무형의 전승. 한 사람만 받는다. 전승자가 죽으면 비급이 되어 세계 어딘가에 떨어진다.' };
+
+/** A new state: nobody holds it; it lies in a seeded city as a 비급. */
+export const ilinStart = (seed, city = null) => ({ holder: null, scroll: true, city: city ?? CITIES[Math.floor(seeded(seed, 9001) * CITIES.length) % CITIES.length].id, gen: 1 });
+
+/** Someone who has broken a thing without feeling takes it from the scroll. Returns the new state (unchanged if not allowed). */
+export function claimIlin(state, who) {
+  if (state.holder || !state.scroll || !who?.punched) return state;
+  return { ...state, holder: who.id, scroll: false, city: null };
+}
+
+/** The holder dies: the art becomes a 비급 again and falls to a seeded city, one generation on. */
+export function holderDies(seed, state) {
+  if (!state.holder) return state;
+  const city = CITIES[Math.floor(seeded(seed, 9100 + state.gen) * CITIES.length) % CITIES.length];
+  return { holder: null, scroll: true, city: city.id, gen: state.gen + 1 };
+}
