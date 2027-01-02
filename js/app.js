@@ -1,5 +1,6 @@
 import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.19.0';
-import { catalogLines } from './core/mysteries.js?v=1.1.0';
+import { catalogLines } from './core/mysteries.js?v=1.2.0';
+import { ilinCatalogLines } from './core/ilin.js?v=1.0.0';
 import {
   getStatMod,
   formatMod,
@@ -2826,7 +2827,7 @@ function renderAdminDashboard() {
   mountScenarioEditor();
   mountCastEditor();
   const mysteryBox = $('mysteryList');
-  if (mysteryBox && !mysteryBox.children.length) mysteryBox.innerHTML = catalogLines().map(line => `<li>${line}</li>`).join('');
+  if (mysteryBox && !mysteryBox.children.length) mysteryBox.innerHTML = [...catalogLines(), ...ilinCatalogLines().map(l => `일인전승 ${l}`)].map(line => `<li>${line}</li>`).join('');
   const frame = $('roadmapFrame');
   const roadmap = getAdminRoadmap();
   if (frame && frame.srcdoc !== roadmap) frame.srcdoc = roadmap;
