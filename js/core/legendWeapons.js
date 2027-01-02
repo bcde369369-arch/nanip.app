@@ -9,7 +9,7 @@ export const WEAPON_COUNT = 108;
 
 const WRITTEN = {
   1: {
-    id: 'danshim', name: '단심천혼', form: 'weapon',
+    id: 'danshim', name: '단심천혼', form: 'weapon', image: '/assets/relic/danshim.webp',
     note: '평소에는 심장 모양 장신구. 진심이 불타면 붉은 칼날이 솟는다. 단심폭쇄는 도시 단위의 극단적 기술이며 사용자도 죽는다.'
   }
 };
@@ -36,4 +36,4 @@ export function awakenWeapon(state, who) {
 }
 
 /** Lines for the admin list. */
-export const weaponCatalogLines = () => WEAPONS.map(w => `전설무기 ${w.no}. ${w.name} · ${w.written ? '기록됨' : '빈 자리'}`);
+export const weaponCatalogLines = () => WEAPONS.map(w => ({ text: `전설무기 ${w.no}. ${w.name} · ${w.written ? '기록됨' : '빈 자리'}`, image: w.image || null }));
