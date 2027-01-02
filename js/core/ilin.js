@@ -42,5 +42,5 @@ export function holderDiesIlin(seed, state) {
   return { ...state, holder: null, scroll: true, city: cityAt(seed, state.no, gen), gen };
 }
 
-/** Lines for the admin list. */
-export const ilinCatalogLines = () => ILIN.map(a => `${a.no}. ${a.name} · ${a.written ? '기록됨' : '빈 자리'}`);
+/** Lines for the admin list, each with its picture when it has one. */
+export const ilinCatalogLines = () => ILIN.map(a => ({ text: `일인전승 ${a.no}. ${a.name} · ${a.written ? '기록됨' : '빈 자리'}`, image: a.image || null }));
