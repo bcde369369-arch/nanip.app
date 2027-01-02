@@ -23,8 +23,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Noto+Serif+KR:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=5.4.1" />
   <!-- preload: written by tools/preload.mjs -->
-  <link rel="modulepreload" href="./js/app.js?v=8.52.13">
+  <link rel="modulepreload" href="./js/app.js?v=8.52.14">
   <link rel="modulepreload" href="./js/worlds.js?v=5.19.0">
+  <link rel="modulepreload" href="./js/core/mysteries.js?v=1.0.0">
   <link rel="modulepreload" href="./js/engine.js?v=1.164.0">
   <link rel="modulepreload" href="./js/ai.js?v=5.167.0">
   <link rel="modulepreload" href="./js/core/storyBible.js?v=4.0.0">
@@ -113,6 +114,8 @@
   <link rel="modulepreload" href="./js/core/novelImporter.js?v=1.3.3">
   <link rel="modulepreload" href="./js/clairvoyance.js?v=1.5.0">
   <link rel="modulepreload" href="./js/core/sevenSouls.js?v=1.7.0">
+  <link rel="modulepreload" href="./js/core/soulEngine.js">
+  <link rel="modulepreload" href="./js/core/earthAtlas.js">
   <link rel="modulepreload" href="./js/worlds.js">
   <link rel="modulepreload" href="./js/core/gameBrain.js">
   <link rel="modulepreload" href="./js/core/turnPipeline.js?v=2.158.0">
@@ -268,8 +271,6 @@
   <link rel="modulepreload" href="./js/trialChart.js?v=1.0.0">
   <link rel="modulepreload" href="./js/core/frontWords.js?v=1.0.0">
   <link rel="modulepreload" href="./js/core/rivalTales.js?v=1.0.0">
-  <link rel="modulepreload" href="./js/core/soulEngine.js">
-  <link rel="modulepreload" href="./js/core/earthAtlas.js">
   <link rel="modulepreload" href="./js/core/clashStory.js?v=1.0.0">
   <link rel="modulepreload" href="./js/core/ruleStory.js?v=1.0.0">
   <link rel="modulepreload" href="./js/core/musterStory.js?v=1.1.0">
@@ -435,6 +436,11 @@
         <iframe id="roadmapFrame" title="난입 개발 로드맵" style="display:block;width:100%;height:75vh;border:0;margin-top:10px"></iframe>
       </details>
 
+      <details id="mysteryPanel" class="panel" style="margin-bottom:18px">
+        <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">108신비 목록</summary>
+        <p class="field-help">신비는 세계마다 다른 곳에 흩어집니다. 여기서는 목록만 봅니다.</p>
+        <ol id="mysteryList" class="field-help"></ol>
+      </details>
       <details id="scenarioPanel" class="panel" style="margin-bottom:18px">
         <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px 0">도시괴전기 편집</summary>
         <div id="gameMode" class="game-mode"></div>
@@ -1838,6 +1844,6 @@
       } catch {}
     })();
   </script>
-  <script type="module" src="./js/app.js?v=8.52.13"></script>
+  <script type="module" src="./js/app.js?v=8.52.14"></script>
 </body>
 </html>
