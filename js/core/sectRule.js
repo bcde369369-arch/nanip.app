@@ -1,6 +1,6 @@
 // After a sect has become the player's: orders, what they bring, and the day its people have had enough.
 // The rules decide what comes of an order. Loyalty is a number the player can see, and no revolt comes without a sign. The AI only tells it.
-import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, release, takeOver, takenAfter } from './sectKeeper.js?v=1.8.0';
+import { KEEPER, heard, install, keepDays, keeperLetter, keeperNow, keeperWay, release, takeOver, takenAfter } from './sectKeeper.js?v=1.9.0';
 import { BY_KEEPER } from './keeperStory.js?v=1.0.0';
 import { fill, withParticle } from './particles.js?v=1.0.0';
 import { RIVALS, SECT_IDS, SECTS, sectOf } from './hiddenSects.js?v=1.9.0';

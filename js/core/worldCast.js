@@ -3,7 +3,7 @@
 import { CARD_NAMES } from './factionCards.js?v=1.3.0';
 import { CITIES, getCity, getCountry } from './earthAtlas.js?v=1.1.0';
 import { SECTS } from './sectStory.js?v=1.3.0';
-import { FACTIONS, PEOPLE } from './earthStory.js?v=1.8.0';
+import { FACTIONS, PEOPLE } from './earthStory.js?v=1.9.0';
 import { RACES } from './earthWar.js?v=1.9.0';
 import { SCENE_KINDS } from './styleEngine.js?v=1.4.0';
 import { readMix } from './tellingWays.js?v=1.2.0';

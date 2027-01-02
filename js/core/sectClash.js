@@ -4,8 +4,8 @@ import { seeded } from './soulEngine.js?v=1.9.0';
 import { withParticle } from './particles.js?v=1.0.0';
 import { CLASHES, CLASH_LOSE, TRACES } from './clashStory.js?v=1.0.0';
 import { knownSects, revealSect, sectOf, SECTS } from './hiddenSects.js?v=1.9.0';
-import { ruleOf } from './sectRule.js?v=1.15.0';
-import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.13.0';
+import { ruleOf } from './sectRule.js?v=1.16.0';
+import { MUSTER, clashOdds, guardsAt, helpFor } from './sectMuster.js?v=1.14.0';
 import { isGone, powersOf, sway, warm } from './livingFactions.js?v=1.16.0';
 
 export { CLASHES };

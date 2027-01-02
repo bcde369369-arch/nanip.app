@@ -5,8 +5,8 @@ import { clamp } from './gameBrain.js';
 import { meetSoul, soulDirective, soulEnding } from './soulEngine.js?v=1.9.0';
 import { isTrial } from './heartRules.js?v=1.25.0';
 import { bindingDirective, isBoundFoe, meetFoeSoul, meetInScene, meetStray } from './soulBinding.js?v=1.49.0';
-import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.139.0';
-import { openDirective } from './openDirective.js?v=1.141.0';
+import { applyOpen, judgeOpen, openEndingKey, openEpilogue, openScene, openStatus } from './openWorld.js?v=1.140.0';
+import { openDirective } from './openDirective.js?v=1.142.0';
 import { STORY_SKILLS, learnStorySkill } from './skillBrain.js?v=1.4.0';
 
 export const STORY_PATHS = {

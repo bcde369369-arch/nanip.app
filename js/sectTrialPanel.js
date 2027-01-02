@@ -1,18 +1,18 @@
 // The engine pages of the hidden sects: finding and ending them, and the days when two of them meet.
 import { getCity } from './core/earthAtlas.js?v=1.1.0';
 import { OFFER, SECT_IDS, SECT_RULES as R, SECTS } from './core/hiddenSects.js?v=1.9.0';
-import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.16.0';
-import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.8.0';
-import { LEAGUE } from './core/sectLeague.js?v=1.12.0';
-import { LEAGUE_TRIAL, TABLES, TRIOS, leagueTrial } from './core/leagueTrial.js?v=1.78.0';
-import { MUSTER } from './core/sectMuster.js?v=1.13.0';
-import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.80.0';
+import { CLASH, CLASHES, OWN } from './core/sectClash.js?v=1.17.0';
+import { KEEPER, leanOf, loyalOf } from './core/sectKeeper.js?v=1.9.0';
+import { LEAGUE } from './core/sectLeague.js?v=1.13.0';
+import { LEAGUE_TRIAL, TABLES, TRIOS, leagueTrial } from './core/leagueTrial.js?v=1.79.0';
+import { MUSTER } from './core/sectMuster.js?v=1.14.0';
+import { LEADERS, MUSTER_TRIAL, musterTrial } from './core/musterTrial.js?v=1.81.0';
 import { BENTS } from './core/keeperStory.js?v=1.0.0';
-import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.84.0';
-import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.15.0';
+import { CLASH_WAYS, KEEPERS, MASTERS, PLAYERS, SECT_TRIAL, chanceAt, clashTrial, coreTargets, keeperTrial, ruleTrial, sectTrial } from './core/sectTrial.js?v=1.85.0';
+import { ORDERS, RULE, RULERS, orderChance } from './core/sectRule.js?v=1.16.0';
 import { moneyText } from './core/money.js?v=1.0.0';
-import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.113.0';
-import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.126.0';
+import { logHtml, openTrialPage, selectHtml } from './trialPage.js?v=1.114.0';
+import { percent, signed, tableHtml } from './heartCalcPanel.js?v=1.127.0';
 
 const once = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const whole = n => signed(Math.round(n));
