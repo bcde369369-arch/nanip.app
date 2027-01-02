@@ -89,6 +89,7 @@ test('a deed for one pleases its friends and angers its enemies, and is remember
   const { open } = state.story;
   const p = open.powers;
   for (const f of state.factions) f.rep = 0;
+  if (p.f.market) p.f.market.gone = null; // the 90-day world can lose 붉은 시장 now that 야미카게 joins the simulation
   for (const key of Object.keys(p.ties)) if (key.split('|').includes('haegeum')) p.ties[key] = 0;
   p.ties[M.pairOf('haegeum', 'bongma')] = -60;
   p.ties[M.pairOf('haegeum', 'market')] = 60;

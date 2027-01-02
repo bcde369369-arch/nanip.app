@@ -1,16 +1,16 @@
 // The author's room for the running world: people, beasts and factions are chosen, tried out and sent into every game.
 import { CITIES } from './core/earthAtlas.js?v=1.1.0';
-import { TEMPERS, TRAITS } from './core/factionCards.js?v=1.2.0';
-import { previewOf } from './core/factionMind.js?v=1.3.0';
-import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.29.0';
+import { TEMPERS, TRAITS } from './core/factionCards.js?v=1.3.0';
+import { previewOf } from './core/factionMind.js?v=1.4.0';
+import { CAST_GROUPS, CAST_MOST, EVENT_DAYS, EVENT_WAYS, HABITS, LABELS, MAX_LEVEL, REWARDS, SIDES, beastGold, buildEventPrompt, castSize, checkCast, cityFrom, cityLabel, emptyCast, newCastId, readEventDraft, readStyle, sameCast, sameMix, sameStyle, standing } from './core/worldCast.js?v=1.30.0';
 import { SCENE_KINDS, composeCraft, kindLabel } from './core/styleEngine.js?v=1.4.0';
 import { BLEND_MOST } from './core/styleBlend.js?v=1.3.0';
 import { AMOUNTS, FLAVOURS, WAYS, amountOf, readMix } from './core/tellingWays.js?v=1.2.0';
-import { SHELF_AMOUNTS } from './core/sceneShelf.js?v=1.38.0';
+import { SHELF_AMOUNTS } from './core/sceneShelf.js?v=1.39.0';
 import { SHELF } from './core/shelfScenes.js?v=1.1.0';
 import { FAULTS } from './core/writingEngine.js?v=1.7.0';
-import { TRIALS } from './core/styleTrial.js?v=1.132.0';
-import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.27.0';
+import { TRIALS } from './core/styleTrial.js?v=1.133.0';
+import { createCastBooks, entryFor, styleDetails } from './castBooks.js?v=1.28.0';
 import { searchVault, vaultItems } from './core/personaVault.js?v=1.9.0';
 
 const DRAFT_KEY = 'nanip_cast_draft_v1';

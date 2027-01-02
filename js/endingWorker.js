@@ -1,8 +1,8 @@
 // Runs one Ending Engine task outside the page, so the editor never freezes.
 import { WORLDS } from './worlds.js?v=5.19.0';
 import { applyScenario } from './core/scenario.js?v=1.10.0';
-import { findReachable, findRoute, playCount, simulatePlays } from './core/endingEngine.js?v=1.156.0';
-import { tuneEnding } from './core/endingTuner.js?v=1.154.0';
+import { findReachable, findRoute, playCount, simulatePlays } from './core/endingEngine.js?v=1.157.0';
+import { tuneEnding } from './core/endingTuner.js?v=1.155.0';
 
 const onProgress = total => (done, of = total) => self.postMessage({ done, total: of });
 

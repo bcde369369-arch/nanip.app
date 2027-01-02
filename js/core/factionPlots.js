@@ -1,8 +1,8 @@
 // Plots: the powers scheme against one another for days before anything shows. A plot starts from a bad feeling, ripens, and strikes.
 // A pact can be betrayed: the one who broke faith strikes from inside. Only a strike is seen at once; a plot is heard of as a rumour, and only some of them.
 // Also the hegemony: who holds the most of the world today. Rules only, on `open.powers.plots`. Nothing here reads the clock, the screen or an AI.
-import { pairOf } from './factionMind.js?v=1.3.0';
-import { isGone, sway, warm } from './livingFactions.js?v=1.15.0';
+import { pairOf } from './factionMind.js?v=1.4.0';
+import { isGone, sway, warm } from './livingFactions.js?v=1.16.0';
 import { seeded } from './soulEngine.js?v=1.9.0';
 
 /** The player's name in a plot. Nobody is plotted against by the powers but the player, when they hold them in contempt. */

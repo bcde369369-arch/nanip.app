@@ -1,6 +1,6 @@
 // The one engine of all powers: from two cards it knows how they feel about each other, why, what they still remember, and whom a deed of the player pleases or angers.
 // Rules only, no AI. Reads `open.powers`; what it keeps there: `mem` = { 'a|b': { v, kind, day } } and `mine` = { id: [{ day, by, text }] }.
-import { CARDS, readCard, TEMPERS, TRAITS } from './factionCards.js?v=1.2.0';
+import { CARDS, readCard, TEMPERS, TRAITS } from './factionCards.js?v=1.3.0';
 
 export const MIND = {
   CLASH: 15, SAME_FOE: 7, ROOT: [-45, 36], DRIFT: 3, MEMORY: 30, SPREAD: 8, SIDES: 12,
