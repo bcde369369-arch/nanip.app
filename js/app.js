@@ -1,6 +1,7 @@
 import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.19.0';
 import { catalogLines } from './core/mysteries.js?v=1.2.0';
 import { ilinCatalogLines } from './core/ilin.js?v=1.2.0';
+import { weaponCatalogLines } from './core/legendWeapons.js?v=1.0.0';
 import {
   getStatMod,
   formatMod,
@@ -2827,7 +2828,7 @@ function renderAdminDashboard() {
   mountScenarioEditor();
   mountCastEditor();
   const mysteryBox = $('mysteryList');
-  if (mysteryBox && !mysteryBox.children.length) mysteryBox.innerHTML = [...catalogLines().map(text => ({ text, image: null })), ...ilinCatalogLines()].map(({ text, image }) => `<li>${image ? `<img class="wire-img" src="${image}" alt="" style="width:56px;height:38px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle">` : ''}${text}</li>`).join('');
+  if (mysteryBox && !mysteryBox.children.length) mysteryBox.innerHTML = [...catalogLines().map(text => ({ text, image: null })), ...ilinCatalogLines(), ...weaponCatalogLines().map(text => ({ text, image: null }))].map(({ text, image }) => `<li>${image ? `<img class="wire-img" src="${image}" alt="" style="width:56px;height:38px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle">` : ''}${text}</li>`).join('');
   const frame = $('roadmapFrame');
   const roadmap = getAdminRoadmap();
   if (frame && frame.srcdoc !== roadmap) frame.srcdoc = roadmap;
