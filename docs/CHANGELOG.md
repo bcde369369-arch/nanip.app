@@ -1,5 +1,8 @@
 # Changelog
 
+## 8.52.11 (2027-01-02)
+- 스쿠라스 그림을 새 그림으로 바꿨다 (`assets/beast/skuras.webp`).
+
 ## 8.52.10 (2027-01-01)
 - 스쿠라스 그림을 `assets/beast/skuras.webp`로 넣고 목록에 연결했다.
 
