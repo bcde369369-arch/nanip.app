@@ -10,7 +10,7 @@ export const ILIN_COUNT = 108;
 
 const WRITTEN = {
   1: {
-    id: 'gangshin', name: '강신무권', form: 'art',
+    id: 'gangshin', name: '강신무권', form: 'art', image: '/assets/beast/gangshin.webp',
     terms: 'punched', // who may take it: someone who has broken a thing without feeling
     note: '무형의 전승. 한 사람만 받는다. 전승자가 죽으면 비급이 되어 세계의 한 도시에 떨어진다.'
   }

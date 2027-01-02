@@ -1,6 +1,6 @@
 import { STAT_DEFS, ORIGINS, WORLDS } from './worlds.js?v=5.19.0';
 import { catalogLines } from './core/mysteries.js?v=1.2.0';
-import { ilinCatalogLines } from './core/ilin.js?v=1.0.0';
+import { ilinCatalogLines } from './core/ilin.js?v=1.1.0';
 import {
   getStatMod,
   formatMod,
