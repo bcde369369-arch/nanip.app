@@ -58,6 +58,15 @@ export const BEASTS = [
     attack: '부패한 체액을 뿌려 살을 괴사시키고, 긴 발톱으로 심장을 뚫어 안에서부터 썩게 한다. 가장 무서운 것은 공기 자체를 썩게 하여, 숨 쉬는 것만으로 치명상을 입히는 능력이다.',
     pressure: '숨 쉬는 것이 고문이 된다. 목구멍과 폐가 타들어 가고, 뼛속까지 썩는 환각이 든다. 썩은 피와 내장 냄새에 구토가 난다.',
     past: '동방의 오르넬 평원을 7일 만에 썩어 가는 죽음의 대지로 만들었다. 농작물과 가축이 전멸했고, 사람들은 살아 있는 채로 몸이 부서졌다. 그 땅은 다시는 생명이 자라지 않는 ‘죽은 대지’가 되었다.'
+  },
+  {
+    id: 'baraksha', name: '바락샤', title: '광기의 심판자', mad: true, nature: '뼈가 뒤틀린 기형의 존재. 눈에서 나온 파동이 사람의 정신을 부순다.',
+    size: '신장 약 3.7미터, 어깨너비 2미터, 체중 약 450킬로그램. 걸음마다 주변 공기가 흔들린다.',
+    form: '곰팡이 핀 가죽 같은 살에 고름이 맺혀 있다. 얼굴 반쪽은 녹아내리고, 나머지 반쪽에는 열다섯 개의 눈이 소용돌이처럼 박혀 있다. 심장은 가슴 밖으로 튀어나와 있고, 팔 하나는 짐승 발톱, 다른 하나는 늘어진 사람 팔이다.',
+    motion: '비틀거리다가 광폭하게 거리를 좁힌다. 일직선으로 달리지 않고 지그재그로 접근하며, 뼈를 꺾어 몸의 형상을 바꾼다.',
+    attack: '눈에서 정신 균열 파동을 쏘아, 맞은 사람을 극도의 분노와 광기에 빠뜨린다. 손톱은 육체를 남긴 채 정신을 부순다. 심장 박동으로 20미터 안의 사람들에게 집단 발작을 일으킨다.',
+    pressure: '정신이 먼저 무너진다. 스스로를 찢고 싶은 충동과 설명할 수 없는 ‘죽여야 한다’는 생각이 머리를 채운다.',
+    past: '중부 대륙 최대 도시 펠스니아를 안에서부터 무너뜨렸다. 직접 죽인 사람은 없었다. 그러나 파동에 중독된 시민들은 3일 동안 서로를 찢고, 스스로를 불태우고, 도시를 무너뜨렸다. 펠스니아는 외부의 침입 없이 스스로 멸망한 최초의 대도시로 기록되었다.'
   }
 ];
 
@@ -125,6 +134,11 @@ export function beastsDay(open, day) {
       if (reach.length) beast.city = reach[Math.floor(seeded(open.seed, beast.index * 37 + day) * reach.length)].id;
     }
     // Eat: a bigger or equal beast in the same city, not of its own band, is taken first; otherwise a person.
+    // A madness breaks the minds of its city: news only, no count of the dead.
+    if (def.mad && seeded(open.seed, beast.index * 73 + day) < 0.05) {
+      beast.fed += 1;
+      news.push({ c: beast.city, b: true, t: `${getCity(beast.city).name}에서 사람들이 이유 없이 서로를 공격했다. 정신이 부서진 사람들이 거리에 남았다.`, img: def.image });
+    }
     // A rotter poisons the air of its city: news only, the number of the sick is never named.
     if (def.rots && seeded(open.seed, beast.index * 71 + day) < 0.05) {
       beast.fed += 1;
